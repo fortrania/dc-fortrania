@@ -94,9 +94,14 @@ public class CSharpEmitterProgramTests
         // Arrange
         const string Calls =
             """
-                  SUBROUTINE CALLS ( NAME, VALUE, STATUS, CLOCK, PARTS )
+                  SUBROUTINE CALLS ( NAME, VALUE, STATUS, CLOCK, PARTS, T, D )
                   CHARACTER*(*) NAME, VALUE, CLOCK ( 3 )
                   INTEGER STATUS, PARTS ( 8 )
+                  REAL T
+                  DOUBLE PRECISION D
+                  INTRINSIC CPU_TIME
+                  CALL CPU_TIME ( T )
+                  CALL CPU_TIME ( D )
                   CALL GETENV ( NAME, VALUE )
                   CALL SYSTEM ( NAME, STATUS )
                   CALL DATE_AND_TIME ( CLOCK ( 1 ), CLOCK ( 2 ), CLOCK ( 3 ),
@@ -117,6 +122,8 @@ public class CSharpEmitterProgramTests
         file.ShouldContain("_context.GetEnvironment(name, name_len, value, value_len);");
         file.ShouldContain("_context.RunCommand(name, name_len, status);");
         file.ShouldContain("_context.DateAndTime(clock, clock_len, clock + 1 * clock_len, clock_len, clock + 2 * clock_len, clock_len, parts);");
+        file.ShouldContain("_context.CpuTime(t);");
+        file.ShouldContain("_context.CpuTime(d);");
         file.ShouldContain("_context.Flush(status);");
         file.ShouldContain("_context.Flush();");
         file.ShouldContain("_context.Exit(this, ProgramUnits.calls_.Value);");

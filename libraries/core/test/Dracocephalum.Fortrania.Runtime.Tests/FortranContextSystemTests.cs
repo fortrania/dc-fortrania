@@ -45,6 +45,25 @@ public unsafe class FortranContextSystemTests
     }
 
     [Fact]
+    public void CpuTime_WhenCalledTwice_ShouldNotGoBack()
+    {
+        // Arrange
+        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        float single;
+        double first;
+        double second;
+
+        // Act
+        context.CpuTime(&single);
+        context.CpuTime(&first);
+        context.CpuTime(&second);
+
+        // Assert
+        single.ShouldBeGreaterThan(0f);
+        second.ShouldBeGreaterThanOrEqualTo(first);
+    }
+
+    [Fact]
     public void DateAndTime_WhenTheClockIsGiven_ShouldLayTheMomentOutAsTheReferenceCompilerDoes()
     {
         // Arrange

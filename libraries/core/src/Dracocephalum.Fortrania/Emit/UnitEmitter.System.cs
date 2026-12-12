@@ -21,6 +21,10 @@ internal sealed partial class UnitEmitter
         ["IARGC"] = ("ArgumentCount", Takes("IARGC", DataType.Integer)),
         ["GETARG"] = ("GetArgument", Takes("GETARG", null, DataType.Integer, DataType.Character)),
         ["GETENV"] = ("GetEnvironment", Takes("GETENV", null, DataType.Character, DataType.Character)),
+
+        // Its argument is a real of either length, and so is not said:
+        // the context has a method for each.
+        ["CPU_TIME"] = ("CpuTime", Takes("CPU_TIME", null)),
         ["DATE_AND_TIME"] = ("DateAndTime", Takes("DATE_AND_TIME", null, DataType.Character, DataType.Character, DataType.Character, DataType.Integer)),
         ["SYSTEM"] = ("RunCommand", Takes("SYSTEM", null, DataType.Character, DataType.Integer)),
     };

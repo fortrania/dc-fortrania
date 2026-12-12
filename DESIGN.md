@@ -478,6 +478,9 @@ finds one that is spelled.
   written, and one would skip the statement.
 - **A jump to an `END IF` lands after the block**, and one to an `END DO`
   at the end of the loop's body.
+- **A `DO` that names a label may end at an `END DO` that has it**, as
+  Fortran 90 allows. That `END DO` is read as the `CONTINUE` it stands
+  for, the last statement of the loop.
 - **A jump into a block or a loop from outside is refused**, with the
   lines of the jump and of the label. Older code may have it; none of the
   libraries counted in `PENDING.md` does.
@@ -4330,10 +4333,13 @@ the method, and a project scaffolded as a program gets a `Main` that
 does.
 
 **What a program takes from its compiler's library, the context supplies.**
-Procedures that no standard of the language defines are called by the
+Procedures that the standard of 1977 does not define are called by the
 reference sources and by most programs of their time: `EXIT`, `IARGC`,
-`GETARG`, `GETENV`, `DATE_AND_TIME`, `SYSTEM` and `FLUSH`. A call of one is written
-on the program's context, which has a method for each. They are the
+`GETARG`, `GETENV`, `DATE_AND_TIME`, `CPU_TIME`, `SYSTEM` and `FLUSH`. A call of one is written
+on the program's context, which has a method for each. `DATE_AND_TIME`
+and `CPU_TIME` are the language's own since, and a unit may name them in
+an `INTRINSIC` statement. `CPU_TIME` gives the seconds the processor has
+worked for the whole process, in single or double precision. They are the
 context's because they are about the program and not the library: its
 command line, its clock, which the host can replace, and whether it may
 have the operating system run a command, which it may not unless the host
