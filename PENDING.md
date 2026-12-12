@@ -835,6 +835,21 @@ it, with what it costs or gains measured; a caller who turns one on has
 left the digits of the reference compiler, and the comparison with it no
 longer holds for that translation.
 
+## The routines of extended precision the largest library can call
+
+**Some 130 files of the largest library are left out of what is put
+together from it, as its own build leaves them out unless asked.** They
+mend a solution step by step, and for that call vector and matrix
+routines that compute inside with more digits than they are given and
+give back.
+
+- **Those routines are a library of their own, and not written in
+  FORTRAN**, so there is nothing of it to translate.
+- **To look into**: what it would take to write the few of them that are
+  called as routines of our own, with a number kept as a pair of 64-bit
+  values, and whether the 130 files then give what the reference
+  compiler's give with the original.
+
 ## An extended-precision variant
 
 A translator option that maps `DOUBLE PRECISION` to a wider floating-point
