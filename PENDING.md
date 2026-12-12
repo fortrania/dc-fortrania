@@ -1484,7 +1484,7 @@ Few as they are, they have most of what the rest stands on:
 ### The descriptor
 
 - **One descriptor for every number of dimensions**, generic in the
-  type of the element: the address of the data, the length of an
+  type of the element: the address of the data, the size of an
   element, how many dimensions there are, and after it in memory, for
   each dimension, a lower bound, an extent and a stride in bytes. It is
   passed by its address, as everything is. The data is not after it: a
