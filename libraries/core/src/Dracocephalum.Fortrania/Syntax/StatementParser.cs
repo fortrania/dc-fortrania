@@ -84,6 +84,8 @@ internal static class StatementParser
             StatementKind.Read => ParseRead(statement),
             StatementKind.Write => ParseWrite(statement),
             StatementKind.Print => ParsePrint(statement),
+            StatementKind.Allocate => ParseAllocate(statement),
+            StatementKind.Deallocate => ParseDeallocate(statement),
             StatementKind.Open => new Statement.Open(ParseControlListStatement(statement, "OPEN")),
             StatementKind.Close => new Statement.Close(ParseControlListStatement(statement, "CLOSE")),
             StatementKind.Inquire => new Statement.Inquire(ParseControlListStatement(statement, "INQUIRE")),
@@ -163,6 +165,7 @@ internal static class StatementParser
         var isExternal = false;
         var isSaved = false;
         var isConstant = false;
+        var isAllocatable = false;
         while (reader.TryRead(TokenKind.Comma))
         {
             var attribute = reader.ReadName("An attribute is expected after a comma in a declaration.");
@@ -189,6 +192,9 @@ internal static class StatementParser
                     break;
                 case "PARAMETER":
                     isConstant = true;
+                    break;
+                case "ALLOCATABLE":
+                    isAllocatable = true;
                     break;
                 default:
                     throw reader.Fail($"The attribute {attribute} of a declaration is not translated yet.");
@@ -222,8 +228,71 @@ internal static class StatementParser
         while (reader.TryRead(TokenKind.Comma));
 
         reader.ExpectEnd();
-        return new Statement.TypeDeclaration(type, entities) { IsExternal = isExternal, IsSaved = isSaved, Constants = constants };
+        return new Statement.TypeDeclaration(type, entities) { IsExternal = isExternal, IsSaved = isSaved, IsAllocatable = isAllocatable, Constants = constants };
     }
+
+    // ALLOCATE ( A ( M, N ), B ( 0 : K ), STAT = S ): each array with the
+    // bounds it is to have, and last, if at all, where the status goes.
+    private static Statement.Allocate ParseAllocate(TokenizedStatement statement)
+    {
+        var reader = SplitKeyword(statement, "ALLOCATE");
+        reader.Expect(TokenKind.LeftParenthesis, "An opening parenthesis is expected after ALLOCATE.");
+        var arrays = new List<Allocation>();
+        Expression? status = null;
+        do
+        {
+            var name = reader.ReadName("The name of an array to allocate is expected.");
+            if (reader.TryRead(TokenKind.Assign))
+            {
+                status = ParseStatus(reader, name, "ALLOCATE");
+                break;
+            }
+
+            reader.Expect(TokenKind.LeftParenthesis, $"The bounds {name} is to have are expected after its name.");
+            var bounds = ParseDimensions(reader);
+            if (bounds.Exists(bound => bound.Upper is null))
+            {
+                throw reader.Fail($"Each dimension of {name} is given its greatest subscript where it is allocated.");
+            }
+
+            arrays.Add(new Allocation(name, bounds));
+        }
+        while (reader.TryRead(TokenKind.Comma));
+
+        reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after what ALLOCATE names.");
+        reader.ExpectEnd();
+        return arrays.Count == 0 ? throw reader.Fail("ALLOCATE names no array.") : new Statement.Allocate(arrays, status);
+    }
+
+    private static Statement.Deallocate ParseDeallocate(TokenizedStatement statement)
+    {
+        var reader = SplitKeyword(statement, "DEALLOCATE");
+        reader.Expect(TokenKind.LeftParenthesis, "An opening parenthesis is expected after DEALLOCATE.");
+        var names = new List<string>();
+        Expression? status = null;
+        do
+        {
+            var name = reader.ReadName("The name of an array to deallocate is expected.");
+            if (reader.TryRead(TokenKind.Assign))
+            {
+                status = ParseStatus(reader, name, "DEALLOCATE");
+                break;
+            }
+
+            names.Add(name);
+        }
+        while (reader.TryRead(TokenKind.Comma));
+
+        reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after what DEALLOCATE names.");
+        reader.ExpectEnd();
+        return names.Count == 0 ? throw reader.Fail("DEALLOCATE names no array.") : new Statement.Deallocate(names, status);
+    }
+
+    // Called after the equals sign of what is given by a keyword, which is
+    // the last thing in the parentheses.
+    private static Expression ParseStatus(Reader reader, string keyword, string statement) => keyword == "STAT"
+        ? reader.ParseExpression()
+        : throw reader.Fail($"{keyword}= in {statement} is not translated yet; STAT= is.");
 
     private static List<DeclaredEntity> ParseEntityList(Reader reader)
     {
@@ -249,6 +318,12 @@ internal static class StatementParser
             if (reader.TryRead(TokenKind.Star))
             {
                 bounds.Add(new DimensionBound(null, null));
+                continue;
+            }
+
+            if (reader.TryRead(TokenKind.Colon))
+            {
+                bounds.Add(new DimensionBound(null, null) { IsDeferred = true });
                 continue;
             }
 

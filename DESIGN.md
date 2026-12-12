@@ -1890,7 +1890,8 @@ the stage of that language.
   `INTENT` is read and not used: what a procedure reads and writes
   through its arguments is worked out, and is not taken on a
   declaration's word. `EXTERNAL`, `INTRINSIC` may have the two colons
-  with no type. Not taken: `ALLOCATABLE`, `POINTER`, `TARGET` and
+  with no type. `ALLOCATABLE` is taken for an array of a routine, as
+  said further on. Not taken: `POINTER`, `TARGET` and
   `OPTIONAL`, which are of the next language whole, and a value given
   where a name that is no constant is declared.
 - **`RECURSIVE` before `SUBROUTINE`**, and the subroutine may call
@@ -2297,6 +2298,49 @@ unit like any other, in the class the unit is in.
   brings in or declares**, as in `real(wp) function f ( x )` with the
   `USE` below it: the statements of a unit are read for kinds before its
   heading is.
+
+**An allocatable array of a routine is an address, a record of it, and
+its bounds as variables.** It is declared with a colon for each
+dimension, and has neither memory nor bounds until `ALLOCATE` gives it
+both.
+
+- **The record is a descriptor, `FortranArrayDescriptor<T>`**: the
+  address of the first element, the size of an element, a version, the
+  rank, what kind of array it is and a number for its type, and after it
+  in memory a `FortranArrayDimension` for each dimension, its lower
+  bound, how many elements lie along it and how many bytes from one to
+  the next. That is the layout of the descriptor Fortran 2018 gives a C
+  program. The elements are not in it.
+- **`FortranArray1D<T>` to `FortranArray7D<T>` are that descriptor with
+  room for its dimensions.** A routine declares the one of its array's
+  rank as a local, which costs nothing to take, and everything else
+  takes the address of the descriptor at its start.
+- **The elements are a block of the context's heap**, counted under a
+  use of their own. `ALLOCATE` takes it and `DEALLOCATE` gives it back,
+  in any order, which an arena that gives back to a mark could not do.
+  Nothing is said of what a new block holds.
+- **Each bound is a variable made for it**, set from the record after
+  every `ALLOCATE`. So the array is one whose bounds are known as the
+  program runs, like an argument's, and an element is found, a column
+  passed and a loop written as for any other. A lower bound has a
+  variable only where some `ALLOCATE` of the array writes one, and is
+  the number one otherwise.
+- **A routine of FORTRAN 77 is passed the address**, of the array or of
+  an element, and sees an array as it always did.
+- **A failure is a status where the statement has `STAT=`**, the
+  reference compiler's numbers: 5014 for an array that is allocated
+  already, 5020 for memory that is not to be had, 1 for a `DEALLOCATE`
+  of what is not allocated. Of several arrays in one statement none
+  after the one that failed is touched. Without `STAT=` the program
+  ends, by a `FortranAllocationException` with that number.
+- **What is still allocated when the routine is left is given back**,
+  however it is left: the statements of a routine that has such arrays
+  stand in a block that does it. A zero-sized array is allocated, and
+  begins at one.
+- **Refused for now**: an allocatable array that is kept, in a common
+  block, of a module, of text or an argument; a colon for a dimension
+  of an array that is not allocatable; `ERRMSG=` and the other keywords
+  of `ALLOCATE`; and more than seven dimensions.
 
 **The conditions of the C preprocessor say which lines of a file are
 read.** A library holds several builds in one file by them, with threads

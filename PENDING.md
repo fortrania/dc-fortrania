@@ -985,8 +985,11 @@ refuses is counted with what the first does.
     translates, and what is written for it as its own build puts it
     together, with the routines of vectors and matrices and those that
     tell the machine's numbers and without those that want the
-    routines of extended precision, compiles: 2,097 program units. It
-    has not run beyond those four.
+    routines of extended precision, compiles: 2,097 program units. Its
+    own program that tests the routines for linear equations in double
+    precision, 2,283 units with the library, writes what the reference
+    compiler's writes, line for line but for the time taken. The other
+    test programs have not run yet.
     They are few and at the root:
     the routines that make a plane rotation and that sum squares with a
     scale are called from some 25 others in each precision, and the
@@ -1480,12 +1483,23 @@ Few as they are, they have most of what the rest stands on:
 
 ### The descriptor
 
-- **A descriptor for each number of dimensions**, one to seven, generic
-  in the type of the element: the address of the data, and for each
-  dimension a lower bound, an extent and a stride. It is passed by its
-  address, as everything is. The data is not after it: a section is a
-  descriptor of its own over memory another owns, and nothing is copied
-  to make one.
+- **One descriptor for every number of dimensions**, generic in the
+  type of the element: the address of the data, the size of an
+  element, how many dimensions there are, and after it in memory, for
+  each dimension, a lower bound, an extent and a stride in bytes. It is
+  passed by its address, as everything is. The data is not after it: a
+  section is a descriptor of its own over memory another owns, and
+  nothing is copied to make one. Built, with the allocatable array of a
+  routine as its first use; `DESIGN.md` has how.
+- **A type for each number of dimensions, one to seven, is that
+  descriptor with room for its dimensions**, and nothing else: what a
+  routine declares, and what a procedure that takes an array of two
+  dimensions can say it takes. Whatever works on an array of any rank
+  takes the descriptor. Eight to fifteen come with the standard that
+  has them.
+- **A stride is in bytes** because the standard of 2018 has it so for
+  C, and because the parts of an array of structures lie a whole
+  structure apart, which is no whole number of their own size.
 - **It is made only where an array has to bring its shape**: across a
   call to a procedure that takes an array of assumed shape, and for an
   allocatable array or a pointer. Inside a routine the translator knows
@@ -1493,8 +1507,11 @@ Few as they are, they have most of what the rest stands on:
 - **It is designed with the loops and built after them**, so that the
   question the loops ask is one a descriptor can answer.
 - **It can be given as the descriptor the standard of 2018 has for
-  working with C**: what it holds is laid out so that one is made from
-  the other without a search.
+  working with C**: it is laid out as that one is, the address, the
+  size of an element and a version first, then the rank, the
+  attribute and the type, then the dimensions. Each compiler chooses
+  the sizes of what follows the first three, so a library another
+  compiler made is given a copy in that compiler's layout.
 - **A host is given a descriptor and does not write one**: made from a
   span or an array of the platform, its extents are those of the
   memory. A bare address says nothing of how much is behind it, now as
@@ -1583,6 +1600,13 @@ Few as they are, they have most of what the rest stands on:
    in fixed form, so the tests are programs of our own set against the
    reference compiler and the second, and the test programs of others
    where their terms allow.
+   - **Built**: the descriptor, and the allocatable array of a routine
+     with `ALLOCATE` and `DEALLOCATE`, which the test programs of the
+     largest library need in 48 files.
+   - **Left**: an argument of assumed shape and the `INTERFACE` block
+     for it; an allocatable array that is kept, of a module, of text or
+     an argument; `ALLOCATED`, and `SIZE` and the bounds asked of one;
+     `ERRMSG=`; an assignment that allocates; and pointers.
 
 ### Speed, afterwards: the kernel
 

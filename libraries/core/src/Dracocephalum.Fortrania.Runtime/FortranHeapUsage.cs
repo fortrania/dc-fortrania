@@ -31,4 +31,7 @@ enum FortranHeapUsage
 
     /// <summary>The working buffers of calls that need their own: the blocks of a <see cref="DynamicLayoutArena"/>.</summary>
     CallFrames,
+
+    /// <summary>What a program takes as it runs: the elements of its allocatable arrays.</summary>
+    Allocated,
 }

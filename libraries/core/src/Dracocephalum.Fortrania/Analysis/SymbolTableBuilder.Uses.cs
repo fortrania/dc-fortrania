@@ -64,6 +64,27 @@ internal static partial class SymbolTableBuilder
                     }
 
                     break;
+                case Statement.Allocate allocate:
+                    foreach (var array in allocate.Arrays)
+                    {
+                        Get(array.Name, location).AssignedAt ??= location;
+                        foreach (var bound in array.Bounds)
+                        {
+                            Use(bound.Lower, location);
+                            Use(bound.Upper, location);
+                        }
+                    }
+
+                    UseStatus(allocate.Status, location);
+                    break;
+                case Statement.Deallocate deallocate:
+                    foreach (var name in deallocate.Names)
+                    {
+                        Get(name, location).AssignedAt ??= location;
+                    }
+
+                    UseStatus(deallocate.Status, location);
+                    break;
                 case Statement.TakeTemporary take:
                     Get(take.Name, location).AssignedAt ??= location;
                     Use(take.Count, location);
@@ -166,6 +187,15 @@ internal static partial class SymbolTableBuilder
                 case Expression.Parenthesized parenthesized:
                     Use(parenthesized.Inner, location);
                     break;
+            }
+        }
+
+        // Where STAT= has the outcome of a statement stored.
+        private void UseStatus(Expression? status, SourceLocation location)
+        {
+            if (status is not null)
+            {
+                UseAsTarget(status, location);
             }
         }
 

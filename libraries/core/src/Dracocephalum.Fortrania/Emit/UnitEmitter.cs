@@ -267,7 +267,7 @@ internal sealed partial class UnitEmitter
             signature,
             _preamble.Statements,
             declarations,
-            _body.Statements)
+            Allocatables.Any() ? [new TreeStatement.TryFinally(_body.Statements, ReleaseAllocatables())] : _body.Statements)
         {
             Procedure = procedure,
             EntryPoint = name,
@@ -485,6 +485,13 @@ internal sealed partial class UnitEmitter
 
         foreach (var symbol in _table.Symbols.Where(symbol => symbol is { Kind: SymbolKind.Variable, IsDummyArgument: false } && _named.Contains(symbol)))
         {
+            if (symbol.IsAllocatable)
+            {
+                _line = symbol.Line;
+                DeclareAllocatable(file, symbol);
+                continue;
+            }
+
             // The result of a character function is an argument, not a local,
             // and a kept variable has been declared with the unit's block.
             if ((symbol.IsEntryPoint && symbol.Type!.Type == DataType.Character) || IsPlaced(symbol))

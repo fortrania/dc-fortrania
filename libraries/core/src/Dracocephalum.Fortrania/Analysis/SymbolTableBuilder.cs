@@ -60,7 +60,7 @@ internal static partial class SymbolTableBuilder
         // is gathered.
         // What a USE brings in is declared first of all: a kind is often a
         // constant of a module.
-        var table = new Builder(resolveInclude).Build(KindLowering.Lower(UseLowering.Lower(unit, resolveModule, host)));
+        var table = new Builder(resolveInclude).Build(AllocatableLowering.Lower(KindLowering.Lower(UseLowering.Lower(unit, resolveModule, host))));
 
         // A name that stands for several procedures is written, at each
         // reference, as the one its arguments suit, which their types
@@ -104,6 +104,8 @@ internal static partial class SymbolTableBuilder
 
         public bool IsSaved { get; set; }
 
+        public bool IsAllocatable { get; set; }
+
         public bool IsExternal { get; set; }
 
         public bool IsIntrinsic { get; set; }
@@ -139,6 +141,7 @@ internal static partial class SymbolTableBuilder
         {
             CommonBlock = CommonBlock,
             Origin = Origin,
+            IsAllocatable = IsAllocatable,
         };
     }
 
@@ -323,6 +326,7 @@ internal static partial class SymbolTableBuilder
                         // what a statement of FORTRAN 77 would.
                         entry.IsExternal |= declaration.IsExternal;
                         entry.IsSaved |= declaration.IsSaved;
+                        entry.IsAllocatable |= declaration.IsAllocatable && entity.Dimensions.Count > 0;
                         if (declaration.IsExternal || declaration.IsSaved)
                         {
                             Check(entry, location);

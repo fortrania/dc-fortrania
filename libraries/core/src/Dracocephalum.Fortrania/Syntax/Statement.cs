@@ -33,6 +33,9 @@ internal abstract record Statement
         /// <summary>Gets a value indicating whether the names are kept between calls, as <c>SAVE</c> says of them: the attribute of that name.</summary>
         public bool IsSaved { get; init; }
 
+        /// <summary>Gets a value indicating whether the names are allocatable arrays, as the attribute <c>ALLOCATABLE</c> makes them.</summary>
+        public bool IsAllocatable { get; init; }
+
         /// <summary>Gets the values of the names, each a constant as <c>PARAMETER</c> makes one: where the attribute of that name is given, one for each name, in order.</summary>
         public IReadOnlyList<NamedConstant> Constants { get; init; } = [];
     }
@@ -210,6 +213,16 @@ internal abstract record Statement
 
     /// <summary><c>END SELECT</c>.</summary>
     public sealed record EndSelect : Statement;
+
+    /// <summary><c>ALLOCATE</c>: memory taken for allocatable arrays, each with the bounds it then has.</summary>
+    /// <param name="Arrays">The arrays, in order.</param>
+    /// <param name="Status">Where <c>STAT=</c> has the outcome stored, or <see langword="null"/>: a failure then ends the program.</param>
+    public sealed record Allocate(IReadOnlyList<Allocation> Arrays, Expression? Status) : Statement;
+
+    /// <summary><c>DEALLOCATE</c>: the memory of allocatable arrays given back.</summary>
+    /// <param name="Names">The names of the arrays, in upper case and in order.</param>
+    /// <param name="Status">Where <c>STAT=</c> has the outcome stored, or <see langword="null"/>: a failure then ends the program.</param>
+    public sealed record Deallocate(IReadOnlyList<string> Names, Expression? Status) : Statement;
 
     /// <summary>
     /// Memory taken for a temporary array, for as long as the statement

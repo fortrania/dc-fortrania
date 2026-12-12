@@ -53,7 +53,10 @@ where the code leans on it. Why something is as it is belongs in
 | Convention | The shape translated procedures present to their callers: how names are spelled, how a logical result comes back, where the length of a character argument goes. |
 | Runtime | The small hand-written library translated code calls for what FORTRAN has built in: character values, input and output, integer powers. |
 | Kernel | The part of the runtime written for the processor's instructions over several elements at once: routines that each do one thing over arrays and have a plain counterpart that says what the result is. Planned. Not a kernel of the SPICE Toolkit, which is a file of data. |
-| Descriptor | What an array that brings its shape with it is passed as: the address of its data and, for each dimension, a lower bound, an extent and a stride. Planned. |
+| Descriptor | What an array that brings its shape with it is reached by, `FortranArrayDescriptor<T>`: the address of its data, the size of an element and the rank, and for each dimension a lower bound, an extent and a stride in bytes. The data is not in it. An array of FORTRAN 77 has none and is a bare address. |
+| Allocatable array | An array of Fortran 90 declared with a colon for each dimension, which has its bounds and its memory from `ALLOCATE` until `DEALLOCATE`, or until the routine it is of is left. |
+| Rank | How many dimensions an array has. A single value has none. |
+| Extent | How many elements lie along one dimension of an array. |
 | Temporary array | An array the translator makes for a statement over arrays that needs somewhere to keep values: a copy where two sides overlap, an array written out, what `TRANSFER` gives. Its memory is a frame taken where the statement is and given back after it. |
 | Module | A program unit of Fortran 90 that is never called: a place with a name that holds constants, variables, types and procedures, which other units bring in by `USE`. It is a class nested in its library's: static for a module of constants, and one made with the library for a module that has procedures. |
 | Internal procedure | A procedure of Fortran 90 that stands inside another unit, after `CONTAINS`, and that only that unit can call. One that uses nothing of the unit is written as a procedure beside it, under a name made of both. |

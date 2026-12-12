@@ -32,6 +32,10 @@ internal static class NameWalker
         Statement.DoWhile loop => NamesIn(loop.Condition),
         Statement.SelectCase select => NamesIn(select.Selector),
         Statement.Case chosen => NamesIn(chosen.Ranges.SelectMany(range => new[] { range.Low, range.High })),
+        Statement.Allocate allocate => allocate.Arrays
+            .SelectMany(array => NamesIn(array.Bounds.SelectMany(bound => new[] { bound.Lower, bound.Upper })).Prepend(array.Name))
+            .Concat(NamesIn(allocate.Status)),
+        Statement.Deallocate deallocate => deallocate.Names.Concat(NamesIn(deallocate.Status)),
         Statement.TakeTemporary take => NamesIn(take.Count).Prepend(take.Name),
         Statement.ReleaseTemporary release => [release.Name],
         Statement.TransferStorage transfer => NamesIn([transfer.Target, transfer.TargetCount, transfer.Source, transfer.SourceCount]),

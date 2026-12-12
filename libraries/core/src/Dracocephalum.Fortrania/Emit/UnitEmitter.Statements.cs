@@ -163,6 +163,14 @@ internal sealed partial class UnitEmitter
                 _body.Add(new TreeStatement.Evaluate(InvocationNode(call.Name, call.Arguments)));
                 break;
 
+            case Statement.Allocate allocate:
+                WriteAllocate(allocate);
+                break;
+
+            case Statement.Deallocate deallocate:
+                WriteDeallocate(deallocate);
+                break;
+
             // Memory for a temporary array is a frame of the arena of
             // frames, taken where the statement is and let go of after
             // it: not the stack's, which gives nothing back before the
