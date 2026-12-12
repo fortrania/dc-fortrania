@@ -175,9 +175,21 @@ internal static class SourceParser
                         throw Misplaced(parsed, "END DO has no DO to close");
                     }
 
+                    // A DO that names a label may end at an END DO that
+                    // has it, from Fortran 90 on. That END DO is the last
+                    // statement of the loop as a CONTINUE would be: one
+                    // that goes to it goes on with the next turn.
                     if (loop.EndLabel is { } named)
                     {
-                        throw Misplaced(parsed, $"END DO cannot close a DO that ends at the statement labelled {named}");
+                        if (source.Label != named)
+                        {
+                            throw Misplaced(parsed, $"END DO cannot close a DO that ends at the statement labelled {named}");
+                        }
+
+                        var last = parsed with { Statement = new Statement.Continue() };
+                        Target.Add(new Construct.Simple(last));
+                        CloseLoopsEndingAt(last);
+                        return;
                     }
 
                     _open.Pop();

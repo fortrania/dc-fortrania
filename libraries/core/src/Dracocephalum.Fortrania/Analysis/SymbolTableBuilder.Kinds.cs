@@ -10,6 +10,10 @@ internal static partial class SymbolTableBuilder
         private static readonly TypeSpecification ImplicitInteger = new(DataType.Integer, null);
         private static readonly TypeSpecification ImplicitReal = new(DataType.Real, null);
 
+        // The subroutines the language has of its own, which a unit may
+        // name in an INTRINSIC statement as it may a function.
+        private static readonly HashSet<string> IntrinsicSubroutines = new(StringComparer.Ordinal) { "CPU_TIME", "DATE_AND_TIME" };
+
         private Symbol Finish(Draft entry)
         {
             var kind = Classify(entry);
@@ -58,7 +62,7 @@ internal static partial class SymbolTableBuilder
                 return ClassifyEntryPoint(entry);
             }
 
-            if (entry.IsIntrinsic)
+            if (entry.IsIntrinsic && !(entry.CalledAt is not null && IntrinsicSubroutines.Contains(entry.Name)))
             {
                 if (!Intrinsics.Contains(entry.Name))
                 {

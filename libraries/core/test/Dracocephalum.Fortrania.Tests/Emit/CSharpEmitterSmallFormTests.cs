@@ -50,6 +50,15 @@ public class CSharpEmitterSmallFormTests
                  IF ( I .EQ. 5 ) EXIT
               END DO
               PRINT '(A,I4)', 'while', I
+              ! An END DO that has the label its DO names.
+              N = 0
+              DO 40 I = 1, 3
+                 DO 35 J = 1, 3
+                    IF ( J .EQ. 2 ) GO TO 35
+                    N = N + J
+           35    END DO
+           40 END DO
+              PRINT '(A,I4)', 'ended', N
               NAME = 'a ! in it'
               TAG = "it's"
               WORD = 'sixsix'
@@ -73,6 +82,7 @@ public class CSharpEmitterSmallFormTests
         "odd to seven  16   9",
         "found  23   2   3  20",
         "while   5",
+        "ended  12",
         "a ! in i|it's|sixsix|x",
         "!z",
         "lengths   3.750   -3.00    4.00",

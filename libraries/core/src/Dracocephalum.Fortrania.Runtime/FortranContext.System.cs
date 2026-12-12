@@ -169,6 +169,14 @@ sealed unsafe partial class FortranContext
         SetText(value, valueLength, variable.Length == 0 ? string.Empty : Environment.GetEnvironmentVariable(variable) ?? string.Empty);
     }
 
+    /// <summary><c>CALL CPU_TIME ( TIME )</c>: how long the processor has worked for the process.</summary>
+    /// <param name="time">Is set to the seconds, of which only the difference between two calls says anything.</param>
+    public void CpuTime(float* time) => *time = (float)Environment.CpuUsage.TotalTime.TotalSeconds;
+
+    /// <summary><c>CALL CPU_TIME ( TIME )</c>, for a variable of double precision.</summary>
+    /// <param name="time">Is set to the seconds, of which only the difference between two calls says anything.</param>
+    public void CpuTime(double* time) => *time = Environment.CpuUsage.TotalTime.TotalSeconds;
+
     /// <summary><c>CALL DATE_AND_TIME ( DATE )</c>.</summary>
     /// <param name="date">Is set to the date as <c>CCYYMMDD</c>.</param>
     /// <param name="dateLength">The length of <paramref name="date"/>.</param>
