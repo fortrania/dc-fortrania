@@ -53,7 +53,7 @@ where the code leans on it. Why something is as it is belongs in
 | Convention | The shape translated procedures present to their callers: how names are spelled, how a logical result comes back, where the length of a character argument goes. |
 | Runtime | The small hand-written library translated code calls for what FORTRAN has built in: character values, input and output, integer powers. |
 | Kernel | The part of the runtime written for the processor's instructions over several elements at once: routines that each do one thing over arrays and have a plain counterpart that says what the result is. Planned. Not a kernel of the SPICE Toolkit, which is a file of data. |
-| Descriptor | What an array that brings its shape with it is reached by, `FortranArrayDescriptor<T>`: the address of its data, the length of an element and the rank, and for each dimension a lower bound, an extent and a stride in bytes. The data is not in it. An array of FORTRAN 77 has none and is a bare address. |
+| Descriptor | What an array that brings its shape with it is reached by, `FortranArrayDescriptor<T>`: the address of its data, the size of an element and the rank, and for each dimension a lower bound, an extent and a stride in bytes. The data is not in it. An array of FORTRAN 77 has none and is a bare address. |
 | Allocatable array | An array of Fortran 90 declared with a colon for each dimension, which has its bounds and its memory from `ALLOCATE` until `DEALLOCATE`, or until the routine it is of is left. |
 | Rank | How many dimensions an array has. A single value has none. |
 | Extent | How many elements lie along one dimension of an array. |

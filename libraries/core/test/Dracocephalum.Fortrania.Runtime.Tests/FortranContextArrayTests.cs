@@ -18,7 +18,7 @@ public unsafe class FortranContextArrayTests
         // Assert
         array->IsAllocated.ShouldBeTrue();
         array->Count.ShouldBe(12);
-        (array->ElementLength, array->Version, array->Rank, array->Category).ShouldBe((8, FortranArrayDescriptor.Version, (byte)2, FortranArrayCategory.Allocatable));
+        (array->ElementSize, array->Version, array->Rank, array->Category).ShouldBe((8, FortranArrayDescriptor.Version, (byte)2, FortranArrayCategory.Allocatable));
         (storage.Dimension1.LowerBound, storage.Dimension1.Extent, storage.Dimension1.Stride).ShouldBe((1, 3, 8));
         (storage.Dimension2.LowerBound, storage.Dimension2.Extent, storage.Dimension2.Stride).ShouldBe((-1, 4, 24));
         (array->GetLowerBound(2), array->GetUpperBound(2)).ShouldBe((-1, 2));

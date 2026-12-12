@@ -33,7 +33,7 @@ static unsafe class FortranArrayDescriptor
         var array = (FortranArrayDescriptor<T>*)storage;
         *array = new FortranArrayDescriptor<T>
         {
-            ElementLength = sizeof(T),
+            ElementSize = sizeof(T),
             Version = Version,
             Rank = (byte)rank,
             Category = FortranArrayCategory.Allocatable,

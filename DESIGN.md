@@ -2305,7 +2305,7 @@ dimension, and has neither memory nor bounds until `ALLOCATE` gives it
 both.
 
 - **The record is a descriptor, `FortranArrayDescriptor<T>`**: the
-  address of the first element, the length of an element, a version, the
+  address of the first element, the size of an element, a version, the
   rank, what kind of array it is and a number for its type, and after it
   in memory a `FortranArrayDimension` for each dimension, its lower
   bound, how many elements lie along it and how many bytes from one to

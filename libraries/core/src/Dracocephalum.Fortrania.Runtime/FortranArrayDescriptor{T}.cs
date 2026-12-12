@@ -19,7 +19,7 @@ namespace Dracocephalum.Fortrania.Runtime;
 /// <remarks>
 /// <para>
 /// It is laid out as the descriptor that Fortran 2018 gives a C program
-/// is, <c>CFI_cdesc_t</c>: the address, the length of an element and a
+/// is, <c>CFI_cdesc_t</c>: the address, the size of an element and a
 /// version first, then the rank, the attribute, here the category, and the type, then the
 /// dimensions.
 /// </para>
@@ -44,7 +44,7 @@ unsafe struct FortranArrayDescriptor<T>
     public T* Address { get; set; }
 
     /// <summary>Gets or sets how many bytes an element takes.</summary>
-    public nint ElementLength { get; set; }
+    public nint ElementSize { get; set; }
 
     /// <summary>Gets or sets the version of this layout, <see cref="FortranArrayDescriptor.Version"/>.</summary>
     public int Version { get; set; }
@@ -56,7 +56,7 @@ unsafe struct FortranArrayDescriptor<T>
     public FortranArrayCategory Category { get; set; }
 
     /// <summary>Gets or sets a number for the type of an element, which nothing reads yet and is zero.</summary>
-    public short TypeCode { get; set; }
+    public short ElementTypeCode { get; set; }
 
     /// <summary>Gets a value indicating whether there is memory behind the array.</summary>
     public readonly bool IsAllocated => Address != null;

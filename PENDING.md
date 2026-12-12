@@ -1508,7 +1508,7 @@ Few as they are, they have most of what the rest stands on:
   question the loops ask is one a descriptor can answer.
 - **It can be given as the descriptor the standard of 2018 has for
   working with C**: it is laid out as that one is, the address, the
-  length of an element and a version first, then the rank, the
+  size of an element and a version first, then the rank, the
   attribute and the type, then the dimensions. Each compiler chooses
   the sizes of what follows the first three, so a library another
   compiler made is given a copy in that compiler's layout.
