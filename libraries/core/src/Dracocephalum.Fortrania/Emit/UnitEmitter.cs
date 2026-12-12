@@ -50,9 +50,11 @@ internal sealed partial class UnitEmitter
     private const string TemporaryMark = "_mark";
 
     // What a faithful translation raises: a statement that cannot be
-    // reached, a variable that is set and never read, and a variable
-    // assigned to itself, which a conversion to its own type comes to.
-    private static readonly string[] OwnSuppressions = ["CS0162", "CS0219", "CS1717"];
+    // reached, a variable that is set and never read, a variable
+    // assigned to itself, which a conversion to its own type comes to,
+    // and a variable compared with itself, which is how a program asks
+    // whether a value is no number.
+    private static readonly string[] OwnSuppressions = ["CS0162", "CS0219", "CS1717", "CS1718"];
 
     private readonly SymbolTable _table;
 

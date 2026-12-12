@@ -1834,8 +1834,10 @@ inside a procedure does not change with the convention.
 
 **Every emitted file switches off the diagnostics it is known to raise.** A
 faithful translation has statements that cannot be reached, variables set
-and never read, and variables assigned to themselves, because the source
-has them. The emitter names those three in a `#pragma` at the top of each file and adds whatever the options
+and never read, variables assigned to themselves, and variables compared
+with themselves, because the source has them; the last is how a program
+written before the language had a function for it asks whether a value is
+no number. The emitter names those four in a `#pragma` at the top of each file and adds whatever the options
 list, so that a project with warnings as errors can take the files as they
 are. A convention with lower-case method names is the usual reason to list
 more.
