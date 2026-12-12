@@ -117,7 +117,8 @@ internal sealed partial class UnitEmitter
         Statement.Call or Statement.LogicalIf or Statement.Return or Statement.Stop or Statement.Pause or Statement.Continue or Statement.Exit or Statement.Cycle or Statement.GoTo
             or Statement.ComputedGoTo or Statement.ArithmeticIf or Statement.AssignLabel or Statement.AssignedGoTo
             or Statement.Read or Statement.Write or Statement.Print or Statement.Open or Statement.Close
-            or Statement.Inquire or Statement.Rewind or Statement.Backspace or Statement.EndFile => true,
+            or Statement.Inquire or Statement.Rewind or Statement.Backspace or Statement.EndFile
+            or Statement.Allocate or Statement.Deallocate => true,
         _ => false,
     };
 }

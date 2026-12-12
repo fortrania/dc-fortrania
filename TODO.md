@@ -29,7 +29,10 @@ undecided adds it here rather than mentioning it once in a conversation.
       anywhere else a host would have to cast at every call. A wrapper
       over managed memory needs neither: it takes a span, a truth value
       or a reference, which C# tells apart already; `PENDING.md`, *A
-      managed layer made from a description*, has that layer. Close by: choosing in
+      managed layer made from a description*, has that layer. The name of
+      the second is open: an array that brings its description is a
+      `FortranArray2D<T>` and the like, so a mark for one that brings
+      none wants a name that is not taken for the general case. Close by: choosing in
       the round that finishes what is built in part, the logical with a
       timing beside it since it changes every routine that has one.
 - [ ] **Whether a chain of calls that returns to a unit is reported when

@@ -54,6 +54,8 @@ internal static class StatementClassifier
         ("READ", StatementKind.Read),
         ("WRITE", StatementKind.Write),
         ("PRINT", StatementKind.Print),
+        ("ALLOCATE", StatementKind.Allocate),
+        ("DEALLOCATE", StatementKind.Deallocate),
         ("OPEN", StatementKind.Open),
         ("CLOSE", StatementKind.Close),
         ("INQUIRE", StatementKind.Inquire),

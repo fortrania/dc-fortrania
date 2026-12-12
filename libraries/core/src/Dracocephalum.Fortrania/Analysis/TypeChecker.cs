@@ -134,6 +134,18 @@ internal static class TypeChecker
                 case Statement.ComputedGoTo jump:
                     ExpectInteger(jump.Selector, "The selector of a computed GO TO", at);
                     break;
+                case Statement.Allocate allocate:
+                    foreach (var bound in allocate.Arrays.SelectMany(array => array.Bounds))
+                    {
+                        ExpectInteger(bound.Lower, "A bound of an array that is allocated", at);
+                        ExpectInteger(bound.Upper, "A bound of an array that is allocated", at);
+                    }
+
+                    ExpectInteger(allocate.Status, "What STAT= names", at);
+                    break;
+                case Statement.Deallocate deallocate:
+                    ExpectInteger(deallocate.Status, "What STAT= names", at);
+                    break;
                 case Statement.TakeTemporary take:
                     ExpectInteger(take.Count, "The number of elements of a temporary array", at);
                     break;

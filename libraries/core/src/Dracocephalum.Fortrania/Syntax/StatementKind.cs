@@ -150,6 +150,12 @@ internal enum StatementKind
     /// <summary><c>PRINT</c>.</summary>
     Print,
 
+    /// <summary><c>ALLOCATE</c>.</summary>
+    Allocate,
+
+    /// <summary><c>DEALLOCATE</c>.</summary>
+    Deallocate,
+
     /// <summary><c>OPEN</c>.</summary>
     Open,
 

@@ -242,6 +242,22 @@ internal static class UnitSummarizer
                 case Statement.DoWhile loop:
                     Collect(loop.Condition, at);
                     break;
+                case Statement.Allocate allocate:
+                    foreach (var bound in allocate.Arrays.SelectMany(array => array.Bounds))
+                    {
+                        Collect(bound.Lower, at);
+                        Collect(bound.Upper, at);
+                    }
+
+                    if (allocate.Status is { } stored)
+                    {
+                        CollectTarget(stored, at);
+                    }
+
+                    break;
+                case Statement.Deallocate { Status: { } outcome }:
+                    CollectTarget(outcome, at);
+                    break;
                 case Statement.TakeTemporary take:
                     Collect(take.Count, at);
                     break;

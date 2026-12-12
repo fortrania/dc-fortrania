@@ -62,6 +62,13 @@ internal sealed record Symbol(
         ? ModuleOrigin.Qualify(origin.Module, origin.Name)
         : Name;
 
+    /// <summary>
+    /// Gets a value indicating whether the name is an allocatable array:
+    /// one whose memory <c>ALLOCATE</c> takes, and whose bounds are
+    /// variables made for them, which that statement sets.
+    /// </summary>
+    public bool IsAllocatable { get; init; }
+
     /// <summary>Gets a value indicating whether the name is an array.</summary>
     public bool IsArray => Dimensions.Count > 0;
 
