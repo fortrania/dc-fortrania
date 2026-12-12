@@ -862,6 +862,28 @@ so one has to be written or adopted; the toolkit's convergence tolerances
 are tuned for 64 bits and need review; and the regression tests' expected
 values no longer apply exactly.
 
+**Two wider types are thought of, for two different wants.** Nothing is
+measured yet, and a measurement comes before either is built.
+
+- **A pair of 64-bit values** gives some 31 digits within the range of
+  the 64-bit type. Each operation is a short run of ordinary ones, so it
+  needs no call and is the same on every processor. It is not a format
+  of the standard for floating point, and gives no other compiler's
+  digits. This is the one for less round-off.
+- **The type of 80 bits** gives some 19 digits and a wider range, and
+  is what the reference compiler has as a kind of real on one family of
+  processors. It is the one for a program that declares that kind and
+  is to give that compiler's digits.
+  - **Written out in our own code everywhere**, which is the easiest of
+    the wider formats to write, its fraction being 64 bits exactly.
+  - **On the processors that have it, the processor's own instructions
+    as a faster way** that a caller turns on: .NET cannot write them,
+    so they come as machine code beside the runtime, and whole loops go
+    into one call, the call being what costs. The four operations and
+    the square root are rounded exactly in both ways, so each checks
+    the other bit for bit; the other functions stay in our own code,
+    the processor's not being exact.
+
 ## A variant with 16-bit characters
 
 A translator option that makes the default `CHARACTER` kind a 16-bit unit
