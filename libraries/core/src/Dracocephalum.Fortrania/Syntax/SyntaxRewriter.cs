@@ -52,7 +52,7 @@ internal static class SyntaxRewriter
         [
             .. entities.Select(entity => entity with
             {
-                Dimensions = [.. entity.Dimensions.Select(bound => new DimensionBound(Optional(bound.Lower), Optional(bound.Upper)))],
+                Dimensions = [.. entity.Dimensions.Select(bound => bound with { Lower = Optional(bound.Lower), Upper = Optional(bound.Upper) })],
                 Length = Length(entity.Length),
             }),
         ];
@@ -83,7 +83,7 @@ internal static class SyntaxRewriter
             Statement.Case chosen => chosen with { Ranges = [.. chosen.Ranges.Select(range => range with { Low = Optional(range.Low), High = Optional(range.High) })] },
             Statement.Allocate allocate => allocate with
             {
-                Arrays = [.. allocate.Arrays.Select(array => array with { Bounds = [.. array.Bounds.Select(bound => new DimensionBound(Optional(bound.Lower), Optional(bound.Upper)))] })],
+                Arrays = [.. allocate.Arrays.Select(array => array with { Bounds = [.. array.Bounds.Select(bound => bound with { Lower = Optional(bound.Lower), Upper = Optional(bound.Upper) })] })],
                 Status = Optional(allocate.Status),
             },
             Statement.Deallocate deallocate => deallocate with { Status = Optional(deallocate.Status) },

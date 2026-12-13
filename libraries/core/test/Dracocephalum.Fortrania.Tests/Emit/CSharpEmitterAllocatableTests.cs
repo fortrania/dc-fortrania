@@ -128,7 +128,7 @@ public class CSharpEmitterAllocatableTests
     public void Emit_WhenNoAllocateGivesALowerBound_ShouldWriteItAsOne()
     {
         // Arrange
-        const string Plain = "      SUBROUTINE S ( N )|      INTEGER N|      REAL, ALLOCATABLE :: Z(:,:)|      ALLOCATE ( Z(N,2) )|      Z(1,2) = 1.0|      END";
+        const string Plain = "      SUBROUTINE S ( N )|      INTEGER N|      REAL(KIND=4), ALLOCATABLE, DIMENSION(:,:) :: Z|      ALLOCATE ( Z(N,2) )|      Z(1,2) = 1.0|      END";
 
         // Act
         var file = TranslatedProgram.Translate(Plain.Replace('|', '\n'))[0];
