@@ -15,6 +15,7 @@ public class ConstantEvaluatorTests
     [InlineData("MIXED = 1 / 3 * 3.0 + 0.1", 1.00000001490116119E-01)]
     [InlineData("FROMI = 7 / 2", 3.0)]
     [InlineData("DSUM = 0.1 + 0.2D0", 3.00000001490116130E-01)]
+    [InlineData("DPART = ( 1.5D0, 2.0D0 )", 1.5)]
     public void ValueOf_WhenConstantIsDoublePrecision_ShouldComputeAsTheReferenceCompilerDoes(string definition, double expected)
     {
         // Act
@@ -32,6 +33,7 @@ public class ConstantEvaluatorTests
     [InlineData("RSQ = 2.0 ** 0.5", 1.414213538E+00f)]
     [InlineData("RWIDE = 1.D0 / 3", 3.333333433E-01f)]
     [InlineData("RINT = 3", 3f)]
+    [InlineData("RPART = ( 2.5, 1.0 )", 2.5f)]
     public void ValueOf_WhenConstantIsReal_ShouldComputeInSinglePrecision(string definition, float expected)
     {
         // Act

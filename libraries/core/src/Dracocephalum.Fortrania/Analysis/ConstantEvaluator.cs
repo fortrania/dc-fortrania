@@ -452,6 +452,19 @@ internal sealed class ConstantEvaluator
     private Constant Convert(Constant value, Symbol constant, SourceLocation at)
     {
         var type = constant.Type!;
+
+        // A complex value given to a number that is not complex is its
+        // real part.
+        if (type.Type is DataType.Integer or DataType.Real or DataType.DoublePrecision)
+        {
+            value = value switch
+            {
+                Constant.Complex complex => new Constant.Real(complex.RealPart),
+                Constant.DoubleComplex complex => new Constant.DoublePrecision(complex.RealPart),
+                _ => value,
+            };
+        }
+
         switch (type.Type)
         {
             case DataType.Integer when IsNumeric(value):
