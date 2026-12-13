@@ -258,8 +258,10 @@ undecided adds it here rather than mentioning it once in a conversation.
     holds. It has, since, how much of each standard is translated and
     what has been translated and checked, the first held against
     `FEATURES.md` by a test.
-  - **A file of that map for agents**, `llms.txt`, which not every agent
-    looks for.
+  - **A file of that map for agents**, `llms.txt`, is written, and a
+    test holds it to naming every document. A pull request that changes
+    a document is linted, and one that changes a document the tests read
+    is built and tested.
   - **`DESIGN.md` is in parts by area**, in `docs/design`, each short
     enough to be fetched whole and each decision a heading that a link
     reaches; a test follows every link of the documents and holds the

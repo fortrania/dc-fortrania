@@ -1,0 +1,60 @@
+# Fortrania
+
+> A translator from FORTRAN to C# source, and the runtime the translated code calls. This file lists the
+> repository's documents for a reader that fetches files: each is plain Markdown at the address given, and
+> none is longer than a tool reads in one piece.
+
+A document cites another by a link to a heading, so a heading's anchor leads to the passage. The design and the
+plans are in parts by area, under the same names in `docs/design` and `docs/pending`.
+
+## Start here
+
+- [README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/README.md): What Fortrania is, how much of each standard of the language it translates, and what has been translated and checked
+- [FEATURES.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/FEATURES.md): Every feature of the language, standard by standard, with whether it is translated; and what Fortrania gives beside the language
+- [VARIANCES.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/VARIANCES.md): Where translated code knowingly behaves otherwise than the reference compiler, each under a name
+- [GLOSSARY.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/GLOSSARY.md): What the words used in the code and the documents mean here
+- [ROADMAP.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/ROADMAP.md): The stages ahead, in the order they are to be reached
+- [TODO.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/TODO.md): What is open: owed, undecided or blocked
+- [libraries/core/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/libraries/core/README.md): How the command and the build package are used
+
+## Design: why it is built as it is
+
+- [DESIGN.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/DESIGN.md): How the whole works, in a few lines, and what each file below holds
+- [docs/design/source.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/source.md): How a file of source becomes statements: the lexer, Hollerith constants, how lines end, free form, the conditions of the C preprocessor
+- [docs/design/analysis.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/analysis.md): What a name means in a program unit, and what one unit, and one project, knows of another
+- [docs/design/emitted-code.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/emitted-code.md): The shape of the code that is written, and the choices made for its speed
+- [docs/design/language-77.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/language-77.md): How each construct of FORTRAN 77 is written
+- [docs/design/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/language-90.md): How each construct of Fortran 90 is written
+- [docs/design/memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/memory.md): What is kept between calls, common blocks, the working buffers of a call, the stack and the heap
+- [docs/design/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/runtime.md): Libraries and contexts, options, what is thrown, threads, what the context supplies
+- [docs/design/input-output.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/input-output.md): The statements of input and output, formats, numbers as text, records, the console
+- [docs/design/files.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/files.md): Providers and rules, connections, who else may have a file
+- [docs/design/files-in-memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/files-in-memory.md): Snapshots, what a program may do to a file on disk, copy on write, files a host mounts, streams
+- [docs/design/translation.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/translation.md): Settings files, sources, a routine for each platform, projects, plugins
+- [docs/design/tooling.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/tooling.md): The command, the build package, versions and pipelines, the tools
+
+## Planned: decided and not built
+
+- [PENDING.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/PENDING.md): How the plans are kept, and what each file below holds
+- [docs/pending/emitted-code.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/emitted-code.md): A tree between the analysis and the writers, what could be written more simply, a checked build, measurements still to make
+- [docs/pending/language-77.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/language-77.md): What of FORTRAN 77 is not handled yet
+- [docs/pending/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/language-90.md): The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need
+- [docs/pending/memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/memory.md): Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more
+- [docs/pending/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/runtime.md): A library and its context, a pool of contexts, a setting for each variance, settings by platform
+- [docs/pending/input-output.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/input-output.md): The input and output still to build, and numbers as text without a string for each
+- [docs/pending/files.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/files.md): What a `FortranIO` and its providers do not do yet
+- [docs/pending/translation.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/translation.md): What the settings do not do yet, what a translation reports, the translator's own speed and shape
+- [docs/pending/tooling.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/tooling.md): What the command does not do yet, translating as a step of the build, conformance
+- [docs/pending/product.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/product.md): What comes with publishing and after: variants of a library, messages in other languages, other back ends, a managed layer
+
+## Working in the repository
+
+- [AGENTS.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/AGENTS.md): The layout, and which rule to read before which kind of change
+- [docs/rules/AGENTS.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/AGENTS.md): The rules that are this repository's own, and when each applies
+- [docs/rules/performance.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/performance.md): Rules for code that runs while a translated program computes or reads a file
+- [docs/rules/portability.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/portability.md): Rules for binary data, hardware intrinsics and what differs by system
+- [libraries/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/libraries/README.md): The components that are published
+- [tools/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/README.md): The components that build, test or measure the rest
+- [tools/conformance/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/conformance/README.md): The tool that sets a translation of a suite of programs against a reference compiler
+- [tools/conformance/src/Dracocephalum.Fortrania.Conformance/Suites/fcvs21/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/conformance/src/Dracocephalum.Fortrania.Conformance/Suites/fcvs21/README.md): Where the validation suite kept with that tool is from, and the terms of its use
+- [tools/benchmarks/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/benchmarks/README.md): The tool that measures the runtime and the forms the translator could write
