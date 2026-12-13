@@ -1,3 +1,8 @@
+C> feature: `DO` with a label: a step, a step below zero, and no turn at all
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 280
       PROGRAM MAIN
       INTEGER I, N
       N = 0

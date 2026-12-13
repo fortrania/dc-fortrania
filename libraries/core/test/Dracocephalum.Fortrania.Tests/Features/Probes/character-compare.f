@@ -1,3 +1,8 @@
+C> feature: Character comparison, with `LGE`, `LGT`, `LLE`, `LLT`, `INDEX`, `ICHAR` and `CHAR`
+C> standard: FORTRAN 77
+C> area: Types
+C> status: done
+C> order: 120
       PROGRAM MAIN
       CHARACTER*4 A, B
       A = 'abc'

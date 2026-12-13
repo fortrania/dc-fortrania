@@ -1,3 +1,8 @@
+!> feature: `DO` ended by `END DO`, with `EXIT` and `CYCLE`
+!> standard: Fortran 90
+!> area: Control
+!> status: done
+!> order: 710
 program main
   integer :: i, n
   n = 0

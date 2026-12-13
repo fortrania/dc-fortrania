@@ -1,0 +1,6 @@
+!> feature: Lines of up to ten thousand characters, and statements of a million
+!> standard: Fortran 2023
+!> area: Source form
+!> status: not yet
+!> order: 1680
+!> note: No probe.

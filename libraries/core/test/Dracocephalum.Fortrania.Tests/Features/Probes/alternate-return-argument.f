@@ -1,3 +1,8 @@
+C> feature: A subroutine with alternate returns passed as an argument
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: not yet
+C> order: 360
       PROGRAM MAIN
       EXTERNAL CHECK
       CALL VIA ( CHECK )

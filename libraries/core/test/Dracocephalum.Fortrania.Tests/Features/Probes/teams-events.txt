@@ -1,0 +1,6 @@
+!> feature: Teams, events and collective subroutines for coarrays
+!> standard: Fortran 2018
+!> area: Parallel programs
+!> status: not yet
+!> order: 1650
+!> note: No probe.

@@ -1,3 +1,8 @@
+C> feature: `ASSIGN` and assigned `GO TO`
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 250
       PROGRAM MAIN
       INTEGER L
       ASSIGN 20 TO L

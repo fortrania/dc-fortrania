@@ -1,3 +1,8 @@
+C> feature: `DATA`, with repeat counts and implied `DO` loops
+C> standard: FORTRAN 77
+C> area: Storage
+C> status: done
+C> order: 220
       PROGRAM MAIN
       INTEGER A ( 5 ), B ( 2, 2 ), I, J
       CHARACTER*3 W ( 2 )

@@ -1,3 +1,8 @@
+!> feature: `DOT_PRODUCT`, `MATMUL` and `TRANSPOSE`
+!> standard: Fortran 90
+!> area: Arrays
+!> status: not yet
+!> order: 940
 program main
   real :: a(2,2), b(2,2), v(2), d
   a(1,1) = 1.0

@@ -1,3 +1,8 @@
+!> feature: Arguments of assumed rank and assumed type, and the C descriptor
+!> standard: Fortran 2018
+!> area: Working with C
+!> status: not yet
+!> order: 1640
 module tools
 contains
   subroutine show(a)

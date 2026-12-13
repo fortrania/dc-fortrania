@@ -1,0 +1,6 @@
+!> feature: `INCLUDE` lines, a file of declarations drawn into a unit
+!> standard: Extensions to FORTRAN 77 in wide use
+!> area: Source form
+!> status: done
+!> order: 510
+!> note: No probe, which would need a second file; `SymbolTableBuilderTests` has it.

@@ -1,3 +1,8 @@
+!> feature: Relational operators as symbols: `==`, `/=`, `<`, `<=`, `>`, `>=`
+!> standard: Fortran 90
+!> area: Expressions
+!> status: done
+!> order: 580
 program main
   integer :: i
   i = 3

@@ -1,3 +1,8 @@
+C> feature: `EQUIVALENCE`, two names for one storage
+C> standard: FORTRAN 77
+C> area: Storage
+C> status: done
+C> order: 200
       PROGRAM MAIN
       REAL A ( 4 ), B ( 2 )
       EQUIVALENCE ( A ( 3 ), B ( 1 ) )

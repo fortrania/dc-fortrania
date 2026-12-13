@@ -1,3 +1,8 @@
+!> feature: `DO WHILE`
+!> standard: Fortran 90
+!> area: Control
+!> status: done
+!> order: 720
 program main
   integer :: i
   i = 0

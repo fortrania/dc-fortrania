@@ -1,3 +1,8 @@
+C> feature: A procedure passed as an argument, by `EXTERNAL`
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: done
+C> order: 370
       PROGRAM MAIN
       REAL APPLY, HALF
       EXTERNAL HALF

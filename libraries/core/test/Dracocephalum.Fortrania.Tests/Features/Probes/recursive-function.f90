@@ -1,3 +1,8 @@
+!> feature: `RECURSIVE` functions
+!> standard: Fortran 90
+!> area: Procedures
+!> status: not yet
+!> order: 1060
 program main
   integer :: fact
   print '(i5)', fact(5)

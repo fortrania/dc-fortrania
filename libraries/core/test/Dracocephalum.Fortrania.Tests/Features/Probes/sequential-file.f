@@ -1,3 +1,9 @@
+C> feature: Sequential files, formatted and unformatted, with `OPEN`, `CLOSE`, `REWIND`, `BACKSPACE` and `ENDFILE`
+C> standard: FORTRAN 77
+C> area: Input and output
+C> status: done
+C> order: 450
+C> variances: io-unit-not-connected, io-write-to-read-only, io-lone-carriage-return, io-record-two-gigabytes, io-backspace-bad-count, io-record-cut-short
       PROGRAM MAIN
       INTEGER I, J
       OPEN ( 11, STATUS = 'SCRATCH', FORM = 'UNFORMATTED' )

@@ -1,3 +1,8 @@
+!> feature: Modules that hold named constants, and `USE`
+!> standard: Fortran 90
+!> area: Modules
+!> status: done
+!> order: 1130
 module sizes
   integer, parameter :: n = 4
   double precision, parameter :: half = 0.5d0

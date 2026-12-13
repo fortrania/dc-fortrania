@@ -1,3 +1,8 @@
+C> feature: List-directed input and output, `*`
+C> standard: FORTRAN 77
+C> area: Input and output
+C> status: done
+C> order: 430
       PROGRAM MAIN
       INTEGER I, J
       CHARACTER*12 LINE

@@ -1,3 +1,8 @@
+!> feature: `INTERFACE` blocks that describe a procedure of another unit
+!> standard: Fortran 90
+!> area: Procedures
+!> status: not yet
+!> order: 1100
 program main
   interface
     subroutine set(k, n)

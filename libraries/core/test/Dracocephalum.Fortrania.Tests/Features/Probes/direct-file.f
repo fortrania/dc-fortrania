@@ -1,3 +1,9 @@
+C> feature: Direct access files, by record number
+C> standard: FORTRAN 77
+C> area: Input and output
+C> status: done
+C> order: 460
+C> variances: io-direct-read-past-last, io-direct-read-unwritten, io-direct-write-too-long
       PROGRAM MAIN
       INTEGER I
       OPEN ( 12, STATUS = 'SCRATCH', ACCESS = 'DIRECT', RECL = 16 )

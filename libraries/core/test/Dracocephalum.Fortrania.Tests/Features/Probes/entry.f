@@ -1,3 +1,8 @@
+C> feature: `ENTRY`, a second way into a procedure
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: done
+C> order: 340
       PROGRAM MAIN
       INTEGER N
       CALL SETUP ( 5 )

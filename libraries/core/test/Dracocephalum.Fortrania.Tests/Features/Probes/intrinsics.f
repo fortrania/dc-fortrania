@@ -1,3 +1,8 @@
+C> feature: The intrinsic functions, by generic and by specific name
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: done
+C> order: 400
       PROGRAM MAIN
       DOUBLE PRECISION D
       D = 2.0D0

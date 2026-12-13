@@ -1,3 +1,8 @@
+!> feature: Modules that hold procedures, after `CONTAINS`
+!> standard: Fortran 90
+!> area: Modules
+!> status: done
+!> order: 1140
 module helpers
 contains
   integer function twice(k)

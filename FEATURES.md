@@ -38,14 +38,34 @@ printed.
 - **not yet**: the translator refuses the probe, or a function it uses
   is none it knows.
 
+**The tables below are written from the probes, not by hand.** Each
+probe is headed by comment lines that say its row, a key and what it
+says after `C>` or `!>`:
+
+    !> feature: `TRANSFER`, storage read as another type
+    !> standard: Fortran 90
+    !> area: Arrays
+    !> status: in part
+    !> order: 980
+    !> note: With its size given; not yet for one value.
+    !> variances: a-name-of-a-variance, another
+
+`order` says where the row stands among all rows, the least first, and an
+area stands where its first row does. A row that has no probe is a file
+of such lines alone, `.txt`. A test fails where the tables are not what
+the headings come to, and writes them where it is run with
+`FORTRANIA_WRITE_FEATURES` set to 1; the same test holds the numbers of
+the `README.md` against them.
+
 **A row is added with its probe**: a file of the row's name in that
-folder, `.f` for fixed form and `.f90` for free, that prints something
-by a format of its own, and is run once under the reference compiler
-and as translated before the row says done.
+folder, `.f` for fixed form and `.f90` for free, with its heading, that
+prints something by a format of its own, and is run once under the
+reference compiler and as translated before its heading says done.
+A status is changed in the heading, and nowhere else.
 
 A feature that is done may still differ from the reference compiler in a
-corner, and its row then names each such variance as
-[`VARIANCES.md`](VARIANCES.md) names it. What is planned for a
+corner, and its row then links to each such variance, by the name
+[`VARIANCES.md`](VARIANCES.md) has it under. What is planned for a
 feature that is not built, and in what order, is in
 [`PENDING.md`](PENDING.md) and [`ROADMAP.md`](ROADMAP.md).
 
@@ -73,8 +93,8 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Hollerith constants in `DATA`, text kept in numbers | done | `hollerith-data` | Differs in a corner: `hollerith-too-long`, in [`VARIANCES.md`](VARIANCES.md). |
-| A Hollerith constant as an argument | done | `hollerith-call` | Differs in a corner: `hollerith-as-text-argument`, `hollerith-short-argument`, in [`VARIANCES.md`](VARIANCES.md). |
+| Hollerith constants in `DATA`, text kept in numbers | done | `hollerith-data` | Differs in a corner: [`hollerith-too-long`](VARIANCES.md#hollerith-too-long). |
+| A Hollerith constant as an argument | done | `hollerith-call` | Differs in a corner: [`hollerith-as-text-argument`](VARIANCES.md#hollerith-as-text-argument), [`hollerith-short-argument`](VARIANCES.md#hollerith-short-argument). |
 
 ### FORTRAN 66 and before: Control
 
@@ -89,7 +109,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Fixed form: statements in columns 7 to 72, labels in 1 to 5 | done | `fixed-form` | Differs in a corner: `source-lone-carriage-return`, `source-past-column-72`, in [`VARIANCES.md`](VARIANCES.md). |
+| Fixed form: statements in columns 7 to 72, labels in 1 to 5 | done | `fixed-form` | Differs in a corner: [`source-lone-carriage-return`](VARIANCES.md#source-lone-carriage-return), [`source-past-column-72`](VARIANCES.md#source-past-column-72). |
 | Continuation lines, by a character in column 6 | done | `continuation` |  |
 | Comment lines, by `C` or `*` in column 1, and blank lines | done | `comment-lines` |  |
 
@@ -122,7 +142,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| `COMMON`, blank and named, shared by program units | done | `common` | Differs in a corner: `common-not-aligned`, `common-per-project`, in [`VARIANCES.md`](VARIANCES.md). |
+| `COMMON`, blank and named, shared by program units | done | `common` | Differs in a corner: [`common-not-aligned`](VARIANCES.md#common-not-aligned), [`common-per-project`](VARIANCES.md#common-per-project). |
 | `BLOCK DATA`, giving a common block its first values | done | `block-data` |  |
 | `EQUIVALENCE`, two names for one storage | done | `equivalence` |  |
 | `SAVE`, a variable kept from call to call | done | `save` |  |
@@ -140,7 +160,7 @@ standards are listed by their largest features only.
 | `DO` with a label: a step, a step below zero, and no turn at all | done | `do-loop` |  |
 | `DO` with a variable that is `REAL` or `DOUBLE PRECISION` | done | `do-real` |  |
 | `STOP`, and `CONTINUE` | done | `stop-pause` |  |
-| `PAUSE` | done | `pause` | Not run against the reference compiler, whose program waits at the keyboard. Differs in a corner: `pause-asks-the-host`, in [`VARIANCES.md`](VARIANCES.md). |
+| `PAUSE` | done | `pause` | Not run against the reference compiler, whose program waits at the keyboard. Differs in a corner: [`pause-asks-the-host`](VARIANCES.md#pause-asks-the-host). |
 
 ### FORTRAN 77: Procedures
 
@@ -160,14 +180,14 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Formatted `WRITE` and `PRINT`, with `FORMAT` statements | done | `formatted-io` | Differs in a corner: `io-console-not-connected`, `io-write-fails-part-way`, in [`VARIANCES.md`](VARIANCES.md). |
-| The edit descriptors `I F E D G A L X T / : S P H` and groups that repeat | done | `edit-descriptors` | Differs in a corner: `io-g-near-a-limit`, `io-tl-past-last-character`, in [`VARIANCES.md`](VARIANCES.md). |
+| Formatted `WRITE` and `PRINT`, with `FORMAT` statements | done | `formatted-io` | Differs in a corner: [`io-console-not-connected`](VARIANCES.md#io-console-not-connected), [`io-write-fails-part-way`](VARIANCES.md#io-write-fails-part-way). |
+| The edit descriptors `I F E D G A L X T / : S P H` and groups that repeat | done | `edit-descriptors` | Differs in a corner: [`io-g-near-a-limit`](VARIANCES.md#io-g-near-a-limit), [`io-tl-past-last-character`](VARIANCES.md#io-tl-past-last-character). |
 | List-directed input and output, `*` | done | `list-directed` |  |
-| Internal files: `READ` from and `WRITE` to a character variable | done | `internal-file` | Differs in a corner: `io-internal-write-past-end`, `io-internal-read-past-end`, in [`VARIANCES.md`](VARIANCES.md). |
-| Sequential files, formatted and unformatted, with `OPEN`, `CLOSE`, `REWIND`, `BACKSPACE` and `ENDFILE` | done | `sequential-file` | Differs in a corner: `io-unit-not-connected`, `io-write-to-read-only`, `io-lone-carriage-return`, `io-record-two-gigabytes`, `io-backspace-bad-count`, `io-record-cut-short`, in [`VARIANCES.md`](VARIANCES.md). |
-| Direct access files, by record number | done | `direct-file` | Differs in a corner: `io-direct-read-past-last`, `io-direct-read-unwritten`, `io-direct-write-too-long`, in [`VARIANCES.md`](VARIANCES.md). |
-| `INQUIRE`, by unit and by file | done | `inquire` | Differs in a corner: `io-inquire-by-another-path`, in [`VARIANCES.md`](VARIANCES.md). |
-| `IOSTAT=`, `ERR=` and `END=` | done | `io-status` | Differs in a corner: `io-after-a-failure`, in [`VARIANCES.md`](VARIANCES.md). |
+| Internal files: `READ` from and `WRITE` to a character variable | done | `internal-file` | Differs in a corner: [`io-internal-write-past-end`](VARIANCES.md#io-internal-write-past-end), [`io-internal-read-past-end`](VARIANCES.md#io-internal-read-past-end). |
+| Sequential files, formatted and unformatted, with `OPEN`, `CLOSE`, `REWIND`, `BACKSPACE` and `ENDFILE` | done | `sequential-file` | Differs in a corner: [`io-unit-not-connected`](VARIANCES.md#io-unit-not-connected), [`io-write-to-read-only`](VARIANCES.md#io-write-to-read-only), [`io-lone-carriage-return`](VARIANCES.md#io-lone-carriage-return), [`io-record-two-gigabytes`](VARIANCES.md#io-record-two-gigabytes), [`io-backspace-bad-count`](VARIANCES.md#io-backspace-bad-count), [`io-record-cut-short`](VARIANCES.md#io-record-cut-short). |
+| Direct access files, by record number | done | `direct-file` | Differs in a corner: [`io-direct-read-past-last`](VARIANCES.md#io-direct-read-past-last), [`io-direct-read-unwritten`](VARIANCES.md#io-direct-read-unwritten), [`io-direct-write-too-long`](VARIANCES.md#io-direct-write-too-long). |
+| `INQUIRE`, by unit and by file | done | `inquire` | Differs in a corner: [`io-inquire-by-another-path`](VARIANCES.md#io-inquire-by-another-path). |
+| `IOSTAT=`, `ERR=` and `END=` | done | `io-status` | Differs in a corner: [`io-after-a-failure`](VARIANCES.md#io-after-a-failure). |
 | Hollerith text in a `FORMAT`, `nH` | done | `hollerith-format` |  |
 
 ## Extensions to FORTRAN 77 in wide use
@@ -191,7 +211,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| The procedures compilers add: `EXIT`, `IARGC`, `GETARG`, `GETENV`, `FLUSH`, `SYSTEM` | done | `system-procedures` | The context supplies them. Differs in a corner: `system-runs-nothing-unasked`, `command-line-of-the-context`, in [`VARIANCES.md`](VARIANCES.md). |
+| The procedures compilers add: `EXIT`, `IARGC`, `GETARG`, `GETENV`, `FLUSH`, `SYSTEM` | done | `system-procedures` | The context supplies them. Differs in a corner: [`system-runs-nothing-unasked`](VARIANCES.md#system-runs-nothing-unasked), [`command-line-of-the-context`](VARIANCES.md#command-line-of-the-context). |
 
 ## Fortran 90
 
@@ -199,7 +219,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Free form: statements anywhere on a line, `&` to continue, `!` comments, `;` between statements | done | `free-form` | Differs in a corner: `free-form-long-line`, `free-form-blank-in-a-word`, in [`VARIANCES.md`](VARIANCES.md). |
+| Free form: statements anywhere on a line, `&` to continue, `!` comments, `;` between statements | done | `free-form` | Differs in a corner: [`free-form-long-line`](VARIANCES.md#free-form-long-line), [`free-form-blank-in-a-word`](VARIANCES.md#free-form-blank-in-a-word). |
 | Names of up to 31 characters, with underscores, in either case | done | `long-names` |  |
 
 ### Fortran 90: Expressions
@@ -282,7 +302,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | Internal procedures that use nothing of the unit they stand in | done | `internal-procedures` | Written as a procedure beside the unit. |
 | Internal procedures that use the variables of the unit they stand in | not yet | `host-association` |  |
-| `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. Differs in a corner: `stack-recursive-large-array`, in [`VARIANCES.md`](VARIANCES.md). |
+| `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. Differs in a corner: [`stack-recursive-large-array`](VARIANCES.md#stack-recursive-large-array). |
 | `RESULT`, a name for what a function gives | not yet | `result-clause` |  |
 | `RECURSIVE` functions | not yet | `recursive-function` |  |
 | `INTENT(IN)`, `INTENT(OUT)` and `INTENT(INOUT)` | done | `intent` |  |
@@ -308,7 +328,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | `NAMELIST` | not yet | `namelist` |  |
 | Input and output that does not end the record, `ADVANCE='NO'` | not yet | `non-advancing` |  |
-| The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | not yet | `new-edit-descriptors` | Translates; the runtime refuses the format as the program runs. Differs in a corner: `io-en-near-a-power-of-ten`, in [`VARIANCES.md`](VARIANCES.md). |
+| The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | not yet | `new-edit-descriptors` | Translates; the runtime refuses the format as the program runs. Differs in a corner: [`io-en-near-a-power-of-ten`](VARIANCES.md#io-en-near-a-power-of-ten). |
 | `OPEN` with `POSITION=`, `ACTION=`, `STATUS='REPLACE'`, `DELIM=` and `PAD=` | not yet | `open-specifiers` |  |
 | `INQUIRE` of how long a record of a list is, `IOLENGTH=` | not yet | `inquire-iolength` |  |
 

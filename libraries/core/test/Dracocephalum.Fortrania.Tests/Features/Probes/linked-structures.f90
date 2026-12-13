@@ -1,3 +1,8 @@
+!> feature: Structures that point at one another, as in a list
+!> standard: Fortran 90
+!> area: Pointers
+!> status: not yet
+!> order: 1010
 program main
   type node
     integer :: value

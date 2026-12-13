@@ -1,3 +1,8 @@
+!> feature: Allocatable arrays that are saved or belong to a module
+!> standard: Fortran 90
+!> area: Arrays
+!> status: not yet
+!> order: 880
 program main
   call keep
   call keep

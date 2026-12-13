@@ -1,0 +1,6 @@
+!> feature: A `DO` loop that runs at least once, as a setting
+!> standard: FORTRAN 66 and before
+!> area: Control
+!> status: not yet
+!> order: 30
+!> note: A setting, so no probe: a loop of FORTRAN 77 may run no turn, and that is what is written.

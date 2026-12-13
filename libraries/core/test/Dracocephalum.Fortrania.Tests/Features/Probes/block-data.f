@@ -1,3 +1,8 @@
+C> feature: `BLOCK DATA`, giving a common block its first values
+C> standard: FORTRAN 77
+C> area: Storage
+C> status: done
+C> order: 190
       PROGRAM MAIN
       INTEGER K ( 3 )
       COMMON / TAB / K

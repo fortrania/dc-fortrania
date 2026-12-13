@@ -1,3 +1,8 @@
+C> feature: `COMPLEX`, its constants, arithmetic and functions
+C> standard: FORTRAN 77
+C> area: Types
+C> status: done
+C> order: 90
       PROGRAM MAIN
       COMPLEX C, D
       C = ( 1.0, 2.0 )

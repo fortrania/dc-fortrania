@@ -1,3 +1,8 @@
+!> feature: Functions that give an array
+!> standard: Fortran 90
+!> area: Arrays
+!> status: not yet
+!> order: 900
 module tools
 contains
   function doubled(a)

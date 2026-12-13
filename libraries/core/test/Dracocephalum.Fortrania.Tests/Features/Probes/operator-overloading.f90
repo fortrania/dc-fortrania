@@ -1,3 +1,8 @@
+!> feature: Operators and assignment defined for a type, `INTERFACE OPERATOR` and `ASSIGNMENT`
+!> standard: Fortran 90
+!> area: Procedures
+!> status: not yet
+!> order: 1120
 module vectors
   type vec
     real :: x, y

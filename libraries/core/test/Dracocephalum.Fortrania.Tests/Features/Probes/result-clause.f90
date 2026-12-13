@@ -1,3 +1,8 @@
+!> feature: `RESULT`, a name for what a function gives
+!> standard: Fortran 90
+!> area: Procedures
+!> status: not yet
+!> order: 1050
 program main
   integer :: twice
   print '(i5)', twice(5)

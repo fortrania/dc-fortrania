@@ -1,3 +1,9 @@
+C> feature: The edit descriptors `I F E D G A L X T / : S P H` and groups that repeat
+C> standard: FORTRAN 77
+C> area: Input and output
+C> status: done
+C> order: 420
+C> variances: io-g-near-a-limit, io-tl-past-last-character
       PROGRAM MAIN
       WRITE ( *, 10 ) 12, 3.5, 1.25E3, 2.5D-2, 7.5, 'ab', .TRUE.
       WRITE ( *, 20 ) 1, 2, 3

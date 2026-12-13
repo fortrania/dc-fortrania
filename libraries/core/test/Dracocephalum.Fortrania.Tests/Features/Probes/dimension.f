@@ -1,3 +1,8 @@
+C> feature: Arrays of up to seven dimensions, with lower bounds
+C> standard: FORTRAN 77
+C> area: Arrays
+C> status: done
+C> order: 160
       PROGRAM MAIN
       INTEGER A ( 3, 0 : 2 ), B ( 2, 2, 2, 2, 2, 2, 2 ), I, J
       DIMENSION C ( -1 : 1 )

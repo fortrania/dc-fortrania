@@ -1,3 +1,8 @@
+!> feature: A `DO` with no control, which `EXIT` leaves
+!> standard: Fortran 90
+!> area: Control
+!> status: not yet
+!> order: 730
 program main
   integer :: i
   i = 0

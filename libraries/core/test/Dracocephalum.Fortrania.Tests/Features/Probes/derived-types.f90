@@ -1,3 +1,8 @@
+!> feature: Derived types: defined, declared, their components read and set
+!> standard: Fortran 90
+!> area: Derived types
+!> status: not yet
+!> order: 660
 program main
   type point
     real :: x, y

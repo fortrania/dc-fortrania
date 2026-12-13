@@ -1,3 +1,8 @@
+!> feature: Automatic arrays, a local array sized by an argument
+!> standard: Fortran 90
+!> area: Arrays
+!> status: done
+!> order: 850
 program main
   call work(4)
 end program main
