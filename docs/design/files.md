@@ -510,7 +510,11 @@ context, and two writes to it come one after the other.
   file not synchronized the baseline. Full fences cost 1.35 to 1.49 a
   read and 1.65 to 1.76 a write: on x86 and x64 loads keep their order
   with loads and stores with stores, so there a sequence needs only
-  volatile reads and writes, and the fences are elsewhere alone.
+  volatile reads and writes, and the fences are elsewhere alone. There
+  they are the fence that orders loads where a record is read and the
+  one that orders stores where it is written, which is all a sequence
+  asks and less than a full fence; what they cost on such a processor
+  is not measured yet.
 
   A read while another context writes the same file waits for the
   write, where it would have read half of it; with a record of 64 KB
