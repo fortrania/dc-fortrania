@@ -14,6 +14,11 @@ namespace Dracocephalum.Fortrania.Tests.Documents;
 /// </summary>
 public sealed partial class DocumentLinkTests
 {
+    // The index of the repository's own rules, whose links are written from
+    // the root and not from where it lies: the toolkit copies its rows into
+    // the AGENTS.md at the root, where they have to lead somewhere.
+    private const string RulesIndex = "docs/rules/AGENTS.md";
+
     // The most a document of the design or of what is planned may come to,
     // in bytes.
     private const int MostBytes = 80 * 1024;
@@ -48,7 +53,8 @@ public sealed partial class DocumentLinkTests
             .Concat(ReferenceDefinition().Matches(text).Select(match => match.Groups[1].Value))
             .Where(target => !target.Contains("://", StringComparison.Ordinal) && !target.StartsWith("mailto:", StringComparison.Ordinal))
             .Distinct(StringComparer.Ordinal);
-        var broken = targets.Where(target => !IsThere(path, target)).ToList();
+        var from = document == RulesIndex ? Path.Combine(Root, "AGENTS.md") : path;
+        var broken = targets.Where(target => !IsThere(from, target)).ToList();
 
         // Assert
         broken.ShouldBeEmpty($"{document} has links that lead nowhere");
