@@ -1,0 +1,6 @@
+!> feature: `TYPEOF` and `CLASSOF`, and enumeration types
+!> standard: Fortran 2023
+!> area: Declarations
+!> status: not yet
+!> order: 1690
+!> note: No probe.

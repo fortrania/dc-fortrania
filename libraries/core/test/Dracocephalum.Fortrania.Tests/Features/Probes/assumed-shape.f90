@@ -1,3 +1,8 @@
+!> feature: Arguments of assumed shape, `A(:,:)`, with an explicit interface
+!> standard: Fortran 90
+!> area: Arrays
+!> status: not yet
+!> order: 890
 module tools
 contains
   subroutine total(a, t)

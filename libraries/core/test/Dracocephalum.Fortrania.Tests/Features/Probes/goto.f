@@ -1,3 +1,8 @@
+C> feature: `GO TO` a label
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 230
       PROGRAM MAIN
       INTEGER I
       I = 0

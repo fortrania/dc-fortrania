@@ -1,3 +1,8 @@
+!> feature: `SEQUENCE` types, and structures in `COMMON` and `EQUIVALENCE`
+!> standard: Fortran 90
+!> area: Derived types
+!> status: not yet
+!> order: 700
 program main
   type pair
     sequence

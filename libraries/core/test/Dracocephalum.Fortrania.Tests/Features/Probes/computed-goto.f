@@ -1,3 +1,8 @@
+C> feature: Computed `GO TO`
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 240
       PROGRAM MAIN
       INTEGER I
       I = 2

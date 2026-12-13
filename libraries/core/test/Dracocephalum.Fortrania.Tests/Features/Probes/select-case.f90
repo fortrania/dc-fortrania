@@ -1,3 +1,8 @@
+!> feature: `SELECT CASE` on an integer, with lists, ranges and `CASE DEFAULT`
+!> standard: Fortran 90
+!> area: Control
+!> status: done
+!> order: 750
 program main
   integer :: i
   do i = 1, 12, 5

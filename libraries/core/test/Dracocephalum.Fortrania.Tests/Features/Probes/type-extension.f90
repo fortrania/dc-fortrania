@@ -1,3 +1,8 @@
+!> feature: Types that extend one another, and procedures bound to a type
+!> standard: Fortran 2003
+!> area: Objects
+!> status: not yet
+!> order: 1450
 module shapes
   type :: shape
     real :: size

@@ -1,3 +1,8 @@
+C> feature: `SUBROUTINE` and `FUNCTION`, with arguments passed by reference
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: done
+C> order: 320
       PROGRAM MAIN
       INTEGER N, TWICE
       N = 4

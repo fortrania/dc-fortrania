@@ -1,3 +1,8 @@
+!> feature: Array sections, with a step
+!> standard: Fortran 90
+!> area: Arrays
+!> status: done
+!> order: 790
 program main
   integer :: a(6), b(2,3), i
   do i = 1, 6

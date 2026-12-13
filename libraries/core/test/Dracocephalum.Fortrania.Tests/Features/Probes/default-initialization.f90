@@ -1,3 +1,8 @@
+!> feature: First values for the components of a type
+!> standard: Fortran 95
+!> area: Derived types
+!> status: not yet
+!> order: 1410
 program main
   type counter
     integer :: n = 5

@@ -1,3 +1,8 @@
+!> feature: Structures as arguments and as function results
+!> standard: Fortran 90
+!> area: Derived types
+!> status: not yet
+!> order: 690
 module shapes
   type point
     real :: x, y

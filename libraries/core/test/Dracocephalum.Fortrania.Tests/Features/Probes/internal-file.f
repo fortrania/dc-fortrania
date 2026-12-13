@@ -1,3 +1,9 @@
+C> feature: Internal files: `READ` from and `WRITE` to a character variable
+C> standard: FORTRAN 77
+C> area: Input and output
+C> status: done
+C> order: 440
+C> variances: io-internal-write-past-end, io-internal-read-past-end
       PROGRAM MAIN
       CHARACTER*10 TEXT
       INTEGER I

@@ -7,11 +7,8 @@
   <ItemGroup>
     <!-- An archive the compress format's own writer made, which the decoder is set against. -->
     <Content Include="Translation/Archives/*" CopyToOutputDirectory="PreserveNewest" />
-    <!-- The probes of the features document, and the document they are held against. -->
-    <Content Include="Features/Probes/*" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../../../../FEATURES.md" Link="Features/FEATURES.md" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../../../../VARIANCES.md" Link="Features/VARIANCES.md" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="../../../../README.md" Link="Features/README.md" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The probes of the features document are programs to translate, not code of this project. -->
+    <None Include="Features/Probes/*" />
   </ItemGroup>
 
   <ItemGroup>

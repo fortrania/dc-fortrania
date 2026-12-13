@@ -1,3 +1,8 @@
+C> feature: `LOGICAL`, with `.AND.`, `.OR.`, `.NOT.`, `.EQV.` and `.NEQV.`
+C> standard: FORTRAN 77
+C> area: Types
+C> status: done
+C> order: 100
       PROGRAM MAIN
       LOGICAL A, B
       A = .TRUE.

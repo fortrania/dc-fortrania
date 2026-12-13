@@ -1,3 +1,8 @@
+!> feature: Modules that hold variables, shared by what uses them
+!> standard: Fortran 90
+!> area: Modules
+!> status: not yet
+!> order: 1150
 module state
   integer :: count
 end module state

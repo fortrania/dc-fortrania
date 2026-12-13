@@ -1,3 +1,8 @@
+!> feature: Conditional expressions, `( c ? a : b )`
+!> standard: Fortran 2023
+!> area: Expressions
+!> status: not yet
+!> order: 1670
 program main
   integer :: i
   i = 3

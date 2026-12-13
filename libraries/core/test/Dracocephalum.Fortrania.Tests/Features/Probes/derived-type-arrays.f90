@@ -1,3 +1,8 @@
+!> feature: Arrays of structures, structures in structures, and array components
+!> standard: Fortran 90
+!> area: Derived types
+!> status: not yet
+!> order: 680
 program main
   type point
     real :: x, y

@@ -1,3 +1,9 @@
+C> feature: `IOSTAT=`, `ERR=` and `END=`
+C> standard: FORTRAN 77
+C> area: Input and output
+C> status: done
+C> order: 480
+C> variances: io-after-a-failure
       PROGRAM MAIN
       INTEGER I, S
       CHARACTER*4 TEXT

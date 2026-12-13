@@ -1,3 +1,9 @@
+C> feature: A jump out of a `DO` loop and back into it
+C> standard: FORTRAN 66 and before
+C> area: Control
+C> status: not yet
+C> order: 40
+C> note: A jump into a loop from outside it is refused.
       PROGRAM MAIN
       INTEGER I, N
       N = 0

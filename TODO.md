@@ -269,8 +269,9 @@ undecided adds it here rather than mentioning it once in a conversation.
   - **`FEATURES.md` is written**: the language's features by the
     standard that brought each, then by area, each done, in part or not
     yet, with a probe that a test translates and holds against the row.
-    A row names the variances of its feature, each by the name
-    `VARIANCES.md` gives it, and that document is grouped as this one.
+    Its tables are written from the headings of the probes, and a row
+    links to the variances of its feature, each of which stands under
+    its name in `VARIANCES.md`, a document grouped as this one.
     Left for the round: the tests that cover a
     row beside its probe; the standards after Fortran 95 row by row and
     not by their largest features; what `PENDING.md` lists as not

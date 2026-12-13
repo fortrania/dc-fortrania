@@ -1,3 +1,9 @@
+C> feature: `COMMON`, blank and named, shared by program units
+C> standard: FORTRAN 77
+C> area: Storage
+C> status: done
+C> order: 180
+C> variances: common-not-aligned, common-per-project
       PROGRAM MAIN
       INTEGER N
       REAL X ( 3 )

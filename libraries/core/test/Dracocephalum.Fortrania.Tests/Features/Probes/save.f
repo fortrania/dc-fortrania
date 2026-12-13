@@ -1,3 +1,8 @@
+C> feature: `SAVE`, a variable kept from call to call
+C> standard: FORTRAN 77
+C> area: Storage
+C> status: done
+C> order: 210
       PROGRAM MAIN
       INTEGER I, COUNT
       DO 10 I = 1, 3

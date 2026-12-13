@@ -1,0 +1,6 @@
+!> feature: `SIMPLE` procedures, and reductions in `DO CONCURRENT`
+!> standard: Fortran 2023
+!> area: Procedures
+!> status: not yet
+!> order: 1700
+!> note: No probe.

@@ -1,3 +1,8 @@
+!> feature: Names on `DO`, `IF` and `SELECT CASE`, and `EXIT` or `CYCLE` of a named loop
+!> standard: Fortran 90
+!> area: Control
+!> status: not yet
+!> order: 740
 program main
   integer :: i, j, n
   n = 0

@@ -1,3 +1,8 @@
+!> feature: An allocatable array of a routine given back when the routine is left
+!> standard: Fortran 95
+!> area: Arrays
+!> status: done
+!> order: 1370
 program main
   call work
   call work

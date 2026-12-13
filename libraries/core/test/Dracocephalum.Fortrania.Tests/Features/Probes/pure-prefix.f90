@@ -1,3 +1,8 @@
+!> feature: The `PURE` prefix on a procedure that is called for one value
+!> standard: Fortran 95
+!> area: Procedures
+!> status: not yet
+!> order: 1400
 program main
   integer :: twice
   print '(i3)', twice(4)

@@ -1,3 +1,8 @@
+C> feature: `INTEGER`, `REAL` and `DOUBLE PRECISION`, with arithmetic that mixes them
+C> standard: FORTRAN 77
+C> area: Types
+C> status: done
+C> order: 80
       PROGRAM MAIN
       INTEGER I
       REAL R

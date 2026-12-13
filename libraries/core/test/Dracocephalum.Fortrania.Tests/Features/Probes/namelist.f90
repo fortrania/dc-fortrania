@@ -1,3 +1,8 @@
+!> feature: `NAMELIST`
+!> standard: Fortran 90
+!> area: Input and output
+!> status: not yet
+!> order: 1180
 program main
   integer :: a
   real :: b

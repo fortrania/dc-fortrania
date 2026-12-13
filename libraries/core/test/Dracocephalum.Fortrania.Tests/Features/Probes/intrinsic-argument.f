@@ -1,3 +1,8 @@
+C> feature: An intrinsic function passed as an argument, by `INTRINSIC` and its specific name
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: done
+C> order: 380
       PROGRAM MAIN
       DOUBLE PRECISION APPLY
       INTRINSIC DSQRT

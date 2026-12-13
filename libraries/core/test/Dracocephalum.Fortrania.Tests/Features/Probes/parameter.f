@@ -1,3 +1,8 @@
+C> feature: `PARAMETER`, with constant expressions
+C> standard: FORTRAN 77
+C> area: Declarations
+C> status: done
+C> order: 140
       PROGRAM MAIN
       INTEGER N, M
       DOUBLE PRECISION PI

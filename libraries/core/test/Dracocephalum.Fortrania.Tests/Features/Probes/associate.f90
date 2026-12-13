@@ -1,3 +1,8 @@
+!> feature: `ASSOCIATE`
+!> standard: Fortran 2003
+!> area: Control
+!> status: not yet
+!> order: 1510
 program main
   real :: x
   x = 2.0

@@ -17,7 +17,7 @@ public sealed partial class DocumentLinkTests
     // in bytes.
     private const int MostBytes = 80 * 1024;
 
-    private static readonly string Root = FindRoot();
+    private static readonly string Root = RepositoryDocuments.Root;
 
     /// <summary>Gets the documents whose links are followed, each by its path from the root.</summary>
     public static TheoryData<string> Documents
@@ -119,19 +119,6 @@ public sealed partial class DocumentLinkTests
         }
 
         return anchors;
-    }
-
-    private static string FindRoot()
-    {
-        for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder is not null; folder = folder.Parent)
-        {
-            if (File.Exists(Path.Combine(folder.FullName, "FEATURES.md")) && Directory.Exists(Path.Combine(folder.FullName, "libraries")))
-            {
-                return folder.FullName;
-            }
-        }
-
-        throw new InvalidOperationException("The root of the repository was not found above the tests.");
     }
 
     [GeneratedRegex(@"\]\(([^)\s]+)\)")]

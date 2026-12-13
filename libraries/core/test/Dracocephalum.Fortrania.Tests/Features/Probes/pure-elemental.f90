@@ -1,3 +1,8 @@
+!> feature: `PURE` and `ELEMENTAL` procedures
+!> standard: Fortran 95
+!> area: Procedures
+!> status: not yet
+!> order: 1390
 module tools
 contains
   elemental function twice(x) result(y)

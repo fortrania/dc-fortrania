@@ -1,3 +1,8 @@
+C> feature: Sizes after a type, as `REAL*8`, `INTEGER*4`, `COMPLEX*16` and `LOGICAL*4`
+C> standard: Extensions to FORTRAN 77 in wide use
+C> area: Types
+C> status: done
+C> order: 520
       PROGRAM MAIN
       REAL*8 D
       INTEGER*4 I

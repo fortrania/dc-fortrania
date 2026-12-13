@@ -1,3 +1,8 @@
+!> feature: `INQUIRE` of how long a record of a list is, `IOLENGTH=`
+!> standard: Fortran 90
+!> area: Input and output
+!> status: not yet
+!> order: 1220
 program main
   integer :: n
   real :: x(3)

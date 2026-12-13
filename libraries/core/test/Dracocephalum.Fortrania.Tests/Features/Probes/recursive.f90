@@ -1,3 +1,10 @@
+!> feature: `RECURSIVE` subroutines
+!> standard: Fortran 90
+!> area: Procedures
+!> status: done
+!> order: 1040
+!> note: A setting says what a unit reached again meets.
+!> variances: stack-recursive-large-array
 program main
   integer :: f
   f = 1

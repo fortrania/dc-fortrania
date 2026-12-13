@@ -1,3 +1,8 @@
+!> feature: `WHERE`, as a statement and as a block with `ELSEWHERE`
+!> standard: Fortran 90
+!> area: Arrays
+!> status: not yet
+!> order: 830
 program main
   real :: a(4)
   a = (/ 1.0, -2.0, 3.0, -4.0 /)

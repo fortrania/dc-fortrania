@@ -1,3 +1,8 @@
+C> feature: Arrays whose bounds are arguments, and of assumed size
+C> standard: FORTRAN 77
+C> area: Arrays
+C> status: done
+C> order: 170
       PROGRAM MAIN
       DOUBLE PRECISION A ( 3, 2 ), T
       INTEGER I, J

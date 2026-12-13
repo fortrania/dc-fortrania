@@ -1,3 +1,8 @@
+!> feature: `PUBLIC` and `PRIVATE`
+!> standard: Fortran 90
+!> area: Modules
+!> status: not yet
+!> order: 1170
 module sizes
   private
   integer, parameter, public :: n = 4

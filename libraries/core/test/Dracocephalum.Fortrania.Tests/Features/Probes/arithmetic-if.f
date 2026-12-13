@@ -1,3 +1,8 @@
+C> feature: Arithmetic `IF`
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 260
       PROGRAM MAIN
       INTEGER I
       I = -4

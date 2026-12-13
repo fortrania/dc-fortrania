@@ -1,3 +1,8 @@
+!> feature: A `DO` that names a label, ended by an `END DO` that has it
+!> standard: Fortran 90
+!> area: Control
+!> status: done
+!> order: 770
 program main
   integer :: i, n
   n = 0

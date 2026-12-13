@@ -1,3 +1,8 @@
+C> feature: Logical `IF`, and block `IF` with `ELSE IF` and `ELSE`
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 270
       PROGRAM MAIN
       INTEGER I
       I = 5

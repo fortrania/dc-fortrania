@@ -1,3 +1,8 @@
+C> feature: Statement functions
+C> standard: FORTRAN 77
+C> area: Procedures
+C> status: done
+C> order: 330
       PROGRAM MAIN
       REAL X, SQ, HYP
       SQ ( X ) = X * X

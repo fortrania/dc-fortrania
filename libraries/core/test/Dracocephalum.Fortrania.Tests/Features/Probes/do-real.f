@@ -1,3 +1,8 @@
+C> feature: `DO` with a variable that is `REAL` or `DOUBLE PRECISION`
+C> standard: FORTRAN 77
+C> area: Control
+C> status: done
+C> order: 290
       PROGRAM MAIN
       REAL X, T
       T = 0.0

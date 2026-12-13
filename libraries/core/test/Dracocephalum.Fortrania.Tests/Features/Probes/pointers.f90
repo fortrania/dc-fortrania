@@ -1,3 +1,8 @@
+!> feature: `POINTER` and `TARGET`, with `=>`, `ASSOCIATED` and `NULLIFY`
+!> standard: Fortran 90
+!> area: Pointers
+!> status: not yet
+!> order: 990
 program main
   integer, target :: a
   integer, pointer :: p
