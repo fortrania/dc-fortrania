@@ -5,6 +5,23 @@ one feature as its standard has it, and says whether a program that uses
 it is translated. What Fortrania gives besides, that no standard asks
 for, is at the end, under *Beside the language*.
 
+## Contents
+
+- [How a row is checked](#how-a-row-is-checked)
+- [How much of each standard](#how-much-of-each-standard)
+- [FORTRAN 66 and before](#fortran-66-and-before)
+- [FORTRAN 77](#fortran-77)
+- [Extensions to FORTRAN 77 in wide use](#extensions-to-fortran-77-in-wide-use)
+- [Fortran 90](#fortran-90)
+- [Fortran 95](#fortran-95)
+- [Fortran 2003](#fortran-2003)
+- [Fortran 2008](#fortran-2008)
+- [Fortran 2018](#fortran-2018)
+- [Fortran 2023](#fortran-2023)
+- [Beside the language](#beside-the-language)
+
+## How a row is checked
+
 **Each row with a probe is checked.** A probe is a small program that uses
 the feature and nothing else that is in doubt; they are in
 `libraries/core/test/Dracocephalum.Fortrania.Tests/Features/Probes`, one
