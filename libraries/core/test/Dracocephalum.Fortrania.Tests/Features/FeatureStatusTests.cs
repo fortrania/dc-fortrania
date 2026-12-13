@@ -9,6 +9,9 @@ namespace Dracocephalum.Fortrania.Tests.Features;
 /// the language, has the probe translated: one that the document says is
 /// built is to translate, and one it says is not is to be refused. So a
 /// feature that is built, or lost, fails here until the document says so.
+/// The numbers that are made of the rows, in the document and in the
+/// <c>README.md</c>, and the names of variances the rows give, are held
+/// against what they are taken from as well.
 /// </summary>
 public sealed class FeatureStatusTests : IDisposable
 {
@@ -31,9 +34,9 @@ public sealed class FeatureStatusTests : IDisposable
         get
         {
             var rows = new TheoryData<string, string, string>();
-            foreach (var cells in ReadRows())
+            foreach (var row in ReadRows().Where(row => row.Probe.Length > 0))
             {
-                rows.Add(cells.Probe, cells.Status, cells.Note);
+                rows.Add(row.Probe, row.Status, row.Note);
             }
 
             return rows;
@@ -86,24 +89,82 @@ public sealed class FeatureStatusTests : IDisposable
         var rows = ReadRows();
 
         // Assert
-        rows.Select(row => row.Probe).Order(StringComparer.Ordinal).ShouldBe(probes);
+        rows.Select(row => row.Probe).Where(probe => probe.Length > 0).Order(StringComparer.Ordinal).ShouldBe(probes);
         rows.ShouldAllBe(row => row.Status == "done" || row.Status == "in part" || row.Status == "not yet");
     }
 
-    // The rows of the tables of features that name a probe: a feature, a
-    // status, the probe between backticks and a note.
-    private static List<(string Probe, string Status, string Note)> ReadRows()
+    [Fact]
+    public void Counts_ShouldBeWhatTheRowsOfEachStandardCome_InTheDocumentAndInTheReadme()
     {
-        var rows = new List<(string Probe, string Status, string Note)>();
+        // Arrange
+        var counted = ReadRows()
+            .GroupBy(row => row.Standard, StringComparer.Ordinal)
+            .ToDictionary(
+                group => group.Key,
+                group => (Done: group.Count(row => row.Status == "done"), Part: group.Count(row => row.Status == "in part"), Not: group.Count(row => row.Status == "not yet"), All: group.Count()),
+                StringComparer.Ordinal);
+
+        // Act: the table of the document, a standard and four numbers, and
+        // that of the README, a standard and so many of so many.
+        var said = ReadCells("FEATURES.md", 5)
+            .Where(cells => counted.ContainsKey(cells[0]))
+            .ToDictionary(cells => cells[0], cells => string.Join(' ', cells[1..]), StringComparer.Ordinal);
+        var summarized = ReadCells("README.md", 3)
+            .Where(cells => counted.ContainsKey(cells[0]))
+            .ToDictionary(cells => cells[0], cells => cells[1], StringComparer.Ordinal);
+
+        // Assert
+        said.ShouldBe(counted.ToDictionary(pair => pair.Key, pair => $"{pair.Value.Done} {pair.Value.Part} {pair.Value.Not} {pair.Value.All}", StringComparer.Ordinal), ignoreOrder: true);
+        summarized.ShouldBe(counted.ToDictionary(pair => pair.Key, pair => $"{pair.Value.Done} of {pair.Value.All}", StringComparer.Ordinal), ignoreOrder: true);
+    }
+
+    [Fact]
+    public void Notes_WhenTheyNameAVariance_ShouldNameOneTheVariancesHave()
+    {
+        // Arrange: the names of the variances, each the first cell of its row.
+        var names = ReadCells("VARIANCES.md", 5).Select(cells => cells[0]).Where(cell => cell is ['`', .., '`']).ToHashSet(StringComparer.Ordinal);
+
+        // Act: what a note names after it says that a feature differs.
+        const string Marker = "Differs in a corner: ";
+        var cited = ReadRows()
+            .Where(row => row.Note.Contains(Marker, StringComparison.Ordinal))
+            .SelectMany(row => row.Note[(row.Note.IndexOf(Marker, StringComparison.Ordinal) + Marker.Length)..].Split(", in [")[0].Split(", "))
+            .ToList();
+
+        // Assert
+        names.Count.ShouldBeGreaterThan(0);
+        cited.ShouldNotBeEmpty();
+        cited.ShouldAllBe(name => names.Contains(name));
+    }
+
+    // The rows of the tables of features, each with the standard it
+    // stands under: a feature, a status, the probe between backticks or
+    // nothing, and a note.
+    private static List<(string Standard, string Probe, string Status, string Note)> ReadRows()
+    {
+        var rows = new List<(string Standard, string Probe, string Status, string Note)>();
+        var standard = string.Empty;
         foreach (var line in File.ReadLines(Path.Combine(Folder, "FEATURES.md")))
         {
-            var cells = line.Split(" | ");
-            if (cells is [_, var status, ['`', .. var probe, '`'], var note] && line.StartsWith("| ", StringComparison.Ordinal))
+            if (line.StartsWith("## ", StringComparison.Ordinal))
             {
-                rows.Add((probe, status, note.TrimEnd('|', ' ')));
+                standard = line[3..];
+            }
+            else if (ToCells(line) is [_, var status and ("done" or "in part" or "not yet"), var probe, var note])
+            {
+                rows.Add((standard, probe.Trim('`'), status, note));
             }
         }
 
         return rows;
     }
+
+    // The rows of a document that have so many cells, each as its cells.
+    private static List<string[]> ReadCells(string document, int count) =>
+        [.. File.ReadLines(Path.Combine(Folder, document)).Select(ToCells).Where(cells => cells.Length == count)];
+
+    // The cells of a row of a table, or none for a line that is no row.
+    private static string[] ToCells(string line) => line.StartsWith("| ", StringComparison.Ordinal) && line.EndsWith('|')
+        ? [.. line[1..^1].Split(" | ").Select(cell => cell.Trim())]
+        : [];
 }
