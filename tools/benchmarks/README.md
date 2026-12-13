@@ -15,7 +15,8 @@ so that a change made for speed comes with its figures.
 Each benchmark class sets what is done today, as the baseline, against
 other ways of doing the same. A candidate that proves faster moves into the
 runtime or the emitter; one that does not is deleted with its benchmark,
-and `DESIGN.md` at the root keeps the answer where it shaped the code.
+and the design, in [`docs/design`](../../docs/design), keeps the answer
+where it shaped the code.
 
 A class is written once, with BenchmarkDotNet's attributes, and measured
 in either of two ways:

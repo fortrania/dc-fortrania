@@ -63,11 +63,12 @@ one type per file.
 
 ## Claims are measured
 
-A change made for speed comes with a benchmark that shows it, written in
-`tools/benchmarks` with BenchmarkDotNet's attributes, which measures the
-runtime as it is in the tree. It is decided by that tool's paired run, the
-candidate against what is there today, and the ratios go in the change
-description; its `README.md` says how to run it and how to read what it
-prints. "Should be faster" is not a reason to add `unsafe` code or an
-intrinsic path; a measurement is. The same holds in reverse: a change that
-makes a computation path slower says so and says why it is worth it.
+The rule is the toolkit's,
+[`agentics/rules/coding/measuring-speed.md`](../../agentics/rules/coding/measuring-speed.md):
+a change made for speed comes with the measurement that shows it, and one
+that makes a path slower says so. Here the measurement is a benchmark
+written in `tools/benchmarks` with BenchmarkDotNet's attributes, which
+measures the runtime as it is in the tree, decided by that tool's paired
+run, the candidate against what is there today; its `README.md` says how
+to run it and how to read what it prints. "Should be faster" is not a
+reason to add `unsafe` code or an intrinsic path.

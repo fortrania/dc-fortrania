@@ -26,11 +26,11 @@ writes runs on
 
 ## What it does not do yet
 
-It translates fixed-form FORTRAN 77, and a few forms of Fortran 90 that
-its libraries came to use. Free-form source, modules, the arrays of
-Fortran 90 and recursion are among what it does not translate, and a few
-small forms of FORTRAN 77 itself; it refuses a program unit that uses
-any of them, naming the construct and the line.
+It translates FORTRAN 77, in fixed form and in free, and a part of
+Fortran 90. What of each standard it translates, feature by feature, is
+at <https://github.com/fortrania/dc-fortrania/blob/main/FEATURES.md>.
+It refuses a program unit that uses what it does not translate, naming
+the construct and the line.
 
 ## What it writes
 

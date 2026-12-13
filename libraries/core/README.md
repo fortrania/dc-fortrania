@@ -12,7 +12,9 @@ translated code runs on.
 
 ## What it does
 
-Fortrania reads fixed-form FORTRAN 77 source and emits C# that keeps the
+Fortrania reads FORTRAN 77 source, with the forms of Fortran 90 that
+[`FEATURES.md`](../../FEATURES.md) lists as translated, in fixed form and
+in free, and emits C# that keeps the
 original routine structure and comments. It was written to translate NASA's
 SPICE Toolkit, in the tradition of `f2c`: the translated code
 depends on a runtime library that supplies the FORTRAN intrinsics, string
@@ -30,10 +32,10 @@ before:
 |---|---|---|---|
 | Source form | physical lines | whole statements with their comments | done |
 | Lexer | a statement | tokens | done |
-| Parser | tokens | a syntax tree per program unit | done for FORTRAN 77 and a few forms of Fortran 90; [`PENDING.md`](../../PENDING.md) lists what is left |
+| Parser | tokens | a syntax tree per program unit | done for what [`FEATURES.md`](../../FEATURES.md) lists as translated, standard by standard |
 | Analysis | every program unit | symbols, types, and what each call does to its arguments | done: each unit has a symbol table that says what every name in it stands for, every expression is typed and checked against its place, and constant expressions are evaluated; each unit has a summary of how it is called and what it calls, every call is set against the procedure it reaches, and what each procedure reads and writes through its arguments is worked out across the program |
 | Emitter | the analysed program | a program tree per unit | done for FORTRAN 77: every kind of program unit, every type the language has, `COMMON` and `EQUIVALENCE`, every jump, and all of its input and output. The reference sources' two libraries and their test program, seven libraries of the language's time and its validation suite are translated whole, and what was run gives the reference compiler's results; [`DESIGN.md`](../../DESIGN.md) has how each is written, and [`PENDING.md`](../../PENDING.md) what the language has beyond those |
-| Passes | a program tree | a program tree | five, each a change measured to be faster; [`DESIGN.md`](../../DESIGN.md) has each |
+| Passes | a program tree | a program tree | five, each a change measured to be faster; [`docs/design/emitted-code.md`](../../docs/design/emitted-code.md) has each |
 | Writer | a program tree | C# source | done; it chooses spelling and layout and nothing else |
 
 The translator refuses a program unit that uses what it does not translate yet,
