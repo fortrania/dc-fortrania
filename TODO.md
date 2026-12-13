@@ -280,6 +280,19 @@ undecided adds it here rather than mentioning it once in a conversation.
     handled yet moved into it; and what `DESIGN.md` says of a statement
     that only does what the language defines taken out, most of that
     document being how things are built.
+- [ ] **How long a build and a run of the tests take is to be looked at
+      as one round.** Measured on 2026-12-13, with 2,712 tests in the
+      largest project: the pipeline builds in 20 seconds and runs them in
+      35, a run of it under two minutes in all; a build on a developer's
+      machine under Windows took 65 seconds and the same tests 3 minutes
+      49. So what is slow is the run at a desk and not the pipeline. To
+      find out: where the time goes there, the tests that compile what
+      they translate and those that work on files being the first to
+      look at; whether the tests of one project can be parted so that a
+      change runs the part it touches; and what a document that the tests
+      read costs a pull request that changes only it. Close by: the
+      measurement of where the time goes, and what is changed for it or
+      why nothing is.
 - [ ] **What was taken in part is to be finished in one round**, once the
       largest library runs whole. Each change of the arrays, of free form
       and of what followed took what a library at hand wanted and
