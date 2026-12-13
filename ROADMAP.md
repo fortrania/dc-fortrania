@@ -55,15 +55,15 @@ says of itself whether it is.
   libraries counted. Two kinds are refused and not built, since no
   source counted has either: a jump into a block, and a jump from one
   entry point's statements into another's. `DESIGN.md`, [*A jump is
-  written as a jump, and a label as a label*][], and `PENDING.md`, *Jumps:
-  what is left*.
+  written as a jump, and a label as a label*][], and `PENDING.md`, [*Jumps:
+  what is left*][].
 - **Common blocks across projects.** `COMMON` and `BLOCK DATA` are built
   for the libraries of one project: `DESIGN.md`, [*A common block is
   storage of the context, declared by each library and taken on its
-  first use*][]. `PENDING.md`, *Common blocks: what is left*, has the rest.
+  first use*][]. `PENDING.md`, [*Common blocks: what is left*][], has the rest.
 - **`COMPLEX`, measured on Linux and FreeBSD.** On Windows it is the
   reference compiler's to the bit, near the largest and the smallest
-  numbers too. `PENDING.md`, *`COMPLEX`: what is left*.
+  numbers too. `PENDING.md`, [*`COMPLEX`: what is left*][].
 - **Input and output is built**, statements and formats, and what a
   format writes and reads is set against the reference compiler by
   cases that are made: `DESIGN.md`, [*Formats are set against the
@@ -86,14 +86,14 @@ says of itself whether it is.
 
 **Where the libraries stand**, each counted through both stages of a
 translation: seven of the eight translate whole, and the eighth wants
-what is of the next language. `PENDING.md`, *What the libraries still
-need, counted*, has the table.
+what is of the next language. `PENDING.md`, [*What the libraries still
+need, counted*][], has the table.
 
 It needs: nothing of the stages here, and the first release waits for
-it. `PENDING.md`, *FORTRAN 77 that Fortrania does not handle yet*,
-*Jumps: what is left*, *Storage of two gigabytes or more in a program
-unit*, *Conformance against a reference compiler: what is left* and *A
-tree between the analysis and the writers*.
+it. `PENDING.md`, [*FORTRAN 77 that Fortrania does not handle yet*][],
+[*Jumps: what is left*][], [*Storage of two gigabytes or more in a program
+unit*][], [*Conformance against a reference compiler: what is left*][] and [*A
+tree between the analysis and the writers*][].
 
 ## A first release
 
@@ -108,18 +108,18 @@ this order, since each changes what the next looks at:
 
 1. **A translated library says what made it:** the build package tags
    the package of a project it translates, and a scaffold writes that
-   package's page. `PENDING.md`, *A library translated with Fortrania
-   says so*.
+   package's page. `PENDING.md`, [*A library translated with Fortrania
+   says so*][].
 2. **The release pipeline**, which publishes the packages and attaches
    the command, as a program that stands alone, to the release on the
    repository's host; and the check that a released version is not built
-   again. `TODO.md` has each, and `PENDING.md`, *What the command does
-   not do yet*, the program.
+   again. `TODO.md` has each, and `PENDING.md`, [*What the command does
+   not do yet*][], the program.
 
 It needs: *All of FORTRAN 77*, and the translated library's repository
 to have committed a translation made with the packages, which is the
 proof that they serve.
-`PENDING.md`, *Before Fortrania is published*, has what is settled of the
+`PENDING.md`, [*Before Fortrania is published*][], has what is settled of the
 pipelines.
 
 ## FORTRAN before 77
@@ -172,8 +172,8 @@ design to build from*.
 
 It needs: *All of FORTRAN 77*, and the tree one step higher than it is, with an
 element of an array and an argument passed by reference still seen as
-that. `PENDING.md`, *The language written and the safety of what is
-written are two choices*, has that step, which the checked ways of
+that. `PENDING.md`, [*The language written and the safety of what is
+written are two choices*][], has that step, which the checked ways of
 reaching memory need as well.
 
 ## Fortran 2003 and after
@@ -203,36 +203,36 @@ it needs.
 - **Another .NET language**, Visual Basic or F#, through the runtime's
   package, and **ways of reaching memory that are checked**, chosen by a
   setting and not by the language. They need the tree finished, and the
-  checked ways need it one step higher. `PENDING.md`, *The language
-  written and the safety of what is written are two choices*.
+  checked ways need it one step higher. `PENDING.md`, [*The language
+  written and the safety of what is written are two choices*][].
 - **Back ends beyond source text:** compiling in memory, writing
   intermediate language, and expression trees, each of which makes
-  FORTRAN loadable as a program runs. `PENDING.md`, *Back ends beyond C#
-  source*.
+  FORTRAN loadable as a program runs. `PENDING.md`, [*Back ends beyond C#
+  source*][].
 - **A language outside .NET.** Possible, since the tree is not C#'s; the
   runtime written again in that language is the larger part. Not
   planned.
 - **Passes of a user's own**, once the tree is public.
 - **A managed layer over a translated library, made from a description**
   of its routines and not written by hand. An idea, to be looked at when
-  the first such layer is wanted. `PENDING.md`, *A managed layer made
-  from a description*.
+  the first such layer is wanted. `PENDING.md`, [*A managed layer made
+  from a description*][].
 
 **What the runtime offers.**
 
 - **Pinned and pooled memory for a context's heap**, and
-  **a context's environment variables.** `PENDING.md`, *A context's
-  native memory comes from one heap* and *A context's environment
-  variables*.
+  **a context's environment variables.** `PENDING.md`, [*A context's
+  native memory comes from one heap*][] and [*A context's environment
+  variables*][].
 - **Input and output a host shares between contexts and chooses stores
-  for.** `PENDING.md`, *What a `FortranIO` and its providers do not do
-  yet*.
+  for.** `PENDING.md`, [*What a `FortranIO` and its providers do not do
+  yet*][].
 - **A pool of contexts** for a host that serves many callers.
-  `PENDING.md`, *One caller at a time, and a pool of contexts*.
-- **The runtime handed out as source.** `PENDING.md`, *The runtime can
-  be handed out as source*.
+  `PENDING.md`, [*One caller at a time, and a pool of contexts*][].
+- **The runtime handed out as source.** `PENDING.md`, [*The runtime can
+  be handed out as source*][].
 - **Numbers written and read as text without a string for each**, for
-  speed. `PENDING.md`, *Numbers as text, without a string for each*.
+  speed. `PENDING.md`, [*Numbers as text, without a string for each*][].
 - **Numbers that are not FORTRAN's alone, in a library of their own.**
   The complex types, the error function when it is written, a floating
   point number of 128 bits if one is: each is of use to a program that
@@ -246,8 +246,8 @@ it needs.
 
 - **A code for each kind of message**, once the set has been designed as
   a whole. It waits for nothing and nothing waits for it. `PENDING.md`,
-  *What a translation reports is written to a file, and later has
-  codes*.
+  [*What a translation reports is written to a file, and later has
+  codes*][].
 
 **Variants of a translation.**
 
@@ -264,3 +264,24 @@ released; `PENDING.md` has it under that name.
 [*Formats are set against the reference compiler by cases that are made*]: docs/design/input-output.md#formats-are-set-against-the-reference-compiler-by-cases-that-are-made
 [*Small forms of later Fortran are taken where they are simple and change nothing*]: docs/design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing
 [*The validation suite of the language prints what the reference compiler's builds print*]: docs/design/tooling.md#the-validation-suite-of-the-language-prints-what-the-reference-compilers-builds-print
+[*A context's environment variables*]: docs/pending/runtime.md#a-contexts-environment-variables
+[*A context's native memory comes from one heap*]: docs/pending/memory.md#a-contexts-native-memory-comes-from-one-heap
+[*A library translated with Fortrania says so*]: docs/pending/product.md#a-library-translated-with-fortrania-says-so
+[*A managed layer made from a description*]: docs/pending/product.md#a-managed-layer-made-from-a-description
+[*A tree between the analysis and the writers*]: docs/pending/emitted-code.md#a-tree-between-the-analysis-and-the-writers
+[*Back ends beyond C# source*]: docs/pending/product.md#back-ends-beyond-c-source
+[*Before Fortrania is published*]: docs/pending/product.md#before-fortrania-is-published
+[*Common blocks: what is left*]: docs/pending/memory.md#common-blocks-what-is-left
+[*Conformance against a reference compiler: what is left*]: docs/pending/tooling.md#conformance-against-a-reference-compiler-what-is-left
+[*FORTRAN 77 that Fortrania does not handle yet*]: docs/pending/language-77.md#fortran-77-that-fortrania-does-not-handle-yet
+[*Jumps: what is left*]: docs/pending/language-77.md#jumps-what-is-left
+[*Numbers as text, without a string for each*]: docs/pending/input-output.md#numbers-as-text-without-a-string-for-each
+[*One caller at a time, and a pool of contexts*]: docs/pending/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
+[*Storage of two gigabytes or more in a program unit*]: docs/pending/memory.md#storage-of-two-gigabytes-or-more-in-a-program-unit
+[*The language written and the safety of what is written are two choices*]: docs/pending/product.md#the-language-written-and-the-safety-of-what-is-written-are-two-choices
+[*The runtime can be handed out as source*]: docs/pending/product.md#the-runtime-can-be-handed-out-as-source
+[*What a `FortranIO` and its providers do not do yet*]: docs/pending/files.md#what-a-fortranio-and-its-providers-do-not-do-yet
+[*What a translation reports is written to a file, and later has codes*]: docs/pending/translation.md#what-a-translation-reports-is-written-to-a-file-and-later-has-codes
+[*What the command does not do yet*]: docs/pending/tooling.md#what-the-command-does-not-do-yet
+[*What the libraries still need, counted*]: docs/pending/language-90.md#what-the-libraries-still-need-counted
+[*`COMPLEX`: what is left*]: docs/pending/language-77.md#complex-what-is-left

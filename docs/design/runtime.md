@@ -258,8 +258,8 @@ The runtime needs no container, and nothing in it is in the way of one:
   and not the collector some time after.
 
 What registers them, and binds the options from a host's settings, is
-the hosting package's: `PENDING.md`, *One caller at a time, and a pool of
-contexts*.
+the hosting package's: `PENDING.md`, [*One caller at a time, and a pool of
+contexts*][].
 
 ## A constructor of theirs leaves nothing to a default
 
@@ -380,3 +380,5 @@ every unit where it names none, which the reference compiler takes and
 Intel's does not; a unit that is not connected is left. A procedure of the
 program that has one of these names is the program's own and is called as
 any other.
+
+[*One caller at a time, and a pool of contexts*]: ../pending/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts

@@ -80,7 +80,7 @@ above does not name it, nothing is tested on it, and no package is made
 for it; whoever needs it translates their program for it themselves.
 
 **The translator is still to write such a place so that it runs there.**
-`PENDING.md`, *A variable off its alignment is read as unaligned*, has the
+`PENDING.md`, [*A variable off its alignment is read as unaligned*][], has the
 plan; it is not built. The reference sources do not need it: `EQUIVALENCE`
 puts no variable of theirs off its alignment, and a translation's report of
 such places, `TranslationResult.UnalignedPlaces`, says so each time.
@@ -101,3 +101,5 @@ construction and not by test. A test that reads a file of the non-native
 order exercises the conversions and is welcome, but optional. Wherever
 compatibility is claimed, say that it has not been run on big-endian
 hardware. The same holds for 32-bit ARM, under *Alignment* above.
+
+[*A variable off its alignment is read as unaligned*]: ../pending/emitted-code.md#a-variable-off-its-alignment-is-read-as-unaligned

@@ -1,0 +1,226 @@
+# Input and output: what is left
+
+The input and output still to build, what is left of what was decided, and
+numbers as text without a string for each. One of the parts of what is
+planned, which [`PENDING.md`](../../PENDING.md) lists; what is built of the
+same is in [`docs/design`](../design).
+
+## Input and output still to build
+
+`DESIGN.md` has what exists, which is the input and output of FORTRAN
+77. Left:
+
+- A unit given otherwise than by an integer, and an `INQUIRE` that names
+  both a file and a unit.
+- In formats: `G0` and the other descriptors of later Fortran, among
+  them those for the rounding and for a decimal comma. The runtime
+  gives a format error for each.
+- **The reference compiler's `G` and `EN` as a setting.** What that
+  compiler writes for a number within a bit of a limit was built and
+  then taken out: the limits of `G` worked out in the number's own
+  precision, and for `EN` the count of digits settled from an estimate
+  before the number is rounded. Both are in the history of the
+  repository, in the changes that brought `G` and `EN`. To come back as
+  a setting with the others for variances, for a host that is held to
+  that compiler bit for bit.
+- **A comma that ends a field read as a number before its width is
+  used up**, which the reference compiler takes: the number is what
+  stands before the comma, and the next field begins after it. A comma
+  in such a field is a field that holds no number here.
+- **What the reference compiler refuses around `ENDFILE` and is taken
+  here**: a `WRITE` after it with no `BACKSPACE` or `REWIND` between,
+  which writes on from the end, and a second `ENDFILE` on a unit that
+  is after its end, which does nothing.
+- **More of the formats checked by cases that are made**: lists for the
+  letters built before there were any, `I`, `F`, `E`, `D`, `L` and `A`,
+  fields too narrow and formats that are wrong among them, and each new
+  edit descriptor with its lists. The tool that makes them, and a third
+  compiler beside the two: *Conformance against a reference compiler:
+  what is left*.
+
+**The screen and keyboard are files**, built, `DESIGN.md`, [*The screen and
+the keyboard are units 6, 0 and 5 until a file is opened on them, and are
+asked for as any file is*][]. Left of it:
+
+- **A `WRITE` to unit 6 after it was closed** fails here, and opens a file
+  named for the unit under the reference compiler. To be made the same
+  when a program is met that does it, under *A setting for each variance
+  from the reference compiler* if it is to stay a choice.
+- **The first column of a line written to a printer** was once an
+  instruction to it, a blank for a new line, `1` for a new page. The
+  reference compiler writes the character as it is, and so does this
+  runtime; a file put around the screen's could carry it out for a host
+  that wants it.
+
+A further way wanted is to turn what the toolkit writes to its error
+output into an exception, which interrupts where the original only
+informed, and so depends on how the code being run uses that output.
+
+A program translated to run on its own has the console, as the FORTRAN
+did; a library leaves the screen and keyboard unset, and the managed
+layer decides what it shows of what the program writes there, its error
+messages above all. Three things about files are decided and not built:
+
+- A program's contexts are to be configurable from the host's settings, the
+  usual application settings among them. `FortranContextOptions` is what
+  they are read into; which memory a program's libraries keep their
+  variables in is to join it. Several named contexts are wanted, each its
+  own program.
+- A stream a host mounts is not read or written by the host while it is
+  mounted. Built: `DESIGN.md`, [*A stream a host mounts is the host's
+  too*][].
+
+**A file read from memory, as a snapshot or mapped**, is built:
+`DESIGN.md`, [*A file on disk may be held in memory while it is read, as
+a snapshot or mapped*][],
+with the contract of a region of memory taken for a file,
+`MemoryRegionFile`. Left of it:
+
+- **A snapshot taken without the system's file cache**, unbuffered
+  where the system allows it, so that a large file is not held twice
+  while it is read. It needs the block and each read cut to the disk's sector, and a
+  flag the platform's own file calls do not offer by name; to be
+  measured on a file of a gigabyte or more before it is built.
+- **What opening costs**, a whole read against nothing, and what a
+  mapping costs for the first touch of each page, are to be measured on a
+  large file, with the reference sources' own files when their
+  repository takes the package.
+- **A store handing out its bytes in place of a copy.** A program still
+  copies each record it reads into its own variables, and a record taken
+  apart into several items is copied twice, into the context's buffer and
+  out of it. A file whose bytes are in memory could hand the context a
+  span over them and save the first copy; it is an ability a file may or
+  may not have, to be measured before it is built.
+
+**What a write does to a file on disk is a setting of its own**, and is
+built, all three answers of it for every way of holding a file:
+`DESIGN.md`, [*What a program may do to a file on disk is a setting of
+its own*][] and [*Under `CopyOnWrite` a program reads and writes, and
+nothing it does reaches the disk*][]. Left of it:
+
+- **A file read from the disk and written once is copied whole** under
+  `CopyOnWrite` where the provider holds nothing in memory: a snapshot
+  is taken at the first write. A host that would have a page copied in
+  place of the file says `Mapped`.
+- **What a `FortranIO` is told to keep it keeps until it is let go**,
+  one file at a time, `FileEntries.Release`, or all at once,
+  `FileEntries.Clear`. Nothing lets go of those not opened for a time.
+- **A context does not show its own files.** Each keeps a list of its
+  units for the `FortranIO`'s `FileEntries`, so a view of one context's,
+  which files it has open and under which unit numbers, costs little:
+  as `context.IO.FileEntries`, the same entries for this context alone,
+  or as each entry of the `FortranIO`'s saying which contexts have the
+  file. It is for a host that wants to know what a program had open,
+  when it failed say.
+- **What a name stands for is worked out again at every `OPEN`**: the
+  path made full, its case folded where the file system has none, and
+  hashed to find the file's count. An operating system keeps such
+  answers, a cache of names beside the files they stand for, and a
+  context could keep the last few of its own, so that a program that
+  opens one file again and again pays once. What it costs is to be
+  measured before it is built, and a full path depends on the working
+  directory, which may change between two `OPEN`s. What .NET's
+  concurrent dictionary does already is what such a cache is built on
+  in a kernel: a lookup takes no lock, and what it may still be reading
+  is not given back under it, the collector seeing to that.
+- **A rule is found by asking each in turn**, at every `OPEN`. A
+  provider of many rules for single files would want them found by
+  name.
+- **What lies behind a file is in memory until the last unit is
+  closed**, though it is on the disk from the first flush. A program
+  that appends for a long time holds all it appended. A mapped file is
+  to be mapped again at its new length when it is flushed, and what was
+  behind it let go; that changes the memory a write goes to while other
+  units write, which is why it was left.
+- **A snapshot written back is written in megabytes that were written
+  to**, and what lies behind it whole at every flush.
+- **What writing a file back costs**, and what a file costs to read once
+  part of it lies behind, were not measured.
+
+**A file written in memory may be of any length**, and is built:
+`DESIGN.md`, [*A file kept in memory is blocks of the heap, and is never
+moved*][]. Nothing of two gigabytes or more was written in a test, on a
+machine that may not have them.
+
+## Input and output as a whole: what is left of what was decided
+
+Decided and built: `DESIGN.md`, from *An input or output statement is
+calls on the program's `FortranIOContext`* on, has the calls a
+translation makes, the two names for each thing, what is shared and
+what is a context's, and what a host's code sees of a statement. Left:
+
+- **A record of two gigabytes or more** is written by the reference
+  compiler in pieces, a negative count marking one that goes on or one
+  that went before. The runtime refuses to write one and to read one,
+  until a record that size is wanted.
+- **A long record is held whole in memory** until its statement ends,
+  and a machine may not have that much to give. It is to go through a
+  buffer of a fixed size: written, what the buffer holds goes to the
+  file each time it fills, and the count before the record is put right
+  when the statement ends, which every such file allows, since none is
+  opened that cannot seek; read, the buffer holds the part of the
+  record the items are at. What it costs is that a statement that fails
+  has then written part of its record. It comes with records in pieces,
+  which need it, and the size from which a record is passed through is
+  to be a setting.
+- **The count and the record are two calls to the file** when a record
+  is read. One call that takes the count and what is likely the record
+  with it, by the length of the record before, would halve what a small
+  record costs from a disk file with no buffer, some 6 to 8 µs a call.
+  To be measured when a program with such files is at hand.
+- **No other width of a record's count is offered.**
+- **`CONVERT=` in `INQUIRE`**, which the reference compiler answers.
+- **What a unit in the machine's byte order pays for the test of it** is
+  to be measured when the benchmark tool can set one build against
+  another.
+- **The screen and keyboard are to follow the rule for a context's own
+  files**: the context's own `FortranIO` first, then the shared
+  providers.
+
+**An extension of a compiler is taken where two agree and nothing
+changes.** `CONVERT=` is outside FORTRAN 77. One is taken where the
+reference compiler and another compiler in wide use give it the same
+meaning and it adds to a call without changing one, and then when a
+program at hand needs it and not before.
+
+**What later standards add fits what is there**, and none of it is
+planned. An encoding named on `OPEN` is a conversion in the context,
+between characters and the bytes of a line, and a member of the request.
+A file reached as a stream of bytes is what a `FortranFile` is. A
+`FLUSH` statement calls the `Flush` a file has. A unit number the
+runtime chooses is negative, which the table of units does not take
+yet. The larger work is the translator's: a second kind of character
+changes how every character value is written.
+
+## Numbers as text, without a string for each
+
+A number written or read as text is made of strings today: the
+platform gives the digits of the value as one, the runtime rounds them
+as the reference compiler does and builds the field from pieces, each a
+string of its own, and the field is then copied to the record. It is
+right to the character and it is slow: several short-lived objects for
+every number. The reference sources write little text, which is why it
+has not shown; a program that writes a table of a million numbers would
+be held up by it.
+
+**To be built for speed**, with the benchmark `docs/rules/performance.md`
+asks for and no change to a character of what is written:
+
+- **Digits straight into the record.** The platform can write a number's
+  digits into bytes the caller gives it. The runtime rounds there and
+  lays the field out in place, on the stack or in the record's own
+  buffer, and makes no string.
+- **The same for reading**: a field's bytes parsed where they lie.
+- **The common cases first**: `F`, `E`, `D`, `G` and `I` with the widths
+  programs use, and list-directed output. The rarest case, a value that
+  looks exactly half way and needs its whole expansion, can stay as it
+  is.
+- **Every existing test of a field's characters is the check**, and the
+  comparison of whole files with the reference compiler's.
+
+[*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
+[*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
+[*A stream a host mounts is the host's too*]: ../design/files-in-memory.md#a-stream-a-host-mounts-is-the-hosts-too
+[*The screen and the keyboard are units 6, 0 and 5 until a file is opened on them, and are asked for as any file is*]: ../design/input-output.md#the-screen-and-the-keyboard-are-units-6-0-and-5-until-a-file-is-opened-on-them-and-are-asked-for-as-any-file-is
+[*Under `CopyOnWrite` a program reads and writes, and nothing it does reaches the disk*]: ../design/files-in-memory.md#under-copyonwrite-a-program-reads-and-writes-and-nothing-it-does-reaches-the-disk
+[*What a program may do to a file on disk is a setting of its own*]: ../design/files-in-memory.md#what-a-program-may-do-to-a-file-on-disk-is-a-setting-of-its-own
