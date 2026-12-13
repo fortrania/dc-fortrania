@@ -36,9 +36,12 @@ sealed partial class FortranIO
     {
         // Whether the processor keeps loads in order with loads, and stores
         // with stores, as x86 and x64 do: there a sequence needs only that
-        // the compiler keep them so, which Volatile does, and a fence costs
-        // a read some 15 ns. Elsewhere, Arm among them, it takes fences.
-        // Read once, so that the compiler leaves only one of the two ways.
+        // the compiler keep them so, which Volatile does, and a full fence
+        // costs a read some 15 ns. Elsewhere, Arm among them, it takes
+        // fences: one that orders loads where it reads and one that orders
+        // stores where it writes, which is all a sequence asks and less
+        // than a full one. Read once, so that the compiler leaves only one
+        // of the two ways.
         private static readonly bool IsOrdered = RuntimeInformation.ProcessArchitecture is Architecture.X86 or Architecture.X64;
 
         private readonly Lock _gate = new();
@@ -69,11 +72,13 @@ sealed partial class FortranIO
         // Whether nothing was written since the number was taken. Where
         // the processor reorders loads, the fence keeps the bytes read from
         // being read after the number is, which an acquire alone does not.
+        // Only loads are to keep their order here, so the fence is the one
+        // for loads.
         public bool IsUnchanged(int number)
         {
             if (!IsOrdered)
             {
-                Interlocked.MemoryBarrier();
+                Volatile.ReadBarrier();
             }
 
             return Volatile.Read(ref _number) == number;
@@ -83,13 +88,14 @@ sealed partial class FortranIO
         // changes the number at a time. The number is odd before the first
         // byte is written, which a fence sees to where stores may pass each
         // other, and even again only after the last, which the release of
-        // a volatile write sees to everywhere.
+        // a volatile write sees to everywhere. Only stores are to keep
+        // their order here, so the fence is the one for stores.
         public void BeginWrite()
         {
             Volatile.Write(ref _number, _number + 1);
             if (!IsOrdered)
             {
-                Interlocked.MemoryBarrier();
+                Volatile.WriteBarrier();
             }
         }
 

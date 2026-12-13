@@ -92,7 +92,10 @@ sealed partial class MemoryFileProvider
 
                     buffer.CopyTo(new Span<byte>(Volatile.Read(ref _extent)!.Address + offset, buffer.Length));
 
-                    // Known to every thread before the count is looked at.
+                    // Known to every thread before the count is looked at:
+                    // a store and then a load, which no processor keeps in
+                    // order by itself, x64 neither, and only a full fence
+                    // does. One for loads or for stores alone would not.
                     Interlocked.MemoryBarrier();
                     if (Volatile.Read(ref _moves) == moves)
                     {
