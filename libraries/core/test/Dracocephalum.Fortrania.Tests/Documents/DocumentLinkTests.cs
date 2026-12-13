@@ -9,7 +9,8 @@ namespace Dracocephalum.Fortrania.Tests.Documents;
 /// heading, the file is to have it. The documents cite one another by
 /// such links, and a heading that is reworded would otherwise leave them
 /// pointing at nothing. It also holds each part of the design, and of
-/// what is planned, to a size that is read in one piece.
+/// what is planned, to a size that is read in one piece, and the list of
+/// documents kept for a reader that fetches files to naming them all.
 /// </summary>
 public sealed partial class DocumentLinkTests
 {
@@ -25,14 +26,9 @@ public sealed partial class DocumentLinkTests
         get
         {
             var documents = new TheoryData<string>();
-            foreach (var path in Directory.GetFiles(Root, "*.md")
-                .Concat(Directory.GetFiles(Path.Combine(Root, "docs"), "*.md", SearchOption.AllDirectories))
-                .Concat(Directory.GetFiles(Path.Combine(Root, "libraries"), "README.md", SearchOption.AllDirectories))
-                .Concat(Directory.GetFiles(Path.Combine(Root, "tools"), "README.md", SearchOption.AllDirectories))
-                .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-                    && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)))
+            foreach (var document in FindDocuments())
             {
-                documents.Add(Path.GetRelativePath(Root, path).Replace(Path.DirectorySeparatorChar, '/'));
+                documents.Add(document);
             }
 
             return documents;
@@ -73,6 +69,38 @@ public sealed partial class DocumentLinkTests
         sizes.Count.ShouldBeGreaterThan(2);
         sizes.Where(size => size.Bytes > MostBytes).ShouldBeEmpty();
     }
+
+    [Fact]
+    public void Index_ShouldNameEveryDocumentAndNoneThatIsNotThere()
+    {
+        // Arrange: the list for a reader that fetches files gives each
+        // document by the address that has it as text.
+        const string Address = "https://raw.githubusercontent.com/fortrania/dc-fortrania/main/";
+        var index = File.ReadAllText(Path.Combine(Root, "llms.txt"));
+
+        // Act
+        var listed = InlineLink().Matches(index)
+            .Select(match => match.Groups[1].Value)
+            .Where(target => target.StartsWith(Address, StringComparison.Ordinal))
+            .Select(target => target[Address.Length..]);
+
+        // Assert
+        listed.Order(StringComparer.Ordinal).ShouldBe(FindDocuments().Order(StringComparer.Ordinal));
+    }
+
+    // The documents of the repository itself, each by its path from the
+    // root: those at the root, those under docs, and the page of each
+    // category and component.
+    private static List<string> FindDocuments() =>
+    [
+        .. Directory.GetFiles(Root, "*.md")
+            .Concat(Directory.GetFiles(Path.Combine(Root, "docs"), "*.md", SearchOption.AllDirectories))
+            .Concat(Directory.GetFiles(Path.Combine(Root, "libraries"), "README.md", SearchOption.AllDirectories))
+            .Concat(Directory.GetFiles(Path.Combine(Root, "tools"), "README.md", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Select(path => Path.GetRelativePath(Root, path).Replace(Path.DirectorySeparatorChar, '/')),
+    ];
 
     // Whether what a link of a document names is there: a file or a
     // folder, and the heading where one is named.

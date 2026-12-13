@@ -116,6 +116,36 @@ replace by excluding, amend by saying so in the document — *Precedence* in
 | Asked what comes next, in what order, which versions of the language are to follow, or what a piece of work waits for | [`ROADMAP.md`](ROADMAP.md) — the stages in order, each a paragraph that names where its detail is; changed first when the order changes |
 | Building the translator or the runtime, or asked what is planned and how it is to be done | [`PENDING.md`](PENDING.md) — which file of [`docs/pending`](docs/pending) holds the plans of each area, approaches decided ahead of the code; a section moves to the file of the same name in [`docs/design`](docs/design) when it is built |
 
+## The documents, and how to read and change them
+
+The documents are this repository's memory, kept so that one of them
+answers a question in one read. [`llms.txt`](llms.txt) lists them all,
+each by the address that gives it as text.
+
+- **Read the page at the root first, then one file.**
+  [`DESIGN.md`](DESIGN.md) and [`PENDING.md`](PENDING.md) say what each
+  file of `docs/design` and `docs/pending` holds; the two folders use the
+  same names, so what is built of an area and what is planned for it are
+  one name apart.
+- **A decision is a heading that states it.** Cite it by a link to that
+  heading; in prose the link is by reference, `[*Title*][]`, with where it
+  leads at the end of the file, so that lines stay short.
+- **When a plan is built, move its section** from the file in
+  `docs/pending` to the file of the same name in `docs/design`, in the
+  same change, as headings that state what was decided.
+- **A row of [`FEATURES.md`](FEATURES.md) is the heading of its probe**,
+  in `libraries/core/test/Dracocephalum.Fortrania.Tests/Features/Probes`.
+  Change a status there, then have the tables written: the tests with
+  `FORTRANIA_WRITE_FEATURES=1`. A variance is a heading of its name in
+  [`VARIANCES.md`](VARIANCES.md), which a row links to.
+- **Keep a file short enough to be read in one piece.** A test holds the
+  parts of the design and of the plans under 80 KB; part one that nears
+  it by what it is about, and add the new file to the page at the root
+  and to `llms.txt`.
+- **The tests follow every link** of the documents to a file or a heading
+  of the repository, and the pull request's checks lint them: a heading
+  that is reworded takes its links with it, or fails.
+
 ## Conventions
 
 | Thing | Convention | Example |
