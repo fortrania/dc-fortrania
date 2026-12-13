@@ -2,7 +2,7 @@
 
 > A translator from FORTRAN to C# source, and the runtime the translated code calls. This file lists the
 > repository's documents for a reader that fetches files: each is plain Markdown at the address given, and
-> none is longer than a tool reads in one piece.
+> the parts of the design and of the plans are each short enough to be read in one piece.
 
 A document cites another by a link to a heading, so a heading's anchor leads to the passage. The design and the
 plans are in parts by area, under the same names in `docs/design` and `docs/pending`.

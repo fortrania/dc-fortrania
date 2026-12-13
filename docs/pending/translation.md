@@ -70,8 +70,8 @@ one a file that gives none gets. Left to do:
   copies or fills an array is given to the runtime from sixteen
   elements on, a number measured on one machine of 64 bits and written
   down twice, in the translator for a length it knows and in the
-  runtime for the rest; `DESIGN.md` has it under *A loop that copies or
-  fills an array is done at once where it is long*. A setting is to
+  runtime for the rest; `docs/design/emitted-code.md` has it under
+  [*A loop that copies or fills an array is done at once where it is long*][]. A setting is to
   give another, for a platform where the two ways cross elsewhere, a
   processor of 32 bits say. The translator would then write the number
   into each test it emits and not leave it to the runtime's constant,
@@ -137,8 +137,8 @@ which holds a result without a code as readily as with one.
   settings silence one or make it an error; and in the file the codes
   are the rules, each with the address of its entry in the document.
 - **What a program does as it runs is not among them.** The status a
-  statement hands back stays the reference compiler's, as `DESIGN.md`
-  has it.
+  statement hands back stays the reference compiler's, as
+  `docs/design/input-output.md` has it.
 
 The codes come when their design is done, before the first release or
 after it.
@@ -169,3 +169,4 @@ is to be given to it, with no feature in it:
 [*Small forms of later Fortran are taken where they are simple and change nothing*]: ../design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing
 [*The command is `fortrania`, and its first word what to do*]: ../design/tooling.md#the-command-is-fortrania-and-its-first-word-what-to-do
 [*What is translated is set out in settings files, and the project is its own*]: ../design/translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own
+[*A loop that copies or fills an array is done at once where it is long*]: ../design/emitted-code.md#a-loop-that-copies-or-fills-an-array-is-done-at-once-where-it-is-long

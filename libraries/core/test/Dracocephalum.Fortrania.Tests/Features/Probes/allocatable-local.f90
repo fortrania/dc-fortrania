@@ -3,7 +3,7 @@
 !> area: Arrays
 !> status: done
 !> order: 860
-!> note: On a descriptor; `DESIGN.md` has how.
+!> note: On a descriptor; `docs/design/language-90.md` has how.
 program main
   real, allocatable :: a(:,:)
   integer :: s

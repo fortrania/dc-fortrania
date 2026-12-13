@@ -9,13 +9,13 @@ near.
 
 | For | Read |
 |---|---|
-| what a stage's parts are and how each is to be built | [`PENDING.md`](PENDING.md), the sections a stage names |
+| what a stage's parts are and how each is to be built | the files of `docs/pending`, which [`PENDING.md`](PENDING.md) lists; a stage links to the sections it names |
 | what is owed or undecided now | [`TODO.md`](TODO.md) |
-| what is built, and why it is shaped as it is | [`DESIGN.md`](DESIGN.md) |
+| what is built, and why it is shaped as it is | the files of `docs/design`, which [`DESIGN.md`](DESIGN.md) lists |
 
 A stage is done when its parts are built and their reasoning is in
-`DESIGN.md`; it is then cut down here to a line under *Done*. A stage that
-changes is changed here first, and `PENDING.md` follows.
+`docs/design`; it is then cut down here to a line under *Done*. A stage
+that changes is changed here first, and `docs/pending` follows.
 
 ## Done
 
@@ -26,7 +26,8 @@ changes is changed here first, and `PENDING.md` follows.
   check is the translated library's and lives in its repository.
 - **A round for speed.** On the reference sources' test program the
   translation takes less processor time than the reference compiler's
-  build at `-O2`. `DESIGN.md` has each change with its measurement.
+  build at `-O2`. `docs/design/emitted-code.md` has each change with its
+  measurement.
 - **The command and the build package**, `fortrania translate csharp` and
   translating as a step of a build, with development packages from every
   merge.
@@ -38,7 +39,8 @@ changes is changed here first, and `PENDING.md` follows.
   policy of a `FortranIO`'s over providers that only give bytes, shared
   by as many contexts as a host gives it to; what several threads may do
   with it, and how the runtime's objects come by one another, are
-  written down and held by tests. `DESIGN.md` has each.
+  written down and held by tests. `docs/design` has each, in
+  `input-output.md`, `files.md`, `files-in-memory.md` and `runtime.md`.
 
 ## All of FORTRAN 77
 
@@ -166,9 +168,9 @@ to that: `FORALL`, and procedures declared `PURE` or `ELEMENTAL`.
 
 Arrays came first of it, and their first step is built. Free form and
 what the largest library counted wants of modules are next, and then the
-second step of the arrays. `PENDING.md` has the designs: *Arrays of the
-next language: the design to build from* and *Free form and modules: the
-design to build from*.
+second step of the arrays. `docs/pending/language-90.md` has the designs:
+[*Arrays of the next language: the design to build from*][] and
+[*Free form and modules: the design to build from*][].
 
 It needs: *All of FORTRAN 77*, and the tree one step higher than it is, with an
 element of an array and an argument passed by reference still seen as
@@ -252,11 +254,11 @@ it needs.
 **Variants of a translation.**
 
 - **Extended precision**, **characters of 16 bits**, and **messages in
-  other languages.** `PENDING.md` has a section for each.
+  other languages.** `docs/pending/product.md` has a section for each.
 - **A setting for each variance from the reference compiler.**
 
 **The platform.** .NET 10 first, and .NET 11 beside it when it is
-released; `PENDING.md` has it under that name.
+released; `docs/pending/product.md` has it under that name.
 
 [*A Hollerith constant is a character constant that a number may take*]: docs/design/source.md#a-hollerith-constant-is-a-character-constant-that-a-number-may-take
 [*A common block is storage of the context, declared by each library and taken on its first use*]: docs/design/memory.md#a-common-block-is-storage-of-the-context-declared-by-each-library-and-taken-on-its-first-use
@@ -285,3 +287,5 @@ released; `PENDING.md` has it under that name.
 [*What the command does not do yet*]: docs/pending/tooling.md#what-the-command-does-not-do-yet
 [*What the libraries still need, counted*]: docs/pending/language-90.md#what-the-libraries-still-need-counted
 [*`COMPLEX`: what is left*]: docs/pending/language-77.md#complex-what-is-left
+[*Arrays of the next language: the design to build from*]: docs/pending/language-90.md#arrays-of-the-next-language-the-design-to-build-from
+[*Free form and modules: the design to build from*]: docs/pending/language-90.md#free-form-and-modules-the-design-to-build-from

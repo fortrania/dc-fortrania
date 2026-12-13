@@ -41,7 +41,7 @@ tree; see *Back ends beyond C# source*.
 **A pass takes a tree and gives one.** Five exist: the layout of working
 buffers, the character constants' block, equality of character values,
 the loops over an array done at once, and the scalars kept in locals;
-`DESIGN.md` has each.
+`docs/design/emitted-code.md` has each.
 Still to become passes:
 
 - joining constants, which the emitter does as it builds the tree;
@@ -142,8 +142,8 @@ rewrite of arithmetic is checked against that compiler and not argued.
   translating, and a blank assigned to a whole variable, which is a copy
   of one byte and a fill where a fill alone would do.
 - **A whole array copied or cleared by a `DO` loop.** Done for the
-  plainest loop; `DESIGN.md` has it under *A loop that copies or fills
-  an array is done at once where it is long*. A loop over part of an
+  plainest loop; `docs/design/emitted-code.md` has it under
+  [*A loop that copies or fills an array is done at once where it is long*][]. A loop over part of an
   array, one with a step, and one that copies character elements are
   left as they are.
 - **A whole power of an integer known when translating.** A real raised
@@ -235,3 +235,4 @@ Not built until a program needs it. A type of fewer than 4 bytes, should
 
 [*A scalar argument is kept in a local*]: ../design/emitted-code.md#a-scalar-argument-is-kept-in-a-local
 [*Every argument is an address*]: ../design/emitted-code.md#every-argument-is-an-address
+[*A loop that copies or fills an array is done at once where it is long*]: ../design/emitted-code.md#a-loop-that-copies-or-fills-an-array-is-done-at-once-where-it-is-long

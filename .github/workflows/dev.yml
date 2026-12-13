@@ -44,14 +44,6 @@ on:
       - '!**/*.md'
       # A package's own page, which is packed.
       - 'libraries/**/PACKAGE.md'
-      # The documents the tests read: every link of these is followed, the
-      # tables of features are held against their probes, and the list
-      # for a reader that fetches files against the documents there are.
-      - '*.md'
-      - 'docs/**/*.md'
-      - 'libraries/**/README.md'
-      - 'tools/**/README.md'
-      - llms.txt
 
 # A newer push to a pull request makes the run for the older one pointless.
 concurrency:

@@ -158,7 +158,7 @@ Few as they are, they have most of what the rest stands on:
   passed by its address, as everything is. The data is not after it: a
   section is a descriptor of its own over memory another owns, and
   nothing is copied to make one. Built, with the allocatable array of a
-  routine as its first use; `DESIGN.md` has how.
+  routine as its first use; `docs/design/language-90.md` has how.
 - **A type for each number of dimensions, one to seven, is that
   descriptor with room for its dimensions**, and nothing else: what a
   routine declares, and what a procedure that takes an array of two
@@ -648,8 +648,8 @@ project**, and **modules are read first**, which is built.
       name, a dot and its own, and only what is written goes into the
       module's class. So the catalogue, the calls and the arena's
       layout serve as they are, and a library and a module of it may
-      each have a procedure of one name. `DESIGN.md` has how it is
-      built. A loop of two hundred million calls of a small function
+      each have a procedure of one name. `docs/design/language-90.md`
+      has how it is built. A loop of two hundred million calls of a small function
       takes the same time, within what this machine's runs differ by,
       through a module's field as inside the library. Left for the
       rest of modules: a function of a module that gives text, a
@@ -658,13 +658,15 @@ project**, and **modules are read first**, which is built.
       summary a project is referred to by.
    3. **One name for several procedures**, chosen by the types of the
       arguments. Built, for a block in a module that names procedures
-      of the module; `DESIGN.md` has how. Left: a block without a name,
+      of the module; `docs/design/language-90.md` has how. Left: a block
+      without a name,
       which describes procedures of other units; an argument given
       under a name; and such a name passed on as an argument.
    4. **A procedure inside another** that names none of that one's
       variables; one that does is refused until the chain of scopes
       has variables. Built: it is written as a procedure beside the
-      one it stood in; `DESIGN.md` has how. Left: one that names a
+      one it stood in; `docs/design/language-90.md` has how. Left: one
+      that names a
       variable or a constant of the unit it stands in, one that gives
       text, and one inside a main program without a name; and such a
       procedure is a public method under its made name, where a

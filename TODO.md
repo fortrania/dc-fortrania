@@ -10,12 +10,12 @@ undecided adds it here rather than mentioning it once in a conversation.
 ## Decisions pending
 
 - [ ] **The plan still speaks in the reference sources' words.**
-      `PENDING.md` was written beside the library Fortrania was made to
-      translate, and says kernels, the kernel pool and the toolkit where a
-      reader of this repository would say files, saved state and the
-      reference sources. The rules have been reworded, and `DESIGN.md` for
-      the most part. Close by: each section reworded as it is next
-      touched, or moved to `DESIGN.md` when it is built.
+      What is in `docs/pending` was written beside the library Fortrania
+      was made to translate, and says kernels, the kernel pool and the
+      toolkit where a reader of this repository would say files, saved
+      state and the reference sources. The rules have been reworded, and
+      `docs/design` for the most part. Close by: each section reworded as
+      it is next touched, or moved to `docs/design` when it is built.
 - [ ] **Types that say what an address points at: a logical, and an
       array.** A logical is written as an integer and an array as the
       address of its first element, so a method cannot tell either from
@@ -165,8 +165,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       heap there is, `FortranHeap.Native`, is made from nothing. Close
       by: a `FortranHeapOptions` a host's settings bind to, as
       `FortranIO` is made from `FortranIOOptions`, with the heaps
-      `PENDING.md` plans, *A context's native memory comes from one
-      heap*.
+      `docs/pending/memory.md` plans, [*A context's native memory comes
+      from one heap*][].
 - [ ] **Two paths to one file on disk are two files.** `DiskFileProvider`
       tells one file from another by its full path, so a file reached
       by a link, or by two links to one file, is two: an `INQUIRE` of
@@ -270,7 +270,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       largest library runs whole. Each change of the arrays, of free form
       and of what followed took what a library at hand wanted and
       refused the rest by name, and each such refusal is an entry of
-      `PENDING.md` or a line of `DESIGN.md` under [*Not taken yet*][]. A
+      `docs/pending` or a line of the design under *Not taken yet*, in
+      [*A statement over arrays is written as the loops it stands for*][]. A
       feature that is whole needs neither. Close by: the round held,
       over a list made then of every such refusal, each either built or
       said to stay out with its reason, and the entries it answers
@@ -301,8 +302,9 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 [*A class that holds its own instance was taken from nine ways to hold what a unit is*]: docs/design/input-output.md#a-class-that-holds-its-own-instance-was-taken-from-nine-ways-to-hold-what-a-unit-is
 [*A constructor of theirs leaves nothing to a default*]: docs/design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
-[*Not taken yet*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit
+[*A statement over arrays is written as the loops it stands for*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit
 [*A managed layer made from a description*]: docs/pending/product.md#a-managed-layer-made-from-a-description
 [*Before Fortrania is published*]: docs/pending/product.md#before-fortrania-is-published
 [*Local buffers: what is not built*]: docs/pending/memory.md#local-buffers-what-is-not-built
 [*What the command does not do yet*]: docs/pending/tooling.md#what-the-command-does-not-do-yet
+[*A context's native memory comes from one heap*]: docs/pending/memory.md#a-contexts-native-memory-comes-from-one-heap

@@ -1,7 +1,14 @@
-# Lints the Markdown of every pull request that changes a document or how
-# documents are linted, as agentics/rules/scrub.md runs it by hand. A
-# change to a document alone builds nothing in dev.yml unless a test
-# reads the document, and was checked by nothing before this.
+# Checks the documents of every pull request that changes one, or changes
+# what a link of one leads to. It lints the Markdown, as
+# agentics/rules/scrub.md runs it by hand, and runs the tests that read
+# documents: every link is followed to its file and its heading, the tables
+# of features are held against their probes, and the list for a reader that
+# fetches files against the documents there are.
+#
+# It is apart from dev.yml, whose list is what a build reads and holds no
+# document. A change to the code runs these tests there, with all the
+# others; a change to a document alone runs them here and builds only
+# what they need.
 #
 # This repository's own, not copied from a template of the toolkit.
 name: Docs
@@ -9,9 +16,17 @@ name: Docs
 on:
   pull_request:
     paths:
-      - '**/*.md'
-      - .markdownlint.yaml
+      # The pipeline itself, and how documents are linted.
       - .github/workflows/docs.yml
+      - .markdownlint.yaml
+      # Every document: those of this repository, and the toolkit's rules,
+      # which its documents link to.
+      - '**/*.md'
+      - llms.txt
+      # What a link of a document leads to that is no document.
+      - .agentics.yaml
+      - LICENSE
+      - 'docs/images/**'
 
 # A newer push to a pull request makes the run for the older one pointless.
 concurrency:
@@ -20,6 +35,10 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
 
 jobs:
   lint:
@@ -31,3 +50,27 @@ jobs:
       # The version is the one agentics/rules/scrub.md names.
       - name: Lint
         run: npx --yes markdownlint-cli2@0.23.2 "**/*.md" "#node_modules"
+
+  tests:
+    name: Test the documents
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOLUTION: libraries/core/Dracocephalum.Fortrania.slnx
+      TESTS: libraries/core/test/Dracocephalum.Fortrania.Tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # The lock files are the dependency graph, here as in build.yml.
+      - name: Restore
+        run: dotnet restore "$SOLUTION" --locked-mode
+      # Only the project that holds these tests, and what it refers to.
+      - name: Build
+        run: dotnet build "$TESTS" -c Release --no-restore
+      # The two classes that read documents, and no other test.
+      - name: Test
+        run: |
+          dotnet test --project "$TESTS" -c Release --no-build --filter-class "*DocumentLinkTests"
+          dotnet test --project "$TESTS" -c Release --no-build --filter-class "*FeatureStatusTests"

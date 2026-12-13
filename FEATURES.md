@@ -274,7 +274,7 @@ standards are listed by their largest features only.
 | `WHERE`, as a statement and as a block with `ELSEWHERE` | not yet | `where` |  |
 | Vector subscripts, an array of places as a subscript | not yet | `vector-subscripts` |  |
 | Automatic arrays, a local array sized by an argument | done | `automatic-arrays` |  |
-| Allocatable arrays of a routine, with `ALLOCATE`, `DEALLOCATE` and `STAT=` | done | `allocatable-local` | On a descriptor; `DESIGN.md` has how. |
+| Allocatable arrays of a routine, with `ALLOCATE`, `DEALLOCATE` and `STAT=` | done | `allocatable-local` | On a descriptor; `docs/design/language-90.md` has how. |
 | `ALLOCATED`, asking whether an array is allocated | not yet | `allocated` |  |
 | Allocatable arrays that are saved or belong to a module | not yet | `allocatable-saved` |  |
 | Arguments of assumed shape, `A(:,:)`, with an explicit interface | not yet | `assumed-shape` |  |
@@ -538,12 +538,12 @@ standards are listed by their largest features only.
 ## Beside the language
 
 What Fortrania gives that no standard of the language asks for. All of it
-is built; [`DESIGN.md`](DESIGN.md) has each under the sentence named, and
+is built; each row links to the heading of `docs/design` that has it, and
 what is planned of the kind is in [`PENDING.md`](PENDING.md).
 
 ### Beside the language: what is translated, and when
 
-| What | In short | `DESIGN.md` has it under |
+| What | In short | The design has it under |
 |---|---|---|
 | A settings file | A JSON file, with comments, names the sources of a translation, how they are translated and where to; several files make one project | [*What is translated is set out in settings files, and the project is its own*](docs/design/translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own) |
 | Sources by pattern | A source is the files its paths find, less what it ignores | [*A source's files are what its paths find, less what it ignores.*](docs/design/translation.md#a-sources-files-are-what-its-paths-find-less-what-it-ignores) |
@@ -558,7 +558,7 @@ what is planned of the kind is in [`PENDING.md`](PENDING.md).
 
 ### Beside the language: the code that is written
 
-| What | In short | `DESIGN.md` has it under |
+| What | In short | The design has it under |
 |---|---|---|
 | One class a library, one file a program unit | The code reads as the FORTRAN does, procedure by procedure | [*A library is one class, and a program unit one file of it.*](docs/design/emitted-code.md#a-library-is-one-class-and-a-program-unit-one-file-of-it) |
 | The comments of the source | Carried into the code, where they stand | [*The source's comments are carried, where they stand.*](docs/design/translation.md#the-sources-comments-are-carried-where-they-stand) |
@@ -568,7 +568,7 @@ what is planned of the kind is in [`PENDING.md`](PENDING.md).
 
 ### Beside the language: a program and its host
 
-| What | In short | `DESIGN.md` has it under |
+| What | In short | The design has it under |
 |---|---|---|
 | A context | What a program keeps, its common blocks and its files belong to a context; two contexts are two programs side by side in one process | [*A context makes a library the first time it is asked for it, and knows no other.*](docs/design/runtime.md#a-context-makes-a-library-the-first-time-it-is-asked-for-it-and-knows-no-other) |
 | One object of options | What a host decides for a program: its clock, its command line, where buffers lie | [*What a host decides for a program is one object.*](docs/design/runtime.md#what-a-host-decides-for-a-program-is-one-object) |
@@ -582,7 +582,7 @@ what is planned of the kind is in [`PENDING.md`](PENDING.md).
 
 ### Beside the language: files
 
-| What | In short | `DESIGN.md` has it under |
+| What | In short | The design has it under |
 |---|---|---|
 | Providers and rules | A file name goes to the provider a rule names: the disk, memory, a stream, the console, or none | [*A file name goes to the provider a rule names, and a stream can be given a name.*](docs/design/files.md#a-file-name-goes-to-the-provider-a-rule-names-and-a-stream-can-be-given-a-name) |
 | Files in memory | A program's files may be memory alone, and a host may put a file there before the program runs and take it after | [*A file a host mounts is the host's.*](docs/design/files-in-memory.md#a-file-a-host-mounts-is-the-hosts) |
@@ -596,7 +596,7 @@ what is planned of the kind is in [`PENDING.md`](PENDING.md).
 
 ### Beside the language: what it is held against
 
-| What | In short | `DESIGN.md` has it under |
+| What | In short | The design has it under |
 |---|---|---|
 | The reference compiler's digits | Numbers are written, read and laid out as the reference compiler's library does, so a translated program prints what the compiled one prints | [*List-directed output is laid out as the reference compiler lays it out.*](docs/design/input-output.md#list-directed-output-is-laid-out-as-the-reference-compiler-lays-it-out) |
 | A validation suite of the language | A tool sets a translation of a suite of programs against the reference compiler's builds of them | [*`tools/conformance` sets a translation against the reference compiler.*](docs/design/tooling.md#toolsconformance-sets-a-translation-against-the-reference-compiler) |
