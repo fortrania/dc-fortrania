@@ -153,7 +153,7 @@ any other number are, with the type's name where `float` would stand.
   variable is the two reals it is**, which is what programs use it
   for; it is aligned as one of its parts is. Written unformatted to a
   file of the other byte order, each part is turned round by itself.
-- **What is left**: `PENDING.md`, *`COMPLEX`: what is left*.
+- **What is left**: `PENDING.md`, [*`COMPLEX`: what is left*][].
 
 ## A loop that ends at a labelled statement is the same loop
 
@@ -292,7 +292,7 @@ parsing is unaffected, and text it does not inspect passes through intact. A
 .NET `string` exists only where the runtime meets the system: the name of a
 file it opens, the command line, the text of an exception. Nothing on a
 computation path converts to or from UTF-16, and every length is in bytes.
-`PENDING.md`, *Text outside ASCII is not handled yet*, has what is not built
+`PENDING.md`, [*Text outside ASCII is not handled yet*][], has what is not built
 of it.
 
 ## Variables that share storage are pointers into one run of bytes
@@ -437,3 +437,6 @@ It is emitted like a subroutine, under the program's name, or `MAIN` where
 the source gives it none. What starts it is not the translated code's
 business: a host calls the method, and a project scaffolded as a program
 gets a `Main` that does.
+
+[*Text outside ASCII is not handled yet*]: ../pending/language-77.md#text-outside-ascii-is-not-handled-yet
+[*`COMPLEX`: what is left*]: ../pending/language-77.md#complex-what-is-left

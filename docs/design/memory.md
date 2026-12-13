@@ -313,7 +313,7 @@ and a release on every way out.
 The test program of the reference sources, run with buffers on the stack
 and in the arena, takes a thread's stack of 96 KB and not of 64 KB in
 either; the deepest family touches 72 KB of stack with buffers on it and
-44 KB without. `PENDING.md`, *Local buffers: what is not built*, has
+44 KB without. `PENDING.md`, [*Local buffers: what is not built*][], has
 what is left.
 
 ## A call that needs buffers of its own takes a frame
@@ -409,7 +409,7 @@ compiler's program prints wherever the context keeps buffers, the
 stack, the arenas or both, and after a `STOP` from deep inside it the
 arena of frames is empty and the program runs again the same. A routine
 four calls deep with 400 KB at each, which ran the stack out, runs.
-`PENDING.md`, *The arena of frames: what is left*.
+`PENDING.md`, [*The arena of frames: what is left*][].
 
 ## One call takes a page of the stack for its buffers and no more
 
@@ -624,3 +624,6 @@ None of it is on a computation path. A unit's state is aligned to 16
 bytes as the system's blocks were, and now lies beside its neighbours'
 where it lay wherever the system put it; what that does to a program's
 speed was not measured.
+
+[*Local buffers: what is not built*]: ../pending/memory.md#local-buffers-what-is-not-built
+[*The arena of frames: what is left*]: ../pending/memory.md#the-arena-of-frames-what-is-left

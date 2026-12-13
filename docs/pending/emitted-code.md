@@ -1,0 +1,237 @@
+# The code that is written: what is planned
+
+A tree between the analysis and the writers, what could be written more
+simply, a checked build, and measurements still to make. One of the parts of
+what is planned, which [`PENDING.md`](../../PENDING.md) lists; what is built
+of the same is in [`docs/design`](../design).
+
+## A checked build stands in for the bounds checks
+
+`DESIGN.md`, [*Every argument is an address*][], has why every
+argument is an address and what follows from it. Not built:
+
+A wrong index through a pointer corrupts memory silently, so a
+translator fault would surface far from its cause. Most arrays in a
+source do have declared dimensions, and in a checked build the translator
+emits a test of each index against them that fails at the faulty
+statement. The regression tests are to run against the checked build;
+the published package is the unchecked one.
+
+It is the same translation with tests added. The checked ways of reaching
+memory under *The language written and the safety of what is written are
+two choices* are another thing: they change how an argument is passed.
+
+## A tree between the analysis and the writers
+
+The emitter once turned the analysed program into C# text in one step, so
+that what it decided and what it wrote were mixed. The round for speed
+put a tree in between, and is built on it:
+
+    parse → analyse → lower to the program tree → passes → a writer
+
+**The program tree is the program after lowering, with nothing of
+FORTRAN's left in it.** Blocks, assignments, calls, loops and
+conditionals; storage, as locals and saved state; typed
+memory, as addresses and offsets; calls into the runtime, for text and
+for input and output; and comments, as nodes of their own, so that they
+pass through every stage. It is the translator's own, and so its shape is
+ours, which is why the emitter writes text and not the C# compiler's
+tree; see *Back ends beyond C# source*.
+
+**A pass takes a tree and gives one.** Five exist: the layout of working
+buffers, the character constants' block, equality of character values,
+the loops over an array done at once, and the scalars kept in locals;
+`DESIGN.md` has each.
+Still to become passes:
+
+- joining constants, which the emitter does as it builds the tree;
+- the SPICE tool's platform rewrite, which becomes a pass the tool gives
+  the translator rather than a second reading of its output; *Settings
+  for what differs by platform* is the runtime's side of the same.
+
+**A writer only writes.** Each is a walk over the tree, choosing no more
+than spelling and layout, and the C# writer is the first.
+
+**It is not the framework's CodeDOM, though it is the same idea.** CodeDOM
+was one tree with a writer for each .NET language, and it has nothing for
+what the translation is made of: no pointers, no `fixed`, no `stackalloc`
+and no UTF-8 literals, each of which would be a snippet of C# text in the
+tree. Nor does it change any more. Its neutrality was also only as wide as
+what its languages shared, and so is this tree's: a writer for another
+language needs a runtime in that language too.
+
+**F# and Visual Basic are tried while the nodes are designed.** Not as
+writers yet, but as a check that the tree is a common core with small
+variations rather than C# in disguise. A few of the samples are written
+by hand in each, to find what the core must not take for granted:
+
+- **F#** has pointers, but a read or a write through one is a call of
+  its native pointer functions rather than an operator. Its functions are expressions,
+  with no `return`, `break` or `goto`, so an early exit is a flag or a
+  restructured loop.
+- **Visual Basic** has `GoTo`, `Exit` and `Return`, and no pointers at
+  all; there, the managed-array shape under *Back ends beyond C# source*
+  is the answer.
+
+Each writer says which of these it has, pointers, jumps and early exits
+among them, and a pass lowers what it lacks into what it has before the
+writer sees the tree. Which differences the core holds and which a pass
+removes is what the hand-written samples are to settle.
+
+**How far it is.** The tree is built, and `DESIGN.md` has it under *An
+expression is a tree before it is text* and *A program unit is a tree
+before it is a file*: the emitter makes a tree of each program unit, and
+the C# writer gives the same files, to the byte, that the emitter gave
+before it, over the toolkit's 2,215, in no more time. What is left of
+this section's plan:
+
+- **Where a blank line goes among comments** is decided as the comments
+  are added, from what stands before them, and is in the tree as a node.
+  A pass that adds or takes away a statement beside a comment would
+  leave the spacing as it was; the rule is to move to the writer when a
+  pass first does that.
+- **Types and parameters are text in the tree**: `double*`, `int n`, as
+  C# spells them. A writer for another language needs them as nodes.
+- **The part of a class that belongs to no program unit**, how an
+  instance is made over its context, is still written as text.
+- **The settings name no pass of a user's own**, and the tree is not
+  public. Two settings switch a pass of the translator's off,
+  `textConstantPooling` and `arrayLoopOptimization`, and a third,
+  `argumentAliasing`, the part of one that keeps arguments in
+  locals; all three are in the settings' `emit`.
+
+**Opened to others last.** Once the tree has settled under the C# writer,
+it is the published interface for tools of others: its types public in
+the translator's package, so that a .NET tool takes and gives trees in
+memory, and a JSON form over them for tools in other languages, with a
+schema and a version in each file. Each published node is a promise, and
+the reason this waits for the cleanup round.
+After that, a translation's settings may name passes of a user's own, to
+run before or after a stage.
+
+## More that the translator can write more simply
+
+What keeps the behaviour exactly is done without a setting, as
+`DESIGN.md` has it under *Constants are joined when translating*; each of
+these is known when translating, and each that is made for speed comes
+with its measurement, as `docs/rules/performance.md` asks. A number is the
+same only if it is the same bits the reference compiler gives, so a
+rewrite of arithmetic is checked against that compiler and not argued.
+
+- **A `SELECT CASE` of many cases as the target language's own
+  statement for choosing.** It is a block `IF` now, each case tried in
+  turn. Where every case is a whole number or a run of them known when
+  translating, and they are many, the statement of the target language
+  reaches the case in one step. To be measured first: none of the
+  libraries counted has more than four cases.
+- **What a constant was worked out from, said beside it.** A named
+  constant given by an expression is written as its value, `const
+  double tsml = 1.49E-154`, and so is what `KIND` gives; the expression
+  is gone. A note beside the value is to say it, as a place in the text
+  block has its text beside it. It wants what the translator has not:
+  an expression written out again as the language writes it, which the
+  messages could use as well.
+- **A character value compared with another.** Done for equality,
+  against a constant or a variable; `DESIGN.md` has it under *Equality
+  of character values is tested as equality*. An ordering, `NAME .LT.
+  'K'`, still goes through the runtime's comparison, and is rare.
+- **A character value assigned.** One character to one is a store, and
+  the runtime moves short values itself; `DESIGN.md` has it under *A
+  short character value is assigned without the framework*. Left as
+  calls: one character taken from a value whose length is not known when
+  translating, and a blank assigned to a whole variable, which is a copy
+  of one byte and a fill where a fill alone would do.
+- **A whole array copied or cleared by a `DO` loop.** Done for the
+  plainest loop; `DESIGN.md` has it under *A loop that copies or fills
+  an array is done at once where it is long*. A loop over part of an
+  array, one with a step, and one that copies character elements are
+  left as they are.
+- **A whole power of an integer known when translating.** A real raised
+  to 2, 3 or 4 is done, in the runtime and not by a pass; `DESIGN.md`
+  has it under *An integer power multiplies, in the reference compiler's
+  order*. An integer raised to such a power still goes through the
+  runtime's loop, and is rare in the reference sources.
+
+The toolkit's translation is the measure of which are worth it: each is
+counted there before it is built, as the joined constants were.
+
+## Measurements still to make
+
+[`docs/rules/performance.md`](../rules/performance.md) asks that a change
+made for speed come with a benchmark, and `tools/benchmarks` is where one
+is written. These are the questions it is to answer next, each a change
+that is not to be made before it does. A question that is answered leaves
+this list, for `DESIGN.md` where the answer shaped the code.
+
+- **Arguments by value.** Analysis says which arguments a procedure never
+  writes. A method now keeps a scalar argument in a local, `DESIGN.md`,
+  [*A scalar argument is kept in a local*][], so the reading through an
+  address is gone where it cost most; what is left to gain by passing
+  such an argument as a value is the caller's side, a value in a register
+  for a variable given an address, and is not known. It would change
+  every such signature.
+- **Whose arguments a call writes, more closely.** What a procedure does
+  with an argument errs toward more: one passed down to a procedure that
+  calls what it was passed counts as written. Calls are listed as
+  breaking FORTRAN's rule on arguments for that alone, and their
+  procedures left without locals. Counting what the reference sources
+  list so, and what a closer answer would free, comes first. What is
+  known without counting: the answer cannot be made close for a library.
+  Which procedure a procedure argument stands for is settled by whoever
+  calls, another project among them, so a library translated alone has
+  to take such a call as writing what it is passed. A closer answer is
+  for a program translated whole, which has every caller before it.
+- **Saved state.** The two questions at the end of *Saved state is placed
+  at translation and loaded at run time*, answered on Windows and for the
+  reference sources. The six largest blocks of their main library, 89 MB
+  together, zeroed as the runtime asks for them, took 3.6 ms to get and
+  added nothing to the memory the process holds until written to, only to
+  what it has reserved; written to on every page and then freed, 17 ms
+  to free. The test on entry is a load and a branch, and shows in no
+  profile. Left: the same on Linux and macOS, and what many contexts made
+  and disposed one after another pay, which *A context's native memory
+  comes from one heap* is about.
+- **Callbacks from native code.** What the two transitions cost when a C
+  program passes one of the library's own exports as a callback, against
+  the direct managed call, in a search that calls it per step.
+- **Converting text at the managed boundary.** What turning a short .NET
+  string into bytes costs per call, which is the whole case for *A variant
+  with 16-bit characters*.
+- **`MOD` of real values.** It is C#'s `%`, which the runtime does by a
+  call to `fmod`, and SPICE reduces angles and times with it. `fmod` is
+  exact, so only an exact form may take its place, or the results move;
+  the question is whether one is faster.
+
+The functions of the mathematical library are not among these. `SIN`,
+`EXP`, `ATAN2` and a real exponent call the platform's C runtime, as the
+reference compiler does, which is why the two agree bit for bit; a
+faster form of our own, or `Math.FusedMultiplyAdd` where the reference
+compiler multiplies and adds apart, would give that up. A form of our own
+that gives the same results on every platform would be a variance to
+offer, not a measurement to make.
+
+## A variable off its alignment is read as unaligned
+
+`docs/rules/portability.md`, *Alignment*, has why: 32-bit ARM needs a
+floating-point value, and a 64-bit integer loaded as a pair of words, at a
+multiple of 4. Every type the translator handles is 4 or 8 bytes, so only
+an `EQUIVALENCE` that shares a `CHARACTER` variable with a number can put
+one elsewhere, and its offsets are all known when translating. The
+toolkit has none such.
+
+- **Each such variable is read and written through `Unsafe.ReadUnaligned`
+  and `Unsafe.WriteUnaligned`**, at that place alone, and everything else is
+  written as it is now. There is no setting for it: on x64 and ARM64 the
+  just-in-time compiler is expected to turn the two into the plain load and
+  store, so the code runs as fast everywhere and correctly on 32-bit ARM
+  besides. The benchmark project is to confirm that from the code it
+  generates.
+- **Passing one as an argument copies it.** The procedure called reads its
+  argument with plain loads, so the caller passes an aligned copy and
+  copies it back after the call when the argument can be written.
+
+Not built until a program needs it. A type of fewer than 4 bytes, should
+`INTEGER*2`, `LOGICAL*1` or `BYTE` ever be read, would be a second source.
+
+[*A scalar argument is kept in a local*]: ../design/emitted-code.md#a-scalar-argument-is-kept-in-a-local
+[*Every argument is an address*]: ../design/emitted-code.md#every-argument-is-an-address

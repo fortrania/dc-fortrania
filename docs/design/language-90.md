@@ -107,8 +107,8 @@ summarizes it and writes it meets only what FORTRAN 77 has, and nothing
 after had to learn a new statement. The loops are those a programmer of
 FORTRAN 77 would have written, and what is done for such loops is done for
 these, a long fill or copy handed to the runtime among it. This is the first
-part of arrays as Fortran 90 has them; `PENDING.md`, *Arrays of the next
-language: the design to build from*, has the whole and what is left.
+part of arrays as Fortran 90 has them; `PENDING.md`, [*Arrays of the next
+language: the design to build from*][], has the whole and what is left.
 
 - **What is taken**: an assignment whose left side is a whole array or
   a section of one, with subscripts that run by any step, backwards
@@ -265,7 +265,7 @@ taken in fixed form as well.
 A module is a program unit that is never called: a place with a name that
 holds what other units bring in by `USE`. Of what a module may hold, named
 constants are taken, which is what a library says the limits of its numbers
-by; `PENDING.md`, *Free form and modules: the design to build from*, has the
+by; `PENDING.md`, [*Free form and modules: the design to build from*][], has the
 whole of the design and what is left of it.
 
 - **The class.** A library has a static class `Modules`, and each module
@@ -461,3 +461,6 @@ bounds until `ALLOCATE` gives it both.
   block, of a module, of text or an argument; a colon for a dimension
   of an array that is not allocatable; `ERRMSG=` and the other keywords
   of `ALLOCATE`; and more than seven dimensions.
+
+[*Arrays of the next language: the design to build from*]: ../pending/language-90.md#arrays-of-the-next-language-the-design-to-build-from
+[*Free form and modules: the design to build from*]: ../pending/language-90.md#free-form-and-modules-the-design-to-build-from

@@ -21,7 +21,7 @@ namespace Dracocephalum.Fortrania.Analysis;
 /// number and a logical. A kind there is no type for is refused.
 /// </para>
 /// <para>
-/// <c>PENDING.md</c>, <em>Free form and modules: the design to build
+/// <c>docs/pending/language-90.md</c>, <em>Free form and modules: the design to build
 /// from</em>, has what this is a part of.
 /// </para>
 /// </remarks>

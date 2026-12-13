@@ -8,12 +8,13 @@ namespace Dracocephalum.Fortrania.Tests.Documents;
 /// repository: the file is to be there, and where the link names a
 /// heading, the file is to have it. The documents cite one another by
 /// such links, and a heading that is reworded would otherwise leave them
-/// pointing at nothing. It also holds each part of the design to a size
-/// that is read in one piece.
+/// pointing at nothing. It also holds each part of the design, and of
+/// what is planned, to a size that is read in one piece.
 /// </summary>
 public sealed partial class DocumentLinkTests
 {
-    // The most a document of the design may come to, in bytes.
+    // The most a document of the design or of what is planned may come to,
+    // in bytes.
     private const int MostBytes = 80 * 1024;
 
     private static readonly string Root = FindRoot();
@@ -58,16 +59,18 @@ public sealed partial class DocumentLinkTests
     }
 
     [Fact]
-    public void Design_ShouldBeInPartsThatAreEachReadInOnePiece()
+    public void DesignAndPlans_ShouldBeInPartsThatAreEachReadInOnePiece()
     {
         // Act
         var sizes = Directory.GetFiles(Path.Combine(Root, "docs", "design"), "*.md")
+            .Concat(Directory.GetFiles(Path.Combine(Root, "docs", "pending"), "*.md"))
             .Append(Path.Combine(Root, "DESIGN.md"))
+            .Append(Path.Combine(Root, "PENDING.md"))
             .Select(path => (Name: Path.GetFileName(path), Bytes: new FileInfo(path).Length))
             .ToList();
 
         // Assert
-        sizes.Count.ShouldBeGreaterThan(1);
+        sizes.Count.ShouldBeGreaterThan(2);
         sizes.Where(size => size.Bytes > MostBytes).ShouldBeEmpty();
     }
 

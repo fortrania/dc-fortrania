@@ -28,8 +28,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       runs, used only in the methods written under a generic name, since
       anywhere else a host would have to cast at every call. A wrapper
       over managed memory needs neither: it takes a span, a truth value
-      or a reference, which C# tells apart already; `PENDING.md`, *A
-      managed layer made from a description*, has that layer. The name of
+      or a reference, which C# tells apart already; `PENDING.md`, [*A
+      managed layer made from a description*][], has that layer. The name of
       the second is open: an array that brings its description is a
       `FortranArray2D<T>` and the like, so a mark for one that brings
       none wants a name that is not taken for the general case. Close by: choosing in
@@ -37,7 +37,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       timing beside it since it changes every routine that has one.
 - [ ] **Whether a chain of calls that returns to a unit is reported when
       translating.** What a routine called again while it runs meets is
-      decided, `PENDING.md`, *Local buffers: what is not built*, and
+      decided, `PENDING.md`, [*Local buffers: what is not built*][], and
       all but the setting that has it throw is built. Left open there is
       a warning for a chain the translator can prove. Close by: choosing,
       when the setting is built.
@@ -47,8 +47,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       touched around the arena and the setting that clears every local,
       which are here too. Close by: each said once
       and pointed at, as its stage of `ROADMAP.md` is taken up.
-- [ ] **Where the publishing pipeline runs.** `PENDING.md`, *Before
-      Fortrania is published*, has what weighs in it. Close by: choosing,
+- [ ] **Where the publishing pipeline runs.** `PENDING.md`, [*Before
+      Fortrania is published*][], has what weighs in it. Close by: choosing,
       before the first release.
 - [ ] **The release pipeline is not written.** Decided: pushing a tag
       starts it, `v` and the version for everything that follows the
@@ -59,7 +59,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       in the code, a commit that is not on the default branch, and a
       version nuget.org already has. It also makes the release on the
       repository's host and attaches the command to it as a program that
-      stands alone, `PENDING.md`, *What the command does not do yet*.
+      stands alone, `PENDING.md`, [*What the command does not do yet*][].
       Close by: the workflow, and trusted publishing set up on the
       nuget.org account, before the first release.
 - [ ] **What the packages show a caller is reviewed whole before the
@@ -263,8 +263,9 @@ undecided adds it here rather than mentioning it once in a conversation.
   - **`DESIGN.md` is in parts by area**, in `docs/design`, each short
     enough to be fetched whole and each decision a heading that a link
     reaches; a test follows every link of the documents and holds the
-    parts to their size. `PENDING.md` is to follow, under the same
-    names.
+    parts to their size. `PENDING.md` has followed, in `docs/pending`
+    under the same names, and both pages at the root say in short what
+    the files hold.
   - **`FEATURES.md` is written**: the language's features by the
     standard that brought each, then by area, each done, in part or not
     yet, with a probe that a test translates and holds against the row.
@@ -312,3 +313,7 @@ undecided adds it here rather than mentioning it once in a conversation.
 [*A class that holds its own instance was taken from nine ways to hold what a unit is*]: docs/design/input-output.md#a-class-that-holds-its-own-instance-was-taken-from-nine-ways-to-hold-what-a-unit-is
 [*A constructor of theirs leaves nothing to a default*]: docs/design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
 [*Not taken yet*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit
+[*A managed layer made from a description*]: docs/pending/product.md#a-managed-layer-made-from-a-description
+[*Before Fortrania is published*]: docs/pending/product.md#before-fortrania-is-published
+[*Local buffers: what is not built*]: docs/pending/memory.md#local-buffers-what-is-not-built
+[*What the command does not do yet*]: docs/pending/tooling.md#what-the-command-does-not-do-yet

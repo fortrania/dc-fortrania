@@ -11,8 +11,8 @@ each is about, and under its area there, as the rows of
 [`FEATURES.md`](FEATURES.md) do. Each has a name of its own, which a row there and a
 setting to come know it by. The last two sections are of another kind: what a second compiler
 was seen to do in the same places, and where a result is one of several
-that are all right, and which is used. [`PENDING.md`](PENDING.md), *A setting for each variance
-from the reference compiler*, has what is to become of the rows below: each
+that are all right, and which is used. [`PENDING.md`](PENDING.md), [*A setting for each variance
+from the reference compiler*][], has what is to become of the rows below: each
 is to get a setting that turns the reference's behaviour back on, when a
 program is met that needs it.
 
@@ -49,7 +49,7 @@ program is met that needs it.
 | Name | Where | The reference compiler | Here | Why |
 |---|---|---|---|---|
 | `common-not-aligned` | The variables of a common block | puts each on a multiple of its size, leaving bytes unused before a number of eight bytes that follows one of four, and warns | puts each straight after the one before, as the language has it | a unit that lays the block out with other variables, an array of words over two numbers, must find them where the language says; the reference compiler does the same when told not to align |
-| `common-per-project` | Two libraries that name one common block | share it, being one program | share it where they are of one project, and each have their own where they are of two | libraries by many hands meet in a name by chance, and would write over each other; `PENDING.md`, *Common blocks: what is left*, has how a wider sharing is to be said |
+| `common-per-project` | Two libraries that name one common block | share it, being one program | share it where they are of one project, and each have their own where they are of two | libraries by many hands meet in a name by chance, and would write over each other; `PENDING.md`, [*Common blocks: what is left*][], has how a wider sharing is to be said |
 | `stack-many-local-arrays` | A routine with so many small local arrays that they do not fit the stack together, two thousand of 3 KB say | keeps them all on the stack, and ends with a fault | keeps a page of them on the stack and the rest in an arena of the context's | the sum is what the stack has to hold, and no one array is large |
 
 ### FORTRAN 77: Control
@@ -125,8 +125,8 @@ measured so far. Its status values are its own numbers throughout, so
 only whether a statement fails is set side by side. Where it does what
 the reference compiler does, a program may count on that behaviour; where
 it does what the runtime does, the reference compiler's is the less
-likely to be relied on. [`PENDING.md`](PENDING.md), *A setting for each
-variance from the reference compiler*, has what this is for.
+likely to be relied on. [`PENDING.md`](PENDING.md), [*A setting for each
+variance from the reference compiler*][], has what this is for.
 
 | Where | Intel's compiler | Is as |
 |---|---|---|
@@ -163,8 +163,8 @@ measured. None of them is a fault of either side.
 
 Each is also a candidate for a setting: a caller may want the more
 exact choice, or the faster one, over the reference compiler's digits.
-None has one yet; [`PENDING.md`](PENDING.md), *A setting for each variance
-from the reference compiler*, is where they are planned.
+None has one yet; [`PENDING.md`](PENDING.md), [*A setting for each variance
+from the reference compiler*][], is where they are planned.
 
 | Where | The choices | Used here | Measured |
 |---|---|---|---|
@@ -177,3 +177,5 @@ from the reference compiler*, is where they are planned.
 | A complex quotient | the plain formula, which overflows where a square of the divisor's parts does; or scaling by the larger part first | scaling, as the reference compiler does in line | the same bits as the reference compiler for 4,000 quotients in each precision |
 
 [*How a file ends its lines is told from the file*]: docs/design/source.md#how-a-file-ends-its-lines-is-told-from-the-file
+[*A setting for each variance from the reference compiler*]: docs/pending/runtime.md#a-setting-for-each-variance-from-the-reference-compiler
+[*Common blocks: what is left*]: docs/pending/memory.md#common-blocks-what-is-left

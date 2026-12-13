@@ -184,5 +184,7 @@ never is. Lines keep their numbers.
   nothing in the language, so reading it as the preprocessor does
   changes no program.
 
-What the next language has beyond these is in `PENDING.md`, *Free form
-and modules: the design to build from*.
+What the next language has beyond these is in `PENDING.md`, [*Free form
+and modules: the design to build from*][].
+
+[*Free form and modules: the design to build from*]: ../pending/language-90.md#free-form-and-modules-the-design-to-build-from
