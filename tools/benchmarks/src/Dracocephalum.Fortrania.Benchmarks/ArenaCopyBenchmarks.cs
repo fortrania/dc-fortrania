@@ -9,7 +9,7 @@ namespace Dracocephalum.Fortrania.Benchmarks;
 /// procedure argument costs in a context that keeps local buffers on
 /// the stack: where no project has part in the arena, which was every
 /// such context before buffers too large for the stack lay there, against
-/// where one project has, and three. <c>DESIGN.md</c>, <em>Where a method
+/// where one project has, and three. <c>docs/design/memory.md</c>, <em>Where a method
 /// keeps its local buffers is the context's to say</em>, has what was
 /// found.
 /// </summary>

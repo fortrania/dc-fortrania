@@ -54,20 +54,20 @@ says of itself whether it is.
   `DO` that ends at a label, which is more than the jumps of the
   libraries counted. Two kinds are refused and not built, since no
   source counted has either: a jump into a block, and a jump from one
-  entry point's statements into another's. `DESIGN.md`, *A jump is
-  written as a jump, and a label as a label*, and `PENDING.md`, *Jumps:
+  entry point's statements into another's. `DESIGN.md`, [*A jump is
+  written as a jump, and a label as a label*][], and `PENDING.md`, *Jumps:
   what is left*.
 - **Common blocks across projects.** `COMMON` and `BLOCK DATA` are built
-  for the libraries of one project: `DESIGN.md`, *A common block is
+  for the libraries of one project: `DESIGN.md`, [*A common block is
   storage of the context, declared by each library and taken on its
-  first use*. `PENDING.md`, *Common blocks: what is left*, has the rest.
+  first use*][]. `PENDING.md`, *Common blocks: what is left*, has the rest.
 - **`COMPLEX`, measured on Linux and FreeBSD.** On Windows it is the
   reference compiler's to the bit, near the largest and the smallest
   numbers too. `PENDING.md`, *`COMPLEX`: what is left*.
 - **Input and output is built**, statements and formats, and what a
   format writes and reads is set against the reference compiler by
-  cases that are made: `DESIGN.md`, *Formats are set against the
-  reference compiler by cases that are made*.
+  cases that are made: `DESIGN.md`, [*Formats are set against the
+  reference compiler by cases that are made*][].
 - **Hollerith constants outside a format are translated**, in `DATA`,
   in an assignment and as an argument, and with them every library of
   FORTRAN 77 that was counted is translated whole.
@@ -81,8 +81,8 @@ says of itself whether it is.
 - **The language is covered by tests of its own**, and not by one
   library's: the validation suite of the language's own time, 192
   programs, is kept with a tool that runs it, and prints what the
-  reference compiler's builds print. `DESIGN.md`, *The validation suite
-  of the language prints what the reference compiler's builds print*.
+  reference compiler's builds print. `DESIGN.md`, [*The validation suite
+  of the language prints what the reference compiler's builds print*][].
 
 **Where the libraries stand**, each counted through both stages of a
 translation: seven of the eight translate whole, and the eighth wants
@@ -132,8 +132,8 @@ translation:
   all.
 - **Text is kept in numbers**, by Hollerith constants in `DATA` and in
   calls, since the language has no `CHARACTER` type. Built already:
-  `DESIGN.md`, *A Hollerith constant is a character constant that a
-  number may take*.
+  `DESIGN.md`, [*A Hollerith constant is a character constant that a
+  number may take*][].
 - **The extensions of the compilers of the time** that a program at hand
   turns out to need, each added when one does.
 
@@ -142,8 +142,8 @@ It needs: *All of FORTRAN 77*. It is small beside it.
 ## Fortran 90 and 95
 
 A few small forms of it are taken already, where they are simple and
-change nothing for FORTRAN 77: `DESIGN.md`, *Small forms of later Fortran
-are taken where they are simple and change nothing*.
+change nothing for FORTRAN 77: `DESIGN.md`, [*Small forms of later Fortran
+are taken where they are simple and change nothing*][].
 
 The largest stage, several times what FORTRAN 77 has taken, since three
 things the translator rests on stop holding:
@@ -257,3 +257,10 @@ it needs.
 
 **The platform.** .NET 10 first, and .NET 11 beside it when it is
 released; `PENDING.md` has it under that name.
+
+[*A Hollerith constant is a character constant that a number may take*]: docs/design/source.md#a-hollerith-constant-is-a-character-constant-that-a-number-may-take
+[*A common block is storage of the context, declared by each library and taken on its first use*]: docs/design/memory.md#a-common-block-is-storage-of-the-context-declared-by-each-library-and-taken-on-its-first-use
+[*A jump is written as a jump, and a label as a label*]: docs/design/language-77.md#a-jump-is-written-as-a-jump-and-a-label-as-a-label
+[*Formats are set against the reference compiler by cases that are made*]: docs/design/input-output.md#formats-are-set-against-the-reference-compiler-by-cases-that-are-made
+[*Small forms of later Fortran are taken where they are simple and change nothing*]: docs/design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing
+[*The validation suite of the language prints what the reference compiler's builds print*]: docs/design/tooling.md#the-validation-suite-of-the-language-prints-what-the-reference-compilers-builds-print

@@ -16,7 +16,7 @@ namespace Dracocephalum.Fortrania.Benchmarks;
 /// reaches. Measured for each place, for a method that is small and called
 /// often, where a test on entry weighs most: one that calls nothing, and one
 /// that calls something, as nearly every translated procedure does.
-/// <c>DESIGN.md</c>, <em>Where a method keeps its local buffers is the
+/// <c>docs/design/memory.md</c>, <em>Where a method keeps its local buffers is the
 /// context's to say</em>, has what was found.
 /// </summary>
 /// <remarks>

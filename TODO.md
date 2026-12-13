@@ -160,8 +160,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       such rule of its. Close by: a match over the name as a span, with
       nothing made, measured against what is there.
 - [ ] **A heap has no options of its own.** A context and a `FortranIO`
-      are given their heap to their constructors, `DESIGN.md`, *A
-      constructor of theirs leaves nothing to a default*, and the one
+      are given their heap to their constructors, `DESIGN.md`, [*A
+      constructor of theirs leaves nothing to a default*][], and the one
       heap there is, `FortranHeap.Native`, is made from nothing. Close
       by: a `FortranHeapOptions` a host's settings bind to, as
       `FortranIO` is made from `FortranIOOptions`, with the heaps
@@ -219,8 +219,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       one instance when a statement of the unit is first reached, which
       took 0.2 to 0.3 ms a unit where it was measured, and 40 bytes of
       heap. For the 141 units of the reference sources that read or
-      write that is nothing that shows. `DESIGN.md`, *A class that holds
-      its own instance was taken from nine ways to hold what a unit is*,
+      write that is nothing that shows. `DESIGN.md`, [*A class that holds
+      its own instance was taken from nine ways to hold what a unit is*][],
       has the ways it was taken from, of which an empty class passed by
       its type costs nothing at first use, and the type as the type
       argument of a method written into its caller is then checked by
@@ -260,8 +260,11 @@ undecided adds it here rather than mentioning it once in a conversation.
     `FEATURES.md` by a test.
   - **A file of that map for agents**, `llms.txt`, which not every agent
     looks for.
-  - **`DESIGN.md` in parts by area**, each short enough to be fetched
-    whole.
+  - **`DESIGN.md` is in parts by area**, in `docs/design`, each short
+    enough to be fetched whole and each decision a heading that a link
+    reaches; a test follows every link of the documents and holds the
+    parts to their size. `PENDING.md` is to follow, under the same
+    names.
   - **`FEATURES.md` is written**: the language's features by the
     standard that brought each, then by area, each done, in part or not
     yet, with a probe that a test translates and holds against the row.
@@ -277,7 +280,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       largest library runs whole. Each change of the arrays, of free form
       and of what followed took what a library at hand wanted and
       refused the rest by name, and each such refusal is an entry of
-      `PENDING.md` or a line of `DESIGN.md` under *Not taken yet*. A
+      `PENDING.md` or a line of `DESIGN.md` under [*Not taken yet*][]. A
       feature that is whole needs neither. Close by: the round held,
       over a list made then of every such refusal, each either built or
       said to stay out with its reason, and the entries it answers
@@ -305,3 +308,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       translator knowing what every unit of a library keeps. Close by:
       a measurement of what a program of the reference sources holds
       and how many blocks it took, and the choice made from it.
+
+[*A class that holds its own instance was taken from nine ways to hold what a unit is*]: docs/design/input-output.md#a-class-that-holds-its-own-instance-was-taken-from-nine-ways-to-hold-what-a-unit-is
+[*A constructor of theirs leaves nothing to a default*]: docs/design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
+[*Not taken yet*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit

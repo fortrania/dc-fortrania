@@ -1,0 +1,382 @@
+# A program and its host
+
+What a translated library is to the program that hosts it: libraries and
+contexts, options, what is thrown, threads, and what the context supplies.
+One of the parts of the design, which [`DESIGN.md`](../../DESIGN.md) lists.
+
+## A translated library computes, and is handed everything else
+
+What the libraries a FORTRAN program is linked from share, they share
+because they are one process: one set of units, one screen and keyboard.
+Here that is a `FortranContext`, and a translated class is made over one: a
+library that calls into no other takes the context in its constructor, and
+keeps the context's memory and its input and output. Beyond what its
+routines keep between calls, an instance owns nothing and decides nothing;
+whoever makes the context chooses where files come from and where the screen
+goes, and disposes it. Two libraries made over one context are two parts of
+one program, and see the same unit under the same number. Two contexts are
+two programs that know nothing of each other, on as many threads. The
+class's one file that belongs to no unit holds that constructor.
+
+## Every translated class derives from `FortranLibrary`, and is an `IFortranLibrary`
+
+What is the same for every library is the runtime's and written once: its
+context, `Context`, the refusal of a context that is not there, and the
+making of a library on those it calls into, which holds them to one context.
+What a library computes and what it keeps between calls is its own class's,
+with the context's memory, its input and output and its local buffers kept
+in fields of its own as they were, since its procedures read them on every
+call. `IFortranLibrary` is what every library is, whatever its class, for
+code that holds libraries of several; `IFortranLibrary<TSelf>` adds how a
+context makes one of a class. What a library's class is apart from any
+instance, its name and its program units, is `FortranLibraryInfo`, which had
+the name `FortranLibrary` until an instance's base class took it.
+
+## A library is given the libraries it calls into, and asks its context for none
+
+The emitter is told which other libraries the one it writes calls, and a
+name the library does not define itself is looked for in them. Such a call
+is written on a field of the class that holds the other library, which the
+constructor was given. So what a library calls into is said by its
+constructor and found by nothing, and the context is where a library runs
+and not where it finds the others.
+
+- **It is given only those that none of the others reaches, and reads the
+  rest from them.** Each class has a property for every library it was
+  made on, as it has its context: a test program that calls its
+  utilities, and with them the library they are written for, takes the
+  utilities alone, `new TSpiceMain(testUtil)`, and reads the library from
+  them. Whoever makes the libraries of a program by hand cannot then give
+  two of them different libraries of one class. Which library a library
+  of another project was made on is in that project's summary, with its
+  procedures.
+- **Those it is given are of one context, or the constructor refuses**,
+  naming the library that is of another and the one it differs from; the
+  class every library derives from does it. What a context holds for all its
+  libraries is then theirs together: the files and their units, the
+  local buffers, and the common blocks, which FORTRAN shares by name
+  across a program.
+- **Two libraries that call each other are refused when they are
+  translated**, each named, with the advice to declare their sources as
+  one library: neither could be made first. It can only happen within a
+  project, where the settings chose the split, and projects that call
+  each other were refused already. Sources of one library call each other
+  as they like. They were allowed while a library asked its context for
+  the other on first use; no library translated so far had them.
+
+## A context makes a library the first time it is asked for it, and knows no other
+
+Every emitted class says how it is made over a context, through a static
+member its interface requires, `Create`, which the translator writes knowing
+what the class's constructor takes: it asks the context for each library the
+class is given. So `GetOrCreate` needs no reflection and nothing registered
+beforehand, it is to the context what resolving a singleton is to a
+container, and a program is one object to its host, the context, whose
+libraries pull in what they call into. `TryGet` gives the library of a class
+where the context has made one, and makes none.
+
+- **A constructor adds nothing to the context.** A library made by its
+  constructor is its maker's alone, and asking the context for one of its
+  class makes another. A library added itself when it was made, and one
+  made by hand first was the one `GetOrCreate` gave; that went with the lookup,
+  since a library that is given what it calls into has no use for being
+  found.
+- **A second library of a class in one context is allowed, with what it
+  shares as its limit**, and each constructor says so in its remarks:
+  whoever makes one sees to it that the libraries of a program are made
+  on one another. What a program does with two libraries of a class is
+  its author's to decide, who knows the FORTRAN, and this is the whole of
+  the choice:
+
+  | | They share | Each has its own |
+  |---|---|---|
+  | Two libraries of a class in one context | files, units and what `INQUIRE` answers, the screen and keyboard, local buffers, common blocks | what a library saves, its `SAVE` and `DATA` |
+  | Two contexts with one `FortranIO` | the files themselves, by the rules for sharing them | units, the screen and keyboard, local buffers, what a library saves |
+
+- **What works so is a library that keeps what it knows in `SAVE` and
+  opens no file**: two generators of random numbers, two solvers each
+  with a problem of its own, where FORTRAN has the routines copied under
+  other names. What does not is one that keeps a table of the files it
+  opened, which neither knows of the other's: a library that asks whether
+  a file is open is told of the other's unit, and a `STOP` in either ends
+  the program of both. Files and the screen are not kept apart for them
+  on purpose: units and a screen of its own are most of what a context
+  is, so a library that wants them wants a context.
+- **Its memory goes back with the context**, and not before.
+
+## A context can be named by a number, and none is there by default
+
+Code that is not .NET cannot hold an object, so a context gives a handle
+that stands for it and is turned back into it: a place in a table and the
+turn that place is on, so that the handle of a context that is gone is
+refused and not taken for its successor's. The runtime has no context of its
+own beside those: none is made unasked and none is the process's by default,
+since new code has no reason to prefer a call that names no context, and a
+default that made itself would hand a library the console and leave to run
+commands that nobody granted. The one thing that needs a default, a library
+that stands in for a native one under that one's own function names, keeps
+one for itself.
+
+## What a file's settings are called follows the platform, and FORTRAN's word gives way once
+
+How a file is treated is said by `FortranFileMemoryMode`, what it has in
+memory, `FortranFileAccess`, what a program may do to it, and
+`FortranFileMemoryRetention`, how long what is held is kept. They began as
+the disk provider's and are named for a file, since the plan in `PENDING.md`
+has them said once for every provider.
+
+- **`FortranFileAccess` is what the platform's `FileAccess` is**: read
+  and written, read, or changed in memory alone, which the platform's
+  mapped files call by the same three names. It is where a host looks.
+- **What `ACCESS=` says is `FortranFileAccessMethod`**, sequential or
+  direct, and a request's `AccessMethod`. FORTRAN's keyword is
+  `ACCESS`, so the name a FORTRAN programmer would look for is the one
+  that gave way; the standard's own words for what the keyword says are
+  the access method. A call the translation emits still says `access:`,
+  as the statement does.
+
+## What a host decides for a program is one object
+
+`FortranContextOptions` holds it: where files and memory come from, the
+context's name and what else tells it from another, whether the console is
+the program's, its command line, whether it may run commands, its clock,
+what `RECL` counts, how a line ends, where local buffers are kept and how
+deep calls through an argument may go, `LocalBufferPlacement` and
+`CallbackDepth`. Left as made it gives nothing but files on disk, and
+`Standalone` is what a FORTRAN program run on its own has. A context is made
+from one. A call inside a library is unchanged, and one across libraries
+costs a load of that member more.
+
+## What several threads may do at once is one boundary
+
+FORTRAN 77 has no threads, and no later standard has two threads of a
+program on one unit; what brings threads here is a host with several
+contexts that share files through one `FortranIO`. Mostly they read the same
+files and write their own. So the runtime promises this, of everything a
+context can share, and no more:
+
+1. **Nothing several threads do is unsafe.** Whatever contexts read and
+   write of what they share, the runtime reads and writes no memory that
+   is not the file's and keeps its own records whole. It holds when the
+   host breaks the third rule too. A type that is said not to be safe for
+   several threads is taken, on this platform, to give wrong contents or
+   an exception and never a fault, and so it is here.
+2. **A read is exact while nobody writes that file.** Any number of
+   contexts may read one file at once, and each read gives what was last
+   written.
+3. **A write wants the file to itself to be foreseen.** While a context
+   writes a file, another's read of the bytes being written gives what
+   was there before, what is there after, or some of each; two writes to
+   the same bytes leave one or some of each. A write to other bytes is
+   never lost. Keeping contexts apart there is the host's.
+4. **A context is never shared.** It serves one caller at a time.
+
+What follows is that no read takes a lock anywhere, a write takes one
+only to make a file longer, and a read is not promised a whole record
+while that record is being written, unless the `FortranIO` is
+synchronized.
+
+## What an object of the runtime is given it leaves, and what it makes it disposes
+
+The runtime has no container of services and refers to none, so how its
+objects come by one another is written here once, and held to in every type.
+Three rules:
+
+1. **Whoever makes an object disposes it.** An object never disposes what
+   it was given through its constructor or a property, since whoever gave
+   it may have given it to others.
+2. **What is shared is as it was made.** A heap, a `FortranIO` and a
+   context say everything about themselves when they are made and change
+   nothing of it afterwards. What changes later is what a context does
+   with its files, and what a provider holds.
+3. **What was made last is disposed first:** the contexts, then the
+   `FortranIO` they were given, then its providers. A heap is not
+   disposed at all: its blocks are given back by whoever took them.
+
+| Object | Is given | Makes, and so disposes | Changes after it is made |
+|---|---|---|---|
+| A heap, `IFortranHeap` | nothing; one put around another, that other | nothing: a block is its taker's to give back | nothing |
+| `MemoryFileProvider` | a heap; memory a host mounts | the memory of the files programs make | which files there are, and what they hold |
+| `StreamFileProvider` | streams a host mounts, each to be disposed or left open as the host says | nothing but the streams it was told to dispose | which streams are mounted |
+| `DiskFileProvider`, `ConsoleFileProvider`, `NullFileProvider` | nothing | nothing they keep | nothing |
+| `FortranIO` | its options, read once; a heap; its providers; what its rules' conditions name | what it holds of files in memory | nothing; what is kept in memory is let go through `FileEntries` |
+| `FortranContext` | its options, read once; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `StateMemory` and `StaticLayoutArena`; each library, the first time it is asked for | nothing of its own |
+| `FortranIOContext` | the `FortranIO`; a `FortranIO` of its own, `Local`; the writers and reader of the screen and keyboard | its units, and the file of each | all it is given but the first, each read at the next `OPEN` or the next statement |
+| `FortranHeapContext` | the heap | every block it took | nothing |
+| `StateMemory`, `StaticLayoutArena` | the context's `FortranHeapContext` | nothing: their memory goes back with it | nothing |
+| A translated library | the context | nothing: its state is the context's memory | nothing |
+
+- **A context is fixed in everything but its files.** Its name, tag,
+  properties, operating system, command line, clock and leave to run
+  commands are read from its options when it is made, and have no
+  setter: a translated library and a provider are handed the context, and
+  neither can give the program a leave its host did not. What stays
+  open to change is on its `FortranIOContext`, by the host, between
+  calls: where the screen goes, a `FortranIO` of its own, and how its
+  next file is opened.
+- **A context gives its memory back whatever closing its files throws.**
+  A host's handler of `FileClosing` may throw, and so may a file that
+  cannot write what it still held. Every unit is closed all the same,
+  each counted off its file, the memory is given back, and the first
+  exception comes out last. Nothing but `Dispose` gives a context's
+  native memory back, so it must not stop half way.
+- **A translated library takes what it needs from the context when it is
+  made:** the state memory, its region of the arena, and the input and
+  output, each kept in a field. Another library is asked of the context
+  the first time a call needs it. It is not disposable, since it holds
+  nothing that is its own.
+- **What only a context makes, only a context can make.** A
+  `FortranIOContext`, a `FortranHeapContext`, a `StateMemory` and a
+  `StaticLayoutArena` have no public constructor: a host has them of its
+  `FortranContext`, and one made by itself would be of no context, with
+  nothing a translated library could be made over. They are public as
+  types, since translated code and a host call them.
+- **What the process holds is nothing of a context's.** The native heap,
+  the descriptions of libraries and program units, and the null files
+  are one each for the process and keep nothing. The one table that
+  names contexts is the handles', which a context leaves when it is
+  disposed.
+
+## They fit a host's container as they are, by its usual lifetimes
+
+The runtime needs no container, and nothing in it is in the way of one:
+
+- **A `FortranIO` is a service made once.** It has one public
+  constructor, and takes its providers as a sequence, which is how a
+  container hands over every provider registered. A container disposes
+  what it made in the reverse of the order it made it in, so a
+  `FortranIO` goes before the providers made for it, and both after
+  every context of a scope: the third rule, with nothing written for it.
+- **A context is made for a scope or for each use,** from its options
+  and the `FortranIO`, and disposed with the scope.
+- **A library is asked of its context,** `context.GetOrCreate<T>()`, which a
+  host registers as a service of the scope where it wants a library
+  injected by its type.
+- **A provider is disposable where it holds anything:**
+  `StreamFileProvider` its streams, `MemoryFileProvider` the memory of
+  its files, so that a container gives both back when it is disposed,
+  and not the collector some time after.
+
+What registers them, and binds the options from a host's settings, is
+the hosting package's: `PENDING.md`, *One caller at a time, and a pool of
+contexts*.
+
+## A constructor of theirs leaves nothing to a default
+
+`FortranIO(options, heap, providers)` and `FortranContext(options, heap,
+io)` take the options first and the services after them, every one of them
+said, and refuse one left `null`: what a host gives is then what it said, in
+its own code as through a container, and nothing is made behind it. A
+`FortranIO` given no providers has none, and one whose options name no
+default provider has no default one, where it once made a provider of the
+disk's files for itself. The system's own heap is said too,
+`FortranHeap.Native`, to a provider of files in memory as to these. The one
+parameter that may be left out is the last of a `FortranIO`'s,
+`ruleConditions`, what the conditions its rules name stand for: it is code,
+which no settings hold, so a host with no such rule has nothing to register.
+The program a translation emits says all of it for itself, the disk's
+provider as the default one, and so needs no package of hosting.
+
+## A method opens with a verb, and two kinds are left that do not
+
+The C# rules ask it, and a pass over the code renamed what was named for
+what it returns, `TypeOf` to `ResolveType` and its like. Two kinds stay as
+they are, each decided and not overlooked:
+
+- **A method of the emitter named for the node it makes**, `Binary`,
+  `Element`, `Variable`, `Condition`: some hundred of them, each read
+  where a tree is put together, `Binary(left, operation, right)`, where
+  the class says what is being done and a verb before every one would
+  say it a hundred times more. The rules allow the shape, a factory
+  under a class that supplies the verb.
+- **`Fortran.AddrOf`**, which is public and written into every
+  translation that has a text constant. It is named as the operation it
+  stands for is said, and renaming it would change every translation
+  for the sake of its spelling.
+
+## What a running program hands its host is one kind of exception, and what a host does wrong is the platform's
+
+The test is whether a host that calls the runtime as it is meant to be
+called could still be handed it, for what the FORTRAN did or met:
+
+- **It could: a `FortranRuntimeException`**, which a host catches to
+  catch them all. `FortranIOException` is a statement that failed with
+  no `IOSTAT` to tell the program; `FortranStopException` a program that
+  ended itself, which is caught with the rest since it too is the
+  program's doing, and before them by a host that tells it apart;
+  `FortranCallbackDepthException` calls through a procedure argument
+  running one inside another past what the context allows.
+- **It could not: the platform's own.** An argument that cannot be, an
+  object used after it is disposed, a library made twice over one
+  context: these are faults of the host's code, and are thrown as any
+  .NET library throws them.
+- **What a file's provider throws is the platform's too**, an
+  `IOException` and its kinds, since that is what a host's own provider
+  is written to throw; the context turns it into a status for the
+  program, or into a `FortranIOException` where the statement has no
+  `IOSTAT`.
+- **Dividing by zero is left as the processor raises it.** Zero raised
+  to a negative whole power throws `DivideByZeroException`, as a
+  division by zero in translated code does with nothing of the
+  runtime's between, and catching that to throw another would cost every
+  division.
+
+The translator has the same split within itself, and none of it is seen
+outside. A fault of the source being translated, by whichever stage
+finds it, is a `FortranDiagnosticException`: the form of a line, a
+statement, what the statements mean together, or what the writers cannot
+write yet. It is caught where a file or a program unit is done with, and
+becomes a message of the run. Any other exception is a fault of the
+translator's own and is let through, so that a bug is never reported as
+an error at some line of the source. The two bases are named for what
+each is and share nothing: the translator's assembly does not refer to
+the runtime's.
+
+## At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to
+
+The statement once stopped a program until its operator had it continue, and
+the language says no more of it than that: execution ceases, what follows
+the word can be seen, and resuming is not the program's to do. Compilers
+agree on nothing beyond that, `VARIANCES.md` has two of them. So the context
+has an event, `Pausing`, with what the statement has after the word, the
+program unit it is in and the library that unit is of, and whoever handles
+it is the operator: the answer is to resume or to stop.
+
+- **Nobody told, the program ends there**, by the exception `STOP` ends
+  it with. A program that pauses cannot go on until something is done,
+  and with nobody to do it the reference compiler's program ends too.
+  Nothing waits, so a host is not held.
+- **The exception says why, and who**: its `Reason` is that the program
+  paused, where it is `STOP` or `CALL EXIT` otherwise, its `Text` has
+  what the statement said, and its `Library` and `ProgramUnit` are
+  those of the statement, for a `STOP` as for a `PAUSE`. Its code is zero, as the reference compiler's
+  program ends with, which a host is not to take for a program that
+  came to its end.
+- **A context that uses the console asks at the keyboard where nobody
+  is told**, in the reference compiler's words and on the error unit:
+  the line typed has the program go on where it is `go`, and anything
+  else ends it, the end of the input too.
+
+`STOP` writes what follows it on the error unit, `STOP 7` or `STOP DONE`, and
+ends the program: with the number where it has one, which a program run
+on its own gives its system, and with zero otherwise. A `STOP` by itself
+writes nothing. The exception has the characters as its `Text`.
+
+## What a program takes from its compiler's library, the context supplies
+
+Procedures that the standard of 1977 does not define are called by the
+reference sources and by most programs of their time: `EXIT`, `IARGC`,
+`GETARG`, `GETENV`, `DATE_AND_TIME`, `CPU_TIME`, `SYSTEM` and `FLUSH`. A
+call of one is written on the program's context, which has a method for
+each. `DATE_AND_TIME` and `CPU_TIME` are the language's own since, and a
+unit may name them in an `INTRINSIC` statement. `CPU_TIME` gives the seconds
+the processor has worked for the whole process, in single or double
+precision. They are the context's because they are about the program and not
+the library: its command line, its clock, which the host can replace, and
+whether it may have the operating system run a command, which it may not
+unless the host says so. `EXIT` throws as `STOP` does. `FLUSH` has the file
+of a unit hand on what it still holds, a buffer's or a snapshot's, and of
+every unit where it names none, which the reference compiler takes and
+Intel's does not; a unit that is not connected is left. A procedure of the
+program that has one of these names is the program's own and is called as
+any other.

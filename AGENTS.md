@@ -68,7 +68,7 @@ makes it selectable from a plain-language request.
 | Measuring what this repository's documents cost an agent to read, or compacting them | [`agentics/rules/optimize.md`](agentics/rules/optimize.md) — measures unless asked for more |
 | Bringing this repository up to a newer version of the toolkit it was initialized with | the toolkit's own `repo/upgrade.md`, operation 2, run from a checkout of dc-agentics; `.agentics.yaml` records the commit this repository came from |
 | Finding what exists — which component does what, where something lives | `README.md` here; in a monorepo each category's `README.md` maps its components, and each component's says how to run it |
-| Understanding how the pieces fit, or why the code is shaped the way it is | `DESIGN.md` at the root, once it is written — the seams and the reasons; *Root documents* in [`agentics/rules/layout.md`](agentics/rules/layout.md) |
+| Understanding how the pieces fit, or why the code is shaped the way it is | [`DESIGN.md`](DESIGN.md) — how the whole works in a few lines, and which file of [`docs/design`](docs/design) holds each area; read that one file, each decision is a heading there; *Root documents* in [`agentics/rules/layout.md`](agentics/rules/layout.md) |
 | Starting any source-control action, or asked what this repository's settings and defaults are | [`.agentics.yaml`](.agentics.yaml) — the mode the agent works in (`auto`, `local`, `manual`) and every choice made at initialization |
 | Leaving something unfinished, blocked, or undecided — or asked what is still open | [`TODO.md`](TODO.md) — add it there; a remark in a conversation is lost |
 | Writing or reviewing code that runs while a translated program computes or reads a file, the runtime and what the translator emits, or choosing between a safe and an unsafe, an allocating and a non-allocating, or a general and a specialised form | [`docs/rules/performance.md`](docs/rules/performance.md) — performance is the first design constraint here; amends the C# coding rules |
@@ -114,7 +114,7 @@ replace by excluding, amend by saying so in the document — *Precedence* in
 | Meeting a word of this repository's you are not sure of, or about to name something | [`GLOSSARY.md`](GLOSSARY.md) — one line a word; use the word that is there before making another |
 | Making the runtime or translated code behave otherwise than the reference compiler or the reference sources do, or asked how it differs | [`VARIANCES.md`](VARIANCES.md) — every deliberate difference, with what the reference does, what this does and why; add the row in the change that makes it |
 | Asked what comes next, in what order, which versions of the language are to follow, or what a piece of work waits for | [`ROADMAP.md`](ROADMAP.md) — the stages in order, each a paragraph that names where its detail is; changed first when the order changes |
-| Building the translator or the runtime, or asked what is planned and how it is to be done | [`PENDING.md`](PENDING.md) — approaches decided ahead of the code; a section moves to `DESIGN.md` when it is built |
+| Building the translator or the runtime, or asked what is planned and how it is to be done | [`PENDING.md`](PENDING.md) — approaches decided ahead of the code; a section moves to the file of its area in [`docs/design`](docs/design) when it is built |
 
 ## Conventions
 

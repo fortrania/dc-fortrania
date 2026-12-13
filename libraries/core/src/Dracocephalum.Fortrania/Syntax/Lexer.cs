@@ -8,7 +8,7 @@ namespace Dracocephalum.Fortrania.Syntax;
 /// </summary>
 /// <remarks>
 /// It finds no keywords: <c>DO 10 I = 1, 5</c> gives the name <c>DO10I</c>,
-/// for the parser to split (<c>DESIGN.md</c>, <i>Fortrania's lexer finds no
+/// for the parser to split (<c>docs/design/source.md</c>, <i>Fortrania's lexer finds no
 /// keywords</i>). One thing the standard allows is not recognized: a name
 /// starting with <c>E</c> or <c>D</c> directly after a length, as in
 /// <c>REAL*8 E1</c>, which reads as the number <c>8E1</c>. A Hollerith

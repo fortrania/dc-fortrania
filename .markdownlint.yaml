@@ -3,8 +3,11 @@
 # everything that remains points at a real defect - fix it, do not argue.
 
 # Prose wraps at ~80 by convention but URLs, table rows and code exceed it.
+# A heading in docs/design is the sentence that states a decision, so that
+# the decision can be linked to; such a sentence is longer than a title.
 MD013:
   line_length: 120
+  heading_line_length: 140
   code_blocks: false
   tables: false
 

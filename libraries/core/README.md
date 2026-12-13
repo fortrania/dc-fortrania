@@ -65,15 +65,15 @@ and, installed from its package, as
     fortrania translate csharp --name <project> [settings]...
 
 Run with nothing after its name it lists every option, and
-[`DESIGN.md`](../../DESIGN.md), *The command is `fortrania`, and its first
-word what to do*, has what each is for.
+[`DESIGN.md`](../../DESIGN.md), [*The command is `fortrania`, and its first
+word what to do*][], has what each is for.
 
 The settings files named, or every `fortrania.json` and
 `*.fortrania.json` in the folder it is run in, are one project, named by
 `--name`; its summary is kept beside the first, and `--scaffold` writes a
 project file there where there is none. `fortrania --help` says
-the rest; [`DESIGN.md`](../../DESIGN.md), *The command is `fortrania`,
-and its first word what to do*, has why it is shaped so; at a prompt
+the rest; [`DESIGN.md`](../../DESIGN.md), [*The command is `fortrania`,
+and its first word what to do*][], has why it is shaped so; at a prompt
 `fortrania t cs --name Example` will do.
 
 A project translates as it builds with the build package, its settings
@@ -81,8 +81,8 @@ files beside its project file:
 
     <PackageReference Include="Dracocephalum.Fortrania.Build" PrivateAssets="all" />
 
-[`DESIGN.md`](../../DESIGN.md), *A project translates its FORTRAN as it
-builds*, has what it does and the properties it takes.
+[`DESIGN.md`](../../DESIGN.md), [*A project translates its FORTRAN as it
+builds*][], has what it does and the properties it takes.
 
 ## Configuration
 
@@ -92,3 +92,6 @@ None.
 
 - Which code here is held to the performance rule and which is not:
   [`docs/rules/performance.md`](../../docs/rules/performance.md).
+
+[*A project translates its FORTRAN as it builds*]: ../../docs/design/tooling.md#a-project-translates-its-fortran-as-it-builds
+[*The command is `fortrania`, and its first word what to do*]: ../../docs/design/tooling.md#the-command-is-fortrania-and-its-first-word-what-to-do

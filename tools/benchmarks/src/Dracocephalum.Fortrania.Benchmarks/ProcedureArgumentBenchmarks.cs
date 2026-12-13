@@ -12,7 +12,7 @@ namespace Dracocephalum.Fortrania.Benchmarks;
 /// itself, as the object passed with the procedure's address. Measured with
 /// the copy of the arena a forwarder opens around the call, as it is
 /// written, and without it, where the two ways differ by nothing else.
-/// <c>DESIGN.md</c>, <em>A procedure is passed as its address and what it
+/// <c>docs/design/language-77.md</c>, <em>A procedure is passed as its address and what it
 /// belongs to</em>, has what was found.
 /// </summary>
 /// <remarks>

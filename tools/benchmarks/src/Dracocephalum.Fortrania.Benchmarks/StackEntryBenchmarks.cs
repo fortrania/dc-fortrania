@@ -10,7 +10,7 @@ namespace Dracocephalum.Fortrania.Benchmarks;
 /// nothing, against one that tests a setting of its context first and
 /// takes them from the stack or from a fixed place in a block of the
 /// context's, as translated code did until the test took a third way,
-/// which <see cref="BufferSourceBenchmarks"/> measures. <c>DESIGN.md</c>, <em>Where a
+/// which <see cref="BufferSourceBenchmarks"/> measures. <c>docs/design/memory.md</c>, <em>Where a
 /// method keeps its local buffers is the context's to say</em>, has
 /// what was found. Measured for a method that is small and called often,
 /// where a test on entry weighs most, with a small buffer and with one

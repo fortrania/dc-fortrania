@@ -38,7 +38,7 @@ namespace Dracocephalum.Fortrania.Emit;
 /// <c>STOP</c> ends it.
 /// </para>
 /// <para>
-/// <c>DESIGN.md</c>, <em>A scalar argument is kept in a local</em> and
+/// <c>docs/design/emitted-code.md</c>, <em>A scalar argument is kept in a local</em> and
 /// <em>A kept scalar is in a local while its method runs</em>, has the
 /// measurements, what a translation does about calls that break the rule
 /// on arguments, and how a call that may come back is told.

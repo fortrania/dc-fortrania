@@ -32,8 +32,8 @@ A project's settings file names its sources, which may download
 themselves from an address and a hash the first time they are needed, and
 what to call the output. [`libraries/core/README.md`](libraries/core/README.md)
 has how the command and the build package are used, and
-[`DESIGN.md`](DESIGN.md), *What a translation does beyond translating is
-a plugin's*, how a plugin takes part.
+[`DESIGN.md`](DESIGN.md), [*What a translation does beyond translating is
+a plugin's*][], how a plugin takes part.
 
 ## Where it stands
 
@@ -114,5 +114,8 @@ their own index there.
 Apache License 2.0 — see [`LICENSE`](LICENSE). Copyright 2026 Chris Har.
 
 That covers the translator and the runtime. What is translated with them
-keeps the terms of its sources: [`DESIGN.md`](DESIGN.md), *A translation
-keeps the terms of its sources*.
+keeps the terms of its sources: [`DESIGN.md`](DESIGN.md), [*A translation
+keeps the terms of its sources*][].
+
+[*A translation keeps the terms of its sources*]: docs/design/translation.md#a-translation-keeps-the-terms-of-its-sources
+[*What a translation does beyond translating is a plugin's*]: docs/design/translation.md#what-a-translation-does-beyond-translating-is-a-plugins

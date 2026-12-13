@@ -10,8 +10,8 @@ namespace Dracocephalum.Fortrania.Emit;
 /// takes one and gives another.
 /// </summary>
 /// <remarks>
-/// <c>DESIGN.md</c>, <em>What emitted code looks like, and why</em>, has
-/// the tree this is the expressions of: every expression the emitter makes
+/// <c>docs/design/emitted-code.md</c>, <em>An expression is a tree before it
+/// is text</em>, has the tree this is the expressions of: every expression the emitter makes
 /// is one of these, and a statement holds them.
 /// </remarks>
 internal abstract record TreeExpression
