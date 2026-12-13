@@ -986,10 +986,15 @@ refuses is counted with what the first does.
     together, with the routines of vectors and matrices and those that
     tell the machine's numbers and without those that want the
     routines of extended precision, compiles: 2,097 program units. Its
-    own program that tests the routines for linear equations in double
-    precision, 2,283 units with the library, writes what the reference
-    compiler's writes, line for line but for the time taken. The other
-    test programs have not run yet.
+    own test programs write what the reference compiler's write, line
+    for line but for the time taken, in all 94 runs its build makes of
+    them: the ten programs for linear equations, 2,903 units with the
+    library, and the eight for eigenvalues, 2,537 units, over 84
+    inputs. One count of tests differed in double complex, by a
+    variable the library's release reads and never sets in one
+    routine, which its later sources set: with that line added both
+    give the same. The reference was built without optimisation, so
+    nothing is said of speed yet.
     They are few and at the root:
     the routines that make a plane rotation and that sum squares with a
     scale are called from some 25 others in each precision, and the

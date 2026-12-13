@@ -1070,6 +1070,17 @@ public static partial class Translator
                         return;
                     }
 
+                    // A main program is called by none, and is still a
+                    // method of the library under its name.
+                    if (FindProgramOfTheName(source, summary) is { } program)
+                    {
+                        Error(
+                            $"{program.Name} is defined here and in {program.Unit.File}, line {GetLine(program.Unit.Table.Unit)}; a library has one main program or procedure of a name, and a program may stand in a source of its own.",
+                            file,
+                            GetLine(unit));
+                        return;
+                    }
+
                     source.Catalogue.Add(summary);
                 }
 
@@ -1128,6 +1139,31 @@ public static partial class Translator
 
             return null;
         }
+
+        // A unit read before that has the name of a main program, which
+        // is the unit given or the one found: two programs of one name,
+        // or a program and a procedure.
+        private static (string Name, Unit Unit)? FindProgramOfTheName(Source source, UnitSummary summary)
+        {
+            foreach (var other in source.Units.Where(unit => unit.Variant is null))
+            {
+                var theirs = other.Summary;
+                if (summary is { Kind: UnitKind.MainProgram, Name: { } name } && (theirs.Name == name || theirs.EntryPoints.Any(entry => entry.Name == name)))
+                {
+                    return (name, other);
+                }
+
+                if (theirs is { Kind: UnitKind.MainProgram, Name: { } program } && summary.EntryPoints.Any(entry => entry.Name == program))
+                {
+                    return (program, other);
+                }
+            }
+
+            return null;
+        }
+
+        // The line a unit begins on.
+        private static int GetLine(ProgramUnit unit) => (unit.Header ?? unit.End).Source.Line;
 
         // An include file is looked for beside the file that includes it,
         // and then in the folders the source names.

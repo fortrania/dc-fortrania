@@ -37,6 +37,29 @@ public sealed class TranslatorSourceTextTests : IDisposable
     }
 
     [Fact]
+    public void Run_WhenAMainProgramHasTheNameOfAnotherOrOfAProcedure_ShouldSayEachWithBothFiles()
+    {
+        // Arrange: two test programs of one name, as a library has them,
+        // and a procedure of that name after them.
+        Put("core/a.f", "      PROGRAM TEST\n      END\n");
+        Put("core/b.f", "      SUBROUTINE ONE\n      END\n      PROGRAM TEST\n      END\n");
+        Put("core/c.f", "      SUBROUTINE TEST\n      END\n");
+
+        // Act
+        var result = Translate();
+
+        // Assert
+        var first = Path.GetFullPath(Path.Combine(_root, "core/a.f"));
+        const string Rule = "a library has one main program or procedure of a name, and a program may stand in a source of its own.";
+        result.Succeeded.ShouldBeFalse();
+        result.Messages.Select(message => $"{Path.GetFileName(message.File)} {message.Line}: {message.Text}").ShouldBe(
+        [
+            $"b.f 3: TEST is defined here and in {first}, line 1; {Rule}",
+            $"c.f 1: TEST is defined here and in {first}, line 1; {Rule}",
+        ]);
+    }
+
+    [Fact]
     public void Run_WhenALineHasACarriageReturnThatEndsNoLine_ShouldTranslateWithoutItAndSaySo()
     {
         // Arrange: one in a comment, as a library has it, and one in a statement.
