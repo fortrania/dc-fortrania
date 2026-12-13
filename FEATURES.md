@@ -2,7 +2,8 @@
 
 What of the language Fortrania translates, standard by standard. A row is
 one feature as its standard has it, and says whether a program that uses
-it is translated.
+it is translated. What Fortrania gives besides, that no standard asks
+for, is at the end, under *Beside the language*.
 
 **Each row with a probe is checked.** A probe is a small program that uses
 the feature and nothing else that is in doubt; they are in
@@ -495,3 +496,70 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | `SIMPLE` procedures, and reductions in `DO CONCURRENT` | not yet |  | No probe. |
+
+## Beside the language
+
+What Fortrania gives that no standard of the language asks for. All of it
+is built; [`DESIGN.md`](DESIGN.md) has each under the sentence named, and
+what is planned of the kind is in [`PENDING.md`](PENDING.md).
+
+### Beside the language: what is translated, and when
+
+| What | In short | `DESIGN.md` has it under |
+|---|---|---|
+| A settings file | A JSON file, with comments, names the sources of a translation, how they are translated and where to; several files make one project | *What is translated is set out in settings files, and the project is its own* |
+| Sources by pattern | A source is the files its paths find, less what it ignores | *A source's files are what its paths find, less what it ignores.* |
+| Sources that fetch themselves | A folder of sources may be downloaded from an address and held to a hash, the first time it is needed | *A variable can say where to download the folder it names.* |
+| A routine for each platform | A source may hold one routine in several copies, and the library runs the one of the platform it is on | *A source may take a routine from another platform's copy, and its library chooses which runs.* |
+| Projects translated apart | A project that calls into another needs that one's summary, not its sources | *A project is translated apart by the summaries of those it calls into* |
+| The command | `fortrania translate csharp`, a .NET tool, for a translation run by hand or by a script | *The command is `fortrania`, and its first word what to do* |
+| Translation as a project builds | A project that references the build package translates its FORTRAN as it builds, and only when what it was made from changed | *A project translates its FORTRAN as it builds* |
+| Nothing rewritten that did not change | A file is left alone where it already is what the translation makes of it, so a build compiles only what moved | *A file is written where it is not already what the translation makes of it.* |
+| Plugins | What a translation does besides translating is a plugin's, which takes part before and after each stage | *What a translation does beyond translating is a plugin's.* |
+| Both forms of source, and the conditions of the C preprocessor | Fixed and free form by the file's name or the settings; `#if` and its kin choose the lines that are read | *The conditions of the C preprocessor say which lines of a file are read.* |
+
+### Beside the language: the code that is written
+
+| What | In short | `DESIGN.md` has it under |
+|---|---|---|
+| One class a library, one file a program unit | The code reads as the FORTRAN does, procedure by procedure | *A library is one class, and a program unit one file of it.* |
+| The comments of the source | Carried into the code, where they stand | *The source's comments are carried, where they stand.* |
+| A convention for what a procedure looks like | Names, the order of arguments and what a function gives are a convention that can be replaced; one follows another translator's, so code written against that one's output finds what it expects | *What a procedure looks like from outside is a convention, and can be replaced.* |
+| How much stack a procedure takes | Said for each procedure by the translation | *A translation says how much stack each procedure can take.* |
+| Settings for what is written | Constants of text kept in one block, loops over arrays done at once, and whether two arguments may be one storage | *What is translated is set out in settings files, and the project is its own* |
+
+### Beside the language: a program and its host
+
+| What | In short | `DESIGN.md` has it under |
+|---|---|---|
+| A context | What a program keeps, its common blocks and its files belong to a context; two contexts are two programs side by side in one process | *A context makes a library the first time it is asked for it, and knows no other.* |
+| One object of options | What a host decides for a program: its clock, its command line, where buffers lie | *What a host decides for a program is one object.* |
+| One heap, the host's if it gives one | All of a context's memory comes from one heap, counted by what it is for | *A context's memory comes from one heap.* |
+| Where working buffers lie | On the stack, in the context, or as the size says | *Where a method keeps its local buffers is the context's to say.* |
+| `STOP` and failures as exceptions | A program that ends, or fails, hands its host one kind of exception and does not end the process | *What a running program hands its host is one kind of exception, and what a host does wrong is the platform's.* |
+| `PAUSE` as an event | The context tells whoever listens, and the program goes on where the answer is to | *At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to.* |
+| The command line, the environment and the clock | Supplied by the context, which a host may give others than the process has | *What a program takes from its compiler's library, the context supplies.* |
+| A host's container | The objects of the runtime fit dependency injection as they are | *They fit a host's container as they are, by its usual lifetimes.* |
+| Threads | One context serves one caller at a time; what may be shared between contexts is said | *What several threads may do at once is one boundary.* |
+
+### Beside the language: files
+
+| What | In short | `DESIGN.md` has it under |
+|---|---|---|
+| Providers and rules | A file name goes to the provider a rule names: the disk, memory, a stream, the console, or none | *A file name goes to the provider a rule names, and a stream can be given a name.* |
+| Files in memory | A program's files may be memory alone, and a host may put a file there before the program runs and take it after | *A file a host mounts is the host's.* |
+| Streams | A host's stream is a file to the program, under a name | *A stream a host mounts is the host's too.* |
+| Snapshots | A file on disk may be held in memory while it is read | *A file on disk may be held in memory while it is read, as a snapshot or mapped.* |
+| A program run on real files without changing them | It reads and writes, and nothing reaches the disk | *Under `CopyOnWrite` a program reads and writes, and nothing it does reaches the disk.* |
+| What a program may do to the disk | Read, or write as well, by a setting of its own | *What a program may do to a file on disk is a setting of its own.* |
+| A host told of a file | When a unit is closed the host is told, and has the file to read | *A host is told when a unit is closed, and has the file to read.* |
+| Files of the other byte order | Unformatted files written on a machine of the other byte order are read, and written | *An unformatted file of the other byte order is read and written.* |
+| The screen and the keyboard | Units 6, 0 and 5, which a host may give a writer and a reader of its own | *The screen and the keyboard are units 6, 0 and 5 until a file is opened on them, and are asked for as any file is.* |
+
+### Beside the language: what it is held against
+
+| What | In short | `DESIGN.md` has it under |
+|---|---|---|
+| The reference compiler's digits | Numbers are written, read and laid out as the reference compiler's library does, so a translated program prints what the compiled one prints | *List-directed output is laid out as the reference compiler lays it out.* |
+| A validation suite of the language | A tool sets a translation of a suite of programs against the reference compiler's builds of them | *`tools/conformance` sets a translation against the reference compiler.* |
+| Timings before a change for speed | A tool measures the runtime and the forms the translator could write | `tools/benchmarks`, and the measurements beside each choice |
