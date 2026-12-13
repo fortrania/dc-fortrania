@@ -1,0 +1,557 @@
+# Files and who provides them
+
+How a file name reaches what holds the file: providers and rules,
+connections, and who else may have a file.
+One of the parts of the design, which [`DESIGN.md`](../../DESIGN.md) lists.
+
+## A file name goes to the provider a rule names, and a stream can be given a name
+
+What a name stands for is asked in two places, the context's own first.
+
+- **A `FortranIO` of the context's own**, `FortranIOContext.Local`,
+  where its host gave it one: what its rules take is its, and the rest
+  is left to the next. It is how a host names a stream or bytes for one
+  context alone, mounted in a provider of that `FortranIO`'s. A context
+  once kept such names itself, `Register`, outside everything a
+  `FortranIO` decides: no rule took such a file, and it was not held,
+  counted, synchronized or listed. That is gone, since the one way does
+  all of it.
+- **The context's `FortranIO`**, whose rules say which of its providers
+  gives the file and how it is treated. That provider answers everything
+  about the file: whether it exists, under what name it is the same file
+  as another, opening it and deleting it.
+
+`FortranIO` is the shared half of a program's input and output, as
+`FortranIOContext` is one context's. A host makes one and may give it to
+several contexts, which then find the same files under the same names.
+Every context is given one, to its constructor, and none makes its own:
+whoever made a `FortranIO` disposes it, after the contexts it gave it
+to. What it holds and how a request finds its way:
+
+- **Left as made it has one provider, `DiskFileProvider`:** a name is a
+  path on disk, opened through the operating system's own handle and read
+  and written a record at a time with no buffer in between; a file that
+  may only be read is opened for reading.
+- **`MemoryFileProvider` keeps every file in memory:** a program that
+  writes files and reads them back finds each as it left it, and nothing
+  reaches the disk. Contexts given one `FortranIO` that holds it share
+  its files, and a context given a `FortranIO` of its own has files no
+  other sees. A file there is blocks of the heap and may be of any
+  length: *A file kept in memory is blocks of the heap, and is never
+  moved*, below. A host mounts memory of its own there under a name,
+  which a program reads and does not change: *A file a host mounts is
+  the host's*, below.
+- **A provider has a name, and a rule names the provider it means.** The
+  name is the provider's type's unless it says another, `Name`, and is
+  one of a kind among a `FortranIO`'s providers. A provider is never asked
+  whether a file is its own: what it is asked about, it answers.
+- **One provider may be the default**, and takes every file no rule
+  gives to another: the one `DefaultProvider` names. Where it names
+  none there is none, and every rule names its provider; which provider
+  was given first says nothing, so the providers are in no order. A
+  `FortranIO` given no providers makes one of the disk's files, which is
+  then the default, there being no other.
+- **One gives the units a program starts with**, the screen and the
+  keyboard: the one `ConsoleProvider` names, or the one named
+  `ConsoleFileProvider`. No rule takes those units, and where there is no
+  such provider what a program writes to them goes nowhere unless its
+  context is given a writer.
+- **A file is routed once.** A unit keeps the provider that opened its
+  file and how the file was treated, and a `CLOSE` that deletes goes to
+  that one as it was, whatever the rules would say of the `CLOSE`.
+- **Two names are one file when one provider says so**, which for the
+  disk is the full path, compared without regard to case where the file
+  system has none. Names of two providers are never compared.
+- **Where there is no provider for a request**, none given or none but
+  the console's, an `OPEN` fails with status 2, as for a file that is not
+  there, and an `INQUIRE` says the file does not exist.
+- **A `FortranIO` is as it was made.** Its providers, its rules and its
+  options are given once, to its one constructor, and what does not fit
+  is refused then and not at the first `OPEN` hours into a run: two
+  providers of one name, a name of a provider or a condition that is not
+  there. It is then safe to share between contexts on several threads
+  with nothing to guard. A provider is asked by several contexts at
+  once: `DiskFileProvider` keeps the snapshots that units are connected
+  to under a lock, and `MemoryFileProvider` guards which files there are,
+  and what one holds may be read while another context writes it.
+
+## A provider is handed one request, by reference
+
+`FortranFileRequest` says which file and who asks:
+
+| It says | From |
+|---|---|
+| the context's input and output, and through it the context | the context the statement runs for |
+| the program unit | the statement's call |
+| the unit number | the statement; none for an `INQUIRE` by file |
+| the file's name | the statement, without trailing blanks; empty for a scratch file |
+| status, access, form and the bytes in a record | what an `OPEN` said |
+| how characters are held in bytes | one value today |
+| which of the units a program starts with it is for | the unit, for the screen and keyboard; none for a file |
+
+- **It is a value passed by reference**, so an `OPEN` allocates nothing
+  for it, and a provider that passes a changed one on to another changes
+  it with a `with` expression.
+- **The runtime reads none of it back** and decides nothing by it.
+- **The status is FORTRAN's own**, with a scratch file among its values,
+  so a provider has one way to open and no second one for a file with no
+  name.
+- **One member says one thing today.** Later standards let an `OPEN`
+  name an encoding. It is in the request now so that a provider written
+  now is asked the same way then.
+
+## A context has a name, and what else its host gives it
+
+A program unit is the same for every context, so which program is running is
+the context's to say. `FortranContextOptions` takes a `Name` and
+`Properties`, objects of the host's own under names of its choosing; the
+context takes a copy of both when it is made and gives them back to be read
+and not changed. The runtime reads neither. A provider reaches them through
+the request.
+
+## What a provider gives is one opening's own
+
+A `FortranFile` is bytes read and written at a position, and a provider
+gives a new one for each `OPEN`, also where the bytes behind two are the
+same, so that a file can keep what its request said. It is called once for a
+record that is unformatted and once for a block read or a line written that
+is formatted, and never for an item. Two members go beyond bytes at a
+position:
+
+- **`Flush` hands on what a file still holds**, and does nothing in a
+  file that holds nothing back, which is every one the runtime has but a
+  stream's. `FortranIOContext.Flush()` calls it for every connected
+  unit; it is a host's to call between two calls into a program, since
+  FORTRAN 77 has no statement for it.
+- **`CanSeek` says whether positions mean anything to the file.** A file
+  that cannot seek takes bytes in the order they come: *The screen and
+  the keyboard are files that cannot seek*, below.
+
+**A provider is extended by wrapping it**, since those of the runtime are
+sealed. Two classes hand everything on to what they wrap, and a host
+derives from one and overrides what it wants done before or after:
+
+- **`DelegatingFortranFileProvider` wraps a provider**: an `OPEN` logged,
+  a name changed, some requests refused.
+- **`DelegatingFortranFile` wraps a file**, which a wrapping provider puts
+  around what the other opened: the bytes of every record counted, or
+  checked. It adds a call for a record or a block, never for an item.
+- **A wrapped provider and the bare one are two to the runtime**, which
+  takes two names for one file only where the same provider opened both.
+  A host gives a `FortranIO` the one it means.
+
+## How a file is treated is said once, by the `FortranIO`'s options and rules
+
+`FortranIOOptions` says which provider is the default, how a file is read,
+what may be done to it, how long it is kept, a buffer, and the rules that
+say otherwise for some files. It holds nothing but text, numbers and names
+of values, so that a host's settings bind to it as they stand:
+
+    "FortranIO": {
+      "MemoryMode": "Snapshot",
+      "Rules": [
+        { "Path": "data/**", "MemoryMode": "Mapped", "Access": "CopyOnWrite", "MemoryRetention": "UntilCleared" },
+        { "Status": "Scratch", "Provider": "MemoryFileProvider" },
+        { "Condition": "LoaderOnly", "Access": "Read" }
+      ]
+    }
+
+- **A rule says which files by what can be written down**: a pattern of
+  the name, the status, the program unit's name, the unit number, the
+  access method and the form. Each is left out or has to hold, so a rule
+  that says none takes every file.
+- **A pattern has `*` within a folder's name, `**` for any number of
+  folders and `?` for one character**, and `/` and `\` are one. One from
+  the root is matched against the name made full, so that a file is
+  taken however a program spells its path; any other against the name as
+  given. Case counts as it does to the file system of the machine. The
+  matching is the runtime's own few lines and refers to no package.
+- **What cannot be written down has a name**: a rule's `Condition` names
+  a function of the request a host gives the `FortranIO` in code, under
+  that name. So a settings file still holds every rule, and nothing a
+  function could decide is lost.
+- **A rule then says how its files are treated**: the provider, where it
+  is not the default, how a file is read, what may be done to it, how
+  long it is kept, a buffer, and the order of the bytes of its numbers.
+  What it leaves out is as the options say, so a rule says only what is
+  different.
+- **The first rule that takes a file decides**, and the options where
+  none does. A file is treated as it was when it was opened.
+- **An `INQUIRE` by file says nothing but the name**, so a rule that asks
+  for a status, an access method, a form or a unit does not take it, and
+  it goes where the other rules send it. A rule that sends files to
+  another provider by what only an `OPEN` says sends an `INQUIRE` of the
+  same file elsewhere.
+- **Who opens a file is often not who the host has in mind:** in the
+  reference sources a few routines open nearly every file for all the
+  others. A condition on the library or on the context tells more than
+  the program unit.
+- **The byte order of the options is the last asked, and a rule's the
+  first.** A rule's says what the file holds, before what an `OPEN` or the
+  context says; the options' is for every context that says none, after
+  both, as it was on `FortranIO` before there were options.
+
+## A context has a tag, and a rule may say which tags it is for
+
+Contexts given one `FortranIO` are treated as groups so, and still share
+what is held of a large file between them, where a `FortranIO` for each
+group would hold it once for each.
+
+- **A context's tag is given when it is made**, `FortranContextOptions.Tag`,
+  and a rule's `Tags` are those of the contexts it takes. A rule with
+  none takes every context, tagged or not; one with some never takes a
+  context with none.
+- **The rules of a tag are found once**, the first time a context of it
+  opens a file, and an `OPEN` goes through those alone: what a tag costs
+  an `OPEN` is finding them again by the tag, one lookup, and a context
+  with none costs nothing.
+- **A request says the tag, and so does a file's closing**, through the
+  context's input and output, for a condition or a handler to use.
+
+## A file is held for the rule that took it
+
+Two rules that take one file hold it each on its own, as each says: one as a
+snapshot and one mapped, or each kept from changes. A file changed in memory
+alone is then its rule's: two groups kept from changes by two rules each
+have their own copy, and the contexts of one rule share one. A file a
+program made, or deleted, is so for the contexts of its rule, and as it is
+where it is for the rest. What two rules' holdings of one file do to it is
+the system's to order, as for any two handles on one file. Who has a file is
+still counted once for the file, whatever rule took it, so `Share` holds
+across rules.
+
+## A disk file may be given a buffer, and is given none unless asked
+
+`BufferSize`, in the options or a rule, opens a file read from the disk with
+nothing held in memory as a buffered stream in place of the bare handle. The
+runtime keeps no buffer of its own, since one is safe only for a file
+nothing else has open, which a host knows and the runtime does not; which
+files get one is the rules'. `DiskBufferBenchmarks`, on real files, three
+runs each:
+
+| | Ratio to no buffer | A call without, with |
+|---|---|---|
+| a line of 40 characters written in sequence | 0.13 | 4 to 11 µs, 0.5 to 1.3 µs |
+| a record of 1024 bytes read by number, the file within the buffer | 0.03 | 6 to 8 µs, 0.2 to 0.25 µs |
+
+- **The lines are the least a buffer gives**, since the benchmark hands
+  the buffer on once for every 64 of them. **The records are the most**,
+  eight of them in a buffer that holds them all; a file larger than its
+  buffer, read here and there, fills the buffer again at each read.
+- **What it costs is what a buffer is.** What is written reaches the file
+  when the buffer fills, when the unit is closed and at
+  `FortranIOContext.Flush()`: until then no other program sees it, and a
+  program that stops without closing loses it. Each opening has a buffer
+  of its own, so a file must not be open twice while one of the two
+  writes it. What is read is as the file was when the buffer was filled.
+- **A stream is moved only where it does not stand already.** A buffered
+  stream writes out what it holds whenever it is moved, to where it
+  stands as well, so `StreamFile` asks where the stream is before it
+  moves it; with a move for every record the lines above were no faster
+  with a buffer than without, 1.02 to 1.05. It no longer asks a stream
+  for its length before reading either, which for a file is a call to
+  the system: a stream at its end reads nothing. With that call the
+  records above were at 0.84.
+
+## A `FortranIO` knows every file a unit has open through it, and a host sees them as its `FileEntries`
+
+Every `OPEN` takes the unit's place among those that have the file, of any
+context, and every `CLOSE` gives it up, whether the file is held in memory
+or is the provider's own handed to the unit. That is what lets an `OPEN` be
+refused for who else has the file, and what lets a host see what is open.
+
+- **`FileEntries` lists every file open and every file kept**: one entry for
+  the units that have a provider's own file, one for each file held in
+  memory, and one for each file a program deleted that is kept from
+  being found. A file treated in two ways is two entries. The screen
+  and keyboard are no file of the `FortranIO`'s and are not among them.
+- **An entry says which file, how it is held, what a program did to it,
+  how many units have it, and whether it is kept**, as of the moment it
+  was given. It keeps nothing alive.
+- **An entry is opened to be read**, `TryOpen`, as a `FortranFile` that
+  cannot be written, as the platform's archive gives a stream for each
+  of its entries. One held in memory is counted among its file's units
+  until it is disposed, so what it reads is not given back under it;
+  one that is the provider's own is read through a file the provider
+  opens for it, which holds nothing.
+- **What is kept is let go through it**: `Release` lets go of one file
+  no unit has, and is refused for one a unit has; `Clear` lets go of
+  everything no unit has.
+- **An enumeration walks a copy** taken when it begins, so it never sees
+  a list half changed. An entry may be out of date by the time it is
+  used, and one let go meanwhile is opened no more. Reading a file a
+  program writes at the same moment gives what is there, which is the
+  host's to see to.
+- **Both are abstract classes**, `FortranFileEntryCollection` and
+  `FortranFileEntry`, as the platform's `TimeProvider` is and
+  `FortranHeap` is: a host derives a stand-in for its own tests, and a
+  member can be added later without breaking one.
+- **Each context keeps its own units**, which a host's listing reads,
+  so that an `OPEN` writes nothing another context's `OPEN` reads. A
+  record of a unit that let go is kept for the next `OPEN`, so that an
+  `OPEN` makes nothing, and a listing copies what it needs out of the
+  records while they are its.
+
+## What a name stands for to a statement is a connection, and a context asks a `FortranIO` for nothing else
+
+An `OPEN` or an `INQUIRE` asks once, `TryResolve`, and is given what the
+name stands for there, or nothing where no provider takes the file, which a
+context's own `FortranIO` leaves to the shared one so. Everything after that
+is asked of the connection: whether the file is there, whether it is the
+file another stands for, to open it, to close it and to delete it. FORTRAN's
+own word for what an `OPEN` makes between a unit and a file is a connection,
+and this is that seen from the `FortranIO`'s side.
+
+- **It was five things passed back and forth.** A context was given a
+  provider and a treatment, worked out the file's identity itself, and
+  handed all three back with a list of its units to have the file
+  opened, taking a record of its hold in return; it kept the provider on
+  each unit to tell one file from another, and the treatment to say the
+  request again at a `CLOSE` that deletes. Half of what a `FortranIO`
+  does was done by its caller, and what it is made of, providers,
+  treatments and its count of units, showed there.
+- **Each type has one thing to say about a file.** A provider is where
+  bytes come from; a `FortranFile` is the bytes of one that is open; a
+  connection is what a name means to one unit, and that unit's hold;
+  an entry of `FileEntries` is what a host sees of a file over every
+  context, which it may read and not change.
+- **The file is the provider's own object, and the connection's to
+  dispose.** A connection opens it, and a read or a write is a call on
+  the file with nothing between, as before. Disposing the connection
+  disposes the file and gives back the unit's hold on it, in one call,
+  whether a file was opened or not: an `INQUIRE` and an `OPEN` that
+  fails have a connection and no file, and a `CLOSE` that deletes needs
+  the connection after the file is gone. So it could not be the file's
+  to end, and a caller with two things to end in the right order had a
+  way to end one and not the other.
+- **A connection is made for one statement and never given again.**
+  They were kept and given again at first, so that an `OPEN` made
+  nothing. But an `OPEN` makes a unit and a file besides, and an
+  `INQUIRE` its strings, so one small object more was all that was
+  saved; and what it cost was a disposed connection that could come
+  back as another file's, which is what kept it from being disposable,
+  and a `FortranIO` of a context's own kept alive by connections that
+  waited.
+- **Two connections are asked whether they are equivalent, and are not
+  compared as equal.** `IsEquivalentTo` says that they are of one file,
+  which is less than that they are one: each is a unit's own with what
+  that unit may do and a file of its own to dispose, so a list that
+  takes one out by equality would take out another unit's. A scratch
+  file's is equivalent to none, itself among them.
+- **The screen and the keyboard are connections too**, which their
+  provider opens as they are: nothing of them is held or counted.
+
+## A `FortranIO` is an interface of one call, as a heap is
+
+`IFortranIO.TryResolve` gives an `IFortranFileConnection`, and a context,
+its `Local` and its constructor take the interface: an input and output that
+is a host's own from the ground up implements those two and derives from
+nothing. `FortranIO` is the runtime's own, providers and rules.
+
+- **Most hosts want a provider and not this.** One that has files of
+  its own to give, a store, an archive, a network, writes an
+  `IFortranFileProvider` and gives it to a `FortranIO`, which then
+  holds, shares and synchronizes those files as its rules say. An
+  `IFortranIO` is for what decides otherwise which file a name is and
+  how it is had: another policy whole, or a stand-in that records what
+  a program opened.
+- **A connection says the byte order its input and output would have.**
+  An `OPEN` asks the file, the statement and the context first, and what
+  the name was resolved by last; that is the connection's to say, a
+  context not knowing which of two answered.
+- **Two connections are compared by asking one of them**,
+  `IsEquivalentTo`, and what an identity is is its giver's to say.
+  The runtime's own compares the provider and the name the provider
+  gives a file to be known by. Of a disk that is the full path, so two
+  paths to one file, a link's say, are two files: `TODO.md` has what
+  that costs and what would mend it.
+- **`FileEntries` is not on it.** A context never lists files; a host
+  does, and has the class it made.
+- **Measured**, three runs against the runtime before any of this,
+  interleaved, each a ratio to a provider's own file opened and
+  disposed: an `OPEN` and a `CLOSE` 5.46 to 5.52 where they were 5.07
+  to 5.47, and an `INQUIRE` by file 2.22 to 2.25 where it was 2.02 to
+  2.19. That is some thirty nanoseconds a statement, the one object
+  made, and under what the tool takes for a finding. With connections
+  kept and given again the two read level with before. Reading and
+  writing records are as they were.
+
+## Who else may have a file is a setting, `Share`
+
+`FortranFileShare` is beside `FortranFileAccess` as the platform's
+`FileShare` is beside its `FileAccess`, in the options or a rule:
+
+| `Share` | While a unit has the file |
+|---|---|
+| `ReadWrite`, unless set | anyone may have it, to read and to write |
+| `Read` | others may have it only where they do not write it, and the unit has it only where nobody else writes it |
+| `None` | nobody else may have it, and the unit has it only where nobody else does |
+
+- **It is asked of every unit, of every context, given one
+  `FortranIO`**, both ways: an `OPEN` is refused where a unit that has
+  the file forbids it, and where it forbids a unit that has the file. It
+  fails with 13, as a file another program holds that way does on
+  Windows.
+- **A unit writes the file where what it writes reaches it.** One under
+  `CopyOnWrite` writes nothing there, and is a reader to `Share`.
+- **A file read from the disk with nothing held is opened so by the
+  operating system too**, which holds it against other programs; a file
+  held in memory is held against the units of the `FortranIO` alone.
+- **A scratch file is no file another unit can ask for**, and holds
+  nothing against another.
+- **FORTRAN 77 has a file connected to one unit at a time**, and `None`
+  is that. The runtime lets several units have a file unless told, as
+  the reference compiler does.
+- **What it costs is paid only where it is said.** Each file has one
+  number of four counts, how many units, how many write, how many share
+  only for reading, how many with nobody, which an `OPEN` checks and
+  counts itself into in one atomic exchange and a `CLOSE` takes itself
+  off in one addition, so that nothing is made and nobody waits for a
+  lock. Where neither the options nor a rule says `Share`, nothing can
+  be refused, and nothing is counted. A unit's count is taken before the
+  file is opened, so two `OPEN`s at once cannot both pass, and taken off
+  again where the file cannot be opened.
+
+An `OPEN` and a `CLOSE` with nothing between them, of a provider that
+holds nothing, the least of seven runs of 100,000, six rounds of each
+build in turn against the one before the table:
+
+| Nanoseconds an `OPEN` and `CLOSE` | Before | Without `Share` | With `Share` said |
+|---|---|---|---|
+| one context | 600 to 825 | 1,155 to 1,221, once 440 | 880 to 1,430 |
+| eight contexts, a file each | 1,363 to 1,794 | 1,946 to 2,574 | 2,729 to 3,097 |
+| eight contexts, one file | 1,166 to 1,554 | 1,449 to 2,249 | 3,543 to 4,541 |
+
+- **A program pays this once a file**, not for a record, and opens its
+  files and then reads; a record read from a file in memory is some 60
+  ns, and a file on the disk takes some microseconds to open.
+- **One context's figures are of two kinds**: most runs some 0.4 µs
+  above the build before, and one below it. What an `OPEN` now does adds
+  less than that, which a run with neither the record nor the count
+  showed at 833 to 869; the rest is how the longer path is compiled
+  from one run to the next, which these runs do not settle.
+- **Eight contexts on one file contend for its count** where `Share` is
+  said: they share one number, and each exchange that loses is tried
+  again. Before the count was one number, one lock for every file made
+  them 3 to 4 times as slow, and a list for each file under a lock of
+  its own 6 to 9 times.
+
+## One provider of the disk is one account of it
+
+Two disk providers in one `FortranIO`, each given some of a disk's files by
+the rules, would each keep their own files in memory and know nothing of the
+other's: a file that reached both, by two spellings say, would be two files,
+one written in memory and one on the disk. With one, a file is one file,
+every unit on it has the one copy, and it is treated as it was when it was
+first opened. The rules say how the one provider treats a file, and which
+provider a file is from where they are of different kinds: a disk, memory, a
+host's own.
+
+## A host is told when a unit is closed, and has the file to read
+
+`FortranIOContext.FileClosing` is raised for every unit that is closed,
+before its file is: by a `CLOSE`, by an `OPEN` that connects the unit to
+another file, and for every unit still connected when the context is
+disposed. It is of the context and of no provider, so it is the same for a
+file on disk, one kept in memory, and a stream a host mounted.
+
+- **A handler is told which unit, which file and which program unit**,
+  whether the file is gone with the closing, deleted or scratch, and
+  whether this is the last unit on what is behind it, as far as the
+  file's provider says; and it has the file as a stream to read, from its
+  start, for as long as the call lasts.
+- **It is what makes letting go at a close the rule that can be kept.**
+  A host that wants what a program wrote takes it here, at the moment
+  the program is done with it, and nothing need be kept for it.
+- **It is passed a value by reference**, as a provider is passed a
+  request, so a `CLOSE` allocates nothing for it, and with no handler
+  costs one test more.
+- **A handler runs on the program's thread, inside the statement.** The
+  program waits for it, it is not to use the context's units meanwhile,
+  and an exception it throws comes out of the call into the program and
+  is no status of the statement. The file is closed all the same, and a
+  context that is disposed closes every unit before the first such
+  exception is thrown.
+
+## A `FortranIO` that is synchronized makes the third rule exact
+
+`FortranIOOptions.IsSynchronized`, off unless set, says it of every file
+opened through it: a read sees each write to the file whole, of whichever
+context, and two writes to it come one after the other.
+
+- **Each file has a sequence**, kept beside its count of units, so that
+  every unit on it, of any context, has the same one. A write takes the
+  file's lock and makes a number odd while it is under way and even
+  after; a read takes no lock, takes the number before and after, and
+  reads again where it was odd or changed. Readers never wait on each
+  other.
+- **It is put around a unit's file**, whatever provider gave it, so a
+  disk's file, memory, a mount and a host's own provider are all
+  exact the same way, the disk's between contexts and not only as the
+  system orders it. It guards what a file holds and not where it lies:
+  that a read never reaches memory given back each kind of file sees to
+  already, as the first rule says, so the sequence only has a read that
+  overlapped a write read again.
+- **A file that sees to it itself is left as it is**,
+  `FortranFile.IsSynchronized`: a stream's unit, whose every read and
+  write is whole under the stream's lock. So is a file only read, under
+  `Read`, which nobody in its entry writes, and a scratch file, which
+  is one unit's.
+- **Off it costs nothing**: no file is put inside another, and an
+  `OPEN` asks one field it was asked before. On, a record read and
+  written costs, with nobody else on the file:
+
+  | A record of 64 bytes | Read | Written |
+  |---|---|---|
+  | of a file in memory | 1.21 to 1.23 | 1.41 to 1.51 |
+  | of a file held by the `FortranIO` | 1.22 to 1.25 | 1.41 to 1.43 |
+
+  Those are three runs each of `SynchronizedFileBenchmarks`, the same
+  file not synchronized the baseline. Full fences cost 1.35 to 1.49 a
+  read and 1.65 to 1.76 a write: on x86 and x64 loads keep their order
+  with loads and stores with stores, so there a sequence needs only
+  volatile reads and writes, and the fences are elsewhere alone.
+
+  A read while another context writes the same file waits for the
+  write, where it would have read half of it; with a record of 64 KB
+  written over two thousand times while it was read, a read that is not
+  synchronized found it torn 28 to 75 times, and one that is never.
+  The sequence is the file's, so a write to any record has a read of
+  another made again: with another context writing the file without a
+  pause, a read took 466 to 536 ns where it took 146 to 223.
+- **It is said of one file through one `FortranIO`.** Two files are not
+  ordered with each other, and another program, or another `FortranIO`,
+  that writes the file is the system's to order.
+
+| What is shared | The first rule | Written by several |
+|---|---|---|
+| Bytes a host mounts to be read only | holds | not written |
+| A snapshot of a file | holds | as the third rule says; not written under `Read` |
+| A file under `CopyOnWrite`, however it is held | holds: what it leaves when it is first written is kept while another unit may be in it | as the third rule says |
+| A disk file mapped into memory | holds, unless another program makes the file shorter | as the third rule says; not written under `Read` |
+| A file kept in memory, in either layout | holds | as the third rule says |
+| A stream mounted once, shared by every unit on it | holds: each read and each write is whole under the stream's lock, one for both where it can seek and one for each way where it cannot | as the third rule says |
+| Any file through a `FortranIO` that is synchronized | holds | exact: each read sees a write whole, and two writes come one after the other |
+| A `FortranIO` that is the own of several contexts, `Local` | holds, as the shared one does: each context keeps its units in it in a list of its own | as the third rule says |
+| A disk file | holds, by the operating system | as the third rule says |
+| A disk file with a buffer | holds | not to be open twice while one of the two writes it |
+| The providers and rules of a `FortranIO` | holds | fixed when it is made |
+| The files of a `FortranIO`, `FileEntries`, and who has each | holds: an `OPEN` counts its unit in by one atomic exchange where `Share` is said, each context keeps its own units, and a list is a copy taken under their locks | reading a file a unit writes gives what is there |
+| Disposing a `FortranIO` | excluded: no statement of a context given it may run meanwhile | a unit left connected fails at its next statement |
+| A `FortranHeap` | holds: it is called from several threads at once | |
+| A block of a heap's, `FortranHeapBlock` | holds: it is given back once, whichever threads dispose it | not guarded: nobody reads it while it is made longer or given back |
+| Memory a host mounts in a `MemoryFileProvider` | holds: what makes it longer makes its length known last | as the third rule says |
+| A stream unmounted while units have it | holds: it is disposed once, when the last of them is closed | |
+| A writer or reader a host gives several contexts | holds where it is safe for several threads, as the console's are | each record whole, a line in one call, in no promised order |
+| The handles of contexts, `FortranContext.Handle` | holds: one table of every context's, given under a lock and read without one | |
+| `FortranFile.Null`, `FortranFile.NullConsole` and `NullFileProvider` | holds: they keep nothing | |
+
+Each row is held by tests that run its sharers on threads of their own.
+`FortranIOThreadTests` has any file, however given and held, read by
+many contexts at once and written by some while others read, with
+nothing read that was not written and no write lost; the rest are
+`FortranIOSynchronizedTests`, the heap's, the mounts', the streams', the
+context's and the console's. Each was shown to fail with what it holds
+taken out, the lock or the order, but one: a stream unmounted between an
+`OPEN`'s look and its taking the stream, which the provider sees to under
+the stream's own lock, is too narrow a moment for a test to meet.

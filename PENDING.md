@@ -13,7 +13,7 @@ names the sections here that hold each stage's detail.
 
 ## Text outside ASCII is not handled yet
 
-`DESIGN.md`, *What emitted code looks like, and why*, has what is built: a
+`DESIGN.md`, [*The bytes of a character value are UTF-8*][], has what is built: a
 `CHARACTER` value is a run of single bytes, the bytes are taken to be
 UTF-8, and a .NET `string` exists only where the runtime meets the
 system. Left to do:
@@ -35,7 +35,7 @@ system. Left to do:
 
 ## A checked build stands in for the bounds checks
 
-`DESIGN.md`, *What emitted code looks like, and why*, has why every
+`DESIGN.md`, [*Every argument is an address*][], has why every
 argument is an address and what follows from it. Not built:
 
 A wrong index through a pointer corrupts memory silently, so a
@@ -111,9 +111,9 @@ what is left.
 
 ## A library and its context: what is open
 
-`DESIGN.md`, *A library is given the libraries it calls into, and asks
-its context for none* and *A procedure is passed as its address and what
-it belongs to*, has what is built. Left open:
+`DESIGN.md`, [*A library is given the libraries it calls into, and asks
+its context for none*][] and [*A procedure is passed as its address and what
+it belongs to*][], has what is built. Left open:
 
 - **How the local buffers are pushed and popped for a host's method**
   that calls back into a library. It does so itself today, on a context
@@ -177,8 +177,8 @@ the usual container. The translator and the runtime depend on none of it.
 
 ## A context's native memory comes from one heap
 
-The heap is built for native memory, `DESIGN.md`, *A context's memory
-comes from one heap*: `FortranHeapContext`, which `StateMemory` and
+The heap is built for native memory, `DESIGN.md`, [*A context's memory
+comes from one heap*][]: `FortranHeapContext`, which `StateMemory` and
 `StaticLayoutArena` take their memory from, and the shared `FortranHeap` behind
 it. Left of what was decided:
 
@@ -244,7 +244,7 @@ it. Left of what was decided:
   the arena's copies from native. What it needs of the heap's calls is
   built: a heap is told the use with every block, a context keeps a run
   of blocks for each use, and the runtime asks a heap through
-  `IFortranHeap`, `DESIGN.md`, *A context's memory comes from one heap*.
+  `IFortranHeap`, `DESIGN.md`, [*A context's memory comes from one heap*][].
   Left: the options, and a heap that chooses by them.
 - **Which is the default is measured** when there is more than one: a
   block taken and given back, and a context made, used and disposed, over
@@ -317,8 +317,8 @@ line:
 
 ## What the command does not do yet
 
-`DESIGN.md`, *The command is `fortrania`, and its first word what to
-do*, has what is built. Left to do:
+`DESIGN.md`, [*The command is `fortrania`, and its first word what to
+do*][], has what is built. Left to do:
 
 - **A program that stands alone**, for a machine without .NET installed:
   the command published whole, one file for each system and processor
@@ -347,8 +347,8 @@ do*, has what is built. Left to do:
 
 ## Common blocks: what is left
 
-`DESIGN.md`, *A common block is storage of the context, declared by each
-library and taken on its first use*, has what is built: `COMMON` for the
+`DESIGN.md`, [*A common block is storage of the context, declared by each
+library and taken on its first use*][], has what is built: `COMMON` for the
 libraries of one project. Left, in the order it is to be built:
 
 1. **The library that holds a block's `BLOCK DATA` is made with those
@@ -417,8 +417,8 @@ Not planned until something needs it:
 
 ## What a translation's settings do not do yet
 
-`DESIGN.md`, *What is translated is set out in settings files, and the
-project is its own*, has what is built: the settings, their rules, the
+`DESIGN.md`, [*What is translated is set out in settings files, and the
+project is its own*][], has what is built: the settings, their rules, the
 project they make, and the translator that translates one project or
 several from them. A setting to come under `emit` is named as those
 there are, its answers words and never `true` or `false`, the first the
@@ -447,8 +447,8 @@ one a file that gives none gets. Left to do:
   - **`standard`**, the language the source is written in, which
     decides whatever two standards read differently. With `f77`, a
     name that is a later function and a procedure of the translation
-    both is asked about, as `DESIGN.md`, *Small forms of later Fortran
-    are taken where they are simple and change nothing*, has it; with
+    both is asked about, as `DESIGN.md`, [*Small forms of later Fortran
+    are taken where they are simple and change nothing*][], has it; with
     a later standard it is the function. FORTRAN 66 is where this
     setting would matter most, a `DO` loop that runs once whatever its
     bounds and text kept in numbers among its differences, and it is
@@ -517,9 +517,9 @@ against the FORTRAN source. What is left is the codes.
 **Built**: a run writes what it reported to a file, in SARIF, with what
 it found beyond messages, each under a rule named for what it is; and
 the build package says the last run's warnings again where it does not
-translate. `DESIGN.md`, *The command is `fortrania`, and its first word
-what to do* and *A build that does not translate says the last run's
-warnings again*. A code takes the place of a rule's name when the codes
+translate. `DESIGN.md`, [*The command is `fortrania`, and its first word
+what to do*][] and [*A build that does not translate says the last run's
+warnings again*][]. A code takes the place of a rule's name when the codes
 below are designed.
 
 **Each kind of message is to have a code, errors and warnings alike.**
@@ -555,7 +555,7 @@ after it.
 
 ## Translating as a step of the build
 
-Built: `DESIGN.md`, *A project translates its FORTRAN as it builds*, has
+Built: `DESIGN.md`, [*A project translates its FORTRAN as it builds*][], has
 the package. Left to do:
 
 - **The translated library's repository committing what it writes.** It
@@ -621,9 +621,9 @@ the package. Left to do:
   compiler beside the two: *Conformance against a reference compiler:
   what is left*.
 
-**The screen and keyboard are files**, built, `DESIGN.md`, *The screen and
+**The screen and keyboard are files**, built, `DESIGN.md`, [*The screen and
 the keyboard are units 6, 0 and 5 until a file is opened on them, and are
-asked for as any file is*. Left of it:
+asked for as any file is*][]. Left of it:
 
 - **A `WRITE` to unit 6 after it was closed** fails here, and opens a file
   named for the unit under the reference compiler. To be made the same
@@ -650,12 +650,12 @@ messages above all. Three things about files are decided and not built:
   variables in is to join it. Several named contexts are wanted, each its
   own program.
 - A stream a host mounts is not read or written by the host while it is
-  mounted. Built: `DESIGN.md`, *A stream a host mounts is the host's
-  too*.
+  mounted. Built: `DESIGN.md`, [*A stream a host mounts is the host's
+  too*][].
 
 **A file read from memory, as a snapshot or mapped**, is built:
-`DESIGN.md`, *A file on disk may be held in memory while it is read, as
-a snapshot or mapped*,
+`DESIGN.md`, [*A file on disk may be held in memory while it is read, as
+a snapshot or mapped*][],
 with the contract of a region of memory taken for a file,
 `MemoryRegionFile`. Left of it:
 
@@ -677,9 +677,9 @@ with the contract of a region of memory taken for a file,
 
 **What a write does to a file on disk is a setting of its own**, and is
 built, all three answers of it for every way of holding a file:
-`DESIGN.md`, *What a program may do to a file on disk is a setting of
-its own* and *Under `CopyOnWrite` a program reads and writes, and
-nothing it does reaches the disk*. Left of it:
+`DESIGN.md`, [*What a program may do to a file on disk is a setting of
+its own*][] and [*Under `CopyOnWrite` a program reads and writes, and
+nothing it does reaches the disk*][]. Left of it:
 
 - **A file read from the disk and written once is copied whole** under
   `CopyOnWrite` where the provider holds nothing in memory: a snapshot
@@ -721,8 +721,8 @@ nothing it does reaches the disk*. Left of it:
   part of it lies behind, were not measured.
 
 **A file written in memory may be of any length**, and is built:
-`DESIGN.md`, *A file kept in memory is blocks of the heap, and is never
-moved*. Nothing of two gigabytes or more was written in a test, on a
+`DESIGN.md`, [*A file kept in memory is blocks of the heap, and is never
+moved*][]. Nothing of two gigabytes or more was written in a test, on a
 machine that may not have them.
 
 ## What a `FortranIO` and its providers do not do yet
@@ -915,9 +915,9 @@ and ship. What is known before starting:
 
 Built: `tools/conformance`, which sets a translation of a suite of
 programs against the reference compiler's builds of them, and the
-validation suite of FORTRAN 77 kept with it. `DESIGN.md`, *The
+validation suite of FORTRAN 77 kept with it. `DESIGN.md`, [*The
 validation suite of the language prints what the reference compiler's
-builds print*, has the result. Left:
+builds print*][], has the result. Left:
 
 - **A workflow started by hand**, for the systems other than the one it
   was run on, and not one that runs for every change: the tool needs
@@ -1040,8 +1040,8 @@ package. Two things of that order are decided here:
 is built in a repository of its own and takes the translator and the
 runtime as packages, so packages of a development version are made from
 the first pipeline on, long before a release. How they are numbered and
-where they go is in `DESIGN.md`, *A package's version is in the code, and
-the build says what kind it is*.
+where they go is in `DESIGN.md`, [*A package's version is in the code, and
+the build says what kind it is*][].
 
 **It is the first repository with pipelines.** Those that build every pull
 request and publish each merge are built; `DESIGN.md` has them under *A
@@ -1206,8 +1206,8 @@ counted there before it is built, as the joined constants were.
 
 ## The arena of frames: what is left
 
-Built: the arena, and the translator writing for it: `DESIGN.md`, *A
-call that needs buffers of its own takes a frame*. Left:
+Built: the arena, and the translator writing for it: `DESIGN.md`, [*A
+call that needs buffers of its own takes a frame*][]. Left:
 
 - **The arena of frames is not told of the frames taken only where the
   context keeps nothing on the stack**, those of the buffers that fit
@@ -1272,8 +1272,8 @@ call that needs buffers of its own takes a frame*. Left:
 
 ## Local buffers: what is not built
 
-`DESIGN.md`, *Where a method keeps its local buffers is the context's to
-say*, has what is built: a context chooses the stack or its arena, each
+`DESIGN.md`, [*Where a method keeps its local buffers is the context's to
+say*][], has what is built: a context chooses the stack or its arena, each
 method with arrays or character variables takes them as one piece from
 one or the other by a test on entry, each project has a region laid out
 from its own calls, and a call through a procedure argument runs in a
@@ -1307,8 +1307,8 @@ copy of the arena of its own. Left to do:
   The stack stays the default for the check .NET makes on it, which an
   overrun of a buffer in the arena does not have.
 - **The three modes for where a unit's local buffers lie are built**,
-  as the context's setting: `DESIGN.md`, *Where a method keeps its
-  local buffers is the context's to say*. Left of it:
+  as the context's setting: `DESIGN.md`, [*Where a method keeps its
+  local buffers is the context's to say*][]. Left of it:
   - **Whether 4,096 bytes is the line to draw** between what is small
     and what is too large for the stack, and whether a translation is
     to be told another.
@@ -1351,8 +1351,8 @@ a translation is to do the same three.
   settles what each name of the unit stands for.
 - **A unit reached again through others runs.** It sees what the first
   call stored in what the unit keeps, as it does in the reference
-  compiler's build, where kept state is static. Built: `DESIGN.md`, *A
-  kept scalar is in a local while its method runs*.
+  compiler's build, where kept state is static. Built: `DESIGN.md`, [*A
+  kept scalar is in a local while its method runs*][].
 - **A setting has such a unit throw**, as the reference compiler's
   `-fcheck=recursion` has it stop, for finding such a call in a program
   thought to have none. Off unless asked for, since it refuses what the
@@ -1583,9 +1583,9 @@ Few as they are, they have most of what the rest stands on:
 1. **Shapes, loops and the six kinds above**, for arrays of FORTRAN 77
    and sections of them. The largest library then translates whole, and
    is the test with programs of our own set against the reference
-   compiler. Built: all six kinds, `DESIGN.md`, *A statement over
+   compiler. Built: all six kinds, `DESIGN.md`, [*A statement over
    arrays is written as the loops it stands for, before anything else
-   looks at the unit*, and every file of the largest library in fixed
+   looks at the unit*][], and every file of the largest library in fixed
    form translates. Left of it:
    - **What is refused by name**: an assignment that a labelled `DO`
      ends at, a section given to a function of the program's, an array
@@ -1858,24 +1858,24 @@ project**, and **modules are read first**, which is built.
 
 ### The order it is built in
 
-1. **The reader of free form.** Built: `DESIGN.md`, *Free form has a
-   reader of its own, which gives what the reader of fixed form gives*.
+1. **The reader of free form.** Built: `DESIGN.md`, [*Free form has a
+   reader of its own, which gives what the reader of fixed form gives*][].
    The 26 files are read, and are refused for what follows here.
 2. **Kinds**: `KIND=` in a declaration, `kind`, `selected_real_kind`,
    and a kind after a constant. Each is a type there is: reals of four
    and of eight bytes, and the whole number. A kind there is no type
-   for is refused. Built: `DESIGN.md`, *A kind is written as the type
-   it names, before the names of the unit are gathered*. The library of
+   for is refused. Built: `DESIGN.md`, [*A kind is written as the type
+   it names, before the names of the unit are gathered*][]. The library of
    vector and matrix routines translates whole with it, its 8 files in
    free form among its 155 units.
-3. **`SELECT CASE`**. Built, as a block `IF`: `DESIGN.md`, *A `SELECT
-   CASE` is written as the block `IF` it stands for*.
+3. **`SELECT CASE`**. Built, as a block `IF`: `DESIGN.md`, [*A `SELECT
+   CASE` is written as the block `IF` it stands for*][].
 4. **A module of constants, and `USE`**: the first of the design above.
    It needs the scopes, the summary and the order of reading at their
    least, and nothing of storage or procedures. The language's own
    module of kinds is such a module, made by the translator. Built:
-   `DESIGN.md`, *A module of constants is a class of them, nested in
-   its library's, and a `USE` is the declaration of what it brings in*.
+   `DESIGN.md`, [*A module of constants is a class of them, nested in
+   its library's, and a `USE` is the declaration of what it brings in*][].
    Of the 26 files in free form 22 translate with it. Left of it:
    - **What a module shows, in the summary of its project.** A module
      is found among the sources translated together. A project that is
@@ -1891,8 +1891,8 @@ project**, and **modules are read first**, which is built.
      bytes of the assembly, which the system keeps from being written.
 5. **Lines for the C preprocessor that keep or drop others**, `#if` to
    `#endif`, with names a translation's settings may define. Built:
-   `DESIGN.md`, *The conditions of the C preprocessor say which lines
-   of a file are read*. The 5 files of the largest library that have
+   `DESIGN.md`, [*The conditions of the C preprocessor say which lines
+   of a file are read*][]. The 5 files of the largest library that have
    them translate. How much of the preprocessor is ours was decided on
    2026-12-12: what it does to choose lines, and nothing it does to
    the lines chosen. Left to build of that:
@@ -2046,7 +2046,7 @@ this list, for `DESIGN.md` where the answer shaped the code.
 
 - **Arguments by value.** Analysis says which arguments a procedure never
   writes. A method now keeps a scalar argument in a local, `DESIGN.md`,
-  *A scalar argument is kept in a local*, so the reading through an
+  [*A scalar argument is kept in a local*][], so the reading through an
   address is gone where it cost most; what is left to gain by passing
   such an argument as a value is the caller's side, a value in a register
   for a variable given an address, and is not known. It would change
@@ -2342,8 +2342,8 @@ finished, under *A tree between the analysis and the writers*:
 
 ## The runtime can be handed out as source
 
-Translated code needs the Fortrania runtime. `DESIGN.md`, *A project file
-is written only when asked*, has the ways that are built: its package in
+Translated code needs the Fortrania runtime. `DESIGN.md`, [*A project file
+is written only when asked*][], has the ways that are built: its package in
 the translator's own version, which is the default for a library and a
 program alike, or a project. One more is decided and not built: the
 runtime's own source files written out beside the translated ones, so
@@ -2382,8 +2382,8 @@ translated code needs in any case.
 A library translated with Fortrania is published under a name of its own,
 by what it is and not by what made it. Its package has its own terms, its
 own version and its own support, and a name beneath Fortrania's would say
-of each what is not so: `DESIGN.md`, *A translation keeps the terms of
-its sources*. What makes such libraries one family is what each package
+of each what is not so: `DESIGN.md`, [*A translation keeps the terms of
+its sources*][]. What makes such libraries one family is what each package
 says of itself. Not built, and to be before the first release, so that
 the first library another packs has it.
 
@@ -2502,8 +2502,8 @@ each of these is reported as unsupported and never translated by guess:
 - A subroutine with alternate returns passed as an argument, or called
   through a dummy argument. `GO TO` in its three forms, the arithmetic
   `IF`, `ASSIGN`, `ERR=` and `END=`, alternate returns and the labels
-  they go to are translated: `DESIGN.md`, *A jump is written as a jump,
-  and a label as a label*.
+  they go to are translated: `DESIGN.md`, [*A jump is written as a jump,
+  and a label as a label*][].
 
 - **The clock as one of what a context is made with.** A context takes
   its clock from its options, `Clock`, a `TimeProvider`, and the
@@ -2525,14 +2525,14 @@ each of these is reported as unsupported and never translated by guess:
   library, the command line, the environment and the clock, give
   neither. To be given where a host is seen to need it.
 - `LEN` and `INDEX` passed as arguments. Any other function of the
-  language that may be passed is: `DESIGN.md`, *A function of the
-  language passed as an argument is a method of the runtime*. These two
+  language that may be passed is: `DESIGN.md`, [*A function of the
+  language passed as an argument is a method of the runtime*][]. These two
   take character values, whose lengths a convention places.
 
 - A Hollerith constant compared with a number, or as an operand of
   arithmetic, which the reference compiler refuses too; and one after a
-  sign. Elsewhere they are translated: `DESIGN.md`, *A Hollerith
-  constant is a character constant that a number may take*.
+  sign. Elsewhere they are translated: `DESIGN.md`, [*A Hollerith
+  constant is a character constant that a number may take*][].
 - Arithmetic on complex values in a constant expression: `PARAMETER ( Z
   = (1.0, 0.0) * 2 )` is said to be no constant expression. A complex
   constant alone, with or without a sign, is one. The arithmetic is the
@@ -2554,8 +2554,8 @@ each of these is reported as unsupported and never translated by guess:
   largest and the validation suite, none declares any of these: the
   one size any of them names is `COMPLEX*16`.
 - **More of the small forms of Fortran 90**, taken as `DESIGN.md`,
-  *Small forms of later Fortran are taken where they are simple and
-  change nothing*, says. Not taken, because they are not simple, and
+  [*Small forms of later Fortran are taken where they are simple and
+  change nothing*][], says. Not taken, because they are not simple, and
   left to the stage of that language: a
   `RECURSIVE` function, which
   wants `RESULT`; a value given where a variable is declared, `INTEGER
@@ -2602,8 +2602,8 @@ each of these is reported as unsupported and never translated by guess:
 
 ## Jumps: what is left
 
-Built, every form the language has: `DESIGN.md`, *A jump is written as
-a jump, and a label as a label*. Left:
+Built, every form the language has: `DESIGN.md`, [*A jump is written as
+a jump, and a label as a label*][]. Left:
 
 - **A computed `GO TO` as a `switch`**, where a measurement shows it is
   worth it. It is a chain of tests today, which costs a comparison for
@@ -2628,8 +2628,8 @@ a jump, and a label as a label*. Left:
 ## `COMPLEX`: what is left
 
 Built, and checked on Windows near the largest and the smallest numbers
-too: `DESIGN.md`, *A complex value is one of two types of the
-runtime's*, and `VARIANCES.md`, *Where a result is one of several*.
+too: `DESIGN.md`, [*A complex value is one of two types of the
+runtime's*][], and `VARIANCES.md`, *Where a result is one of several*.
 Left:
 
 - **Linux and FreeBSD are not measured.** There the functions of a real
@@ -2758,3 +2758,39 @@ needs the .NET 11 SDK.
 SSE4.2 and POPCNT among others; Windows 11 asks the same, and so does every
 processor Windows 10 supports. That is no reason here to stay on .NET 10,
 which is chosen for its support, not for older hardware.
+
+[*A Hollerith constant is a character constant that a number may take*]: docs/design/source.md#a-hollerith-constant-is-a-character-constant-that-a-number-may-take
+[*A `SELECT CASE` is written as the block `IF` it stands for*]: docs/design/language-90.md#a-select-case-is-written-as-the-block-if-it-stands-for
+[*A build that does not translate says the last run's warnings again*]: docs/design/tooling.md#a-build-that-does-not-translate-says-the-last-runs-warnings-again
+[*A call that needs buffers of its own takes a frame*]: docs/design/memory.md#a-call-that-needs-buffers-of-its-own-takes-a-frame
+[*A common block is storage of the context, declared by each library and taken on its first use*]: docs/design/memory.md#a-common-block-is-storage-of-the-context-declared-by-each-library-and-taken-on-its-first-use
+[*A complex value is one of two types of the runtime's*]: docs/design/language-77.md#a-complex-value-is-one-of-two-types-of-the-runtimes
+[*A context's memory comes from one heap*]: docs/design/memory.md#a-contexts-memory-comes-from-one-heap
+[*A file kept in memory is blocks of the heap, and is never moved*]: docs/design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
+[*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: docs/design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
+[*A function of the language passed as an argument is a method of the runtime*]: docs/design/language-77.md#a-function-of-the-language-passed-as-an-argument-is-a-method-of-the-runtime
+[*A jump is written as a jump, and a label as a label*]: docs/design/language-77.md#a-jump-is-written-as-a-jump-and-a-label-as-a-label
+[*A kept scalar is in a local while its method runs*]: docs/design/emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
+[*A kind is written as the type it names, before the names of the unit are gathered*]: docs/design/language-90.md#a-kind-is-written-as-the-type-it-names-before-the-names-of-the-unit-are-gathered
+[*A library is given the libraries it calls into, and asks its context for none*]: docs/design/runtime.md#a-library-is-given-the-libraries-it-calls-into-and-asks-its-context-for-none
+[*A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in*]: docs/design/language-90.md#a-module-of-constants-is-a-class-of-them-nested-in-its-librarys-and-a-use-is-the-declaration-of-what-it-brings-in
+[*A package's version is in the code, and the build says what kind it is*]: docs/design/tooling.md#a-packages-version-is-in-the-code-and-the-build-says-what-kind-it-is
+[*A procedure is passed as its address and what it belongs to*]: docs/design/language-77.md#a-procedure-is-passed-as-its-address-and-what-it-belongs-to
+[*A project file is written only when asked*]: docs/design/translation.md#a-project-file-is-written-only-when-asked
+[*A project translates its FORTRAN as it builds*]: docs/design/tooling.md#a-project-translates-its-fortran-as-it-builds
+[*A scalar argument is kept in a local*]: docs/design/emitted-code.md#a-scalar-argument-is-kept-in-a-local
+[*A statement over arrays is written as the loops it stands for, before anything else looks at the unit*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit
+[*A stream a host mounts is the host's too*]: docs/design/files-in-memory.md#a-stream-a-host-mounts-is-the-hosts-too
+[*A translation keeps the terms of its sources*]: docs/design/translation.md#a-translation-keeps-the-terms-of-its-sources
+[*Every argument is an address*]: docs/design/emitted-code.md#every-argument-is-an-address
+[*Free form has a reader of its own, which gives what the reader of fixed form gives*]: docs/design/source.md#free-form-has-a-reader-of-its-own-which-gives-what-the-reader-of-fixed-form-gives
+[*Small forms of later Fortran are taken where they are simple and change nothing*]: docs/design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing
+[*The bytes of a character value are UTF-8*]: docs/design/language-77.md#the-bytes-of-a-character-value-are-utf-8
+[*The command is `fortrania`, and its first word what to do*]: docs/design/tooling.md#the-command-is-fortrania-and-its-first-word-what-to-do
+[*The conditions of the C preprocessor say which lines of a file are read*]: docs/design/source.md#the-conditions-of-the-c-preprocessor-say-which-lines-of-a-file-are-read
+[*The screen and the keyboard are units 6, 0 and 5 until a file is opened on them, and are asked for as any file is*]: docs/design/input-output.md#the-screen-and-the-keyboard-are-units-6-0-and-5-until-a-file-is-opened-on-them-and-are-asked-for-as-any-file-is
+[*The validation suite of the language prints what the reference compiler's builds print*]: docs/design/tooling.md#the-validation-suite-of-the-language-prints-what-the-reference-compilers-builds-print
+[*Under `CopyOnWrite` a program reads and writes, and nothing it does reaches the disk*]: docs/design/files-in-memory.md#under-copyonwrite-a-program-reads-and-writes-and-nothing-it-does-reaches-the-disk
+[*What a program may do to a file on disk is a setting of its own*]: docs/design/files-in-memory.md#what-a-program-may-do-to-a-file-on-disk-is-a-setting-of-its-own
+[*What is translated is set out in settings files, and the project is its own*]: docs/design/translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own
+[*Where a method keeps its local buffers is the context's to say*]: docs/design/memory.md#where-a-method-keeps-its-local-buffers-is-the-contexts-to-say

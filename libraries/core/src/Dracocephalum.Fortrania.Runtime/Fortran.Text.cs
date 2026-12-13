@@ -98,7 +98,7 @@ static unsafe partial class Fortran
     /// Up to sixty-four bytes are copied and filled here, a few
     /// words at a time, and only more are handed to the framework, whose
     /// copy and fill are made for any number of bytes and take longer to
-    /// begin than a name of a few characters takes to move. <c>DESIGN.md</c>,
+    /// begin than a name of a few characters takes to move. <c>docs/design/emitted-code.md</c>,
     /// <em>A short character value is assigned without the framework</em>,
     /// has the measurements.
     /// </remarks>
@@ -289,7 +289,7 @@ static unsafe partial class Fortran
     /// rest is a call: most tests in a chain of them fail on that byte, and
     /// the compiler that writes this in line writes only so much in line
     /// in one method, of which the whole test would take several times
-    /// as much. <c>DESIGN.md</c>, <em>Equality of character values is
+    /// as much. <c>docs/design/emitted-code.md</c>, <em>Equality of character values is
     /// tested as equality</em>, has the measurements.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

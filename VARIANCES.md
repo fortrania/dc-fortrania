@@ -41,7 +41,7 @@ program is met that needs it.
 
 | Name | Where | The reference compiler | Here | Why |
 |---|---|---|---|---|
-| `source-lone-carriage-return` | A carriage return on its own in a line of source | takes it out wherever it stands, so that a file whose lines end with them alone is one line and is refused | takes it out where the file has more line feeds than such carriage returns, with a warning, and ends a line at each otherwise | files of the systems that ended lines so are still met; `DESIGN.md`, *How a file ends its lines is told from the file* |
+| `source-lone-carriage-return` | A carriage return on its own in a line of source | takes it out wherever it stands, so that a file whose lines end with them alone is one line and is refused | takes it out where the file has more line feeds than such carriage returns, with a warning, and ends a line at each otherwise | files of the systems that ended lines so are still met; `DESIGN.md`, [*How a file ends its lines is told from the file*][] |
 | `source-past-column-72` | A statement that goes on past column 72 | says nothing unless asked, and reads nothing past the column | reads nothing past it either, and warns, unless most lines of the file have something in columns 73 to 80, as a deck of numbered cards has | a statement cut there means something else, and nothing else tells of it |
 
 ### FORTRAN 77: Storage
@@ -175,3 +175,5 @@ from the reference compiler*, is where they are planned.
 | `ABS` of a complex value of single precision | worked out in single precision; or in double precision and rounded | the second, for the same reason | 337 of 4,000 differed between the two, and none between the second and the reference compiler, nor of 6,000 over the whole range |
 | `SQRT`, `EXP`, `LOG`, `SIN` and `COS` of a complex value, and a power whose exponent is no integer | the system's C library for complex values, which the reference compiler calls; or the textbook formula over the functions of a real value | the formula, in the precision of the value: the platform has no way to the first | on Windows none of 3,000 values of ordinary size in each precision differed from the reference compiler for any of them, nor of 4,000 near the largest and the smallest numbers for each function, nor of 3,000 roots at the very top of each range. Two answers of that library are kept where a better one exists: e to a real number too large for the type has an infinite imaginary part, and is infinite where its cosine would bring it back into range. Not measured: a power near those numbers, and other systems |
 | A complex quotient | the plain formula, which overflows where a square of the divisor's parts does; or scaling by the larger part first | scaling, as the reference compiler does in line | the same bits as the reference compiler for 4,000 quotients in each precision |
+
+[*How a file ends its lines is told from the file*]: docs/design/source.md#how-a-file-ends-its-lines-is-told-from-the-file

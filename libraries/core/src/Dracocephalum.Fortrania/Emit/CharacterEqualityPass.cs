@@ -12,7 +12,7 @@ namespace Dracocephalum.Fortrania.Emit;
 /// One byte against one byte becomes a comparison of the two bytes,
 /// written where it stands. Anything else becomes the runtime's test for
 /// equality, which compares the first bytes where it is used and is a
-/// call only for values that agree in them; <c>DESIGN.md</c>,
+/// call only for values that agree in them; <c>docs/design/emitted-code.md</c>,
 /// <em>Equality of character values is tested as equality</em>, has the
 /// measurements.
 /// </para>

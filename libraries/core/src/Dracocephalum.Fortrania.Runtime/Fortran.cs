@@ -113,7 +113,7 @@ static unsafe partial class Fortran
     /// The exponents a program mostly writes are each the multiplications
     /// the general form does for it, in its order, chosen before any loop:
     /// written in line with an exponent that is a constant, as it nearly
-    /// always is, only the one choice is left. <c>DESIGN.md</c>, <em>An
+    /// always is, only the one choice is left. <c>docs/design/language-77.md</c>, <em>An
     /// integer power multiplies, in the reference compiler's order</em>,
     /// has what that was measured to save.
     /// </remarks>

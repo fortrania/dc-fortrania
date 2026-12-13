@@ -1,0 +1,463 @@
+# Fortran 90, construct by construct
+
+How each construct of Fortran 90 is written, most of them as the FORTRAN 77
+they stand for before anything else looks at the unit. One of the parts of
+the design, which [`DESIGN.md`](../../DESIGN.md) lists.
+
+## Small forms of later Fortran are taken where they are simple and change nothing
+
+Libraries written in FORTRAN 77 have been touched since with a few forms of
+Fortran 90, and a file that has one is otherwise refused whole. A form is
+taken where two things hold: no program of FORTRAN 77 means something else
+by it, and it comes to what the translator already writes. The source is
+then translated as its authors publish it, which is worth more than a copy
+edited back. What does not meet both waits for the stage of that language.
+
+- **`EXIT` and `CYCLE`** belong to the innermost loop they are in, and
+  are jumps to a label, as every other jump is written: an `EXIT` to
+  one after the loop, a `CYCLE` to one at the end of its body, from
+  where the loop steps on. A label is written for a loop that has the
+  statement and for no other. The loop's variable keeps the value it
+  had, as the language has it.
+- **`CHARACTER(8)` and `CHARACTER(LEN=8)`** say what `CHARACTER*8` says.
+  In FORTRAN 77 a name stands between the word and a parenthesis, so
+  neither can be taken for the other.
+- **`END SUBROUTINE`, `END FUNCTION` and `END PROGRAM`**, with the
+  unit's name or without, are `END`.
+- **Attributes after the type and two colons before the names**,
+  `INTEGER, INTENT(IN) :: K, LDA`. The two colons are what tells such a
+  declaration, and no statement of FORTRAN 77 has them outside
+  parentheses, so one is told before an equals sign in it is taken for
+  an assignment. Each attribute taken says what a statement of FORTRAN
+  77 says, and is given to the symbol table as that statement would be:
+  `DIMENSION`, for the names that give no bounds of their own;
+  `EXTERNAL`; `SAVE`; and `PARAMETER`, with a value after each name.
+  `INTENT` is read and not used: what a procedure reads and writes
+  through its arguments is worked out, and is not taken on a
+  declaration's word. `EXTERNAL`, `INTRINSIC` may have the two colons
+  with no type. `ALLOCATABLE` is taken for an array of a routine, as
+  said further on. Not taken: `POINTER`, `TARGET` and
+  `OPTIONAL`, which are of the next language whole, and a value given
+  where a name that is no constant is declared.
+- **`RECURSIVE` before `SUBROUTINE`**, and the subroutine may call
+  itself. A routine on a chain of calls that comes back to itself has
+  no place in the arena and keeps its buffers on the stack, *Where a
+  method keeps its local buffers is the context's to say*, so two calls
+  of it that are both running have each their own, and what the routine
+  keeps between calls is one for both, as the language has it. What is
+  too large for the stack is a frame each call takes: *A call that
+  needs buffers of its own takes a frame*. It may pass itself to a
+  procedure that calls it back.
+  A subroutine that calls itself without the word is refused as
+  before. A `RECURSIVE` function is not taken yet: it needs a name for
+  its result that is not its own, `RESULT`.
+- **A local array whose size an argument gives**, `DOUBLE PRECISION
+  W(N)` where `N` is a dummy argument and `W` is not: an automatic
+  array, which FORTRAN 77 has only for dummy arguments. Its bounds are
+  worked out as the call begins, and it is a frame of the context's
+  arena of frames of that size, let go of as the call returns: *A call
+  that needs buffers of its own takes a frame*. One that fits what the
+  call may still take of the stack is on the stack, and every one in a
+  context that chose the stack for everything: *One call takes a page
+  of the stack for its buffers and no more*. A dimension whose upper
+  bound is below its lower has no elements, and then neither has the
+  array. It is indexed as a dummy array with such bounds is, and passed
+  on as any array. A procedure that has buffers of a known size beside
+  it keeps its place in the arena for those: its entry, its core and
+  its opener are as they were, and the core lets go of the frames that
+  the body takes. One that is kept between calls, given a value by
+  `DATA`, in a common block or sharing storage is refused, as the
+  language refuses it.
+- **A named constant as a part of a complex constant**, `(ZERO, ONE)`,
+  which Fortran 2003 allows. Two names in parentheses with a comma
+  between them are nothing in FORTRAN 77. That each is a named constant
+  that is a number is seen when the constant is typed.
+- **An exclamation mark begins a comment** wherever it is the first
+  thing on a line, but in column 6, and after a statement to the end of
+  its line. Not in a character constant, and not among the characters
+  after a count and an `H`, where it is text. A comment after a
+  statement is kept with the statement's other comments.
+- **A name that begins with E or D directly after a length**, `REAL*8
+  E1`, is no extension, and is here because the same reading of the
+  source gives it: blanks mean nothing, so the lexer reads `8E1`, a
+  number, and the parser takes it apart again into the length and the
+  name.
+- **A few functions of Fortran 90**: `LEN_TRIM`, `CEILING`, `FLOOR`,
+  `EXPONENT`, and those that ask about a numeric type, `HUGE`, `TINY`,
+  `EPSILON`, `RADIX`, `DIGITS`, `MINEXPONENT` and `MAXEXPONENT`. One
+  that asks about a type does not evaluate its argument, which may be a
+  whole array, and its answer is a constant: it may stand in a
+  `PARAMETER` statement or in a bound, and is written as a literal.
+- **A name that is such a function and a procedure of the translation
+  both is refused until the unit says which it means.** Here a program
+  of FORTRAN 77 could mean something else: it may have a `FLOOR` of its
+  own and reference it with no declaration, since its language has no
+  function of that name. A unit that does is told to declare the name
+  `EXTERNAL` or `INTRINSIC`. The same holds for every function here that
+  FORTRAN 77 does not have, the bit functions and the names of double
+  precision complex among them. A name declared as an array or a
+  variable was never in question.
+
+## A statement over arrays is written as the loops it stands for, before anything else looks at the unit
+
+`Z(I:J, C) = Z(I:J, C) + Z(I:J, D)` is a `DO` over the elements, with a
+variable made for it. It is done on the unit as it was parsed, once its
+names are known, and the unit is then read again: so what checks a unit,
+summarizes it and writes it meets only what FORTRAN 77 has, and nothing
+after had to learn a new statement. The loops are those a programmer of
+FORTRAN 77 would have written, and what is done for such loops is done for
+these, a long fill or copy handed to the runtime among it. This is the first
+part of arrays as Fortran 90 has them; `PENDING.md`, *Arrays of the next
+language: the design to build from*, has the whole and what is left.
+
+- **What is taken**: an assignment whose left side is a whole array or
+  a section of one, with subscripts that run by any step, backwards
+  too. On the right, arrays and sections of as many dimensions, single
+  values, operators, and the functions of the language that take one
+  value and give one, each applied element by element.
+- **One question is asked of each array**, its element at a turn of the
+  loops, and nothing else is known of it. An array answers from its
+  bounds and a section from the subscripts it was written with. What
+  brings its shape with it, later, is one more way to answer.
+- **The loops run over the subscripts of what is stored to**, the first
+  dimension innermost, as the elements lie. A subscript on the right is
+  the loop's variable where the two sections begin alike, and the
+  variable and a number where they begin a known distance apart, so
+  that the common statement reads as the loop it is.
+- **A section of one dimension is written as a substring is**, `S(1:N)`.
+  It is parsed as a substring, as FORTRAN 77 has it, and read as a
+  section where the name is an array's.
+- **A single value is read once, before the loops**, unless it is
+  plainly the same at every turn: an element, or what a function gives,
+  goes into a variable made for it. The language has the right side
+  worked out before anything is stored, and `A(K:L, M) = A(K, M) *
+  Q(1, 1:N)` stores to the element it multiplies by at its first turn.
+  A function is called once, as it is written once.
+- **The array stored to may stand on the right where no turn reads what
+  an earlier turn stored.** That is so where a single subscript of the
+  two is known to differ; where every dimension that runs is written as
+  the stored one's; and where one dimension runs, by ones, from no
+  earlier than the stored one does. Anything else wants a copy first,
+  which is not written yet, and the statement is refused, as is one
+  between two arrays that share storage by `EQUIVALENCE`.
+- **Shapes are set against each other when translating**, where they
+  can be: two sections with as many elements whatever a variable in
+  their subscripts is, `B(I-1:I, I-2:I)` being two by three, are seen
+  to have them, and two that differ by a known number are refused.
+  What cannot be told is left to the program, which is right or wrong
+  as it is with the reference compiler.
+- **A logical `IF` that holds such a statement becomes a block**, since
+  the loops are several statements. A label on the statement is on the
+  first of what it became.
+- **The largest and the smallest of a section, and where they stand**,
+  `MAXVAL`, `MINVAL`, `MAXLOC` and `MINLOC`, are functions of the
+  runtime, wherever an expression may stand. The section is given as
+  FORTRAN 77 gives part of an array to a procedure: its first element,
+  how many it has, and how many elements of the array lie from one to
+  the next, which is the leading dimension for a row and below nothing
+  for a section that runs backwards. So the call is written where the
+  function stood, in a condition as well, and nothing is read
+  beforehand. What the runtime gives where the language leaves a choice
+  is what the reference compiler's gives, measured: the first of
+  several; the place none and the least number of the type for a
+  section of no elements; and a value that is no number passed over
+  unless all are. They are taken of an array or a section with one
+  dimension that runs, `MAXLOC` and `MINLOC` with the dimension given,
+  which makes the place a single number.
+- **A section in a list that is read or written** is the implied `DO`
+  over its elements that FORTRAN 77 writes.
+- **A temporary array is memory a statement takes and gives back.**
+  Where a statement over arrays needs somewhere to keep values, a local
+  array is made for it, declared with no upper bound as no local of a
+  program is, which is an address and nothing else until the statement
+  takes memory for it. The memory is a frame of the context's arena of
+  frames, taken where the statement is and let go of after it. It is
+  never the stack's, whatever the context chose: the stack gives
+  nothing back before the method returns, and the statement may be in
+  a loop. A statement that ends by a `STOP` leaves the frame to the
+  call that ends, which lets go of every frame taken under it. Three
+  statements no program writes say it to the rest of the translator:
+  memory taken for a temporary array, given back, and the storage of
+  one run of elements copied over another.
+- **The copy that two sides which overlap want** is the first use of
+  it: every value is worked out into a temporary array, and stored
+  from there, so `S(2:5) = S(1:4)` gives what the language says and
+  not what a loop from the first element would.
+- **An array written out**, `(/ 1, N, 2*N /)`, is a temporary array
+  given its values one after another. It may stand in an assignment
+  over arrays and as an argument of a `CALL`.
+- **What `TRANSFER` gives** is a temporary array with the storage of
+  its source copied over it as it lies, no more than either has. Its
+  mold says the type and nothing else. As an argument, the procedure
+  has a copy, and what it stores there is gone when it returns: the
+  reference compiler does the same, measured, where passing the source
+  itself would have been less work. It is taken with its size given,
+  of elements that lie together.
+- **Not taken yet**, and refused by name: a statement over arrays that
+  a labelled `DO` ends at; a section given to a function of the
+  program's; an array as a subscript; text read from the array stored
+  to; a whole array whose last dimension has no upper bound, which no
+  statement can mean; the functions above over more than one dimension,
+  of an expression of arrays, or with a mask; an expression of arrays
+  in a list that is read or written; an array worked out as an argument
+  of a function, or of a call with labels to return to; `TRANSFER` with
+  no size, or of a single value; and text in a temporary array.
+
+## A kind is written as the type it names, before the names of the unit are gathered
+
+Fortran 90 says how wide a number is by a kind, a whole number known when
+translating, where FORTRAN 77 has a type for each width. So `REAL(WP)` is
+`DOUBLE PRECISION` where `WP` is eight, `0.5_WP` is `0.5D0`, `REAL ( X, WP
+)` is `DBLE ( X )`, and `KIND ( 1.D0 )` is the number eight: written so on
+the unit as it was parsed, and nothing after that knows of kinds. They are
+of the language and not of the form, and are taken in fixed form as well.
+
+- **A kind is the bytes of one number**, as the reference compiler has
+  it: four and eight for a real and for each part of a complex value,
+  four for a whole number and a logical. A kind there is no type for,
+  `REAL(16)` or `INTEGER(8)`, is refused.
+- **What gives a kind**: a number; a named constant of the unit that
+  was given one, by arithmetic too; `KIND` of a number as it is written
+  or of a name declared before; `SELECTED_REAL_KIND`, which is four up
+  to six digits and eight up to fifteen; and `SELECTED_INT_KIND`.
+- **Where a kind may stand**: in parentheses after a type, with `KIND=`
+  or without, in a declaration and before `FUNCTION`; after a number
+  and an underscore; and as the last argument of `REAL`, `INT` and
+  `CMPLX`, by its place or by `KIND=`, which is the one argument given
+  by name that is taken.
+- **A function of the language over constants is a constant**, as
+  Fortran 90 has it, for those whose value here is the one a compiler
+  works out: the conversions, rounding to a whole number, the square
+  root, the absolute value and the largest and the smallest. With the
+  functions that ask about a type, they are what the constants of a
+  library say the limits of its numbers by, and those come out to the
+  last bit as the reference compiler's do.
+
+## A `SELECT CASE` is written as the block `IF` it stands for
+
+Each `CASE` is a branch whose condition says that the value is one of the
+case's, equal to a single value or within a run, and `CASE DEFAULT` is the
+`ELSE`, wherever it stood: no value is of two cases, so the order of the
+others changes nothing. It is of the language and not of the form, and is
+taken in fixed form as well.
+
+- **The parser hands it on as a block `IF` already**, with `SELECT
+  CASE` and each `CASE` as the headers of the branches and an empty
+  branch first, so nothing between the parser and the step that writes
+  the conditions had to learn a new block. That step runs once the
+  names of the unit are known, since how a value is compared depends on
+  its type: a logical by `.EQV.`, the rest by `.EQ.`.
+- **The value is worked out once**, into a variable made for it, unless
+  it is a name or a number: a function that gives it is called once, as
+  it is written once. Text has a length such a variable would have to
+  be given, so it stays where it stands, and text that a function gives
+  is refused.
+- **Its label and its comments** are on the first statement of what it
+  became, and each `CASE` keeps its own.
+- **It is not the target language's own statement for choosing.** That
+  statement takes only values known when compiling and no run with an
+  end left out, and would be faster only where the cases are many;
+  `PENDING.md` has it among what the translator could write more
+  simply.
+
+## A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in
+
+A module is a program unit that is never called: a place with a name that
+holds what other units bring in by `USE`. Of what a module may hold, named
+constants are taken, which is what a library says the limits of its numbers
+by; `PENDING.md`, *Free form and modules: the design to build from*, has the
+whole of the design and what is left of it.
+
+- **The class.** A library has a static class `Modules`, and each module
+  of it a static class there of the module's name, in a file of its
+  own. A host reads a constant with no context:
+  `Library.Modules.LIMITS.DHALF`. A number or a logical is a constant
+  of the target language. What that language has no constant for is a
+  value that is read and not written: a complex number a static field,
+  and text a property that gives its bytes where they lie in the
+  assembly, with the blanks of its declared length.
+- **A `USE` is written as declarations, on the unit as it was parsed.**
+  Each name it brings in becomes a named constant of the unit, under
+  the name the `USE` gives it, with the value the module has for it,
+  before kinds are written as types: a kind is often a constant of a
+  module. With `ONLY` the names listed are brought in, and without it
+  every name, those listed under their other names. Nothing after that
+  knows of `USE`.
+- **The constant of the unit is given by the module's own**, `const
+  double half = Modules.LIMITS.DHALF;`, where the target language has a
+  constant for its type. So the two stay one to whoever reads the code
+  or asks an editor where a constant is used, and it costs nothing: the
+  target language's compiler puts the value in. A complex value and
+  text are written where they are used, as any constant of those types
+  is.
+- **Modules are looked into before the units that use them**, wherever
+  the two stand among the files, and a module after those it uses. So
+  every file is parsed first, and only then are names gathered. Two
+  modules that use each other are refused.
+- **A module shows what it brought in from another as its own**, as the
+  language has it where nothing is said to be private.
+- **The language's own module of kinds**, `ISO_FORTRAN_ENV`, is known
+  to the translator and written nowhere: its kinds are the bytes of one
+  number, as everywhere here.
+- **Not taken yet**, and refused by name: a variable or a type of a
+  module, and what says that a name is private.
+
+## A module that has procedures is a class one of which is made with its library, and its procedures are methods of that class
+
+The class stands where the class of a module of constants does, nested in
+`Modules` of its library's, with the constants in it as before; it is static
+no longer.
+
+- **The library makes it and holds it.** The library's constructor makes
+  one of each such module last, with itself, and has it in a field
+  `_NAME` and a public property `NAME`: a host calls
+  `library.NAME.PROCEDURE(...)`. The module's constructor is internal and
+  copies what a procedure takes from its library, the context, the
+  memory of what is kept, the input and output and the region of the
+  arena, under the names a procedure of the library has them by. So a
+  procedure of a module is written as any procedure is.
+- **A procedure of a module is known by the module's name, a dot and its
+  own**, everywhere the translator keeps procedures: the catalogue of its
+  source, the calls a method makes, where each lies in the arena. No name
+  of the language has a dot, so a library and a module of it may each
+  have a procedure of one name, and a unit may call both, one under
+  another name. Only what is written drops the module's name, since the
+  class says it.
+- **A call says how its procedure is reached**: one of the same class by
+  its name; one of a module from the library through the field,
+  `_NAME.`; one of the library from a module through the library it was
+  made with, `_library.`; one of another module through both. What does
+  the work of a procedure, past the entry that looks for the arena, is
+  reached the same way, so a chain of calls through modules opens the
+  arena once.
+- **The modules of a library share its region of the arena**, and its
+  state: where the buffers of each procedure lie is worked out over the
+  library and its modules as one, from who calls whom.
+- **A `USE` brings a procedure in as it does a constant**: it is declared
+  as a procedure of another unit, a function with its type, and with
+  where it is from. `ONLY`, another name by `=>`, and a module that shows
+  what it took from another all hold for it.
+- **A procedure sees its module**: the constants of the module and the
+  procedures beside it, without a `USE`, but for a name it declares
+  itself. How each procedure of a module is called is found first, from
+  its heading and its declarations, so that each sees the others whatever
+  their order.
+- **Each procedure is a file of its own**, `Modules.NAME.PROCEDURE.g.cs`,
+  beside the module's.
+- **Refused by name for now**: a function of a module that gives text, a
+  common block named in a procedure of a module, a procedure of a module
+  passed as an argument or one passed from within a module.
+
+## A name that stands for several procedures is written, at each reference, as the one the arguments suit
+
+A module gives the name in an `INTERFACE` block that lists procedures of its
+own by `MODULE PROCEDURE`. Which is meant is settled when translating, so
+what is written is a call of one procedure, and nothing is chosen as the
+program runs.
+
+- **The block is one statement of the module**, gathered as it is read:
+  the name, and the procedures listed. Each is to be a procedure the
+  module has, and all functions or all subroutines.
+- **A `USE` brings the name in with its procedures**, each under a name
+  no program can write, and the name itself as a list of those. `ONLY`,
+  another name by `=>`, and a module that shows what it took hold for it
+  as for a procedure. A procedure of the module sees the name without a
+  `USE`.
+- **A procedure suits** where it takes as many arguments as are given
+  and each is of the type and of the number of dimensions it declares:
+  an array given whole has its dimensions, anything else none. The
+  language sees to it that at most one suits; none, or more than one, is
+  an error that names the reference.
+- **It is done before anything else asks for types**, as a pass over the
+  parsed unit like those for `SELECT CASE` and for statements over
+  arrays, and from the arguments outwards, since a reference may stand
+  among the arguments of another.
+- **The name is in what is written too, for a host.** The module's class
+  has a method of the name for each of its own procedures the name stands
+  for, which passes on to that procedure; C# tells them apart by the
+  types of the parameters. Translated code never calls them. Two
+  procedures the language tells apart may be written with parameters of
+  the same types, since an array and one value are both an address and a
+  logical is kept as an integer: neither is then given the name, a
+  comment says so, and each is called by its own. A name a module took
+  from another has its methods in that module's class only.
+- **Refused by name for now**: a block without a name, a block outside a
+  module, anything in a block but `MODULE PROCEDURE`, an argument given
+  under a name, and the name used without arguments.
+
+## A procedure inside another that uses nothing of it is written as a procedure beside it
+
+A unit may hold procedures of its own after `CONTAINS`, which only it can
+call. One that names no variable and no constant of the unit needs nothing
+from it as the program runs, so it is taken out before the unit is looked
+into, and from there on is a program unit like any other, in the class the
+unit is in.
+
+- **Its name is the unit's, `_inner_`, and its own**, as
+  `SISNAN_inner_SLAISNAN`: no program can write that, since a name is
+  read in capitals, so it meets no procedure of the program, and two
+  units may each hold a procedure of one name. The unit, and the
+  procedures beside it, have their references to it written under that
+  name and are told of it as of a procedure of another unit.
+- **It keeps what it saw of the unit that costs nothing to keep**: what
+  the unit brings in by `USE`, and how the unit types a name that is not
+  declared, unless it says that itself. A function given no type keeps
+  the one its first letter gave it, in so many words, whatever its new
+  name begins with. In a module it sees the module as the unit does.
+- **A name may so come in more than once**, by the procedure's own `USE`
+  and by the unit's; it is declared the first time. The same holds for
+  one name shown by two modules a unit uses.
+- **One that names a variable, a constant or a statement function of the
+  unit is refused**, by the name it uses: that is a variable two
+  procedures share while both run, which nothing here has yet. So is a
+  name it does not declare that the unit has, which the language makes
+  the unit's.
+- **Refused besides**: one that gives text, and one in a main program
+  that has no name.
+- **The kind in the heading of a function may be a constant the function
+  brings in or declares**, as in `real(wp) function f ( x )` with the
+  `USE` below it: the statements of a unit are read for kinds before its
+  heading is.
+
+## An allocatable array of a routine is an address, a record of it, and its bounds as variables
+
+It is declared with a colon for each dimension, and has neither memory nor
+bounds until `ALLOCATE` gives it both.
+
+- **The record is a descriptor, `FortranArrayDescriptor<T>`**: the
+  address of the first element, the size of an element, a version, the
+  rank, what kind of array it is and a number for its type, and after it
+  in memory a `FortranArrayDimension` for each dimension, its lower
+  bound, how many elements lie along it and how many bytes from one to
+  the next. That is the layout of the descriptor Fortran 2018 gives a C
+  program. The elements are not in it.
+- **`FortranArray1D<T>` to `FortranArray7D<T>` are that descriptor with
+  room for its dimensions.** A routine declares the one of its array's
+  rank as a local, which costs nothing to take, and everything else
+  takes the address of the descriptor at its start.
+- **The elements are a block of the context's heap**, counted under a
+  use of their own. `ALLOCATE` takes it and `DEALLOCATE` gives it back,
+  in any order, which an arena that gives back to a mark could not do.
+  Nothing is said of what a new block holds.
+- **Each bound is a variable made for it**, set from the record after
+  every `ALLOCATE`. So the array is one whose bounds are known as the
+  program runs, like an argument's, and an element is found, a column
+  passed and a loop written as for any other. A lower bound has a
+  variable only where some `ALLOCATE` of the array writes one, and is
+  the number one otherwise.
+- **A routine of FORTRAN 77 is passed the address**, of the array or of
+  an element, and sees an array as it always did.
+- **A failure is a status where the statement has `STAT=`**, the
+  reference compiler's numbers: 5014 for an array that is allocated
+  already, 5020 for memory that is not to be had, 1 for a `DEALLOCATE`
+  of what is not allocated. Of several arrays in one statement none
+  after the one that failed is touched. Without `STAT=` the program
+  ends, by a `FortranAllocationException` with that number.
+- **What is still allocated when the routine is left is given back**,
+  however it is left: the statements of a routine that has such arrays
+  stand in a block that does it. A zero-sized array is allocated, and
+  begins at one.
+- **Refused for now**: an allocatable array that is kept, in a common
+  block, of a module, of text or an argument; a colon for a dimension
+  of an array that is not allocatable; `ERRMSG=` and the other keywords
+  of `ALLOCATE`; and more than seven dimensions.

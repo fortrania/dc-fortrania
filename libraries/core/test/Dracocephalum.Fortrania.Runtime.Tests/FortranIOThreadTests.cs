@@ -8,7 +8,7 @@ namespace Dracocephalum.Fortrania.Runtime.Tests;
 /// <summary>
 /// What several contexts may do at once to one file of a shared
 /// <see cref="FortranIO"/>, each on a thread of its own, however the file
-/// is given and held: the first three rules of <c>DESIGN.md</c>, <i>What
+/// is given and held: the first three rules of <c>docs/design/runtime.md</c>, <i>What
 /// several threads may do at once is one boundary</i>.
 /// </summary>
 public class FortranIOThreadTests

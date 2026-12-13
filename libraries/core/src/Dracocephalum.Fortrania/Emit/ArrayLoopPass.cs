@@ -34,7 +34,7 @@ namespace Dracocephalum.Fortrania.Emit;
 /// number from itself and the framework's does not.
 /// </para>
 /// <para>
-/// <c>DESIGN.md</c>, <em>A loop that copies or fills an array is done at
+/// <c>docs/design/emitted-code.md</c>, <em>A loop that copies or fills an array is done at
 /// once where it is long</em>, has the measurements.
 /// </para>
 /// </remarks>

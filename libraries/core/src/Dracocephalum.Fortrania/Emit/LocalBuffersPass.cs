@@ -32,7 +32,7 @@ namespace Dracocephalum.Fortrania.Emit;
 /// exception handling, so the compiler treats it as before.
 /// </para>
 /// <para>
-/// <c>DESIGN.md</c>, <em>Where a method keeps its local buffers is the
+/// <c>docs/design/memory.md</c>, <em>Where a method keeps its local buffers is the
 /// context's to say</em>, has the measurements behind the shape: the test
 /// costs nothing that can be measured in a method that works, and one
 /// piece costs what several do.
