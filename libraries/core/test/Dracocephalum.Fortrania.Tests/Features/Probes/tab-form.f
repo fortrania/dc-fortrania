@@ -1,0 +1,3 @@
+	PROGRAM MAIN
+	PRINT '(A)', 'tab'
+	END

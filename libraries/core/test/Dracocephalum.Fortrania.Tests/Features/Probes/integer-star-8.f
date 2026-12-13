@@ -1,0 +1,5 @@
+      PROGRAM MAIN
+      INTEGER*8 BIG
+      BIG = 3000000000_8
+      PRINT '(I12)', BIG
+      END

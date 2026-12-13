@@ -44,7 +44,9 @@ the same sources, test for test and to the last digit where that was
 compared; dc-spice is where that is checked. What it does not have yet is
 a release: nothing is on nuget.org, the builds of its default branch are
 not on a public registry, and what is public of its types is still to be
-decided. [`DESIGN.md`](DESIGN.md) says how it works and why,
+decided. [`FEATURES.md`](FEATURES.md) says what of each standard of the
+language it translates, feature by feature;
+[`DESIGN.md`](DESIGN.md) says how it works and why,
 [`PENDING.md`](PENDING.md) what is planned, and [`TODO.md`](TODO.md) what
 is open; the order of what comes before a first release, and of the
 versions of the language after it, is in [`ROADMAP.md`](ROADMAP.md).

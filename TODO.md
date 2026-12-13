@@ -260,16 +260,16 @@ undecided adds it here rather than mentioning it once in a conversation.
     looks for.
   - **`DESIGN.md` in parts by area**, each short enough to be fetched
     whole.
-  - **A `FEATURES.md`**: a table of the language's features by the
-    standard that brought each, then by area, with whether it is done as
-    the standard says, done with a variance, taken as an extension, not
-    yet or not planned; a link to `VARIANCES.md`, `DESIGN.md` or
-    `PENDING.md` where there is more to say; and the tests that cover
-    it, with a test that every row names one that exists. What
-    `PENDING.md` lists as not handled yet, and the small forms of later
-    Fortran that are taken, move into it. What `DESIGN.md` says of a
-    statement that only does what the language defines can then go; most
-    of that document is how things are built and stays.
+  - **`FEATURES.md` is written**: the language's features by the
+    standard that brought each, then by area, each done, in part or not
+    yet, with a probe that a test translates and holds against the row.
+    Left for the round: a row that says a feature is done with a
+    variance, with its place in `VARIANCES.md`; the tests that cover a
+    row beside its probe; the standards after Fortran 95 row by row and
+    not by their largest features; what `PENDING.md` lists as not
+    handled yet moved into it; and what `DESIGN.md` says of a statement
+    that only does what the language defines taken out, most of that
+    document being how things are built.
 - [ ] **What was taken in part is to be finished in one round**, once the
       largest library runs whole. Each change of the arrays, of free form
       and of what followed took what a library at hand wanted and
