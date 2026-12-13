@@ -255,7 +255,9 @@ undecided adds it here rather than mentioning it once in a conversation.
       round held, and what of it holds for every project proposed to the
       toolkit. To weigh in it:
   - **The README as the map**: each root document named with what it
-    holds.
+    holds. It has, since, how much of each standard is translated and
+    what has been translated and checked, the first held against
+    `FEATURES.md` by a test.
   - **A file of that map for agents**, `llms.txt`, which not every agent
     looks for.
   - **`DESIGN.md` in parts by area**, each short enough to be fetched
@@ -263,8 +265,9 @@ undecided adds it here rather than mentioning it once in a conversation.
   - **`FEATURES.md` is written**: the language's features by the
     standard that brought each, then by area, each done, in part or not
     yet, with a probe that a test translates and holds against the row.
-    Left for the round: a row that says a feature is done with a
-    variance, with its place in `VARIANCES.md`; the tests that cover a
+    A row names the variances of its feature, each by the name
+    `VARIANCES.md` gives it, and that document is grouped as this one.
+    Left for the round: the tests that cover a
     row beside its probe; the standards after Fortran 95 row by row and
     not by their largest features; what `PENDING.md` lists as not
     handled yet moved into it; and what `DESIGN.md` says of a statement

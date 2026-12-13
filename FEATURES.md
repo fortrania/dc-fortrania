@@ -44,7 +44,8 @@ by a format of its own, and is run once under the reference compiler
 and as translated before the row says done.
 
 A feature that is done may still differ from the reference compiler in a
-corner; [`VARIANCES.md`](VARIANCES.md) has those. What is planned for a
+corner, and its row then names each such variance as
+[`VARIANCES.md`](VARIANCES.md) names it. What is planned for a
 feature that is not built, and in what order, is in
 [`PENDING.md`](PENDING.md) and [`ROADMAP.md`](ROADMAP.md).
 
@@ -72,8 +73,8 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Hollerith constants in `DATA`, text kept in numbers | done | `hollerith-data` |  |
-| A Hollerith constant as an argument | done | `hollerith-call` |  |
+| Hollerith constants in `DATA`, text kept in numbers | done | `hollerith-data` | Differs in a corner: `hollerith-too-long`, in [`VARIANCES.md`](VARIANCES.md). |
+| A Hollerith constant as an argument | done | `hollerith-call` | Differs in a corner: `hollerith-as-text-argument`, `hollerith-short-argument`, in [`VARIANCES.md`](VARIANCES.md). |
 
 ### FORTRAN 66 and before: Control
 
@@ -88,7 +89,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Fixed form: statements in columns 7 to 72, labels in 1 to 5 | done | `fixed-form` |  |
+| Fixed form: statements in columns 7 to 72, labels in 1 to 5 | done | `fixed-form` | Differs in a corner: `source-lone-carriage-return`, `source-past-column-72`, in [`VARIANCES.md`](VARIANCES.md). |
 | Continuation lines, by a character in column 6 | done | `continuation` |  |
 | Comment lines, by `C` or `*` in column 1, and blank lines | done | `comment-lines` |  |
 
@@ -121,7 +122,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| `COMMON`, blank and named, shared by program units | done | `common` |  |
+| `COMMON`, blank and named, shared by program units | done | `common` | Differs in a corner: `common-not-aligned`, `common-per-project`, in [`VARIANCES.md`](VARIANCES.md). |
 | `BLOCK DATA`, giving a common block its first values | done | `block-data` |  |
 | `EQUIVALENCE`, two names for one storage | done | `equivalence` |  |
 | `SAVE`, a variable kept from call to call | done | `save` |  |
@@ -139,7 +140,7 @@ standards are listed by their largest features only.
 | `DO` with a label: a step, a step below zero, and no turn at all | done | `do-loop` |  |
 | `DO` with a variable that is `REAL` or `DOUBLE PRECISION` | done | `do-real` |  |
 | `STOP`, and `CONTINUE` | done | `stop-pause` |  |
-| `PAUSE` | done | `pause` | Not run against the reference compiler, whose program waits at the keyboard. |
+| `PAUSE` | done | `pause` | Not run against the reference compiler, whose program waits at the keyboard. Differs in a corner: `pause-asks-the-host`, in [`VARIANCES.md`](VARIANCES.md). |
 
 ### FORTRAN 77: Procedures
 
@@ -159,14 +160,14 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Formatted `WRITE` and `PRINT`, with `FORMAT` statements | done | `formatted-io` |  |
-| The edit descriptors `I F E D G A L X T / : S P H` and groups that repeat | done | `edit-descriptors` |  |
+| Formatted `WRITE` and `PRINT`, with `FORMAT` statements | done | `formatted-io` | Differs in a corner: `io-console-not-connected`, `io-write-fails-part-way`, in [`VARIANCES.md`](VARIANCES.md). |
+| The edit descriptors `I F E D G A L X T / : S P H` and groups that repeat | done | `edit-descriptors` | Differs in a corner: `io-g-near-a-limit`, `io-tl-past-last-character`, in [`VARIANCES.md`](VARIANCES.md). |
 | List-directed input and output, `*` | done | `list-directed` |  |
-| Internal files: `READ` from and `WRITE` to a character variable | done | `internal-file` |  |
-| Sequential files, formatted and unformatted, with `OPEN`, `CLOSE`, `REWIND`, `BACKSPACE` and `ENDFILE` | done | `sequential-file` |  |
-| Direct access files, by record number | done | `direct-file` |  |
-| `INQUIRE`, by unit and by file | done | `inquire` |  |
-| `IOSTAT=`, `ERR=` and `END=` | done | `io-status` |  |
+| Internal files: `READ` from and `WRITE` to a character variable | done | `internal-file` | Differs in a corner: `io-internal-write-past-end`, `io-internal-read-past-end`, in [`VARIANCES.md`](VARIANCES.md). |
+| Sequential files, formatted and unformatted, with `OPEN`, `CLOSE`, `REWIND`, `BACKSPACE` and `ENDFILE` | done | `sequential-file` | Differs in a corner: `io-unit-not-connected`, `io-write-to-read-only`, `io-lone-carriage-return`, `io-record-two-gigabytes`, `io-backspace-bad-count`, `io-record-cut-short`, in [`VARIANCES.md`](VARIANCES.md). |
+| Direct access files, by record number | done | `direct-file` | Differs in a corner: `io-direct-read-past-last`, `io-direct-read-unwritten`, `io-direct-write-too-long`, in [`VARIANCES.md`](VARIANCES.md). |
+| `INQUIRE`, by unit and by file | done | `inquire` | Differs in a corner: `io-inquire-by-another-path`, in [`VARIANCES.md`](VARIANCES.md). |
+| `IOSTAT=`, `ERR=` and `END=` | done | `io-status` | Differs in a corner: `io-after-a-failure`, in [`VARIANCES.md`](VARIANCES.md). |
 | Hollerith text in a `FORMAT`, `nH` | done | `hollerith-format` |  |
 
 ## Extensions to FORTRAN 77 in wide use
@@ -190,7 +191,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| The procedures compilers add: `EXIT`, `IARGC`, `GETARG`, `GETENV`, `FLUSH`, `SYSTEM` | done | `system-procedures` | The context supplies them. |
+| The procedures compilers add: `EXIT`, `IARGC`, `GETARG`, `GETENV`, `FLUSH`, `SYSTEM` | done | `system-procedures` | The context supplies them. Differs in a corner: `system-runs-nothing-unasked`, `command-line-of-the-context`, in [`VARIANCES.md`](VARIANCES.md). |
 
 ## Fortran 90
 
@@ -198,7 +199,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Free form: statements anywhere on a line, `&` to continue, `!` comments, `;` between statements | done | `free-form` |  |
+| Free form: statements anywhere on a line, `&` to continue, `!` comments, `;` between statements | done | `free-form` | Differs in a corner: `free-form-long-line`, `free-form-blank-in-a-word`, in [`VARIANCES.md`](VARIANCES.md). |
 | Names of up to 31 characters, with underscores, in either case | done | `long-names` |  |
 
 ### Fortran 90: Expressions
@@ -281,7 +282,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | Internal procedures that use nothing of the unit they stand in | done | `internal-procedures` | Written as a procedure beside the unit. |
 | Internal procedures that use the variables of the unit they stand in | not yet | `host-association` |  |
-| `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. |
+| `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. Differs in a corner: `stack-recursive-large-array`, in [`VARIANCES.md`](VARIANCES.md). |
 | `RESULT`, a name for what a function gives | not yet | `result-clause` |  |
 | `RECURSIVE` functions | not yet | `recursive-function` |  |
 | `INTENT(IN)`, `INTENT(OUT)` and `INTENT(INOUT)` | done | `intent` |  |
@@ -307,7 +308,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | `NAMELIST` | not yet | `namelist` |  |
 | Input and output that does not end the record, `ADVANCE='NO'` | not yet | `non-advancing` |  |
-| The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | not yet | `new-edit-descriptors` | Translates; the runtime refuses the format as the program runs. |
+| The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | not yet | `new-edit-descriptors` | Translates; the runtime refuses the format as the program runs. Differs in a corner: `io-en-near-a-power-of-ten`, in [`VARIANCES.md`](VARIANCES.md). |
 | `OPEN` with `POSITION=`, `ACTION=`, `STATUS='REPLACE'`, `DELIM=` and `PAD=` | not yet | `open-specifiers` |  |
 | `INQUIRE` of how long a record of a list is, `IOLENGTH=` | not yet | `inquire-iolength` |  |
 

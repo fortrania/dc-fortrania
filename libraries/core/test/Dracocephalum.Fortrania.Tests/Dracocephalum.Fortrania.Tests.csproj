@@ -10,6 +10,8 @@
     <!-- The probes of the features document, and the document they are held against. -->
     <Content Include="Features/Probes/*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../../FEATURES.md" Link="Features/FEATURES.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../../VARIANCES.md" Link="Features/VARIANCES.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../../README.md" Link="Features/README.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

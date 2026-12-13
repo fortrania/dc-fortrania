@@ -51,6 +51,34 @@ language it translates, feature by feature;
 is open; the order of what comes before a first release, and of the
 versions of the language after it, is in [`ROADMAP.md`](ROADMAP.md).
 
+### How much of the language
+
+The features of each standard that are translated, of those
+[`FEATURES.md`](FEATURES.md) lists, where each has a small program that a
+test translates. The standards after Fortran 95 are listed there by their
+largest features only.
+
+| Standard | Translated | In short |
+|---|---|---|
+| FORTRAN 66 and before | 2 of 4 | text kept in numbers; not a loop that always runs once, nor a jump back into a loop |
+| FORTRAN 77 | 43 of 45 | the language, but for a subroutine with alternate returns passed as an argument and complex arithmetic in a constant |
+| Extensions to FORTRAN 77 in wide use | 4 of 6 | sizes after a type, `DOUBLE COMPLEX`, `INCLUDE` and the procedures compilers add; not tab-form source, nor integers of other sizes |
+| Fortran 90 | 33 of 80 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
+| Fortran 95 | 3 of 9 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back; not `FORALL`, `PURE` or `ELEMENTAL` |
+| Fortran 2003 | 1 of 11 | the kinds of `ISO_FORTRAN_ENV` |
+| Fortran 2008 | 0 of 8 | nothing yet |
+| Fortran 2018 | 0 of 3 | nothing yet |
+| Fortran 2023 | 0 of 4 | nothing yet |
+
+### What has been translated, and how it was checked
+
+| What | How much | Held against | Outcome | Checked |
+|---|---|---|---|---|
+| SPICE Toolkit N0067, in [dc-spice](https://github.com/fortrania/dc-spice), an unofficial translation | its main library, its support library, its test program and its utility programs: some 2,200 program units | the reference compiler's build of the same sources, by the toolkit's own test program | agrees, family of tests by family | on every change there, by its pipeline |
+| LAPACK 3.12.0, with the reference BLAS | what its own build makes by default, which leaves out the 130 routines that want the BLAS of extended precision: 2,097 program units | its own test programs, 18 of them in 94 runs, under the reference compiler without optimization | the same output line for line, but for the times taken; one count of tests differs, by a variable that release reads and never sets | by hand, 2026-12-13 |
+| The reference BLAS, as LAPACK 3.12.0 has it | its 155 files of routines, which are part of the line above | LAPACK's test programs, which call it throughout; its own test programs have not been run | as the line above | with the line above |
+| The FORTRAN 77 validation suite, version 2.1 | 192 programs | the reference compiler's builds of them | prints what they print | by hand, with [`tools/conformance`](tools/conformance/README.md) |
+
 ## What is in here
 
 Each category folder holds independent components, one solution each. The
