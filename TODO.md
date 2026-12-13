@@ -244,42 +244,15 @@ undecided adds it here rather than mentioning it once in a conversation.
       allowance for writing in line is used up. Close by: parting a
       method past a size into several, and the library taken once into
       a local.
-- [ ] **How the root documents are read, by a person new to them and by
-      an agent that fetches them, is to be looked at as one round**, after
-      the largest library translates whole. Nothing here keeps a reader
-      out: both were fetched without signing in. What stands in the way
-      is the host's rules for crawlers, which let a file be read and a
-      folder not be listed, so a file is found from the README or not at
-      all; and size, `DESIGN.md` near 290 KB and `PENDING.md` near 130 KB,
-      where a tool that fetches a page often cuts it short. Close by: the
-      round held, and what of it holds for every project proposed to the
-      toolkit. To weigh in it:
-  - **The README as the map**: each root document named with what it
-    holds. It has, since, how much of each standard is translated and
-    what has been translated and checked, the first held against
-    `FEATURES.md` by a test.
-  - **A file of that map for agents**, `llms.txt`, is written, and a
-    test holds it to naming every document. A pull request that changes
-    a document is linted, and one that changes a document the tests read
-    is built and tested.
-  - **`DESIGN.md` is in parts by area**, in `docs/design`, each short
-    enough to be fetched whole and each decision a heading that a link
-    reaches; a test follows every link of the documents and holds the
-    parts to their size. `PENDING.md` has followed, in `docs/pending`
-    under the same names, and both pages at the root say in short what
-    the files hold.
-  - **`FEATURES.md` is written**: the language's features by the
-    standard that brought each, then by area, each done, in part or not
-    yet, with a probe that a test translates and holds against the row.
-    Its tables are written from the headings of the probes, and a row
-    links to the variances of its feature, each of which stands under
-    its name in `VARIANCES.md`, a document grouped as this one.
-    Left for the round: the tests that cover a
-    row beside its probe; the standards after Fortran 95 row by row and
-    not by their largest features; what `PENDING.md` lists as not
-    handled yet moved into it; and what `DESIGN.md` says of a statement
-    that only does what the language defines taken out, most of that
-    document being how things are built.
+- [ ] **`FEATURES.md` has more to take.** It is written from probes, and
+      a row links to the variances of its feature. Left: the tests that
+      cover a row, beside its probe; the standards after Fortran 95 row by
+      row, where they are listed by their largest features; what
+      `docs/pending/language-77.md` lists as not handled yet, as rows; the
+      two tables of `VARIANCES.md` that are of another kind, written out
+      as its variances are; and what the design says of a statement that
+      only does what the language defines, taken out. Close by: each of
+      these done, or dropped with its reason.
 - [ ] **How long a build and a run of the tests take is to be looked at
       as one round.** Measured on 2026-12-13, with 2,712 tests in the
       largest project: the pipeline builds in 20 seconds and runs them in
