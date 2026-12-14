@@ -9,6 +9,14 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 ## Decisions pending
 
+- [ ] **The registry keeps a hundred ci versions, for now.** It kept
+      twenty, and while the translator changes several times a day those
+      lasted two days: the translated library pinned to one could no
+      longer restore, and every build of it failed until it moved to a
+      newer one. `KEEP_CI_VERSIONS` in the pipeline that publishes was
+      raised as a stopgap. Close by: back to twenty, or a rule that keeps
+      the versions a translated library pins, once the translator
+      changes less often.
 - [ ] **The plan still speaks in the reference sources' words.**
       What is in `docs/planned` was written beside the library Fortrania
       was made to translate, and says kernels, the kernel pool and the
