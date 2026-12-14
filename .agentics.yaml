@@ -5,8 +5,7 @@
 
 toolkit:
   url: https://github.com/dracocephalum/dc-agentics
-  commit: "412d891fed0f"              # the dc-agentics commit, never this repository's: 12-char hash, "-dirty" if that tree was not clean; what an update diffs from
-  payload-path: "repo/payload"        # where the payload lived AT that commit - the toolkit restructures, and an upgrade diffing the wrong root sees every file as new. Fixed value, not a placeholder
+  commit: "cc73f62135ac"              # the dc-agentics commit, never this repository's: 12-char hash, "-dirty" if that tree was not clean; what an update diffs from
   initialized: "2026-11-17"           # yyyy-mm-dd
   by: "Claude Code / claude-fable-5-2" # e.g. Claude Code / claude-fable-5-1
 
@@ -25,14 +24,15 @@ repository:
   # because the history already holds what it holds.
   publish-safe: true
   host: github                        # where the remote lives - agentics/rules/source-control/<host>.md
-  role: none                          # none | organization - organization where this is the repository that holds an organization's profile and rules, agentics/rules/organization/organization.md; absent means none
+  role: none                          # none | organization - organization where this is the repository that holds an organization's profile and rules, agentics/rules/organization/organization.md
   licence: "Apache-2.0"               # none | Apache-2.0 | MIT | <SPDX id>; matches the LICENSE file
   copyright-holder: "Chris Har"       # the legal owner named in LICENSE or NOTICE; empty when licence is none
 
 coverage:
   # Line coverage per test run - agentics/rules/coding/csharp/csharp-unit-tests-rules.md, "Coverage".
-  # The collector measures and the agent reports the line rate against them; a pipeline enforces the
-  # minimum by passing it to the collector's threshold option. Below minimum is a failure; at or above
+  # The collector measures and the agent reports the line rate against them. A pipeline that reports
+  # coverage enforces the minimum by passing it to the collector's threshold option; one that does not
+  # report it yet enforces nothing, as the shipped one does not. Below minimum is a failure; at or above
   # target is green; between the two is a warning.
   minimum: 85                         # percent - the hard limit
   target: 90                          # percent - green
@@ -96,3 +96,13 @@ organization:
   # organization has no rules of its own. The rules are read at their address and never copied here.
   name: "fortrania"                   # the organization's name on the host
   rules: "https://github.com/fortrania/.github/blob/main/docs/organization.md"   # the address of its rules; in the organization's own repository, the path docs/organization.md
+
+scrub:
+  # This repository's own values for the quick scrub, agentics/scripts/scrub.sh - agentics/rules/scrub.md.
+  # Each empty is the script's default; a value in the environment wins over this one. Extended regular
+  # expressions are in single quotes, so that a backslash is the regular expression's.
+  plans: ''                           # check 10: the documents that hold what is planned, separated by spaces
+  built: ''                           # check 10: how a plan says a thing is done
+  notbuilt: ''                        # check 10: how a plan says a thing is not
+  notdone: ''                         # check 10: how another document says something is not done
+  skip: ''                            # check 10: the documents whose own subject that is
