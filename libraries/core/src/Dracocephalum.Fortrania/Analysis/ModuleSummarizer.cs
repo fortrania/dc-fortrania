@@ -4,8 +4,9 @@ namespace Dracocephalum.Fortrania.Analysis;
 
 /// <summary>
 /// Gives what a module shows to the units that use it, from the names of
-/// the module once they are gathered. A module of constants is all that is
-/// taken yet: one that has a variable, a procedure or a type is refused.
+/// the module once they are gathered: its constants, the procedures it
+/// holds or brings in, and the names that stand for several. One that has
+/// a variable or a type is refused.
 /// </summary>
 internal static class ModuleSummarizer
 {

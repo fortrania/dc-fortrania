@@ -501,8 +501,8 @@ built:
   language has them, which an array of two dimensions of C# is not, and
   with the rows declared kept apart from the rows in use, which the
   layer then gives for the caller. They are designed with the
-  descriptor, *Arrays of the next language: the design to build from*,
-  since the two hold nearly the same.
+  descriptor, in `language-90.md`, *Arrays: what is still to build*, since the two hold
+  nearly the same.
 - **A procedure that is passed in is a delegate of the managed
   signature.** Translated code takes a procedure as the address of a
   static method and an object that is handed back to it. The layer

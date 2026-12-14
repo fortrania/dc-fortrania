@@ -21,8 +21,8 @@ namespace Dracocephalum.Fortrania.Analysis;
 /// number and a logical. A kind there is no type for is refused.
 /// </para>
 /// <para>
-/// <c>docs/planned/language-90.md</c>, <em>Free form and modules: the design to build
-/// from</em>, has what this is a part of.
+/// <c>docs/design/language-90.md</c>, <em>A kind is written as the type it
+/// names, before the names of the unit are gathered</em>, has the design.
 /// </para>
 /// </remarks>
 internal sealed class KindLowering

@@ -56,19 +56,19 @@ says of itself whether it is.
   `DO` that ends at a label, which is more than the jumps of the
   libraries counted. Two kinds are refused and not built, since no
   source counted has either: a jump into a block, and a jump from one
-  entry point's statements into another's. `DESIGN.md`, [*A jump is
-  written as a jump, and a label as a label*][], and `PLANNED.md`, [*Jumps:
+  entry point's statements into another's. [*A jump is
+  written as a jump, and a label as a label*][], and [*Jumps:
   what is left*][].
 - **Common blocks across projects.** `COMMON` and `BLOCK DATA` are built
-  for the libraries of one project: `DESIGN.md`, [*A common block is
+  for the libraries of one project: [*A common block is
   storage of the context, declared by each library and taken on its
-  first use*][]. `PLANNED.md`, [*Common blocks: what is left*][], has the rest.
+  first use*][]. [*Common blocks: what is left*][], has the rest.
 - **`COMPLEX`, measured on Linux and FreeBSD.** On Windows it is the
   reference compiler's to the bit, near the largest and the smallest
-  numbers too. `PLANNED.md`, [*`COMPLEX`: what is left*][].
+  numbers too. [*`COMPLEX`: what is left*][].
 - **Input and output is built**, statements and formats, and what a
   format writes and reads is set against the reference compiler by
-  cases that are made: `DESIGN.md`, [*Formats are set against the
+  cases that are made: [*Formats are set against the
   reference compiler by cases that are made*][].
 - **Hollerith constants outside a format are translated**, in `DATA`,
   in an assignment and as an argument, and with them every library of
@@ -83,16 +83,17 @@ says of itself whether it is.
 - **The language is covered by tests of its own**, and not by one
   library's: the validation suite of the language's own time, 192
   programs, is kept with a tool that runs it, and prints what the
-  reference compiler's builds print. `DESIGN.md`, [*The validation suite
+  reference compiler's builds print. [*The validation suite
   of the language prints what the reference compiler's builds print*][].
 
 **Where the libraries stand**, each counted through both stages of a
-translation: seven of the eight translate whole, and the eighth wants
-what is of the next language. `PLANNED.md`, [*What the libraries still
-need, counted*][], has the table.
+translation: all eight translate whole, the largest with what it has of
+the next language, and its own test programs give what the reference
+compiler's build gives. [*What the libraries still need, counted*][] has
+the table and what is still wanted.
 
 It needs: nothing of the stages here, and the first release waits for
-it. `PLANNED.md`, [*FORTRAN 77 that Fortrania does not handle yet*][],
+it. [*FORTRAN 77 that Fortrania does not handle yet*][],
 [*Jumps: what is left*][], [*Storage of two gigabytes or more in a program
 unit*][], [*Conformance against a reference compiler: what is left*][] and [*A
 tree between the analysis and the writers*][].
@@ -108,20 +109,22 @@ cleanup round against the C# rules is done, and with it the file of what
 a run reported and one way of naming the settings under `emit`. Left, in
 this order, since each changes what the next looks at:
 
-1. **A translated library says what made it:** the build package tags
+1. **What the packages show a caller is reviewed whole**, so that what
+   is public at the first release is meant to be. `TODO.md` has it.
+2. **A translated library says what made it:** the build package tags
    the package of a project it translates, and a scaffold writes that
-   package's page. `PLANNED.md`, [*A library translated with Fortrania
+   package's page. [*A library translated with Fortrania
    says so*][].
-2. **The release pipeline**, which publishes the packages and attaches
+3. **The release pipeline**, which publishes the packages and attaches
    the command, as a program that stands alone, to the release on the
-   repository's host; and the check that a released version is not built
-   again. `TODO.md` has each, and `PLANNED.md`, [*What the command does
-   not do yet*][], the program.
+   repository's host; where it runs; and the check that a released
+   version is not built again. `TODO.md` has each, and [*What the
+   command does not do yet*][] the program.
 
 It needs: *All of FORTRAN 77*, and the translated library's repository
 to have committed a translation made with the packages, which is the
 proof that they serve.
-`PLANNED.md`, [*Before Fortrania is published*][], has what is settled of the
+[*Before Fortrania is published*][], has what is settled of the
 pipelines.
 
 ## FORTRAN before 77
@@ -134,7 +137,7 @@ translation:
   all.
 - **Text is kept in numbers**, by Hollerith constants in `DATA` and in
   calls, since the language has no `CHARACTER` type. Built already:
-  `DESIGN.md`, [*A Hollerith constant is a character constant that a
+  [*A Hollerith constant is a character constant that a
   number may take*][].
 - **The extensions of the compilers of the time** that a program at hand
   turns out to need, each added when one does.
@@ -143,38 +146,53 @@ It needs: *All of FORTRAN 77*. It is small beside it.
 
 ## Fortran 90 and 95
 
-A few small forms of it are taken already, where they are simple and
-change nothing for FORTRAN 77: `DESIGN.md`, [*Small forms of later Fortran
-are taken where they are simple and change nothing*][].
+A few small forms of it were taken first, where they are simple and
+change nothing for FORTRAN 77: [*Small forms of later Fortran are taken
+where they are simple and change nothing*][].
 
-The largest stage, several times what FORTRAN 77 has taken, since three
-things the translator rests on stop holding:
+The largest stage, several times what FORTRAN 77 has taken. It is under
+way, ahead of the end of *All of FORTRAN 77*, because the largest
+library counted wanted it: what that library uses is built, and
+[`FEATURES.md`](FEATURES.md) counts what is built of each standard,
+feature by feature.
+
+Built: free-form source, with a reader of its own; kinds; statements
+over whole arrays and sections, with the functions that take the largest
+and the smallest of one; `SELECT CASE`; modules of constants and of
+procedures, `USE`, and one name for several procedures; procedures
+inside procedures that use nothing of their host; the allocatable array
+of a routine, on a descriptor; and the conditions of the C
+preprocessor. Each of these took what a library at hand wanted and
+refuses the rest by name, and the design of each says what.
+
+Three things the translator rests on stop holding, and are met in part:
 
 - **Every argument is an address.** An array of assumed shape brings its
   bounds with it, so a call passes a description of the array and not
-  only where it starts.
+  only where it starts. The descriptor is built; the call that passes
+  one is not.
 - **No procedure calls itself.** Kept state, the layout of working
   buffers, and a large local array kept in its unit's block all rest on
-  that; a `RECURSIVE` procedure has none of it.
-- **Every size is known when translating.** An allocatable array and a
-  pointer are sized as the program runs.
+  that. A `RECURSIVE` subroutine is taken, with its large arrays from an
+  arena at every call; a `RECURSIVE` function is not yet.
+- **Every size is known when translating.** An allocatable array of a
+  routine is sized as the program runs; one that is kept, of a module or
+  an argument, and a pointer are not yet.
 
-And the language itself is much larger: free-form source, which is a
-second reader of source; modules; derived types; kinds; expressions and
-assignments of whole arrays and of sections of them; internal procedures;
-optional and keyword arguments; generic interfaces and defined operators;
-and some seventy more procedures of the language. Fortran 95 adds little
-to that: `FORALL`, and procedures declared `PURE` or `ELEMENTAL`.
-
-Arrays came first of it, and their first step is built. Free form and
-what the largest library counted wants of modules are next, and then the
-second step of the arrays. `docs/planned/language-90.md` has the designs:
-[*Arrays of the next language: the design to build from*][] and
-[*Free form and modules: the design to build from*][].
+Left of the language, largest first: derived types; arguments of assumed
+shape and the interfaces that tell a caller of them; the variables of a
+module; optional and keyword arguments; defined operators; and some
+seventy more procedures of the language. Fortran 95 adds little to that:
+`FORALL`, and procedures declared `PURE` or `ELEMENTAL`. What was taken
+in part is finished in one round first, as `TODO.md` has it.
+`docs/planned/language-90.md` has the designs:
+[*Arrays: what is still to build*][], [*Modules: what is still to
+build*][], [*Free form: what is left*][] and [*The C preprocessor: what
+is left*][].
 
 It needs: *All of FORTRAN 77*, and the tree one step higher than it is, with an
 element of an array and an argument passed by reference still seen as
-that. `PLANNED.md`, [*The language written and the safety of what is
+that. [*The language written and the safety of what is
 written are two choices*][], has that step, which the checked ways of
 reaching memory need as well.
 
@@ -205,11 +223,11 @@ it needs.
 - **Another .NET language**, Visual Basic or F#, through the runtime's
   package, and **ways of reaching memory that are checked**, chosen by a
   setting and not by the language. They need the tree finished, and the
-  checked ways need it one step higher. `PLANNED.md`, [*The language
+  checked ways need it one step higher. [*The language
   written and the safety of what is written are two choices*][].
 - **Back ends beyond source text:** compiling in memory, writing
   intermediate language, and expression trees, each of which makes
-  FORTRAN loadable as a program runs. `PLANNED.md`, [*Back ends beyond C#
+  FORTRAN loadable as a program runs. [*Back ends beyond C#
   source*][].
 - **A language outside .NET.** Possible, since the tree is not C#'s; the
   runtime written again in that language is the larger part. Not
@@ -217,24 +235,25 @@ it needs.
 - **Passes of a user's own**, once the tree is public.
 - **A managed layer over a translated library, made from a description**
   of its routines and not written by hand. An idea, to be looked at when
-  the first such layer is wanted. `PLANNED.md`, [*A managed layer made
+  the first such layer is wanted. [*A managed layer made
   from a description*][].
 
 **What the runtime offers.**
 
 - **Pinned and pooled memory for a context's heap**, and
-  **a context's environment variables.** `PLANNED.md`, [*A context's
+  **a context's environment variables.** [*A context's
   native memory comes from one heap*][] and [*A context's environment
   variables*][].
-- **Input and output a host shares between contexts and chooses stores
-  for.** `PLANNED.md`, [*What a `FortranIO` and its providers do not do
-  yet*][].
+- **More of what a host gives input and output**: a hosting package's
+  calls, a provider that refuses every file, native memory mounted as a
+  file, and names on a network. [*What a `FortranIO` and its providers
+  do not do yet*][].
 - **A pool of contexts** for a host that serves many callers.
-  `PLANNED.md`, [*One caller at a time, and a pool of contexts*][].
-- **The runtime handed out as source.** `PLANNED.md`, [*The runtime can
+  [*One caller at a time, and a pool of contexts*][].
+- **The runtime handed out as source.** [*The runtime can
   be handed out as source*][].
 - **Numbers written and read as text without a string for each**, for
-  speed. `PLANNED.md`, [*Numbers as text, without a string for each*][].
+  speed. [*Numbers as text, without a string for each*][].
 - **Numbers that are not FORTRAN's alone, in a library of their own.**
   The complex types, the error function when it is written, a floating
   point number of 128 bits if one is: each is of use to a program that
@@ -247,7 +266,7 @@ it needs.
 **What a translation reports.**
 
 - **A code for each kind of message**, once the set has been designed as
-  a whole. It waits for nothing and nothing waits for it. `PLANNED.md`,
+  a whole. It waits for nothing and nothing waits for it.
   [*What a translation reports is written to a file, and later has
   codes*][].
 
@@ -287,5 +306,7 @@ released; `docs/planned/product.md` has it under that name.
 [*What the command does not do yet*]: docs/planned/tooling.md#what-the-command-does-not-do-yet
 [*What the libraries still need, counted*]: docs/planned/language-90.md#what-the-libraries-still-need-counted
 [*`COMPLEX`: what is left*]: docs/planned/language-77.md#complex-what-is-left
-[*Arrays of the next language: the design to build from*]: docs/planned/language-90.md#arrays-of-the-next-language-the-design-to-build-from
-[*Free form and modules: the design to build from*]: docs/planned/language-90.md#free-form-and-modules-the-design-to-build-from
+[*Arrays: what is still to build*]: docs/planned/language-90.md#arrays-what-is-still-to-build
+[*Modules: what is still to build*]: docs/planned/language-90.md#modules-what-is-still-to-build
+[*Free form: what is left*]: docs/planned/language-90.md#free-form-what-is-left
+[*The C preprocessor: what is left*]: docs/planned/language-90.md#the-c-preprocessor-what-is-left

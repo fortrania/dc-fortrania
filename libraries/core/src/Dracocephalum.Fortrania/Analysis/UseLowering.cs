@@ -12,8 +12,8 @@ namespace Dracocephalum.Fortrania.Analysis;
 /// module.
 /// </summary>
 /// <remarks>
-/// <c>docs/planned/language-90.md</c>, <em>Free form and modules: the design to build
-/// from</em>, has what this is the first part of.
+/// <c>docs/planned/language-90.md</c>, <em>Modules: what is still to build</em>, has the design
+/// of the rest.
 /// </remarks>
 internal static class UseLowering
 {
