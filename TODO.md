@@ -36,7 +36,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       runs, used only in the methods written under a generic name, since
       anywhere else a host would have to cast at every call. A wrapper
       over managed memory needs neither: it takes a span, a truth value
-      or a reference, which C# tells apart already; `PLANNED.md`, [*A
+      or a reference, which C# tells apart already; [*A
       managed layer made from a description*][], has that layer. The name of
       the second is open: an array that brings its description is a
       `FortranArray2D<T>` and the like, so a mark for one that brings
@@ -45,7 +45,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       timing beside it since it changes every routine that has one.
 - [ ] **Whether a chain of calls that returns to a unit is reported when
       translating.** What a routine called again while it runs meets is
-      decided, `PLANNED.md`, [*Local buffers: what is not built*][], and
+      decided, [*Local buffers: what is not built*][], and
       all but the setting that has it throw is built. Left open there is
       a warning for a chain the translator can prove. Close by: choosing,
       when the setting is built.
@@ -55,7 +55,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       touched around the arena and the setting that clears every local,
       which are here too. Close by: each said once
       and pointed at, as its stage of `ROADMAP.md` is taken up.
-- [ ] **Where the publishing pipeline runs.** `PLANNED.md`, [*Before
+- [ ] **Where the publishing pipeline runs.** [*Before
       Fortrania is published*][], has what weighs in it. Close by: choosing,
       before the first release.
 - [ ] **The release pipeline is not written.** Decided: pushing a tag
@@ -67,7 +67,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       in the code, a commit that is not on the default branch, and a
       version nuget.org already has. It also makes the release on the
       repository's host and attaches the command to it as a program that
-      stands alone, `PLANNED.md`, [*What the command does not do yet*][].
+      stands alone, [*What the command does not do yet*][].
       Close by: the workflow, and trusted publishing set up on the
       nuget.org account, before the first release.
 - [ ] **What the packages show a caller is reviewed whole before the
@@ -81,9 +81,12 @@ undecided adds it here rather than mentioning it once in a conversation.
       host, a plugin or translated code, and the rest made internal, in
       a change of its own before the label comes off.
 - [ ] **Nothing stops a version that was released from being built
-      again.** `Version.props` holds the next release's number and is
-      raised by hand after a release; a ci build made before it is raised
-      sorts below the release it follows. Close by: a step of the ci
+      again, until the baseline is set.** `Version.props` holds the next
+      release's number and is raised by hand after a release; a ci build
+      made before it is raised sorts below the release it follows. A
+      number not above `VersionBaseline`, the release the packages are
+      validated against, fails the build already, once the baseline is
+      written after the first release. Close by: a step of the ci
       pipeline that fails when the version in the code is already on
       nuget.org, once there is a release to compare with.
 - [ ] **A build on a developer's machine has no feed.** It is numbered
@@ -168,7 +171,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       such rule of its. Close by: a match over the name as a span, with
       nothing made, measured against what is there.
 - [ ] **A heap has no options of its own.** A context and a `FortranIO`
-      are given their heap to their constructors, `DESIGN.md`, [*A
+      are given their heap to their constructors, [*A
       constructor of theirs leaves nothing to a default*][], and the one
       heap there is, `FortranHeap.Native`, is made from nothing. Close
       by: a `FortranHeapOptions` a host's settings bind to, as
@@ -202,7 +205,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       `IFortranHeap` does not have. Close by: a heap around any
       `IFortranHeap`, which hands on `Rent` and gives a block that tells
       it when it is made longer or given back, with the pool and the
-      budget `PLANNED.md` plans written over it.
+      budget the plan has written over it.
 - [ ] **Memory a host holds natively is mounted only as a
       `Memory<byte>`.** `MemoryFileProvider.Mount` takes managed memory,
       or what a `MemoryManager<byte>` of the host's makes of native
@@ -227,7 +230,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       one instance when a statement of the unit is first reached, which
       took 0.2 to 0.3 ms a unit where it was measured, and 40 bytes of
       heap. For the 141 units of the reference sources that read or
-      write that is nothing that shows. `DESIGN.md`, [*A class that holds
+      write that is nothing that shows. [*A class that holds
       its own instance was taken from nine ways to hold what a unit is*][],
       has the ways it was taken from, of which an empty class passed by
       its type costs nothing at first use, and the type as the type

@@ -7,7 +7,7 @@ the same is in [`docs/design`](../design).
 ## What a `FortranIO` and its providers do not do yet
 
 Built: one `FortranIO` that says how each file is treated, by rules,
-over providers that only give bytes. `DESIGN.md` has it, from *A file
+over providers that only give bytes. The design has it, from *A file
 name goes to the provider a rule names, and a stream can be given a
 name* on. Left, each built when a host wants it:
 
@@ -20,8 +20,10 @@ name* on. Left, each built when a host wants it:
 - **A provider that refuses every file**, for a rule that keeps a
   program from some files, and for a host's tests of what fails. Four
   calls.
-- **An array of numbers or native memory mounted as a file**, through a
-  `MemoryManager` that reads it as bytes.
+- **An array of numbers or native memory mounted as a file.** `Mount`
+  takes a `Memory<byte>`, which a host's `MemoryManager<byte>` can make
+  of either; whether the runtime gives such a manager, or mounts a block
+  of a heap and an address as they are, is an entry of `TODO.md`.
 - **A name that says where to connect**, `tcp://host:port`: a provider
   of its own, and a change to how rules read a name, since a pattern
   takes `/` for a folder's. The platform's `Uri` reads such a name as

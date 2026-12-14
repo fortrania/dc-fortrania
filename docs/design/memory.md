@@ -212,8 +212,8 @@ arena cannot.
   - **Sized on the reference sources**: 26 such buffers in the library,
     4 KB to 111 KB, take its region from 73 KB to 380 KB, and the test
     program's from 114 KB to 1.9 MB with the library's. What the units
-    keep for good, 122 MB in the library, is all the program's own
-    `SAVE`.
+    keep for good, 127.6 MB in the library and its support library,
+    105.8 MB of it the library's, is all the program's own `SAVE`.
   - **Measured** on the reference sources' test program, its families
     summed, against the translation before, turn about on the stack:
     484.2 s against 476.7 s, the mean of five runs each, 1.02 of it,
@@ -313,7 +313,7 @@ and a release on every way out.
 The test program of the reference sources, run with buffers on the stack
 and in the arena, takes a thread's stack of 96 KB and not of 64 KB in
 either; the deepest family touches 72 KB of stack with buffers on it and
-44 KB without. `PLANNED.md`, [*Local buffers: what is not built*][], has
+44 KB without. [*Local buffers: what is not built*][], has
 what is left.
 
 ## A call that needs buffers of its own takes a frame
@@ -409,7 +409,7 @@ compiler's program prints wherever the context keeps buffers, the
 stack, the arenas or both, and after a `STOP` from deep inside it the
 arena of frames is empty and the program runs again the same. A routine
 four calls deep with 400 KB at each, which ran the stack out, runs.
-`PLANNED.md`, [*The arena of frames: what is left*][].
+[*The arena of frames: what is left*][].
 
 ## One call takes a page of the stack for its buffers and no more
 
@@ -563,8 +563,9 @@ one context's, serves one caller at a time and takes no lock.
   each, where it read 0.20 to 0.25, some ten nanoseconds a unit, once,
   for the object a block now is and a use that is looked up.
 - **A heap is told what the memory is for**, `FortranHeapUsage`, with
-  every block and again when it is given back: saved state, working
-  buffers, or what is held of a file. One that keeps the memory of each
+  every block and again when it is given back: saved state, local
+  buffers, what is held of a file, common blocks, the frames of calls,
+  or an allocatable array. One that keeps the memory of each
   use apart, pinned arrays for one and the system's for another, chooses
   by it and finds by it where a block goes back.
 - **A `FortranHeap` is a heap that only says where the bytes come

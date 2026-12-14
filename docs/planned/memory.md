@@ -7,16 +7,17 @@ in [`docs/design`](../design).
 
 ## Saved state is placed at translation and loaded at run time
 
-Measured from the declarations of the main library: 327 of its 1,415 program
-units keep state between calls, 100.9 MB in all. The 50 units that keep more
-than 4 KB hold all but about 0.1 MB of it, the kernel pool alone 26 MB, and
-only 0.7 MB belongs to variables a `DATA` statement initializes. A program
+Measured from the declarations of the main library: 329 of its 1,420 files
+keep state between calls, 105.8 MB in all, and the support library 21.8 MB
+more. The 50 units that keep more than 4 KB hold all but 0.2 MB of it,
+the kernel pool alone 27.6 MB, and only 0.7 MB belongs to variables a
+`DATA` statement initializes. A megabyte here is a million bytes. A program
 that converts times and nothing else should not pay for the rest, so state
 is not all allocated with the instance.
 
 Two decisions are kept apart, because the second cannot undo the first.
 Of them the emitter so far has one placement, *Lazy*, and one loading, on
-the first call; `DESIGN.md` describes it. The shared block, the choice
+the first call; the design describes it. The shared block, the choice
 between placements and every choice at run time are still to be built.
 
 **Placement, by the translator.** A unit's state is either part of one block
@@ -67,7 +68,7 @@ what is left.
 
 ## A context's native memory comes from one heap
 
-The heap is built for native memory, `DESIGN.md`, [*A context's memory
+The heap is built for native memory, [*A context's memory
 comes from one heap*][]: `FortranHeapContext`, which `StateMemory` and
 `StaticLayoutArena` take their memory from, and the shared `FortranHeap` behind
 it. Left of what was decided:
@@ -134,29 +135,22 @@ it. Left of what was decided:
   the arena's copies from native. What it needs of the heap's calls is
   built: a heap is told the use with every block, a context keeps a run
   of blocks for each use, and the runtime asks a heap through
-  `IFortranHeap`, `DESIGN.md`, [*A context's memory comes from one heap*][].
+  `IFortranHeap`, [*A context's memory comes from one heap*][].
   Left: the options, and a heap that chooses by them.
 - **Which is the default is measured** when there is more than one: a
   block taken and given back, and a context made, used and disposed, over
   each kind.
 - **The buffers of input and output** are managed arrays of the context's
   still, a record's, a line's and what is read ahead for a unit. They are
-  to be the heap's, and counted as a third use, when a store hands out
-  its bytes in place of a copy and there is something to gain by it.
-- **What a later standard's `ALLOCATE` takes** is memory that lives by
-  itself and is made longer, a `FortranHeapBlock` and its `Resize`,
-  which are built. A failure follows the standard from Fortran 90 on:
-  with `STAT=` the status is stored and the program goes on, with
-  `ERRMSG=`, from Fortran 2003, a message beside it; without it the
-  program ends in error. A translated `ALLOCATE` with `STAT=` catches what
-  the heap throws, a budget's refusal among it, as `IOSTAT=` catches a
-  failed statement, and one without it lets it go to the host. The
-  reference compiler gives 5020, *Insufficient virtual memory*, for memory
-  it could not have; 5014, *Attempt to allocate an allocated object*; and
-  1 for a `DEALLOCATE` of what is not allocated, and ends with a status of
-  1 without `STAT=`. What is made on entry, an array sized when the
-  program runs, and what an assignment makes larger, from Fortran 2003,
-  take no `STAT=`, and a failure there always ends the program.
+  to be the heap's, and counted as a use of their own, when a store hands
+  out its bytes in place of a copy and there is something to gain by it.
+- **What `ALLOCATE` takes** is built for the allocatable array of a
+  routine, with `STAT=` and the reference compiler's numbers:
+  [*An allocatable array of a routine is an address, a record of it, and
+  its bounds as variables*][]. Left: `ERRMSG=`, from Fortran 2003, a
+  message beside the status; and what an assignment makes larger, from
+  Fortran 2003 too, which takes no `STAT=`, so that a failure there
+  always ends the program.
 - **A block of address space kept, and filled as it is needed**, for a
   file in one block that is to be very large: the operating system is
   asked for the addresses of the largest the file may become and for
@@ -185,12 +179,15 @@ from chosen call by call, which is here the heap's own to say.
 
 ## Common blocks: what is left
 
-`DESIGN.md`, [*A common block is storage of the context, declared by each
+[*A common block is storage of the context, declared by each
 library and taken on its first use*][], has what is built: `COMMON` for the
-libraries of one project. Left, in the order it is to be built:
+libraries of one project. A procedure of a module that names a common
+block is refused until the variables of a module are built, both being
+storage of the context's that a container holds. Left, in the order it
+is to be built:
 
 1. **The library that holds a block's `BLOCK DATA` is made with those
-   that name the block.** `BLOCK DATA` is built, `DESIGN.md` has it,
+   that name the block.** `BLOCK DATA` is built, the design has it,
    and a library's own blocks have their first values from its own
    block data. Where the block data is in another library of the
    project, that library has to be made before the block is used, and
@@ -255,7 +252,7 @@ Not planned until something needs it:
 
 ## The arena of frames: what is left
 
-Built: the arena, and the translator writing for it: `DESIGN.md`, [*A
+Built: the arena, and the translator writing for it: [*A
 call that needs buffers of its own takes a frame*][]. Left:
 
 - **The arena of frames is not told of the frames taken only where the
@@ -321,7 +318,7 @@ call that needs buffers of its own takes a frame*][]. Left:
 
 ## Local buffers: what is not built
 
-`DESIGN.md`, [*Where a method keeps its local buffers is the context's to
+[*Where a method keeps its local buffers is the context's to
 say*][], has what is built: a context chooses the stack or its arena, each
 method with arrays or character variables takes them as one piece from
 one or the other by a test on entry, each project has a region laid out
@@ -356,7 +353,7 @@ copy of the arena of its own. Left to do:
   The stack stays the default for the check .NET makes on it, which an
   overrun of a buffer in the arena does not have.
 - **The three modes for where a unit's local buffers lie are built**,
-  as the context's setting: `DESIGN.md`, [*Where a method keeps its
+  as the context's setting: [*Where a method keeps its
   local buffers is the context's to say*][]. Left of it:
   - **Whether 4,096 bytes is the line to draw** between what is small
     and what is too large for the stack, and whether a translation is
@@ -368,10 +365,12 @@ copy of the arena of its own. Left to do:
   - **An arena that grows**, one address moved on entry and put back on
     return, in place of fixed places and copies: a call through a
     procedure argument would then cost nothing more, every call a
-    little, and an exception would have something to undo. Later
-    standards want it, for a procedure that calls itself and for a
-    size known only when running; whether FORTRAN 77 is to have it too
-    is to be measured then.
+    little, and an exception would have something to undo. A
+    `RECURSIVE` subroutine is served without it, its buffers on the
+    stack and what is too large a frame each call takes; a size known
+    only when running is served by frames as well. Whether an arena
+    that grows serves both better, and FORTRAN 77 too, is to be
+    measured.
 - **What a statement function takes** stays on the stack in both modes, a
   few bytes for a value on its way.
 - **A procedure the host passes** reaches translated code through no
@@ -383,24 +382,26 @@ copy of the arena of its own. Left to do:
 - **Guard bytes between regions** in a debug build of the runtime,
   checked as a copy is closed, against a mistake in the layout that would
   let one routine overwrite another's buffers with nothing to see.
-- **The comparison to the last digit with the reference compiler's
-  build**, which was not run again in the arena's mode.
 - **A routine called again while it runs**, below.
 
 **A routine called again while it runs is treated as the reference
 compiler treats it.** FORTRAN 77 does not allow a procedure to call
 itself by any way round, and leaves that to the program: a compiler need
 not find it. The reference compiler does three things, tried with it, and
-a translation is to do the same three.
+a translation is to do the same three. A subroutine declared `RECURSIVE`
+is none of this: it may call itself, and is built,
+[*Small forms of later Fortran are taken where they are simple and
+change nothing*][].
 
-- **A unit that calls itself is refused when translating.** A call in a
+- **A unit that calls itself is refused when translating**, unless it is
+  a subroutine declared `RECURSIVE`. A call in a
   unit to the unit's own procedure, or to another of its entry points, is
   an error that names the line, as the reference compiler's is; a build
   that translates fails with it. Built: the analysis finds it as it
   settles what each name of the unit stands for.
 - **A unit reached again through others runs.** It sees what the first
   call stored in what the unit keeps, as it does in the reference
-  compiler's build, where kept state is static. Built: `DESIGN.md`, [*A
+  compiler's build, where kept state is static. Built: [*A
   kept scalar is in a local while its method runs*][].
 - **A setting has such a unit throw**, as the reference compiler's
   `-fcheck=recursion` has it stop, for finding such a call in a program
@@ -448,7 +449,8 @@ is given back rightly under the new.
 Refused today, with an error that names the line: "kept variables of two
 gigabytes or more in one program unit". The limit is the translator's
 own and not the language's or the machine's, and is to go. The reference
-sources come nowhere near it; their largest unit keeps 28 MB.
+sources come nowhere near it; their largest unit, the kernel pool, keeps
+27.6 MB.
 
 **What the language allows.** Each subscript is an `INTEGER`, 32 bits, so
 no one dimension has more than 2,147,483,647 elements. An array of several
@@ -504,3 +506,5 @@ the same arithmetic, with the sizes known only then.
 [*A context's memory comes from one heap*]: ../design/memory.md#a-contexts-memory-comes-from-one-heap
 [*A kept scalar is in a local while its method runs*]: ../design/emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
 [*Where a method keeps its local buffers is the context's to say*]: ../design/memory.md#where-a-method-keeps-its-local-buffers-is-the-contexts-to-say
+[*An allocatable array of a routine is an address, a record of it, and its bounds as variables*]: ../design/language-90.md#an-allocatable-array-of-a-routine-is-an-address-a-record-of-it-and-its-bounds-as-variables
+[*Small forms of later Fortran are taken where they are simple and change nothing*]: ../design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing

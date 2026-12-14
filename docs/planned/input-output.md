@@ -7,7 +7,7 @@ same is in [`docs/design`](../design).
 
 ## Input and output still to build
 
-`DESIGN.md` has what exists, which is the input and output of FORTRAN
+The design has what exists, which is the input and output of FORTRAN
 77. Left:
 
 - A unit given otherwise than by an integer, and an `INQUIRE` that names
@@ -25,12 +25,13 @@ same is in [`docs/design`](../design).
   that compiler bit for bit.
 - **A comma that ends a field read as a number before its width is
   used up**, which the reference compiler takes: the number is what
-  stands before the comma, and the next field begins after it. A comma
-  in such a field is a field that holds no number here.
-- **What the reference compiler refuses around `ENDFILE` and is taken
-  here**: a `WRITE` after it with no `BACKSPACE` or `REWIND` between,
-  which writes on from the end, and a second `ENDFILE` on a unit that
-  is after its end, which does nothing.
+  stands before the comma, and the next field begins after it. Here the
+  read fails, with the status 5010. Measured: `12,345` read by `(I5,I5)`
+  is 12 and 345 to the reference compiler's build.
+- **A second `ENDFILE` on a unit that is after its end** does nothing
+  here, and is refused by the reference compiler's build with the status
+  5001. A `WRITE` after one `ENDFILE` writes on from the end in both,
+  measured.
 - **More of the formats checked by cases that are made**: lists for the
   letters built before there were any, `I`, `F`, `E`, `D`, `L` and `A`,
   fields too narrow and formats that are wrong among them, and each new
@@ -38,14 +39,12 @@ same is in [`docs/design`](../design).
   compiler beside the two: *Conformance against a reference compiler:
   what is left*.
 
-**The screen and keyboard are files**, built, `DESIGN.md`, [*The screen and
+**The screen and keyboard are files**, built, [*The screen and
 the keyboard are units 6, 0 and 5 until a file is opened on them, and are
-asked for as any file is*][]. Left of it:
+asked for as any file is*][]. A `WRITE` to unit 6 after it was closed
+opens a file named for the unit, `fort.6`, as the reference compiler's
+build does, measured. Left of it:
 
-- **A `WRITE` to unit 6 after it was closed** fails here, and opens a file
-  named for the unit under the reference compiler. To be made the same
-  when a program is met that does it, under *A setting for each variance
-  from the reference compiler* if it is to stay a choice.
 - **The first column of a line written to a printer** was once an
   instruction to it, a blank for a new line, `1` for a new page. The
   reference compiler writes the character as it is, and so does this
@@ -59,19 +58,20 @@ informed, and so depends on how the code being run uses that output.
 A program translated to run on its own has the console, as the FORTRAN
 did; a library leaves the screen and keyboard unset, and the managed
 layer decides what it shows of what the program writes there, its error
-messages above all. Three things about files are decided and not built:
+messages above all. Two things about files are decided:
 
 - A program's contexts are to be configurable from the host's settings, the
   usual application settings among them. `FortranContextOptions` is what
-  they are read into; which memory a program's libraries keep their
-  variables in is to join it. Several named contexts are wanted, each its
-  own program.
+  they are read into, and the heap and the input and output a context is
+  made with are given beside it, to its constructor, as services a
+  container of the host's can hold. Several named contexts are wanted,
+  each its own program. Not built: the hosting package's.
 - A stream a host mounts is not read or written by the host while it is
-  mounted. Built: `DESIGN.md`, [*A stream a host mounts is the host's
+  mounted. Built: [*A stream a host mounts is the host's
   too*][].
 
 **A file read from memory, as a snapshot or mapped**, is built:
-`DESIGN.md`, [*A file on disk may be held in memory while it is read, as
+[*A file on disk may be held in memory while it is read, as
 a snapshot or mapped*][],
 with the contract of a region of memory taken for a file,
 `MemoryRegionFile`. Left of it:
@@ -94,7 +94,7 @@ with the contract of a region of memory taken for a file,
 
 **What a write does to a file on disk is a setting of its own**, and is
 built, all three answers of it for every way of holding a file:
-`DESIGN.md`, [*What a program may do to a file on disk is a setting of
+[*What a program may do to a file on disk is a setting of
 its own*][] and [*Under `CopyOnWrite` a program reads and writes, and
 nothing it does reaches the disk*][]. Left of it:
 
@@ -138,13 +138,13 @@ nothing it does reaches the disk*][]. Left of it:
   part of it lies behind, were not measured.
 
 **A file written in memory may be of any length**, and is built:
-`DESIGN.md`, [*A file kept in memory is blocks of the heap, and is never
+[*A file kept in memory is blocks of the heap, and is never
 moved*][]. Nothing of two gigabytes or more was written in a test, on a
 machine that may not have them.
 
 ## Input and output as a whole: what is left of what was decided
 
-Decided and built: `DESIGN.md`, from *An input or output statement is
+Decided and built: the design, from *An input or output statement is
 calls on the program's `FortranIOContext`* on, has the calls a
 translation makes, the two names for each thing, what is shared and
 what is a context's, and what a host's code sees of a statement. Left:
@@ -194,10 +194,12 @@ changes how every character value is written.
 
 ## Numbers as text, without a string for each
 
-A number written or read as text is made of strings today: the
-platform gives the digits of the value as one, the runtime rounds them
-as the reference compiler does and builds the field from pieces, each a
-string of its own, and the field is then copied to the record. It is
+A number written as text is made of strings today: the platform gives
+the digits of the value as one, the runtime rounds them as the
+reference compiler does and builds the field from pieces, each a string
+of its own, and the field is then copied to the record. Reading is
+nearly there: a whole number and a real are parsed from the field's
+bytes, and only a logical makes a string of its field. It is
 right to the character and it is slow: several short-lived objects for
 every number. The reference sources write little text, which is why it
 has not shown; a program that writes a table of a million numbers would
@@ -210,7 +212,8 @@ asks for and no change to a character of what is written:
   digits into bytes the caller gives it. The runtime rounds there and
   lays the field out in place, on the stack or in the record's own
   buffer, and makes no string.
-- **The same for reading**: a field's bytes parsed where they lie.
+- **The same for reading**: a field's bytes parsed where they lie, a
+  logical's too.
 - **The common cases first**: `F`, `E`, `D`, `G` and `I` with the widths
   programs use, and list-directed output. The rarest case, a value that
   looks exactly half way and needs its whole expansion, can stay as it

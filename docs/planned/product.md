@@ -93,7 +93,7 @@ readiness.
 `ROADMAP.md`, *A first release*, has the order of what is left, and under
 *Done* what is behind it: the toolkit's tests agreeing with the reference
 compiler's build, the round for speed, and the command with its build
-package. Two things of that order are decided here:
+package. One thing of that order is decided here:
 
 - **What is `public` is decided type by type before the first release**,
   the translation settings above all: a published type is a promise. The
@@ -103,11 +103,11 @@ package. Two things of that order are decided here:
 is built in a repository of its own and takes the translator and the
 runtime as packages, so packages of a development version are made from
 the first pipeline on, long before a release. How they are numbered and
-where they go is in `DESIGN.md`, [*A package's version is in the code, and
+where they go is in [*A package's version is in the code, and
 the build says what kind it is*][].
 
 **It is the first repository with pipelines.** Those that build every pull
-request and publish each merge are built; `DESIGN.md` has them under *A
+request and publish each merge are built; the design has them under *A
 package's version is in the code, and the build says what kind it is*.
 Left:
 
@@ -125,9 +125,10 @@ Left:
   some hundreds of megabytes for each platform. Where a pipeline needs
   it, to check Fortrania's samples again, the pipeline installs it as a
   step of its own, as the Fortran community's setup action does on Linux,
-  macOS and Windows runners. A test that needs it looks for it on the path
-  and, where it is missing, says that it was skipped and why, and never
-  passes in silence.
+  macOS and Windows runners. A test that needs it is to look for it on
+  the path and, where it is missing, say that it was skipped and why, and
+  never pass in silence. None of the tests needs it yet: the conformance
+  tool takes it, by `--compiler`, and is run by hand.
 
 What is learnt setting these up, the steps, what failed and the rules
 that came of it, is written down as it happens, to become rules and
@@ -324,9 +325,12 @@ checked. Neither decides the other.
 - **Checked, with arrays and offsets.** The second shape under *Back ends
   beyond C# source*, for a language that has neither pointers nor spans.
 
-A translation's settings would name the convention, as they name the
-target framework today. The first is the default and stays the one the
-measurements are made on.
+A translation's settings would name the convention, as the command names
+the framework a scaffold targets today, by `--framework`. The first is the
+default and stays the one the measurements are made on. The word is taken
+already in the code, by `EmitConvention`, for how procedures are named and
+how results and the lengths of text are passed; this choice is to have a
+name of its own.
 
 **Which language is written.** A writer decides spelling and nothing
 else, so a language is a writer over a tree that holds only what the
@@ -384,7 +388,7 @@ finished, under *A tree between the analysis and the writers*:
 
 ## The runtime can be handed out as source
 
-Translated code needs the Fortrania runtime. `DESIGN.md`, [*A project file
+Translated code needs the Fortrania runtime. [*A project file
 is written only when asked*][], has the ways that are built: its package in
 the translator's own version, which is the default for a library and a
 program alike, or a project. One more is decided and not built: the
@@ -424,7 +428,7 @@ translated code needs in any case.
 A library translated with Fortrania is published under a name of its own,
 by what it is and not by what made it. Its package has its own terms, its
 own version and its own support, and a name beneath Fortrania's would say
-of each what is not so: `DESIGN.md`, [*A translation keeps the terms of
+of each what is not so: [*A translation keeps the terms of
 its sources*][]. What makes such libraries one family is what each package
 says of itself. Not built, and to be before the first release, so that
 the first library another packs has it.

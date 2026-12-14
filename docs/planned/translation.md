@@ -7,7 +7,7 @@ translator's own speed and shape. One of the parts of what is planned, which
 
 ## What a translation's settings do not do yet
 
-`DESIGN.md`, [*What is translated is set out in settings files, and the
+[*What is translated is set out in settings files, and the
 project is its own*][], has what is built: the settings, their rules, the
 project they make, and the translator that translates one project or
 several from them. A setting to come under `emit` is named as those
@@ -38,7 +38,7 @@ one a file that gives none gets. Left to do:
   - **`standard`**, the language the source is written in, which
     decides whatever two standards read differently. With `f77`, a
     name that is a later function and a procedure of the translation
-    both is asked about, as `DESIGN.md`, [*Small forms of later Fortran
+    both is asked about, as [*Small forms of later Fortran
     are taken where they are simple and change nothing*][], has it; with
     a later standard it is the function. FORTRAN 66 is where this
     setting would matter most, a `DO` loop that runs once whatever its
@@ -108,7 +108,7 @@ against the FORTRAN source. What is left is the codes.
 **Built**: a run writes what it reported to a file, in SARIF, with what
 it found beyond messages, each under a rule named for what it is; and
 the build package says the last run's warnings again where it does not
-translate. `DESIGN.md`, [*The command is `fortrania`, and its first word
+translate. [*The command is `fortrania`, and its first word
 what to do*][] and [*A build that does not translate says the last run's
 warnings again*][]. A code takes the place of a rule's name when the codes
 below are designed.
@@ -157,11 +157,13 @@ is to be given to it, with no feature in it:
   benchmark project measures what is translated and not the
   translating; a measure of the second belongs there.
 - **What has grown past its shape.** The emitter of a unit is one class
-  in a dozen files that share its fields, and each feature added to
-  them; the statement parser and the symbol table builder likewise.
-  What is to be split, and what a tree between the analysis and the
-  writers, which has a section here, would take over, is to be decided
-  with the measurements beside it.
+  in fifteen files that share its fields, and each feature added to
+  them; the symbol table builder is one class in three, and the
+  statement parser one file of some fifteen hundred lines. What is to be
+  split, and what more the tree between the analysis and the writers
+  would take over, built as `emitted-code.md` has it under *A tree
+  between the analysis and the writers*, is to be decided with the
+  measurements beside it.
 - **Nothing that changes what is written**: the reference toolkit's
   translation is to be the same file for file before and after, which
   is the check a refactoring of this size needs.

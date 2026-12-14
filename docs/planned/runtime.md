@@ -7,7 +7,7 @@ what is built of the same is in [`docs/design`](../design).
 
 ## A library and its context: what is open
 
-`DESIGN.md`, [*A library is given the libraries it calls into, and asks
+[*A library is given the libraries it calls into, and asks
 its context for none*][] and [*A procedure is passed as its address and what
 it belongs to*][], has what is built. Left open:
 
@@ -15,9 +15,10 @@ it belongs to*][], has what is built. Left open:
   that calls back into a library. It does so itself today, on a context
   it knows.
 - **Whether a library can be disposed.** Each program unit's saved state
-  is a block of its own, so a library could give its blocks back, and
-  the test a routine already makes on first use could refuse a library
-  that was disposed, at no cost to a call. But the files it opened stay
+  is a piece carved from blocks of the context's, beside the pieces of
+  other libraries, so a library cannot give its own back unless its
+  units are carved apart; the test a routine already makes on first use
+  could refuse a library that was disposed, at no cost to a call. But the files it opened stay
   the context's, open until that ends, and what it shares is not its to
   free; so it would give back memory and nothing else. Not planned
   until a host is seen to need it.

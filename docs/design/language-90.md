@@ -261,7 +261,7 @@ taken in fixed form as well.
 - **It is not the target language's own statement for choosing.** That
   statement takes only values known when compiling and no run with an
   end left out, and would be faster only where the cases are many;
-  `PLANNED.md` has it among what the translator could write more
+  the plan has it among what the translator could write more
   simply.
 
 ## A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in

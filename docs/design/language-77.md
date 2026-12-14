@@ -137,7 +137,7 @@ any other number are, with the type's name where `float` would stand.
   halved after it was made, which overflowed at the top of the range
   and differed among the smallest numbers, and an infinite part or one
   that is zero now gives what that library gives. Two of its answers
-  are kept though better ones exist, and `PLANNED.md` says which.
+  are kept though better ones exist, and the plan says which.
 - **Under a format a complex value is two real ones**, its parts, each
   with an edit descriptor of its own, written and read. List-directed
   it is one value: the parts in parentheses with a comma between, set
@@ -153,7 +153,7 @@ any other number are, with the type's name where `float` would stand.
   variable is the two reals it is**, which is what programs use it
   for; it is aligned as one of its parts is. Written unformatted to a
   file of the other byte order, each part is turned round by itself.
-- **What is left**: `PLANNED.md`, [*`COMPLEX`: what is left*][].
+- **What is left**: [*`COMPLEX`: what is left*][].
 
 ## A loop that ends at a labelled statement is the same loop
 
@@ -186,7 +186,7 @@ finds one that is spelled.
   for, the last statement of the loop.
 - **A jump into a block or a loop from outside is refused**, with the
   lines of the jump and of the label. Older code may have it; none of the
-  libraries counted in `PLANNED.md` does.
+  libraries counted in the plan does.
 - **A label is `L` and its number.** No variable is spelled so, a
   variable's name being in lower case.
 - **A computed `GO TO` is its selector worked out once and a chain of
@@ -292,7 +292,7 @@ parsing is unaffected, and text it does not inspect passes through intact. A
 .NET `string` exists only where the runtime meets the system: the name of a
 file it opens, the command line, the text of an exception. Nothing on a
 computation path converts to or from UTF-16, and every length is in bytes.
-`PLANNED.md`, [*Text outside ASCII is not handled yet*][], has what is not built
+[*Text outside ASCII is not handled yet*][], has what is not built
 of it.
 
 ## Variables that share storage are pointers into one run of bytes
