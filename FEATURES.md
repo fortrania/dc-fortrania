@@ -67,7 +67,7 @@ A feature that is done may still differ from the reference compiler in a
 corner, and its row then links to each such variance, by the name
 [`VARIANCES.md`](VARIANCES.md) has it under. What is planned for a
 feature that is not built, and in what order, is in
-[`PENDING.md`](PENDING.md) and [`ROADMAP.md`](ROADMAP.md).
+[`PLANNED.md`](PLANNED.md) and [`ROADMAP.md`](ROADMAP.md).
 
 ## How much of each standard
 
@@ -539,7 +539,7 @@ standards are listed by their largest features only.
 
 What Fortrania gives that no standard of the language asks for. All of it
 is built; each row links to the heading of `docs/design` that has it, and
-what is planned of the kind is in [`PENDING.md`](PENDING.md).
+what is planned of the kind is in [`PLANNED.md`](PLANNED.md).
 
 ### Beside the language: what is translated, and when
 

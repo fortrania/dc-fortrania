@@ -10,7 +10,7 @@ undecided adds it here rather than mentioning it once in a conversation.
 ## Decisions pending
 
 - [ ] **The plan still speaks in the reference sources' words.**
-      What is in `docs/pending` was written beside the library Fortrania
+      What is in `docs/planned` was written beside the library Fortrania
       was made to translate, and says kernels, the kernel pool and the
       toolkit where a reader of this repository would say files, saved
       state and the reference sources. The rules have been reworded, and
@@ -28,7 +28,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       runs, used only in the methods written under a generic name, since
       anywhere else a host would have to cast at every call. A wrapper
       over managed memory needs neither: it takes a span, a truth value
-      or a reference, which C# tells apart already; `PENDING.md`, [*A
+      or a reference, which C# tells apart already; `PLANNED.md`, [*A
       managed layer made from a description*][], has that layer. The name of
       the second is open: an array that brings its description is a
       `FortranArray2D<T>` and the like, so a mark for one that brings
@@ -37,7 +37,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       timing beside it since it changes every routine that has one.
 - [ ] **Whether a chain of calls that returns to a unit is reported when
       translating.** What a routine called again while it runs meets is
-      decided, `PENDING.md`, [*Local buffers: what is not built*][], and
+      decided, `PLANNED.md`, [*Local buffers: what is not built*][], and
       all but the setting that has it throw is built. Left open there is
       a warning for a chain the translator can prove. Close by: choosing,
       when the setting is built.
@@ -47,7 +47,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       touched around the arena and the setting that clears every local,
       which are here too. Close by: each said once
       and pointed at, as its stage of `ROADMAP.md` is taken up.
-- [ ] **Where the publishing pipeline runs.** `PENDING.md`, [*Before
+- [ ] **Where the publishing pipeline runs.** `PLANNED.md`, [*Before
       Fortrania is published*][], has what weighs in it. Close by: choosing,
       before the first release.
 - [ ] **The release pipeline is not written.** Decided: pushing a tag
@@ -59,7 +59,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       in the code, a commit that is not on the default branch, and a
       version nuget.org already has. It also makes the release on the
       repository's host and attaches the command to it as a program that
-      stands alone, `PENDING.md`, [*What the command does not do yet*][].
+      stands alone, `PLANNED.md`, [*What the command does not do yet*][].
       Close by: the workflow, and trusted publishing set up on the
       nuget.org account, before the first release.
 - [ ] **What the packages show a caller is reviewed whole before the
@@ -165,7 +165,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       heap there is, `FortranHeap.Native`, is made from nothing. Close
       by: a `FortranHeapOptions` a host's settings bind to, as
       `FortranIO` is made from `FortranIOOptions`, with the heaps
-      `docs/pending/memory.md` plans, [*A context's native memory comes
+      `docs/planned/memory.md` plans, [*A context's native memory comes
       from one heap*][].
 - [ ] **Two paths to one file on disk are two files.** `DiskFileProvider`
       tells one file from another by its full path, so a file reached
@@ -194,7 +194,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       `IFortranHeap` does not have. Close by: a heap around any
       `IFortranHeap`, which hands on `Rent` and gives a block that tells
       it when it is made longer or given back, with the pool and the
-      budget `PENDING.md` plans written over it.
+      budget `PLANNED.md` plans written over it.
 - [ ] **Memory a host holds natively is mounted only as a
       `Memory<byte>`.** `MemoryFileProvider.Mount` takes managed memory,
       or what a `MemoryManager<byte>` of the host's makes of native
@@ -248,7 +248,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       a row links to the variances of its feature. Left: the tests that
       cover a row, beside its probe; the standards after Fortran 95 row by
       row, where they are listed by their largest features; what
-      `docs/pending/language-77.md` lists as not handled yet, as rows; the
+      `docs/planned/language-77.md` lists as not handled yet, as rows; the
       two tables of `VARIANCES.md` that are of another kind, written out
       as its variances are; and what the design says of a statement that
       only does what the language defines, taken out. Close by: each of
@@ -270,7 +270,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       largest library runs whole. Each change of the arrays, of free form
       and of what followed took what a library at hand wanted and
       refused the rest by name, and each such refusal is an entry of
-      `docs/pending` or a line of the design under *Not taken yet*, in
+      `docs/planned` or a line of the design under *Not taken yet*, in
       [*A statement over arrays is written as the loops it stands for*][]. A
       feature that is whole needs neither. Close by: the round held,
       over a list made then of every such refusal, each either built or
@@ -303,8 +303,8 @@ undecided adds it here rather than mentioning it once in a conversation.
 [*A class that holds its own instance was taken from nine ways to hold what a unit is*]: docs/design/input-output.md#a-class-that-holds-its-own-instance-was-taken-from-nine-ways-to-hold-what-a-unit-is
 [*A constructor of theirs leaves nothing to a default*]: docs/design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
 [*A statement over arrays is written as the loops it stands for*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit
-[*A managed layer made from a description*]: docs/pending/product.md#a-managed-layer-made-from-a-description
-[*Before Fortrania is published*]: docs/pending/product.md#before-fortrania-is-published
-[*Local buffers: what is not built*]: docs/pending/memory.md#local-buffers-what-is-not-built
-[*What the command does not do yet*]: docs/pending/tooling.md#what-the-command-does-not-do-yet
-[*A context's native memory comes from one heap*]: docs/pending/memory.md#a-contexts-native-memory-comes-from-one-heap
+[*A managed layer made from a description*]: docs/planned/product.md#a-managed-layer-made-from-a-description
+[*Before Fortrania is published*]: docs/planned/product.md#before-fortrania-is-published
+[*Local buffers: what is not built*]: docs/planned/memory.md#local-buffers-what-is-not-built
+[*What the command does not do yet*]: docs/planned/tooling.md#what-the-command-does-not-do-yet
+[*A context's native memory comes from one heap*]: docs/planned/memory.md#a-contexts-native-memory-comes-from-one-heap

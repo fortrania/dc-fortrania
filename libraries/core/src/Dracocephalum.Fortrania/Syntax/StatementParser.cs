@@ -4,7 +4,7 @@ namespace Dracocephalum.Fortrania.Syntax;
 
 /// <summary>
 /// Parses a classified statement into its parts. A kind or a form it does
-/// not handle is reported as unsupported, never skipped; docs/pending/language-77.md lists
+/// not handle is reported as unsupported, never skipped; docs/planned/language-77.md lists
 /// them under <i>FORTRAN 77 that Fortrania does not handle yet</i>.
 /// </summary>
 internal static class StatementParser

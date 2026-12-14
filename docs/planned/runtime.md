@@ -2,7 +2,7 @@
 
 What is open of a library and its context, a pool of contexts, the
 environment, a setting for each variance, and settings by platform. One of
-the parts of what is planned, which [`PENDING.md`](../../PENDING.md) lists;
+the parts of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists;
 what is built of the same is in [`docs/design`](../design).
 
 ## A library and its context: what is open

@@ -1,7 +1,7 @@
 # Files and who provides them: what is left
 
 What a `FortranIO` and its providers do not do yet. One of the parts of what
-is planned, which [`PENDING.md`](../../PENDING.md) lists; what is built of
+is planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built of
 the same is in [`docs/design`](../design).
 
 ## What a `FortranIO` and its providers do not do yet

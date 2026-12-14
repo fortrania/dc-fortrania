@@ -29,7 +29,7 @@ namespace Dracocephalum.Fortrania.Analysis;
 /// copy first, which is not written yet, and the statement is refused.
 /// </para>
 /// <para>
-/// <c>docs/pending/language-90.md</c>, <em>Arrays of the next language: the design to
+/// <c>docs/planned/language-90.md</c>, <em>Arrays of the next language: the design to
 /// build from</em>, has the design this is the first part of.
 /// </para>
 /// </remarks>

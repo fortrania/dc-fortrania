@@ -2,7 +2,7 @@
 
 The designs that Fortran 90 is built from, arrays first and free form and
 modules after, and what the libraries still need of it. One of the parts of
-what is planned, which [`PENDING.md`](../../PENDING.md) lists; what is built
+what is planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built
 of the same is in [`docs/design`](../design).
 
 ## What the libraries still need, counted

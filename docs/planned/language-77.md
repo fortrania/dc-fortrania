@@ -2,7 +2,7 @@
 
 What of FORTRAN 77 is not handled yet: the list, jumps, `COMPLEX`, and text
 outside ASCII. One of the parts of what is planned, which
-[`PENDING.md`](../../PENDING.md) lists; what is built of the same is in
+[`PLANNED.md`](../../PLANNED.md) lists; what is built of the same is in
 [`docs/design`](../design).
 
 ## Text outside ASCII is not handled yet

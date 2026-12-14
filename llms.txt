@@ -5,7 +5,7 @@
 > the parts of the design and of the plans are each short enough to be read in one piece.
 
 A document cites another by a link to a heading, so a heading's anchor leads to the passage. The design and the
-plans are in parts by area, under the same names in `docs/design` and `docs/pending`.
+plans are in parts by area, under the same names in `docs/design` and `docs/planned`.
 
 ## Start here
 
@@ -35,17 +35,17 @@ plans are in parts by area, under the same names in `docs/design` and `docs/pend
 
 ## Planned: decided and not built
 
-- [PENDING.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/PENDING.md): How the plans are kept, and what each file below holds
-- [docs/pending/emitted-code.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/emitted-code.md): A tree between the analysis and the writers, what could be written more simply, a checked build, measurements still to make
-- [docs/pending/language-77.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/language-77.md): What of FORTRAN 77 is not handled yet
-- [docs/pending/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/language-90.md): The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need
-- [docs/pending/memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/memory.md): Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more
-- [docs/pending/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/runtime.md): A library and its context, a pool of contexts, a setting for each variance, settings by platform
-- [docs/pending/input-output.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/input-output.md): The input and output still to build, and numbers as text without a string for each
-- [docs/pending/files.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/files.md): What a `FortranIO` and its providers do not do yet
-- [docs/pending/translation.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/translation.md): What the settings do not do yet, what a translation reports, the translator's own speed and shape
-- [docs/pending/tooling.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/tooling.md): What the command does not do yet, translating as a step of the build, conformance
-- [docs/pending/product.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/pending/product.md): What comes with publishing and after: variants of a library, messages in other languages, other back ends, a managed layer
+- [PLANNED.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/PLANNED.md): How the plans are kept, and what each file below holds
+- [docs/planned/emitted-code.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/emitted-code.md): A tree between the analysis and the writers, what could be written more simply, a checked build, measurements still to make
+- [docs/planned/language-77.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/language-77.md): What of FORTRAN 77 is not handled yet
+- [docs/planned/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/language-90.md): The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need
+- [docs/planned/memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/memory.md): Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more
+- [docs/planned/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/runtime.md): A library and its context, a pool of contexts, a setting for each variance, settings by platform
+- [docs/planned/input-output.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/input-output.md): The input and output still to build, and numbers as text without a string for each
+- [docs/planned/files.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/files.md): What a `FortranIO` and its providers do not do yet
+- [docs/planned/translation.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/translation.md): What the settings do not do yet, what a translation reports, the translator's own speed and shape
+- [docs/planned/tooling.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/tooling.md): What the command does not do yet, translating as a step of the build, conformance
+- [docs/planned/product.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/product.md): What comes with publishing and after: variants of a library, messages in other languages, other back ends, a managed layer
 
 ## Working in the repository
 

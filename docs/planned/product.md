@@ -3,7 +3,7 @@
 What comes with publishing and after: variants of a library, messages in
 other languages, other back ends, the runtime as source, a managed layer,
 and the versions of .NET. One of the parts of what is planned, which
-[`PENDING.md`](../../PENDING.md) lists; what is built of the same is in
+[`PLANNED.md`](../../PLANNED.md) lists; what is built of the same is in
 [`docs/design`](../design).
 
 ## The routines of extended precision the largest library can call

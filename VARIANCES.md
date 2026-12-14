@@ -12,7 +12,7 @@ each is about, and under its area there, as the rows of
 setting to come know it by, and stands under that name: where it is met,
 what the reference compiler does, what is done here, and why. The last two sections are of another kind: what a second compiler
 was seen to do in the same places, and where a result is one of several
-that are all right, and which is used. [`PENDING.md`](PENDING.md), [*A setting for each variance
+that are all right, and which is used. [`PLANNED.md`](PLANNED.md), [*A setting for each variance
 from the reference compiler*][], has what is to become of the rows below: each
 is to get a setting that turns the reference's behaviour back on, when a
 program is met that needs it.
@@ -120,7 +120,7 @@ program is met that needs it.
 - **Here** share it where they are of one project, and each have their own
   where they are of two
 - **Why:** libraries by many hands meet in a name by chance, and would write
-  over each other; `PENDING.md`, [*Common blocks: what is left*][], has how a
+  over each other; `PLANNED.md`, [*Common blocks: what is left*][], has how a
   wider sharing is to be said
 
 #### `stack-many-local-arrays`
@@ -463,7 +463,7 @@ measured so far. Its status values are its own numbers throughout, so
 only whether a statement fails is set side by side. Where it does what
 the reference compiler does, a program may count on that behaviour; where
 it does what the runtime does, the reference compiler's is the less
-likely to be relied on. [`PENDING.md`](PENDING.md), [*A setting for each
+likely to be relied on. [`PLANNED.md`](PLANNED.md), [*A setting for each
 variance from the reference compiler*][], has what this is for.
 
 | Where | Intel's compiler | Is as |
@@ -501,7 +501,7 @@ measured. None of them is a fault of either side.
 
 Each is also a candidate for a setting: a caller may want the more
 exact choice, or the faster one, over the reference compiler's digits.
-None has one yet; [`PENDING.md`](PENDING.md), [*A setting for each variance
+None has one yet; [`PLANNED.md`](PLANNED.md), [*A setting for each variance
 from the reference compiler*][], is where they are planned.
 
 | Where | The choices | Used here | Measured |
@@ -515,5 +515,5 @@ from the reference compiler*][], is where they are planned.
 | A complex quotient | the plain formula, which overflows where a square of the divisor's parts does; or scaling by the larger part first | scaling, as the reference compiler does in line | the same bits as the reference compiler for 4,000 quotients in each precision |
 
 [*How a file ends its lines is told from the file*]: docs/design/source.md#how-a-file-ends-its-lines-is-told-from-the-file
-[*A setting for each variance from the reference compiler*]: docs/pending/runtime.md#a-setting-for-each-variance-from-the-reference-compiler
-[*Common blocks: what is left*]: docs/pending/memory.md#common-blocks-what-is-left
+[*A setting for each variance from the reference compiler*]: docs/planned/runtime.md#a-setting-for-each-variance-from-the-reference-compiler
+[*Common blocks: what is left*]: docs/planned/memory.md#common-blocks-what-is-left

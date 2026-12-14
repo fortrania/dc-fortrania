@@ -107,7 +107,7 @@ summarizes it and writes it meets only what FORTRAN 77 has, and nothing
 after had to learn a new statement. The loops are those a programmer of
 FORTRAN 77 would have written, and what is done for such loops is done for
 these, a long fill or copy handed to the runtime among it. This is the first
-part of arrays as Fortran 90 has them; `PENDING.md`, [*Arrays of the next
+part of arrays as Fortran 90 has them; `PLANNED.md`, [*Arrays of the next
 language: the design to build from*][], has the whole and what is left.
 
 - **What is taken**: an assignment whose left side is a whole array or
@@ -257,7 +257,7 @@ taken in fixed form as well.
 - **It is not the target language's own statement for choosing.** That
   statement takes only values known when compiling and no run with an
   end left out, and would be faster only where the cases are many;
-  `PENDING.md` has it among what the translator could write more
+  `PLANNED.md` has it among what the translator could write more
   simply.
 
 ## A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in
@@ -265,7 +265,7 @@ taken in fixed form as well.
 A module is a program unit that is never called: a place with a name that
 holds what other units bring in by `USE`. Of what a module may hold, named
 constants are taken, which is what a library says the limits of its numbers
-by; `PENDING.md`, [*Free form and modules: the design to build from*][], has the
+by; `PLANNED.md`, [*Free form and modules: the design to build from*][], has the
 whole of the design and what is left of it.
 
 - **The class.** A library has a static class `Modules`, and each module
@@ -462,5 +462,5 @@ bounds until `ALLOCATE` gives it both.
   of an array that is not allocatable; `ERRMSG=` and the other keywords
   of `ALLOCATE`; and more than seven dimensions.
 
-[*Arrays of the next language: the design to build from*]: ../pending/language-90.md#arrays-of-the-next-language-the-design-to-build-from
-[*Free form and modules: the design to build from*]: ../pending/language-90.md#free-form-and-modules-the-design-to-build-from
+[*Arrays of the next language: the design to build from*]: ../planned/language-90.md#arrays-of-the-next-language-the-design-to-build-from
+[*Free form and modules: the design to build from*]: ../planned/language-90.md#free-form-and-modules-the-design-to-build-from

@@ -65,9 +65,9 @@ public sealed partial class DocumentLinkTests
     {
         // Act
         var sizes = Directory.GetFiles(Path.Combine(Root, "docs", "design"), "*.md")
-            .Concat(Directory.GetFiles(Path.Combine(Root, "docs", "pending"), "*.md"))
+            .Concat(Directory.GetFiles(Path.Combine(Root, "docs", "planned"), "*.md"))
             .Append(Path.Combine(Root, "DESIGN.md"))
-            .Append(Path.Combine(Root, "PENDING.md"))
+            .Append(Path.Combine(Root, "PLANNED.md"))
             .Select(path => (Name: Path.GetFileName(path), Bytes: new FileInfo(path).Length))
             .ToList();
 
