@@ -2,7 +2,7 @@
 
 What the command does not do yet, translating as a step of the build, and
 what is left of conformance. One of the parts of what is planned, which
-[`PENDING.md`](../../PENDING.md) lists; what is built of the same is in
+[`PLANNED.md`](../../PLANNED.md) lists; what is built of the same is in
 [`docs/design`](../design).
 
 ## What the command does not do yet

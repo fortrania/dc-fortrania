@@ -356,7 +356,7 @@ and the build's own targets took its place.
   source. The stages before writing give the projects and messages and
   nothing of the analysis yet: what they hand a plugin is to be shaped by
   a plugin that needs it, and the tree the writers work on waits for *A
-  tree between the analysis and the writers*, in `PENDING.md`, before any
+  tree between the analysis and the writers*, in `PLANNED.md`, before any
   plugin sees it.
 - **What the translator's assembly makes public is what runs a
   translation and what a plugin is handed**, and nothing of how it

@@ -264,7 +264,7 @@ system's unless set:
   read without a lock while it grows. A file kept in memory is one with
   a name and a count of its units around it. It stands by itself so that
   it can be put after memory of a fixed length, a snapshot or a mapping,
-  for a file that outgrows it: `docs/pending/input-output.md`,
+  for a file that outgrows it: `docs/planned/input-output.md`,
   [*Input and output still to build*][], under *What a write does to a
   file on disk is a setting of its own*.
 
@@ -559,4 +559,4 @@ gigabytes.
   deleted while a host is saving it keeps its memory until the stream is
   disposed.
 
-[*Input and output still to build*]: ../pending/input-output.md#input-and-output-still-to-build
+[*Input and output still to build*]: ../planned/input-output.md#input-and-output-still-to-build

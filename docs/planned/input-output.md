@@ -2,7 +2,7 @@
 
 The input and output still to build, what is left of what was decided, and
 numbers as text without a string for each. One of the parts of what is
-planned, which [`PENDING.md`](../../PENDING.md) lists; what is built of the
+planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built of the
 same is in [`docs/design`](../design).
 
 ## Input and output still to build

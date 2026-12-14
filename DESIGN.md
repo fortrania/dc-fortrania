@@ -4,7 +4,7 @@ Why Fortrania is shaped as it is. The decisions are in
 [`docs/design`](docs/design), one file an area, each decision under a
 heading that states it; this page says how the whole works, in a few
 lines, and what each of those files holds. What is planned and not built
-is in [`PENDING.md`](PENDING.md).
+is in [`PLANNED.md`](PLANNED.md).
 
 ## In short
 

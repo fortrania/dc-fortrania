@@ -2,7 +2,7 @@
 
 Saved state, the heap, common blocks, the arena of frames, local buffers,
 and storage of two gigabytes or more. One of the parts of what is planned,
-which [`PENDING.md`](../../PENDING.md) lists; what is built of the same is
+which [`PLANNED.md`](../../PLANNED.md) lists; what is built of the same is
 in [`docs/design`](../design).
 
 ## Saved state is placed at translation and loaded at run time

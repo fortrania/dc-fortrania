@@ -115,7 +115,7 @@ replace by excluding, amend by saying so in the document — *Precedence* in
 | Making the runtime or translated code behave otherwise than the reference compiler or the reference sources do, or asked how it differs | [`VARIANCES.md`](VARIANCES.md) — every deliberate difference, with what the reference does, what this does and why; add the row in the change that makes it |
 | Asked what comes next, in what order, which versions of the language are to follow, or what a piece of work waits for | [`ROADMAP.md`](ROADMAP.md) — the stages in order, each a paragraph that names where its detail is; changed first when the order changes |
 | Understanding how a part of it works, or why it is built as it is | [`DESIGN.md`](DESIGN.md) — how the whole works in a few lines, and which file of [`docs/design`](docs/design) holds each area; read that one file, each decision is a heading there |
-| Building the translator or the runtime, or asked what is planned and how it is to be done | [`PENDING.md`](PENDING.md) — which file of [`docs/pending`](docs/pending) holds the plans of each area, approaches decided ahead of the code; a section moves to the file of the same name in [`docs/design`](docs/design) when it is built |
+| Building the translator or the runtime, or asked what is planned and how it is to be done | [`PLANNED.md`](PLANNED.md) — which file of [`docs/planned`](docs/planned) holds the plans of each area, approaches decided ahead of the code; a section moves to the file of the same name in [`docs/design`](docs/design) when it is built |
 
 ## The documents, and how to read and change them
 
@@ -124,15 +124,15 @@ answers a question in one read. [`llms.txt`](llms.txt) lists them all,
 each by the address that gives it as text.
 
 - **Read the page at the root first, then one file.**
-  [`DESIGN.md`](DESIGN.md) and [`PENDING.md`](PENDING.md) say what each
-  file of `docs/design` and `docs/pending` holds; the two folders use the
+  [`DESIGN.md`](DESIGN.md) and [`PLANNED.md`](PLANNED.md) say what each
+  file of `docs/design` and `docs/planned` holds; the two folders use the
   same names, so what is built of an area and what is planned for it are
   one name apart.
 - **A decision is a heading that states it.** Cite it by a link to that
   heading; in prose the link is by reference, `[*Title*][]`, with where it
   leads at the end of the file, so that lines stay short.
 - **When a plan is built, move its section** from the file in
-  `docs/pending` to the file of the same name in `docs/design`, in the
+  `docs/planned` to the file of the same name in `docs/design`, in the
   same change, as headings that state what was decided.
 - **A row of [`FEATURES.md`](FEATURES.md) is the heading of its probe**,
   in `libraries/core/test/Dracocephalum.Fortrania.Tests/Features/Probes`.

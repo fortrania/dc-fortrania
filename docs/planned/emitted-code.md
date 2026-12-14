@@ -2,7 +2,7 @@
 
 A tree between the analysis and the writers, what could be written more
 simply, a checked build, and measurements still to make. One of the parts of
-what is planned, which [`PENDING.md`](../../PENDING.md) lists; what is built
+what is planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built
 of the same is in [`docs/design`](../design).
 
 ## A checked build stands in for the bounds checks

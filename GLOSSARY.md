@@ -3,7 +3,7 @@
 What the words used in this repository's code and documents mean here, one
 line each. A word of FORTRAN's own keeps the standard's meaning; it is listed
 where the code leans on it. Why something is as it is belongs in
-[`DESIGN.md`](DESIGN.md), and what is planned in [`PENDING.md`](PENDING.md).
+[`DESIGN.md`](DESIGN.md), and what is planned in [`PLANNED.md`](PLANNED.md).
 
 ## The program being translated
 

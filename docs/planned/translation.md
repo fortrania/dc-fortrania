@@ -2,7 +2,7 @@
 
 What the settings do not do yet, what a translation reports, and the
 translator's own speed and shape. One of the parts of what is planned, which
-[`PENDING.md`](../../PENDING.md) lists; what is built of the same is in
+[`PLANNED.md`](../../PLANNED.md) lists; what is built of the same is in
 [`docs/design`](../design).
 
 ## What a translation's settings do not do yet
