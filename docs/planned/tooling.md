@@ -17,8 +17,8 @@ do*][], has what is built. Left to do:
   by the pipeline that releases the packages, from the same commit.
   Other programs of this repository that are worth handing out go the
   same way.
-- **More first words than `translate`.** The command's shape leaves room
-  for them; none is planned. Fetching the sources, once thought of as a
+- **More first words than `translate` and `show`.** The command's shape
+  leaves room for them; none is planned. Fetching the sources, once thought of as a
   word of its own, is part of translating, by `--fetch`.
 - **A word can have other names.** A word typed short is found today
   only where what was typed is its start, so `cs` is `csharp`, and `vb`
@@ -87,14 +87,15 @@ builds print*][], has the result. Left:
   with it: more values of each type, and every format read as well as
   written.
 - **An exact referee**, for results that may differ from the reference
-  compiler's by a bit: `language-90.md`, *Arrays: what is still to build*, has what it is
-  for.
+  compiler's by a bit: `language-90.md`, *Arrays: what is still to
+  build*, has what it is for.
 - **The libraries' own test programs** run as the suite is. The suite
   tests what a compiler must take, one feature at a time, and little of
   what programs do with several at once; the libraries are the other
   half. BLAS and LINPACK were run against the reference compiler's
-  builds, by a program that is not kept, and agreed; the others
-  translate and are not run.
+  builds, by a program that is not kept, and agreed; so did LAPACK's own
+  test programs, in all 94 runs its build makes of them, by scripts that
+  are not kept either. The others translate and are not run.
 - **Small programs of this repository's own, one for a construct**, are
   tests of the emitter today, each with what the reference compiler's
   build printed. They are written as a construct is built, and not as a

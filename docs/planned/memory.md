@@ -141,22 +141,15 @@ it. Left of what was decided:
   each kind.
 - **The buffers of input and output** are managed arrays of the context's
   still, a record's, a line's and what is read ahead for a unit. They are
-  to be the heap's, and counted as a third use, when a store hands out
-  its bytes in place of a copy and there is something to gain by it.
-- **What a later standard's `ALLOCATE` takes** is memory that lives by
-  itself and is made longer, a `FortranHeapBlock` and its `Resize`,
-  which are built. A failure follows the standard from Fortran 90 on:
-  with `STAT=` the status is stored and the program goes on, with
-  `ERRMSG=`, from Fortran 2003, a message beside it; without it the
-  program ends in error. A translated `ALLOCATE` with `STAT=` catches what
-  the heap throws, a budget's refusal among it, as `IOSTAT=` catches a
-  failed statement, and one without it lets it go to the host. The
-  reference compiler gives 5020, *Insufficient virtual memory*, for memory
-  it could not have; 5014, *Attempt to allocate an allocated object*; and
-  1 for a `DEALLOCATE` of what is not allocated, and ends with a status of
-  1 without `STAT=`. What is made on entry, an array sized when the
-  program runs, and what an assignment makes larger, from Fortran 2003,
-  take no `STAT=`, and a failure there always ends the program.
+  to be the heap's, and counted as a use of their own, when a store hands
+  out its bytes in place of a copy and there is something to gain by it.
+- **What `ALLOCATE` takes** is built for the allocatable array of a
+  routine, with `STAT=` and the reference compiler's numbers:
+  [*An allocatable array of a routine is an address, a record of it, and
+  its bounds as variables*][]. Left: `ERRMSG=`, from Fortran 2003, a
+  message beside the status; and what an assignment makes larger, from
+  Fortran 2003 too, which takes no `STAT=`, so that a failure there
+  always ends the program.
 - **A block of address space kept, and filled as it is needed**, for a
   file in one block that is to be very large: the operating system is
   asked for the addresses of the largest the file may become and for
@@ -187,7 +180,10 @@ from chosen call by call, which is here the heap's own to say.
 
 [*A common block is storage of the context, declared by each
 library and taken on its first use*][], has what is built: `COMMON` for the
-libraries of one project. Left, in the order it is to be built:
+libraries of one project. A procedure of a module that names a common
+block is refused until the variables of a module are built, both being
+storage of the context's that a container holds. Left, in the order it
+is to be built:
 
 1. **The library that holds a block's `BLOCK DATA` is made with those
    that name the block.** `BLOCK DATA` is built, the design has it,
@@ -368,10 +364,12 @@ copy of the arena of its own. Left to do:
   - **An arena that grows**, one address moved on entry and put back on
     return, in place of fixed places and copies: a call through a
     procedure argument would then cost nothing more, every call a
-    little, and an exception would have something to undo. Later
-    standards want it, for a procedure that calls itself and for a
-    size known only when running; whether FORTRAN 77 is to have it too
-    is to be measured then.
+    little, and an exception would have something to undo. A
+    `RECURSIVE` subroutine is served without it, its buffers on the
+    stack and what is too large a frame each call takes; a size known
+    only when running is served by frames as well. Whether an arena
+    that grows serves both better, and FORTRAN 77 too, is to be
+    measured.
 - **What a statement function takes** stays on the stack in both modes, a
   few bytes for a value on its way.
 - **A procedure the host passes** reaches translated code through no
@@ -383,17 +381,19 @@ copy of the arena of its own. Left to do:
 - **Guard bytes between regions** in a debug build of the runtime,
   checked as a copy is closed, against a mistake in the layout that would
   let one routine overwrite another's buffers with nothing to see.
-- **The comparison to the last digit with the reference compiler's
-  build**, which was not run again in the arena's mode.
 - **A routine called again while it runs**, below.
 
 **A routine called again while it runs is treated as the reference
 compiler treats it.** FORTRAN 77 does not allow a procedure to call
 itself by any way round, and leaves that to the program: a compiler need
 not find it. The reference compiler does three things, tried with it, and
-a translation is to do the same three.
+a translation is to do the same three. A subroutine declared `RECURSIVE`
+is none of this: it may call itself, and is built,
+[*Small forms of later Fortran are taken where they are simple and
+change nothing*][].
 
-- **A unit that calls itself is refused when translating.** A call in a
+- **A unit that calls itself is refused when translating**, unless it is
+  a subroutine declared `RECURSIVE`. A call in a
   unit to the unit's own procedure, or to another of its entry points, is
   an error that names the line, as the reference compiler's is; a build
   that translates fails with it. Built: the analysis finds it as it
@@ -504,3 +504,5 @@ the same arithmetic, with the sizes known only then.
 [*A context's memory comes from one heap*]: ../design/memory.md#a-contexts-memory-comes-from-one-heap
 [*A kept scalar is in a local while its method runs*]: ../design/emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
 [*Where a method keeps its local buffers is the context's to say*]: ../design/memory.md#where-a-method-keeps-its-local-buffers-is-the-contexts-to-say
+[*An allocatable array of a routine is an address, a record of it, and its bounds as variables*]: ../design/language-90.md#an-allocatable-array-of-a-routine-is-an-address-a-record-of-it-and-its-bounds-as-variables
+[*Small forms of later Fortran are taken where they are simple and change nothing*]: ../design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing

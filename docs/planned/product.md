@@ -93,7 +93,7 @@ readiness.
 `ROADMAP.md`, *A first release*, has the order of what is left, and under
 *Done* what is behind it: the toolkit's tests agreeing with the reference
 compiler's build, the round for speed, and the command with its build
-package. Two things of that order are decided here:
+package. One thing of that order is decided here:
 
 - **What is `public` is decided type by type before the first release**,
   the translation settings above all: a published type is a promise. The
@@ -125,9 +125,10 @@ Left:
   some hundreds of megabytes for each platform. Where a pipeline needs
   it, to check Fortrania's samples again, the pipeline installs it as a
   step of its own, as the Fortran community's setup action does on Linux,
-  macOS and Windows runners. A test that needs it looks for it on the path
-  and, where it is missing, says that it was skipped and why, and never
-  passes in silence.
+  macOS and Windows runners. A test that needs it is to look for it on
+  the path and, where it is missing, say that it was skipped and why, and
+  never pass in silence. None of the tests needs it yet: the conformance
+  tool takes it, by `--compiler`, and is run by hand.
 
 What is learnt setting these up, the steps, what failed and the rules
 that came of it, is written down as it happens, to become rules and
@@ -324,9 +325,12 @@ checked. Neither decides the other.
 - **Checked, with arrays and offsets.** The second shape under *Back ends
   beyond C# source*, for a language that has neither pointers nor spans.
 
-A translation's settings would name the convention, as they name the
-target framework today. The first is the default and stays the one the
-measurements are made on.
+A translation's settings would name the convention, as the command names
+the framework a scaffold targets today, by `--framework`. The first is the
+default and stays the one the measurements are made on. The word is taken
+already in the code, by `EmitConvention`, for how procedures are named and
+how results and the lengths of text are passed; this choice is to have a
+name of its own.
 
 **Which language is written.** A writer decides spelling and nothing
 else, so a language is a writer over a tree that holds only what the

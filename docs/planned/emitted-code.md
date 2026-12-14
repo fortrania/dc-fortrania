@@ -214,10 +214,14 @@ offer, not a measurement to make.
 
 `docs/rules/portability.md`, *Alignment*, has why: 32-bit ARM needs a
 floating-point value, and a 64-bit integer loaded as a pair of words, at a
-multiple of 4. Every type the translator handles is 4 or 8 bytes, so only
-an `EQUIVALENCE` that shares a `CHARACTER` variable with a number can put
-one elsewhere, and its offsets are all known when translating. The
-toolkit has none such.
+multiple of 4. Every type the translator handles is 4 or 8 bytes, or two
+of 8, so three things put one elsewhere, and the offsets of each are known
+when translating: an `EQUIVALENCE` that shares a `CHARACTER` variable with
+a number; a number of a common block that the language puts straight
+after one of another size; and a variable of 4 bytes passed where a
+procedure takes a `DOUBLE PRECISION` argument. The translation reports the
+second as `unaligned-variable` and the third as `widened-argument`, and
+writes each as it writes any other.
 
 - **Each such variable is read and written through `Unsafe.ReadUnaligned`
   and `Unsafe.WriteUnaligned`**, at that place alone, and everything else is

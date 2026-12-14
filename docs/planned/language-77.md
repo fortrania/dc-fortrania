@@ -72,7 +72,11 @@ each of these is reported as unsupported and never translated by guess:
   constant alone, with or without a sign, is one. The arithmetic is the
   runtime's, which the translator would have to hold a second copy of.
 - An intrinsic function in a constant expression, which later standards
-  allow and FORTRAN 77 does not. The reference sources have none.
+  allow and FORTRAN 77 does not, but for those whose value is the one a
+  compiler works out, which are taken: the conversions, rounding to a
+  whole number, the square root, the absolute value, the largest and the
+  smallest, and the functions that ask about a type. The reference
+  sources have none.
 - An include file that holds an executable statement or an `ENTRY`. Every
   include file of the reference sources holds declarations alone.
 - A type of a size other than `INTEGER*4`, `LOGICAL*4`, `REAL*4`,
@@ -133,11 +137,23 @@ each of these is reported as unsupported and never translated by guess:
   It is refused with its line, and not built until a source has it: none
   of the eight libraries counted has an `ENTRY` at all, and the four
   units of the validation suite that have one have no jump.
+- Refused besides, each by name and met in no library counted: a call
+  with alternate returns of a subroutine the program does not define; a
+  procedure passed as an argument that the program does not define; a
+  logical argument of a statement function passed on to a procedure; a
+  statement function of type `CHARACTER`, with an argument of assumed
+  length, or that makes a value longer than the stack takes; entry points
+  whose results differ in type, one used through the name of another; a
+  concatenation with an operand of assumed length outside an assignment,
+  or one assigned to part of itself; and an assumed size in a dimension
+  that is not the last.
 
 ## Jumps: what is left
 
 Built, every form the language has: [*A jump is written as
-a jump, and a label as a label*][]. Left:
+a jump, and a label as a label*][]. A `GO TO` into a block or a loop from
+outside it, which the language does not allow, is refused with both
+lines. Left:
 
 - **A computed `GO TO` as a `switch`**, where a measurement shows it is
   worth it. It is a chain of tests today, which costs a comparison for

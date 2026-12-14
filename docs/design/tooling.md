@@ -58,6 +58,7 @@ layout already, for what is never published.
                                [--force] [--fetch never|once|always] [--inventory <file>]
                                [--diagnostics <file>] [--namespace <namespace>]
                                [--scaffold [--entry <program>] [--framework <framework>]]
+    fortrania show diagnostics <file>
     fortrania --version
 
 - **A run is one project, and its name is always given.** `--name` is the
@@ -131,8 +132,8 @@ layout already, for what is never published.
     writes one with `TranslationDiagnostics.Write`, and reads its
     errors and warnings back with `ReadMessages`.
 - **The first word is what to do, and the second what to translate to.**
-  Another thing to do, `build` or `run` say, is a word
-  beside `translate`, and another target a word beside `csharp`, each
+  Another thing to do is a word beside `translate`, as `show` is, and
+  another target a word beside `csharp`, each
   with options of its own. `translate` is the repository's own word for
   the job, its translator and its translations; `transpile` would say it
   compiles, which it does not. `csharp` is spelled out as other tools
@@ -149,8 +150,8 @@ layout already, for what is never published.
 - **Not a name made of the target**, as `f2c` and `f2j` are: that needs
   a name for each, and the obvious ones are not all free, `f2fs` being a
   file system and `f2` alone a tool that renames files. The short names
-  stay where they clash with nothing: the project is tagged `f2cs` and
-  `f2csharp`.
+  stay where they clash with nothing: the repository carries `f2cs` and
+  `f2csharp` among its topics on its host.
 - **One command, and no second name for it.** A tool package gives one
   command, so a short name would be a second package to publish and to
   keep in step, for what a start of each word already does at a prompt.
@@ -290,11 +291,14 @@ translator and the runtime always carry the same one, which is how a user
 knows which runtime a translation runs on. A component that is versioned
 apart carries a file of its own, found first; none does yet.
 
-What follows the number is not written anywhere. A build is one of three
+What follows the number is not written anywhere. A build is one of four
 kinds, and says which: one that is published nowhere, on a developer's
 machine or for a pull request, `0.1.0-dev`; the
 pipeline's build of the default branch, `0.1.0-ci.42`, with the pipeline's
-own counter; a release, `0.1.0` and nothing after it. So no commit exists
+own counter; a release with a label, `0.1.0-preview.3` or `0.1.0-rc.1`,
+the label set in `Version.props` and the counter of the release after
+it; and a release,
+`0.1.0` and nothing after it. So no commit exists
 only to change a version for a build, and a version cannot be told what it
 is not: a package without a label was built as a release. The counter
 stands after a dot, where it is compared as a number.

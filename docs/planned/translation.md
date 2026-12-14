@@ -157,11 +157,13 @@ is to be given to it, with no feature in it:
   benchmark project measures what is translated and not the
   translating; a measure of the second belongs there.
 - **What has grown past its shape.** The emitter of a unit is one class
-  in a dozen files that share its fields, and each feature added to
-  them; the statement parser and the symbol table builder likewise.
-  What is to be split, and what a tree between the analysis and the
-  writers, which has a section here, would take over, is to be decided
-  with the measurements beside it.
+  in fifteen files that share its fields, and each feature added to
+  them; the symbol table builder is one class in three, and the
+  statement parser one file of some fifteen hundred lines. What is to be
+  split, and what more the tree between the analysis and the writers
+  would take over, built as `emitted-code.md` has it under *A tree
+  between the analysis and the writers*, is to be decided with the
+  measurements beside it.
 - **Nothing that changes what is written**: the reference toolkit's
   translation is to be the same file for file before and after, which
   is the check a refactoring of this size needs.

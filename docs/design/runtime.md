@@ -137,8 +137,10 @@ has them said once for every provider.
 
 ## What a host decides for a program is one object
 
-`FortranContextOptions` holds it: where files and memory come from, the
-context's name and what else tells it from another, whether the console is
+`FortranContextOptions` holds it, and the heap and the input and output a
+context takes its memory and its files from are given beside it, to the
+constructor: the context's name and what else tells it from another,
+whether the console is
 the program's, its command line, whether it may run commands, its clock,
 what `RECL` counts, how a line ends, where local buffers are kept and how
 deep calls through an argument may go, `LocalBufferPlacement` and

@@ -81,9 +81,12 @@ undecided adds it here rather than mentioning it once in a conversation.
       host, a plugin or translated code, and the rest made internal, in
       a change of its own before the label comes off.
 - [ ] **Nothing stops a version that was released from being built
-      again.** `Version.props` holds the next release's number and is
-      raised by hand after a release; a ci build made before it is raised
-      sorts below the release it follows. Close by: a step of the ci
+      again, until the baseline is set.** `Version.props` holds the next
+      release's number and is raised by hand after a release; a ci build
+      made before it is raised sorts below the release it follows. A
+      number not above `VersionBaseline`, the release the packages are
+      validated against, fails the build already, once the baseline is
+      written after the first release. Close by: a step of the ci
       pipeline that fails when the version in the code is already on
       nuget.org, once there is a release to compare with.
 - [ ] **A build on a developer's machine has no feed.** It is numbered

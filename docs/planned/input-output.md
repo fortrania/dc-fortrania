@@ -59,13 +59,14 @@ informed, and so depends on how the code being run uses that output.
 A program translated to run on its own has the console, as the FORTRAN
 did; a library leaves the screen and keyboard unset, and the managed
 layer decides what it shows of what the program writes there, its error
-messages above all. Three things about files are decided and not built:
+messages above all. Two things about files are decided:
 
 - A program's contexts are to be configurable from the host's settings, the
   usual application settings among them. `FortranContextOptions` is what
-  they are read into; which memory a program's libraries keep their
-  variables in is to join it. Several named contexts are wanted, each its
-  own program.
+  they are read into, and the heap and the input and output a context is
+  made with are given beside it, to its constructor, as services a
+  container of the host's can hold. Several named contexts are wanted,
+  each its own program. Not built: the hosting package's.
 - A stream a host mounts is not read or written by the host while it is
   mounted. Built: [*A stream a host mounts is the host's
   too*][].
@@ -194,10 +195,12 @@ changes how every character value is written.
 
 ## Numbers as text, without a string for each
 
-A number written or read as text is made of strings today: the
-platform gives the digits of the value as one, the runtime rounds them
-as the reference compiler does and builds the field from pieces, each a
-string of its own, and the field is then copied to the record. It is
+A number written as text is made of strings today: the platform gives
+the digits of the value as one, the runtime rounds them as the
+reference compiler does and builds the field from pieces, each a string
+of its own, and the field is then copied to the record. Reading is
+nearly there: a whole number and a real are parsed from the field's
+bytes, and only a logical makes a string of its field. It is
 right to the character and it is slow: several short-lived objects for
 every number. The reference sources write little text, which is why it
 has not shown; a program that writes a table of a million numbers would
@@ -210,7 +213,8 @@ asks for and no change to a character of what is written:
   digits into bytes the caller gives it. The runtime rounds there and
   lays the field out in place, on the stack or in the record's own
   buffer, and makes no string.
-- **The same for reading**: a field's bytes parsed where they lie.
+- **The same for reading**: a field's bytes parsed where they lie, a
+  logical's too.
 - **The common cases first**: `F`, `E`, `D`, `G` and `I` with the widths
   programs use, and list-directed output. The rarest case, a value that
   looks exactly half way and needs its whole expansion, can stay as it
