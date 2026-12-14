@@ -25,12 +25,13 @@ namespace Dracocephalum.Fortrania.Analysis;
 /// every turn, an element or what a function gives, is read once into a
 /// variable before the loops. Where the array stored to stands on the
 /// right as well, the loops are right as they are only if each such
-/// section is the stored one or lies apart from it; any other wants a
-/// copy first, which is not written yet, and the statement is refused.
+/// section is the stored one or lies apart from it; any other, and two
+/// arrays that share storage, are worked out through a temporary array
+/// first, which is refused for text.
 /// </para>
 /// <para>
-/// <c>docs/planned/language-90.md</c>, <em>Arrays of the next language: the design to
-/// build from</em>, has the design this is the first part of.
+/// <c>docs/planned/language-90.md</c>, <em>Arrays: what is still to build</em>, has the design
+/// of the rest.
 /// </para>
 /// </remarks>
 internal sealed class ArrayStatementLowering

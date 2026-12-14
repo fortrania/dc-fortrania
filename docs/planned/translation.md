@@ -29,11 +29,12 @@ one a file that gives none gets. Left to do:
   assembly's alone, so that they meet no other.
 
 - **Which Fortran a source is written in, and how much beyond it is
-  taken.** Today every source is read one way: as FORTRAN 77, with the
-  small forms of later Fortran and the extensions every compiler has.
-  Three settings of a source are to say it instead, each optional, and
-  a source that gives none is read as widely as the translator can, as
-  now:
+  taken.** Today every source is read one way, in fixed form or free
+  as its file's name or a setting says: as everything the translator
+  takes, FORTRAN 77, what it has of Fortran 90 and the extensions
+  every compiler has. Three settings of a source are to say it
+  instead, each optional, and a source that gives none is read as
+  widely as the translator can, as now:
   - **`standard`**, the language the source is written in, which
     decides whatever two standards read differently. With `f77`, a
     name that is a later function and a procedure of the translation

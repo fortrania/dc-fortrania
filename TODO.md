@@ -266,28 +266,18 @@ undecided adds it here rather than mentioning it once in a conversation.
       read costs a pull request that changes only it. Close by: the
       measurement of where the time goes, and what is changed for it or
       why nothing is.
-- [ ] **What was taken in part is to be finished in one round**, once the
-      largest library runs whole. Each change of the arrays, of free form
-      and of what followed took what a library at hand wanted and
-      refused the rest by name, and each such refusal is an entry of
-      `docs/planned` or a line of the design under *Not taken yet*, in
-      [*A statement over arrays is written as the loops it stands for*][]. A
-      feature that is whole needs neither. Close by: the round held,
-      over a list made then of every such refusal, each either built or
-      said to stay out with its reason, and the entries it answers
-      taken out. To start the list from:
-  - **Arrays**: a section given to a procedure; a statement over arrays
-    that a labelled `DO` ends at; an array as a subscript; text in a
-    temporary array and text read from the array stored to; `MAXVAL`
-    and its like over more than one dimension, of an expression of
-    arrays or with a mask; `SUM`, `PRODUCT`, `DOT_PRODUCT` and the
-    rest; `TRANSFER` with no size or of a single value; an array worked
-    out as an argument of a function.
-  - **Free form**: a blank that counts, with a lexer of its own.
-  - **Kinds**: `KIND` of an expression; an argument given by name other
-    than the kind of a conversion.
-  - **`SELECT CASE`**: text that a function gives as the value.
-  - **Modules**: what the design has beyond a module of constants.
+- [ ] **What was taken in part is to be finished in one round**, and its
+      condition is met: the largest library runs whole, and its own
+      test programs give what the reference compiler's build gives.
+      Each change of Fortran 90 took what a library at hand wanted and
+      refused the rest by name. The refusals are kept once, at the end
+      of the design's heading for each feature in
+      [`docs/design/language-90.md`](docs/design/language-90.md), *Not
+      taken yet* or *Refused by name for now*; what is designed and not
+      built is in [`docs/planned/language-90.md`](docs/planned/language-90.md).
+      Close by: the round held over a list made then from those, each
+      refusal either built or said to stay out with its reason, and
+      the entries it answers taken out.
 - [ ] **What a context keeps for its units, looked at again: its name and
       how it grows.** What units keep between calls is carved, one piece
       after another, from blocks of 64 KB that are given back with the
@@ -302,7 +292,7 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 [*A class that holds its own instance was taken from nine ways to hold what a unit is*]: docs/design/input-output.md#a-class-that-holds-its-own-instance-was-taken-from-nine-ways-to-hold-what-a-unit-is
 [*A constructor of theirs leaves nothing to a default*]: docs/design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
-[*A statement over arrays is written as the loops it stands for*]: docs/design/language-90.md#a-statement-over-arrays-is-written-as-the-loops-it-stands-for-before-anything-else-looks-at-the-unit
+
 [*A managed layer made from a description*]: docs/planned/product.md#a-managed-layer-made-from-a-description
 [*Before Fortrania is published*]: docs/planned/product.md#before-fortrania-is-published
 [*Local buffers: what is not built*]: docs/planned/memory.md#local-buffers-what-is-not-built

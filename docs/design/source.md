@@ -184,7 +184,7 @@ never is. Lines keep their numbers.
   nothing in the language, so reading it as the preprocessor does
   changes no program.
 
-What the next language has beyond these is in `PLANNED.md`, [*Free form
-and modules: the design to build from*][].
+What is left of free form is in `docs/planned/language-90.md`,
+[*Free form: what is left*][].
 
-[*Free form and modules: the design to build from*]: ../planned/language-90.md#free-form-and-modules-the-design-to-build-from
+[*Free form: what is left*]: ../planned/language-90.md#free-form-what-is-left

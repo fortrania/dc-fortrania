@@ -87,8 +87,8 @@ builds print*][], has the result. Left:
   with it: more values of each type, and every format read as well as
   written.
 - **An exact referee**, for results that may differ from the reference
-  compiler's by a bit: *Arrays of the next language: the design to
-  build from* has what it is for.
+  compiler's by a bit: `language-90.md`, *Arrays: what is still to build*, has what it is
+  for.
 - **The libraries' own test programs** run as the suite is. The suite
   tests what a compiler must take, one feature at a time, and little of
   what programs do with several at once; the libraries are the other

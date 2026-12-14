@@ -107,8 +107,8 @@ summarizes it and writes it meets only what FORTRAN 77 has, and nothing
 after had to learn a new statement. The loops are those a programmer of
 FORTRAN 77 would have written, and what is done for such loops is done for
 these, a long fill or copy handed to the runtime among it. This is the first
-part of arrays as Fortran 90 has them; `PLANNED.md`, [*Arrays of the next
-language: the design to build from*][], has the whole and what is left.
+part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
+[*Arrays: what is still to build*][], has the rest.
 
 - **What is taken**: an assignment whose left side is a whole array or
   a section of one, with subscripts that run by any step, backwards
@@ -137,9 +137,9 @@ language: the design to build from*][], has the whole and what is left.
   an earlier turn stored.** That is so where a single subscript of the
   two is known to differ; where every dimension that runs is written as
   the stored one's; and where one dimension runs, by ones, from no
-  earlier than the stored one does. Anything else wants a copy first,
-  which is not written yet, and the statement is refused, as is one
-  between two arrays that share storage by `EQUIVALENCE`.
+  earlier than the stored one does. Anything else, and a statement
+  between two arrays that share storage by `EQUIVALENCE`, is worked out
+  through a copy first, below; one of text is refused.
 - **Shapes are set against each other when translating**, where they
   can be: two sections with as many elements whatever a variable in
   their subscripts is, `B(I-1:I, I-2:I)` being two by three, are seen
@@ -200,8 +200,12 @@ language: the design to build from*][], has the whole and what is left.
   statement can mean; the functions above over more than one dimension,
   of an expression of arrays, or with a mask; an expression of arrays
   in a list that is read or written; an array worked out as an argument
-  of a function, or of a call with labels to return to; `TRANSFER` with
-  no size, or of a single value; and text in a temporary array.
+  of a function, or of a call with labels to return to; a section given
+  to a procedure outside a statement over arrays; an array among the
+  values of an array constructor; `MAXLOC` and `MINLOC` with no
+  dimension given; `TRANSFER` with no size, of a single value, or of a
+  section whose elements do not lie together; and text in a temporary
+  array, or stored to from another section of itself.
 
 ## A kind is written as the type it names, before the names of the unit are gathered
 
@@ -265,8 +269,8 @@ taken in fixed form as well.
 A module is a program unit that is never called: a place with a name that
 holds what other units bring in by `USE`. Of what a module may hold, named
 constants are taken, which is what a library says the limits of its numbers
-by; `PLANNED.md`, [*Free form and modules: the design to build from*][], has the
-whole of the design and what is left of it.
+by; `docs/planned/language-90.md`, [*Modules: what is still to build*][], has the design of the
+rest.
 
 - **The class.** A library has a static class `Modules`, and each module
   of it a static class there of the module's name, in a file of its
@@ -462,5 +466,5 @@ bounds until `ALLOCATE` gives it both.
   of an array that is not allocatable; `ERRMSG=` and the other keywords
   of `ALLOCATE`; and more than seven dimensions.
 
-[*Arrays of the next language: the design to build from*]: ../planned/language-90.md#arrays-of-the-next-language-the-design-to-build-from
-[*Free form and modules: the design to build from*]: ../planned/language-90.md#free-form-and-modules-the-design-to-build-from
+[*Arrays: what is still to build*]: ../planned/language-90.md#arrays-what-is-still-to-build
+[*Modules: what is still to build*]: ../planned/language-90.md#modules-what-is-still-to-build
