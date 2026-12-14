@@ -7,7 +7,7 @@ of the same is in [`docs/design`](../design).
 
 ## A checked build stands in for the bounds checks
 
-`DESIGN.md`, [*Every argument is an address*][], has why every
+[*Every argument is an address*][], has why every
 argument is an address and what follows from it. Not built:
 
 A wrong index through a pointer corrupts memory silently, so a
@@ -78,7 +78,7 @@ among them, and a pass lowers what it lacks into what it has before the
 writer sees the tree. Which differences the core holds and which a pass
 removes is what the hand-written samples are to settle.
 
-**How far it is.** The tree is built, and `DESIGN.md` has it under *An
+**How far it is.** The tree is built, and the design has it under *An
 expression is a tree before it is text* and *A program unit is a tree
 before it is a file*: the emitter makes a tree of each program unit, and
 the C# writer gives the same files, to the byte, that the emitter gave
@@ -112,7 +112,7 @@ run before or after a stage.
 ## More that the translator can write more simply
 
 What keeps the behaviour exactly is done without a setting, as
-`DESIGN.md` has it under *Constants are joined when translating*; each of
+the design has it under *Constants are joined when translating*; each of
 these is known when translating, and each that is made for speed comes
 with its measurement, as `docs/rules/performance.md` asks. A number is the
 same only if it is the same bits the reference compiler gives, so a
@@ -132,11 +132,11 @@ rewrite of arithmetic is checked against that compiler and not argued.
   an expression written out again as the language writes it, which the
   messages could use as well.
 - **A character value compared with another.** Done for equality,
-  against a constant or a variable; `DESIGN.md` has it under *Equality
+  against a constant or a variable; the design has it under *Equality
   of character values is tested as equality*. An ordering, `NAME .LT.
   'K'`, still goes through the runtime's comparison, and is rare.
 - **A character value assigned.** One character to one is a store, and
-  the runtime moves short values itself; `DESIGN.md` has it under *A
+  the runtime moves short values itself; the design has it under *A
   short character value is assigned without the framework*. Left as
   calls: one character taken from a value whose length is not known when
   translating, and a blank assigned to a whole variable, which is a copy
@@ -147,7 +147,7 @@ rewrite of arithmetic is checked against that compiler and not argued.
   array, one with a step, and one that copies character elements are
   left as they are.
 - **A whole power of an integer known when translating.** A real raised
-  to 2, 3 or 4 is done, in the runtime and not by a pass; `DESIGN.md`
+  to 2, 3 or 4 is done, in the runtime and not by a pass; the design
   has it under *An integer power multiplies, in the reference compiler's
   order*. An integer raised to such a power still goes through the
   runtime's loop, and is rare in the reference sources.
@@ -161,10 +161,10 @@ counted there before it is built, as the joined constants were.
 made for speed come with a benchmark, and `tools/benchmarks` is where one
 is written. These are the questions it is to answer next, each a change
 that is not to be made before it does. A question that is answered leaves
-this list, for `DESIGN.md` where the answer shaped the code.
+this list, for the design where the answer shaped the code.
 
 - **Arguments by value.** Analysis says which arguments a procedure never
-  writes. A method now keeps a scalar argument in a local, `DESIGN.md`,
+  writes. A method now keeps a scalar argument in a local,
   [*A scalar argument is kept in a local*][], so the reading through an
   address is gone where it cost most; what is left to gain by passing
   such an argument as a value is the caller's side, a value in a register

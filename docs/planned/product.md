@@ -103,11 +103,11 @@ package. Two things of that order are decided here:
 is built in a repository of its own and takes the translator and the
 runtime as packages, so packages of a development version are made from
 the first pipeline on, long before a release. How they are numbered and
-where they go is in `DESIGN.md`, [*A package's version is in the code, and
+where they go is in [*A package's version is in the code, and
 the build says what kind it is*][].
 
 **It is the first repository with pipelines.** Those that build every pull
-request and publish each merge are built; `DESIGN.md` has them under *A
+request and publish each merge are built; the design has them under *A
 package's version is in the code, and the build says what kind it is*.
 Left:
 
@@ -384,7 +384,7 @@ finished, under *A tree between the analysis and the writers*:
 
 ## The runtime can be handed out as source
 
-Translated code needs the Fortrania runtime. `DESIGN.md`, [*A project file
+Translated code needs the Fortrania runtime. [*A project file
 is written only when asked*][], has the ways that are built: its package in
 the translator's own version, which is the default for a library and a
 program alike, or a project. One more is decided and not built: the
@@ -424,7 +424,7 @@ translated code needs in any case.
 A library translated with Fortrania is published under a name of its own,
 by what it is and not by what made it. Its package has its own terms, its
 own version and its own support, and a name beneath Fortrania's would say
-of each what is not so: `DESIGN.md`, [*A translation keeps the terms of
+of each what is not so: [*A translation keeps the terms of
 its sources*][]. What makes such libraries one family is what each package
 says of itself. Not built, and to be before the first release, so that
 the first library another packs has it.

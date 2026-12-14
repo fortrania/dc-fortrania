@@ -7,7 +7,7 @@ outside ASCII. One of the parts of what is planned, which
 
 ## Text outside ASCII is not handled yet
 
-`DESIGN.md`, [*The bytes of a character value are UTF-8*][], has what is built: a
+[*The bytes of a character value are UTF-8*][], has what is built: a
 `CHARACTER` value is a run of single bytes, the bytes are taken to be
 UTF-8, and a .NET `string` exists only where the runtime meets the
 system. Left to do:
@@ -36,7 +36,7 @@ each of these is reported as unsupported and never translated by guess:
 - A subroutine with alternate returns passed as an argument, or called
   through a dummy argument. `GO TO` in its three forms, the arithmetic
   `IF`, `ASSIGN`, `ERR=` and `END=`, alternate returns and the labels
-  they go to are translated: `DESIGN.md`, [*A jump is written as a jump,
+  they go to are translated: [*A jump is written as a jump,
   and a label as a label*][].
 
 - **The clock as one of what a context is made with.** A context takes
@@ -59,13 +59,13 @@ each of these is reported as unsupported and never translated by guess:
   library, the command line, the environment and the clock, give
   neither. To be given where a host is seen to need it.
 - `LEN` and `INDEX` passed as arguments. Any other function of the
-  language that may be passed is: `DESIGN.md`, [*A function of the
+  language that may be passed is: [*A function of the
   language passed as an argument is a method of the runtime*][]. These two
   take character values, whose lengths a convention places.
 
 - A Hollerith constant compared with a number, or as an operand of
   arithmetic, which the reference compiler refuses too; and one after a
-  sign. Elsewhere they are translated: `DESIGN.md`, [*A Hollerith
+  sign. Elsewhere they are translated: [*A Hollerith
   constant is a character constant that a number may take*][].
 - Arithmetic on complex values in a constant expression: `PARAMETER ( Z
   = (1.0, 0.0) * 2 )` is said to be no constant expression. A complex
@@ -87,7 +87,7 @@ each of these is reported as unsupported and never translated by guess:
   `COMPLEX*32`, stays refused. Of the eight libraries, the tests of the
   largest and the validation suite, none declares any of these: the
   one size any of them names is `COMPLEX*16`.
-- **More of the small forms of Fortran 90**, taken as `DESIGN.md`,
+- **More of the small forms of Fortran 90**, taken as
   [*Small forms of later Fortran are taken where they are simple and
   change nothing*][], says. Not taken, because they are not simple, and
   left to the stage of that language: a
@@ -136,7 +136,7 @@ each of these is reported as unsupported and never translated by guess:
 
 ## Jumps: what is left
 
-Built, every form the language has: `DESIGN.md`, [*A jump is written as
+Built, every form the language has: [*A jump is written as
 a jump, and a label as a label*][]. Left:
 
 - **A computed `GO TO` as a `switch`**, where a measurement shows it is
@@ -162,7 +162,7 @@ a jump, and a label as a label*][]. Left:
 ## `COMPLEX`: what is left
 
 Built, and checked on Windows near the largest and the smallest numbers
-too: `DESIGN.md`, [*A complex value is one of two types of the
+too: [*A complex value is one of two types of the
 runtime's*][], and `VARIANCES.md`, *Where a result is one of several*.
 Left:
 

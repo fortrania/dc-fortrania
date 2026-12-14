@@ -122,7 +122,7 @@ one for itself.
 How a file is treated is said by `FortranFileMemoryMode`, what it has in
 memory, `FortranFileAccess`, what a program may do to it, and
 `FortranFileMemoryRetention`, how long what is held is kept. They began as
-the disk provider's and are named for a file, since the plan in `PLANNED.md`
+the disk provider's and are named for a file, since the plan
 has them said once for every provider.
 
 - **`FortranFileAccess` is what the platform's `FileAccess` is**: read
@@ -258,7 +258,7 @@ The runtime needs no container, and nothing in it is in the way of one:
   and not the collector some time after.
 
 What registers them, and binds the options from a host's settings, is
-the hosting package's: `PLANNED.md`, [*One caller at a time, and a pool of
+the hosting package's: [*One caller at a time, and a pool of
 contexts*][].
 
 ## A constructor of theirs leaves nothing to a default

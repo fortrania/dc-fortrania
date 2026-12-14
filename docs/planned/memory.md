@@ -16,7 +16,7 @@ is not all allocated with the instance.
 
 Two decisions are kept apart, because the second cannot undo the first.
 Of them the emitter so far has one placement, *Lazy*, and one loading, on
-the first call; `DESIGN.md` describes it. The shared block, the choice
+the first call; the design describes it. The shared block, the choice
 between placements and every choice at run time are still to be built.
 
 **Placement, by the translator.** A unit's state is either part of one block
@@ -67,7 +67,7 @@ what is left.
 
 ## A context's native memory comes from one heap
 
-The heap is built for native memory, `DESIGN.md`, [*A context's memory
+The heap is built for native memory, [*A context's memory
 comes from one heap*][]: `FortranHeapContext`, which `StateMemory` and
 `StaticLayoutArena` take their memory from, and the shared `FortranHeap` behind
 it. Left of what was decided:
@@ -134,7 +134,7 @@ it. Left of what was decided:
   the arena's copies from native. What it needs of the heap's calls is
   built: a heap is told the use with every block, a context keeps a run
   of blocks for each use, and the runtime asks a heap through
-  `IFortranHeap`, `DESIGN.md`, [*A context's memory comes from one heap*][].
+  `IFortranHeap`, [*A context's memory comes from one heap*][].
   Left: the options, and a heap that chooses by them.
 - **Which is the default is measured** when there is more than one: a
   block taken and given back, and a context made, used and disposed, over
@@ -185,12 +185,12 @@ from chosen call by call, which is here the heap's own to say.
 
 ## Common blocks: what is left
 
-`DESIGN.md`, [*A common block is storage of the context, declared by each
+[*A common block is storage of the context, declared by each
 library and taken on its first use*][], has what is built: `COMMON` for the
 libraries of one project. Left, in the order it is to be built:
 
 1. **The library that holds a block's `BLOCK DATA` is made with those
-   that name the block.** `BLOCK DATA` is built, `DESIGN.md` has it,
+   that name the block.** `BLOCK DATA` is built, the design has it,
    and a library's own blocks have their first values from its own
    block data. Where the block data is in another library of the
    project, that library has to be made before the block is used, and
@@ -255,7 +255,7 @@ Not planned until something needs it:
 
 ## The arena of frames: what is left
 
-Built: the arena, and the translator writing for it: `DESIGN.md`, [*A
+Built: the arena, and the translator writing for it: [*A
 call that needs buffers of its own takes a frame*][]. Left:
 
 - **The arena of frames is not told of the frames taken only where the
@@ -321,7 +321,7 @@ call that needs buffers of its own takes a frame*][]. Left:
 
 ## Local buffers: what is not built
 
-`DESIGN.md`, [*Where a method keeps its local buffers is the context's to
+[*Where a method keeps its local buffers is the context's to
 say*][], has what is built: a context chooses the stack or its arena, each
 method with arrays or character variables takes them as one piece from
 one or the other by a test on entry, each project has a region laid out
@@ -356,7 +356,7 @@ copy of the arena of its own. Left to do:
   The stack stays the default for the check .NET makes on it, which an
   overrun of a buffer in the arena does not have.
 - **The three modes for where a unit's local buffers lie are built**,
-  as the context's setting: `DESIGN.md`, [*Where a method keeps its
+  as the context's setting: [*Where a method keeps its
   local buffers is the context's to say*][]. Left of it:
   - **Whether 4,096 bytes is the line to draw** between what is small
     and what is too large for the stack, and whether a translation is
@@ -400,7 +400,7 @@ a translation is to do the same three.
   settles what each name of the unit stands for.
 - **A unit reached again through others runs.** It sees what the first
   call stored in what the unit keeps, as it does in the reference
-  compiler's build, where kept state is static. Built: `DESIGN.md`, [*A
+  compiler's build, where kept state is static. Built: [*A
   kept scalar is in a local while its method runs*][].
 - **A setting has such a unit throw**, as the reference compiler's
   `-fcheck=recursion` has it stop, for finding such a call in a program

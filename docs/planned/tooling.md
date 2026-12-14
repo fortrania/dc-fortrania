@@ -7,7 +7,7 @@ what is left of conformance. One of the parts of what is planned, which
 
 ## What the command does not do yet
 
-`DESIGN.md`, [*The command is `fortrania`, and its first word what to
+[*The command is `fortrania`, and its first word what to
 do*][], has what is built. Left to do:
 
 - **A program that stands alone**, for a machine without .NET installed:
@@ -37,7 +37,7 @@ do*][], has what is built. Left to do:
 
 ## Translating as a step of the build
 
-Built: `DESIGN.md`, [*A project translates its FORTRAN as it builds*][], has
+Built: [*A project translates its FORTRAN as it builds*][], has
 the package. Left to do:
 
 - **The translated library's repository committing what it writes.** It
@@ -74,7 +74,7 @@ the package. Left to do:
 
 Built: `tools/conformance`, which sets a translation of a suite of
 programs against the reference compiler's builds of them, and the
-validation suite of FORTRAN 77 kept with it. `DESIGN.md`, [*The
+validation suite of FORTRAN 77 kept with it. [*The
 validation suite of the language prints what the reference compiler's
 builds print*][], has the result. Left:
 

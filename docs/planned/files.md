@@ -7,7 +7,7 @@ the same is in [`docs/design`](../design).
 ## What a `FortranIO` and its providers do not do yet
 
 Built: one `FortranIO` that says how each file is treated, by rules,
-over providers that only give bytes. `DESIGN.md` has it, from *A file
+over providers that only give bytes. The design has it, from *A file
 name goes to the provider a rule names, and a stream can be given a
 name* on. Left, each built when a host wants it:
 

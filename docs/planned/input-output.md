@@ -7,7 +7,7 @@ same is in [`docs/design`](../design).
 
 ## Input and output still to build
 
-`DESIGN.md` has what exists, which is the input and output of FORTRAN
+The design has what exists, which is the input and output of FORTRAN
 77. Left:
 
 - A unit given otherwise than by an integer, and an `INQUIRE` that names
@@ -38,7 +38,7 @@ same is in [`docs/design`](../design).
   compiler beside the two: *Conformance against a reference compiler:
   what is left*.
 
-**The screen and keyboard are files**, built, `DESIGN.md`, [*The screen and
+**The screen and keyboard are files**, built, [*The screen and
 the keyboard are units 6, 0 and 5 until a file is opened on them, and are
 asked for as any file is*][]. Left of it:
 
@@ -67,11 +67,11 @@ messages above all. Three things about files are decided and not built:
   variables in is to join it. Several named contexts are wanted, each its
   own program.
 - A stream a host mounts is not read or written by the host while it is
-  mounted. Built: `DESIGN.md`, [*A stream a host mounts is the host's
+  mounted. Built: [*A stream a host mounts is the host's
   too*][].
 
 **A file read from memory, as a snapshot or mapped**, is built:
-`DESIGN.md`, [*A file on disk may be held in memory while it is read, as
+[*A file on disk may be held in memory while it is read, as
 a snapshot or mapped*][],
 with the contract of a region of memory taken for a file,
 `MemoryRegionFile`. Left of it:
@@ -94,7 +94,7 @@ with the contract of a region of memory taken for a file,
 
 **What a write does to a file on disk is a setting of its own**, and is
 built, all three answers of it for every way of holding a file:
-`DESIGN.md`, [*What a program may do to a file on disk is a setting of
+[*What a program may do to a file on disk is a setting of
 its own*][] and [*Under `CopyOnWrite` a program reads and writes, and
 nothing it does reaches the disk*][]. Left of it:
 
@@ -138,13 +138,13 @@ nothing it does reaches the disk*][]. Left of it:
   part of it lies behind, were not measured.
 
 **A file written in memory may be of any length**, and is built:
-`DESIGN.md`, [*A file kept in memory is blocks of the heap, and is never
+[*A file kept in memory is blocks of the heap, and is never
 moved*][]. Nothing of two gigabytes or more was written in a test, on a
 machine that may not have them.
 
 ## Input and output as a whole: what is left of what was decided
 
-Decided and built: `DESIGN.md`, from *An input or output statement is
+Decided and built: the design, from *An input or output statement is
 calls on the program's `FortranIOContext`* on, has the calls a
 translation makes, the two names for each thing, what is shared and
 what is a context's, and what a host's code sees of a statement. Left:
