@@ -25,12 +25,13 @@ The design has what exists, which is the input and output of FORTRAN
   that compiler bit for bit.
 - **A comma that ends a field read as a number before its width is
   used up**, which the reference compiler takes: the number is what
-  stands before the comma, and the next field begins after it. A comma
-  in such a field is a field that holds no number here.
-- **What the reference compiler refuses around `ENDFILE` and is taken
-  here**: a `WRITE` after it with no `BACKSPACE` or `REWIND` between,
-  which writes on from the end, and a second `ENDFILE` on a unit that
-  is after its end, which does nothing.
+  stands before the comma, and the next field begins after it. Here the
+  read fails, with the status 5010. Measured: `12,345` read by `(I5,I5)`
+  is 12 and 345 to the reference compiler's build.
+- **A second `ENDFILE` on a unit that is after its end** does nothing
+  here, and is refused by the reference compiler's build with the status
+  5001. A `WRITE` after one `ENDFILE` writes on from the end in both,
+  measured.
 - **More of the formats checked by cases that are made**: lists for the
   letters built before there were any, `I`, `F`, `E`, `D`, `L` and `A`,
   fields too narrow and formats that are wrong among them, and each new
@@ -40,12 +41,10 @@ The design has what exists, which is the input and output of FORTRAN
 
 **The screen and keyboard are files**, built, [*The screen and
 the keyboard are units 6, 0 and 5 until a file is opened on them, and are
-asked for as any file is*][]. Left of it:
+asked for as any file is*][]. A `WRITE` to unit 6 after it was closed
+opens a file named for the unit, `fort.6`, as the reference compiler's
+build does, measured. Left of it:
 
-- **A `WRITE` to unit 6 after it was closed** fails here, and opens a file
-  named for the unit under the reference compiler. To be made the same
-  when a program is met that does it, under *A setting for each variance
-  from the reference compiler* if it is to stay a choice.
 - **The first column of a line written to a printer** was once an
   instruction to it, a blank for a new line, `1` for a new page. The
   reference compiler writes the character as it is, and so does this

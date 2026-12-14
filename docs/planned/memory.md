@@ -7,10 +7,11 @@ in [`docs/design`](../design).
 
 ## Saved state is placed at translation and loaded at run time
 
-Measured from the declarations of the main library: 327 of its 1,415 program
-units keep state between calls, 100.9 MB in all. The 50 units that keep more
-than 4 KB hold all but about 0.1 MB of it, the kernel pool alone 26 MB, and
-only 0.7 MB belongs to variables a `DATA` statement initializes. A program
+Measured from the declarations of the main library: 329 of its 1,420 files
+keep state between calls, 105.8 MB in all, and the support library 21.8 MB
+more. The 50 units that keep more than 4 KB hold all but 0.2 MB of it,
+the kernel pool alone 27.6 MB, and only 0.7 MB belongs to variables a
+`DATA` statement initializes. A megabyte here is a million bytes. A program
 that converts times and nothing else should not pay for the rest, so state
 is not all allocated with the instance.
 
@@ -448,7 +449,8 @@ is given back rightly under the new.
 Refused today, with an error that names the line: "kept variables of two
 gigabytes or more in one program unit". The limit is the translator's
 own and not the language's or the machine's, and is to go. The reference
-sources come nowhere near it; their largest unit keeps 28 MB.
+sources come nowhere near it; their largest unit, the kernel pool, keeps
+27.6 MB.
 
 **What the language allows.** Each subscript is an `INTEGER`, 32 bits, so
 no one dimension has more than 2,147,483,647 elements. An array of several

@@ -212,8 +212,8 @@ arena cannot.
   - **Sized on the reference sources**: 26 such buffers in the library,
     4 KB to 111 KB, take its region from 73 KB to 380 KB, and the test
     program's from 114 KB to 1.9 MB with the library's. What the units
-    keep for good, 122 MB in the library, is all the program's own
-    `SAVE`.
+    keep for good, 127.6 MB in the library and its support library,
+    105.8 MB of it the library's, is all the program's own `SAVE`.
   - **Measured** on the reference sources' test program, its families
     summed, against the translation before, turn about on the stack:
     484.2 s against 476.7 s, the mean of five runs each, 1.02 of it,
