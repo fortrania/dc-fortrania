@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fortrania.Conformance/Fortrania.Conformance.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Fortrania.Conformance.Tests/Fortrania.Conformance.Tests.csproj" />
+  </Folder>
+  <Project Path="../../libraries/core/src/Fortrania.Cli/Fortrania.Cli.csproj" />
+  <Project Path="../../libraries/core/src/Fortrania.Runtime/Fortrania.Runtime.csproj" />
+  <Project Path="../../libraries/core/src/Fortrania/Fortrania.csproj" />
+</Solution>

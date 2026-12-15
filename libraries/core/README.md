@@ -7,8 +7,8 @@ translated code runs on.
 |---|---|
 | Category | `libraries/` |
 | Kind | library |
-| Solution | `Dracocephalum.Fortrania.slnx` |
-| Projects | `src/Dracocephalum.Fortrania`, the translator; `src/Dracocephalum.Fortrania.Runtime`, what translated code calls; `src/Dracocephalum.Fortrania.Cli`, the command, `fortrania`; `src/Dracocephalum.Fortrania.Build`, the package a project references to translate as it builds; and a test project for each under `test/` |
+| Solution | `Fortrania.slnx` |
+| Projects | `src/Fortrania`, the translator; `src/Fortrania.Runtime`, what translated code calls; `src/Fortrania.Cli`, the command, `fortrania`; `src/Fortrania.Build`, the package a project references to translate as it builds; and a test project for each under `test/` |
 
 ## What it does
 
@@ -54,16 +54,16 @@ its own.
 Run these from this folder; the repository root has no solution, so a build
 there fails with `MSB1003` on purpose.
 
-    dotnet build Dracocephalum.Fortrania.slnx --nologo -v:q
-    dotnet test  Dracocephalum.Fortrania.slnx
+    dotnet build Fortrania.slnx --nologo -v:q
+    dotnet test  Fortrania.slnx
 
 The command is a .NET tool. From a build of this folder it runs as
 
-    dotnet run --project src/Dracocephalum.Fortrania.Cli -- translate csharp --name Example path/to/settings.json
+    dotnet run --project src/Fortrania.Cli -- translate csharp --name Example path/to/settings.json
 
 and, installed from its package, as
 
-    dotnet tool install --global Dracocephalum.Fortrania.Cli
+    dotnet tool install --global Fortrania.Cli
     fortrania translate csharp --name <project> [settings]...
 
 Run with nothing after its name it lists every option, and
@@ -81,7 +81,7 @@ and its first word what to do*][], has why it is shaped so; at a prompt
 A project translates as it builds with the build package, its settings
 files beside its project file:
 
-    <PackageReference Include="Dracocephalum.Fortrania.Build" PrivateAssets="all" />
+    <PackageReference Include="Fortrania.Build" PrivateAssets="all" />
 
 [`DESIGN.md`](../../DESIGN.md), [*A project translates its FORTRAN as it
 builds*][], has what it does and the properties it takes.

@@ -12,7 +12,7 @@ toolkit:
 repository:
   toolchains: [dotnet]                # what builds here, as a list: a monorepo may hold more than one. dotnet is the only one the toolkit has files for today; which a component is, its own folder says. Empty for a repository of documents, which builds nothing
   layout: "monorepo"                  # standalone | monorepo - AGENTS.md describes the chosen one; agentics/rules/layout.md describes both. standalone where no toolchain is listed
-  namespace: "Dracocephalum"          # PascalCase prefix of every assembly and namespace; empty where no toolchain is listed
+  namespace: "Fortrania"              # PascalCase prefix of every assembly and namespace; empty where no toolchain is listed
   # publish-safe - agentics/rules/security-reminders.md, "Names that are not yours to publish".
   #   true   everything written here is fit to publish: other repositories, projects, customers,
   #          systems and people are referred to by role, never by name, unless the name is already

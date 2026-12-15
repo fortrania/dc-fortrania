@@ -1,0 +1,55 @@
+# Fortrania.Cli
+
+`fortrania`, the command that translates FORTRAN 77 to C#. It is a .NET
+tool.
+
+## What it is
+
+    dotnet tool install --global Fortrania.Cli
+    fortrania translate csharp --name Example.Library --scaffold
+
+Run in a folder that holds a settings file, `fortrania.json` or
+`*.fortrania.json`, it translates what the file names and, with
+`--scaffold`, writes a project file where there is none, so that
+`dotnet build` builds the result. A settings file can be this short:
+
+    {
+      "output": ".",
+      "sources": [
+        { "name": "Core", "files": [ { "paths": [ "fortran/*.f" ] } ] }
+      ]
+    }
+
+Each source becomes one class, `Example.Library.Core` here, with a method
+for every subroutine and function, and each program unit a file of it
+under `Generated/`. The translated code keeps the routines, their names
+and their comments, and runs on
+[Fortrania.Runtime](https://www.nuget.org/packages/Fortrania.Runtime).
+
+`fortrania --help` lists the options. At a prompt a word may be shortened
+to any start of it that is no other's: `fortrania t cs --name Example`.
+
+To translate as a project builds, with no tool installed, use
+[Fortrania.Build](https://www.nuget.org/packages/Fortrania.Build).
+
+## What it does not do yet
+
+It translates FORTRAN 77, in fixed form and in free, and a part of
+Fortran 90. What of each standard it translates, feature by feature, is
+at <https://github.com/fortrania/dc-fortrania/blob/main/FEATURES.md>.
+It refuses a program unit that uses what it does not translate, naming
+the construct and the line, and never writes part of one.
+
+## What it writes
+
+What this tool writes is made from what it was given, and carries the terms
+of that and not this package's.
+
+## Terms
+
+Apache-2.0, the text of which is at <https://www.apache.org/licenses/LICENSE-2.0>.
+
+## Where to ask
+
+Questions, faults and requests go to <https://github.com/fortrania/dc-fortrania/issues>.
+The design and its reasons are at <https://github.com/fortrania/dc-fortrania>.

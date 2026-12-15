@@ -1,0 +1,47 @@
+# Fortrania
+
+Fortrania's translator as a library: it reads fixed-form FORTRAN 77 and
+writes C# that keeps the original routines, their names and their
+comments.
+
+## What it is
+
+Most uses want one of the two packages built on it and not this one:
+
+| To | Use |
+|---|---|
+| translate from a prompt or a script | [Fortrania.Cli](https://www.nuget.org/packages/Fortrania.Cli), the command `fortrania` |
+| translate as a project builds | [Fortrania.Build](https://www.nuget.org/packages/Fortrania.Build) |
+
+Refer to this one to run a translation from a program of your own, or to
+write a plugin, which takes part in a translation: before and after the
+sources are read, the program is analysed and the files are written.
+
+    var result = Translator.Run(project, new TranslationRunOptions());
+
+`Translator.Run` takes one project or several, each described by its
+settings, and gives back what it wrote and what it reported. What it
+writes runs on
+[Fortrania.Runtime](https://www.nuget.org/packages/Fortrania.Runtime).
+
+## What it does not do yet
+
+It translates FORTRAN 77, in fixed form and in free, and a part of
+Fortran 90. What of each standard it translates, feature by feature, is
+at <https://github.com/fortrania/dc-fortrania/blob/main/FEATURES.md>.
+It refuses a program unit that uses what it does not translate, naming
+the construct and the line.
+
+## What it writes
+
+What this tool writes is made from what it was given, and carries the terms
+of that and not this package's.
+
+## Terms
+
+Apache-2.0, the text of which is at <https://www.apache.org/licenses/LICENSE-2.0>.
+
+## Where to ask
+
+Questions, faults and requests go to <https://github.com/fortrania/dc-fortrania/issues>.
+The design and its reasons are at <https://github.com/fortrania/dc-fortrania>.

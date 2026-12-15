@@ -8,8 +8,8 @@ says where the two differ.
 |---|---|
 | Category | `tools/` |
 | Kind | tool |
-| Solution | `Dracocephalum.Fortrania.Conformance.slnx` |
-| Projects | `src/Dracocephalum.Fortrania.Conformance`, `test/Dracocephalum.Fortrania.Conformance.Tests` |
+| Solution | `Fortrania.Conformance.slnx` |
+| Projects | `src/Fortrania.Conformance`, `test/Fortrania.Conformance.Tests` |
 
 ## What it does
 
@@ -33,15 +33,15 @@ one kept, byte for byte.
 
 ## Run it
 
-    dotnet build Dracocephalum.Fortrania.Conformance.slnx --nologo -v:q
-    dotnet test  Dracocephalum.Fortrania.Conformance.slnx
+    dotnet build Fortrania.Conformance.slnx --nologo -v:q
+    dotnet test  Fortrania.Conformance.slnx
 
-    dotnet run --project src/Dracocephalum.Fortrania.Conformance -- suite --sources <folder> --work <folder>
+    dotnet run --project src/Fortrania.Conformance -- suite --sources <folder> --work <folder>
 
 For the suite kept with the tool:
 
-    dotnet run --project src/Dracocephalum.Fortrania.Conformance -- suite --sources src/Dracocephalum.Fortrania.Conformance/Suites/fcvs21 --pattern "*.FOR" --work <folder>
-    dotnet run --project src/Dracocephalum.Fortrania.Conformance -- verify --suite src/Dracocephalum.Fortrania.Conformance/Suites/fcvs21 --work <folder>
+    dotnet run --project src/Fortrania.Conformance -- suite --sources src/Fortrania.Conformance/Suites/fcvs21 --pattern "*.FOR" --work <folder>
+    dotnet run --project src/Fortrania.Conformance -- verify --suite src/Fortrania.Conformance/Suites/fcvs21 --work <folder>
 
 `suite` needs the reference compiler, gfortran, on the path, or named
 with `--compiler`; `verify` needs the network. The folder given as `--work` is emptied and filled again.

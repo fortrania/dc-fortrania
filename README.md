@@ -23,10 +23,10 @@ translated with it.
 
 | Piece | Package | What it is for |
 |---|---|---|
-| The command | `Dracocephalum.Fortrania.Cli`, a .NET tool | `fortrania translate csharp --name Example example.fortrania.json`, a translation run by hand or by a script |
-| The build package | `Dracocephalum.Fortrania.Build` | a project that references it translates its FORTRAN as it builds, again only when something it was made from changed |
-| The runtime | `Dracocephalum.Fortrania.Runtime` | what translated code calls: the FORTRAN intrinsics, character values, input and output, and a context that holds a program's state |
-| The translator | `Dracocephalum.Fortrania` | the library the command and the build package run, and the contract of a plugin, which takes part in a translation before and after each stage |
+| The command | `Fortrania.Cli`, a .NET tool | `fortrania translate csharp --name Example example.fortrania.json`, a translation run by hand or by a script |
+| The build package | `Fortrania.Build` | a project that references it translates its FORTRAN as it builds, again only when something it was made from changed |
+| The runtime | `Fortrania.Runtime` | what translated code calls: the FORTRAN intrinsics, character values, input and output, and a context that holds a program's state |
+| The translator | `Fortrania` | the library the command and the build package run, and the contract of a plugin, which takes part in a translation before and after each stage |
 
 A project's settings file names its sources, which may download
 themselves from an address and a hash the first time they are needed, and

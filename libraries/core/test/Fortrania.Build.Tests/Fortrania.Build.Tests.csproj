@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Fortrania.Cli/Fortrania.Cli.csproj" />
+    <ProjectReference Include="../../src/Fortrania.Runtime/Fortrania.Runtime.csproj" />
+    <!-- The package's props and targets, which the tests lay out beside the command as the package has them. -->
+    <None Include="../../src/Fortrania.Build/build/*.props;../../src/Fortrania.Build/build/*.targets" Link="package/build/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

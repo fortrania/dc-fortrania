@@ -7,8 +7,8 @@ so that a change made for speed comes with its figures.
 |---|---|
 | Category | `tools/` |
 | Kind | tool |
-| Solution | `Dracocephalum.Fortrania.Benchmarks.slnx` |
-| Projects | `src/Dracocephalum.Fortrania.Benchmarks`, `test/Dracocephalum.Fortrania.Benchmarks.Tests` |
+| Solution | `Fortrania.Benchmarks.slnx` |
+| Projects | `src/Fortrania.Benchmarks`, `test/Fortrania.Benchmarks.Tests` |
 
 ## What it does
 
@@ -31,15 +31,15 @@ as it is in the tree.
 
 ## Run it
 
-    dotnet build Dracocephalum.Fortrania.Benchmarks.slnx --nologo -v:q
-    dotnet test  Dracocephalum.Fortrania.Benchmarks.slnx
+    dotnet build Fortrania.Benchmarks.slnx --nologo -v:q
+    dotnet test  Fortrania.Benchmarks.slnx
 
 From this folder, always in `Release`:
 
-    dotnet run -c Release --project src/Dracocephalum.Fortrania.Benchmarks
-    dotnet run -c Release --project src/Dracocephalum.Fortrania.Benchmarks -- '*'
-    dotnet run -c Release --project src/Dracocephalum.Fortrania.Benchmarks -- 'StackEntry*.Choose*'
-    dotnet run -c Release --project src/Dracocephalum.Fortrania.Benchmarks -- --absolute --filter '*StackEntry*'
+    dotnet run -c Release --project src/Fortrania.Benchmarks
+    dotnet run -c Release --project src/Fortrania.Benchmarks -- '*'
+    dotnet run -c Release --project src/Fortrania.Benchmarks -- 'StackEntry*.Choose*'
+    dotnet run -c Release --project src/Fortrania.Benchmarks -- --absolute --filter '*StackEntry*'
 
 With no argument it lists the benchmarks and runs none. Patterns over
 `Class.Method`, `*` for anything, measure in pairs the candidates they

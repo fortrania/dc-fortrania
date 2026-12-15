@@ -45,7 +45,7 @@ FORTRAN compiler; writing one does.
 
 ## The command is `fortrania`, and its first word what to do
 
-`Dracocephalum.Fortrania.Cli` is a .NET tool whose command is
+`Fortrania.Cli` is a .NET tool whose command is
 `fortrania`, and `fortrania translate csharp` translates to C# the project
 settings files make.
 It is a thin program over `Translator.Run` and holds no rule of a
@@ -163,7 +163,7 @@ layout already, for what is never published.
 
 ## A project translates its FORTRAN as it builds
 
-`Dracocephalum.Fortrania.Build` is a package of build targets: a project
+`Fortrania.Build` is a package of build targets: a project
 that references it translates its own FORTRAN before it compiles, the way
 a project compiles `.proto` files, and comes after the projects it
 references, so that a build of a solution, of one project or of several
