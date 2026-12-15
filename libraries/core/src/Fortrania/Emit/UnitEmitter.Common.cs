@@ -167,7 +167,10 @@ internal sealed partial class UnitEmitter
                 continue;
             }
 
-            var field = CSharpEmitter.GetCommonField(block.Name);
+            // A procedure of a module reaches the block through the library
+            // it was made with, whose class holds the blocks of the library
+            // and its modules, and which the class of a module stands in.
+            var field = (_options.Module is null ? string.Empty : CSharpEmitter.LibraryField + ".") + CSharpEmitter.GetCommonField(block.Name);
             var address = new TreeExpression.Local(CommonLocal(block.Name));
             file.Add(new TreeStatement.Declare("byte*", address.Name, new TreeExpression.Local($"{field}.Address")));
             file.Add(new TreeStatement.If(

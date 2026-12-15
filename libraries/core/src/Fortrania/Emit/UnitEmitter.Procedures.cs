@@ -160,7 +160,7 @@ internal sealed partial class UnitEmitter
                 new TreeExpression.Local("this"));
         }
 
-        var target = FindAnywhere(procedure.Name)
+        var target = FindAnywhere(procedure.GlobalName)
             ?? throw Unsupported("a procedure as an argument that the program does not define");
 
         var forwarder = Forwarder(target);
@@ -169,7 +169,7 @@ internal sealed partial class UnitEmitter
             forwarder.Type == wanted
                 ? address
                 : new TreeExpression.Converted(wanted, new TreeExpression.Converted(forwarder.Type, address)),
-            new TreeExpression.Local(FindOwner(target.Name)?.Accessor ?? "this"));
+            GetHolder(target.Name));
     }
 
     private (string Name, string Type) Forwarder(ProcedureInterface target)
@@ -224,13 +224,20 @@ internal sealed partial class UnitEmitter
             throw Unsupported("a subroutine with alternate returns as an argument");
         }
 
-        var forwarder = (Name: $"_{MemberStem}_passes_{target.Name}", Type: PointerType(target.ResultType, types));
+        // A procedure of a module is known as the module's name, a dot
+        // and its own, and is a method of the module's class, which stands
+        // in its library's; a forwarder's name has the two the other way
+        // round, joined by a word no name of the language has.
+        var dot = target.Name.IndexOf('.', StringComparison.Ordinal);
+        var (module, plain) = dot < 0 ? (null, target.Name) : (target.Name[..dot], target.Name[(dot + 1)..]);
+        var forwarder = (Name: $"_{MemberStem}_passes_{plain}{(module is null ? string.Empty : "_of_" + module)}", Type: PointerType(target.ResultType, types));
         var returns = target.ResultType is { } result ? ResultType(result) : "void";
-        var owner = FindOwner(target.Name)?.QualifiedName ?? _options.ClassName;
-        var library = new TreeExpression.Local("library");
+        var libraryClass = FindOwner(target.Name)?.QualifiedName ?? _options.LibraryClassName ?? _options.ClassName;
+        var ownerClass = module is null ? libraryClass : $"{libraryClass}.{CSharpEmitter.ModulesClass}.{module}";
+        var owner = new TreeExpression.Local("owner");
         var forwarded = new TreeExpression.MemberCall(
-            library,
-            _options.Convention.ProcedureName(target.Name),
+            owner,
+            _options.Convention.ProcedureName(plain),
             [.. passed.Concat(passedLengths).Select(name => new TreeExpression.Local(name))]);
         _forwarderMethods.Add(new TreeMethod(
             [],
@@ -244,13 +251,13 @@ internal sealed partial class UnitEmitter
                 // the arena of its own, since it may call back into a library
                 // whose chain of calls is still running; the copy is closed
                 // however the call ends.
-                // What it is given is the library that has the procedure,
-                // which whoever passed it saw to: nothing is checked.
-                new TreeStatement.Declare(owner, "library", new TreeExpression.Call($"Unsafe.As<{owner}>", [new TreeExpression.Local("target")])),
-                new TreeStatement.Evaluate(new TreeExpression.Call("library.Context.StaticLayoutArena.Push", [])),
+                // What it is given is what has the procedure, a library or
+                // a module, which whoever passed it saw to: nothing is checked.
+                new TreeStatement.Declare(ownerClass, owner.Name, new TreeExpression.Call($"Unsafe.As<{ownerClass}>", [new TreeExpression.Local("target")])),
+                new TreeStatement.Evaluate(new TreeExpression.Call($"{owner.Name}.Context.StaticLayoutArena.Push", [])),
                 new TreeStatement.TryFinally(
                     [target.ResultType is null ? new TreeStatement.Evaluate(forwarded) : new TreeStatement.Return(forwarded)],
-                    [new TreeStatement.Evaluate(new TreeExpression.Call("library.Context.StaticLayoutArena.Pop", []))]),
+                    [new TreeStatement.Evaluate(new TreeExpression.Call($"{owner.Name}.Context.StaticLayoutArena.Pop", []))]),
             ])
         {
             IsPublic = false,

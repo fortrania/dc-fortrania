@@ -64,13 +64,9 @@ internal sealed partial class UnitEmitter
                 {
                     passesOnArgument = true;
                 }
-                else if (passed.GlobalName != passed.Name || _options.Module is not null)
-                {
-                    throw Unsupported("a procedure passed as an argument that is a module's, or passed from a procedure of a module");
-                }
                 else
                 {
-                    passes.Add(passed.Name);
+                    passes.Add(passed.GlobalName);
                 }
 
                 var (pointer, target) = PassedProcedure(passed, dummy);
@@ -122,6 +118,11 @@ internal sealed partial class UnitEmitter
         var plain = called is { Origin: { } origin } && global != name ? origin.Name : name;
         return new TreeExpression.Call($"{GetAccessPath(global)}{_options.Convention.ProcedureName(plain)}", [.. addresses, .. lengths]) { Procedure = global };
     }
+
+    // The instance that has a procedure, as an expression: this class's
+    // own where the procedure is of it.
+    private TreeExpression.Local GetHolder(string global) =>
+        new TreeExpression.Local(GetAccessPath(global).TrimEnd('.') is { Length: > 0 } path ? path : "this");
 
     // How the instance that has a procedure is reached from the class
     // being written, as what stands before the procedure's name in a

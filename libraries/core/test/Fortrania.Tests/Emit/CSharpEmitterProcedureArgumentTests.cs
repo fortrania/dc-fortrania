@@ -122,21 +122,21 @@ public class CSharpEmitterProcedureArgumentTests
             """
                 private static double _DRIVER_passes_SQUARE(object target, double* a1)
                 {
-                    Library library = Unsafe.As<Library>(target);
-                    library.Context.StaticLayoutArena.Push();
+                    Library owner = Unsafe.As<Library>(target);
+                    owner.Context.StaticLayoutArena.Push();
                     try
                     {
-                        return library.SQUARE(a1);
+                        return owner.SQUARE(a1);
                     }
                     finally
                     {
-                        library.Context.StaticLayoutArena.Pop();
+                        owner.Context.StaticLayoutArena.Pop();
                     }
                 }
 
             """.ReplaceLineEndings("\n"));
         file.ShouldContain("    private static byte* _DRIVER_passes_TAG(object target, byte* result, int result_len, int* a1)\n");
-        file.ShouldContain("            return library.TAG(result, result_len, a1);\n");
+        file.ShouldContain("            return owner.TAG(result, result_len, a1);\n");
         file.Split("private static double _DRIVER_passes_SQUARE").Length.ShouldBe(2);
         file.ShouldContain("@out[0] = APPLY(&_DRIVER_passes_SQUARE, this, Arg(&_d1, 2.0));");
         file.ShouldContain("@out[2] = RELAY((void*)(delegate*<object, double*, double>)&_DRIVER_passes_SQUARE, this, Arg(&_d1, 3.0));");
@@ -173,8 +173,8 @@ public class CSharpEmitterProcedureArgumentTests
         // Assert
         files[1].ShouldContain("(delegate*<object, byte*, int*, int, void> s, object s_target, int* n)");
         files[2].ShouldContain("private static void _BOTH_passes_SHOW(object target, byte* a1, int* a2, int a1_len)");
-        files[2].ShouldContain("library.Context.StaticLayoutArena.Push();");
-        files[2].ShouldContain("library.show_(a1, a2, a1_len);");
-        files[2].ShouldContain("library.Context.StaticLayoutArena.Pop();");
+        files[2].ShouldContain("owner.Context.StaticLayoutArena.Push();");
+        files[2].ShouldContain("owner.show_(a1, a2, a1_len);");
+        files[2].ShouldContain("owner.Context.StaticLayoutArena.Pop();");
     }
 }

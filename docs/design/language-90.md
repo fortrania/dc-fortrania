@@ -357,9 +357,17 @@ no longer.
   their order.
 - **Each procedure is a file of its own**, `Modules.NAME.PROCEDURE.g.cs`,
   beside the module's.
-- **Refused by name for now**: a function of a module that gives text, a
-  common block named in a procedure of a module, a procedure of a module
-  passed as an argument or one passed from within a module.
+- **A common block named in a procedure of a module** is the library's,
+  which the class of the module stands in and reaches through the library
+  it was made with: the blocks of the library and its modules are one
+  set.
+- **A procedure of a module passed as an argument** is given with the
+  instance of its module, reached as a call would reach it, from the
+  library, from the module itself or from another module; and a procedure
+  of the library passed from within a module is given with the library.
+  Its forwarder has the module's name after its own, since a name of the
+  language has no dot.
+- **Refused by name for now**: a function of a module that gives text.
 
 ## A name that stands for several procedures is written, at each reference, as the one the arguments suit
 

@@ -64,4 +64,7 @@ internal sealed record EmitOptions(string Namespace, string ClassName)
     /// of a module through the field that holds the module.
     /// </summary>
     public string? Module { get; init; }
+
+    /// <summary>Gets the name of the library's class, where the class written is a module's that stands in it; nothing where the class is the library's own.</summary>
+    public string? LibraryClassName { get; init; }
 }
