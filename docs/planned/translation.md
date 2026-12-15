@@ -99,6 +99,63 @@ one a file that gives none gets. Left to do:
 - **The runtime as source**, under *The runtime can be handed out as
   source*.
 
+## Which Fortran a source is written in is a setting, and nothing guesses it
+
+A source may say which standard it is written to, how far past it it may
+go, and which forms of compilers it uses besides; where it says nothing,
+it is translated as Fortrania reads Fortran. Decided with the owner on
+2026-12-15; nothing of it is built.
+
+- **`standard`: what the source means.** Where two standards mean
+  different things by one form, it picks the meaning: a `DO` loop whose
+  end is below its start runs no time in FORTRAN 77 and once in FORTRAN
+  66. What is newer than it is translated, and warned of; and so is what
+  it has deleted, `PAUSE` under Fortran 95.
+- **`limit`: how far past the standard the source may go.** What is newer
+  than it is refused. It is never below the standard.
+- **`extensions`: the forms of compilers that are no standard's**, a list
+  of names, which a source takes; any other it is warned of.
+- **With no standard set, Fortrania's reading is the standard**, and has
+  no name of its own: every standard's forms at once, where they do not
+  meet; the deleted ones kept, since none of them means anything else in
+  a later standard, `ASSIGN`, `PAUSE`, a `DO` variable that is real, the
+  `H` edit descriptor; and what is obsolescent kept as a matter of
+  course. Where two standards do mean different things by one form, it
+  takes the one most programs mean, the later as a rule, the `DO` loop of
+  FORTRAN 77 among them. It is what the reference compiler does when it
+  is not told a standard, and what the translator does already without
+  saying so.
+- **Where that reading departs from a standard, `VARIANCES.md` says so**,
+  in a section of its own beside those of another kind, by the edition it
+  departs from: each deleted form kept, as `ASSIGN` against Fortran 95,
+  and each meaning taken over another, as the `DO` loop against FORTRAN
+  66, with what that standard says and what is done here. Why the rule is
+  what it is goes to the design when it is built, and each row points to
+  it.
+- **The form of a source says nothing of its standard.** Fixed form is
+  Fortran 2023's as well as FORTRAN 77's, obsolescent and not deleted,
+  and the largest library is fixed form and Fortran 90; the reference
+  compiler's own documents say that the name of a file of free form
+  implies no standard. So a standard is set, and never taken from a
+  file's name or form.
+- **The first case: a procedure that calls itself.** Since Fortran 2018
+  a procedure may call itself unless it says `NON_RECURSIVE`; before, it
+  had to say `RECURSIVE`, and the reference compiler still holds to that.
+  With no standard set, or one of 2018 or later, a procedure calls itself
+  whether it says so or not; with an earlier standard, one that does so
+  unsaid is warned of; with a limit earlier than 2018 it is refused, as
+  the reference compiler refuses it. `RECURSIVE` itself is not FORTRAN
+  77's, and is warned of or refused there as any later form is. A
+  function still calls itself only where `RESULT` names its result: that
+  is the language's syntax and no rule of a standard. Nothing else has to
+  change for it: what may come back into a procedure is worked out from
+  the calls, whatever the procedure says, and a kept variable held in a
+  local is written back around such a call already, as a test of a
+  `RECURSIVE` function that changes one holds.
+- **What a translation found of each standard is reported**: the newest
+  standard each file used, worked out from the forms it met, which says
+  what a limit could be set to, and is no setting itself.
+
 ## What a translation reports is written to a file, and later has codes
 
 A run's errors and warnings are lines of text today, each a file, a line
