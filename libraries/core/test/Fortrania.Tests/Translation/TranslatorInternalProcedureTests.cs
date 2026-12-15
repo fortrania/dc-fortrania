@@ -135,17 +135,11 @@ public sealed class TranslatorInternalProcedureTests : IDisposable
         "subroutine h|integer n|parameter ( n = 3 )|call t|contains|subroutine t|print *, n|end subroutine t|end subroutine h",
         "T, a procedure inside H, names N of H")]
     [InlineData(
-        "subroutine h|character*4 c|c = f ( )|contains|character*4 function f ( )|f = 'abcd'|end function f|end subroutine h",
-        "F, a function inside H, gives text, which is not handled yet for a function inside another unit.")]
-    [InlineData(
         "subroutine h|call t|contains|subroutine t|end subroutine t|subroutine t|end subroutine t|end subroutine h",
         "H has two procedures of the name T inside it.")]
     [InlineData(
         "subroutine h|call t|contains|subroutine t|call u|contains|subroutine u|end subroutine u|end subroutine t|end subroutine h",
         "A procedure inside H has procedures of its own, which the language does not allow.")]
-    [InlineData(
-        "call t|contains|subroutine t|end subroutine t|end",
-        "A program unit without a name has procedures of its own after CONTAINS, which is not handled yet.")]
     public void Translate_WhenAProcedureInsideAnotherIsNotHandled_ShouldSayWhy(string body, string expected)
     {
         // Act
