@@ -80,6 +80,10 @@ where the code leans on it. Why something is as it is belongs in
 | Handle | A number that stands for a context where an object cannot be passed, in code that is not .NET above all. |
 | Library | A translated class, and an instance of it: one FORTRAN library as one context has it. It computes, and is handed everything else by its context. |
 | State block | The run of bytes in a context's memory where one program unit's kept variables lie. |
+| Element | One value of an array, what one set of subscripts names: a number, or one piece of text of the array's length. The language's own word. |
+| Element unit | What an array's address points at, the `TElementUnit` of `FortranArrayDescriptor<TElementUnit>`: a number for an array of numbers, whose element is one, and a byte for text, whose element is as many as its length. Not a unit, which is a file's number. |
+| Element size | The bytes of one element: its element units times the size of one. The descriptor's `ElementSize`, the `elem_len` of the descriptor Fortran gives C. |
+| Stride | The bytes from one element to the next along a dimension of an array: the element size where the elements lie together, more in a section that passes some over. The `sm` of the descriptor Fortran gives C. |
 | Unit | A number by which a FORTRAN program refers to an open file. Units belong to the context, so every library of a program sees the same file under the same number. Not a program unit, which is the other thing FORTRAN calls a unit and is written in full where the two could be taken for each other. |
 | Standard units | Units 6, 0 and 5: the screen, the error output and the keyboard, until a file is opened on them. |
 | Record | What one input or output statement transfers: a line of text, or a run of bytes of fixed length. |

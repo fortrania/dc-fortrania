@@ -5,7 +5,7 @@
 
 namespace Fortrania.Runtime;
 
-/// <summary>What kind of array a <see cref="FortranArrayDescriptor{T}"/> describes, which says who the memory behind it belongs to.</summary>
+/// <summary>What kind of array a <see cref="FortranArrayDescriptor{TElementUnit}"/> describes, which says who the memory behind it belongs to.</summary>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
 #else

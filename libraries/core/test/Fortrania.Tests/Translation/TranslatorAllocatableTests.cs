@@ -106,7 +106,7 @@ public sealed class TranslatorAllocatableTests : IDisposable
 
         // The kept array's record is among what the unit keeps, and the
         // other is given back as the routine is left.
-        kept.ShouldContain("FortranArrayDescriptor.GetKeptAllocatable<int>(_state + 0, 1, 4)");
+        kept.ShouldContain("FortranArrayDescriptor.GetKeptAllocatable<int>(_state + 0, 1)");
         kept.ShouldContain("FortranArrayDescriptor.InitializeAllocatable<byte>(&t_storage, 2, 3)");
         kept.ShouldContain("_context.ReleaseArray(t_array);");
         kept.ShouldNotContain("_context.ReleaseArray(k_array);");

@@ -52,9 +52,10 @@ internal sealed partial class UnitEmitter
         var type = symbol.Type!.Type.ToCSharpStorageType();
         var name = symbol.Name.ToCSharpLocal();
 
-        // An element of text is as long as the text, and any other the
-        // size of its type, which the runtime knows.
-        TreeExpression[] elementSize = symbol.Type.Type == DataType.Character ? [new TreeExpression.Integer(GetConstantLength(symbol))] : [];
+        // An element of text is as many bytes, its element units, as the
+        // text is long; any other is one element unit, its number, which
+        // the runtime takes when no count is given.
+        TreeExpression[] elementUnitCount = symbol.Type.Type == DataType.Character ? [new TreeExpression.Integer(GetConstantLength(symbol))] : [];
         if (IsKept(symbol))
         {
             file.Add(new TreeStatement.Declare(
@@ -65,7 +66,7 @@ internal sealed partial class UnitEmitter
                     [
                         Add(Plus(new TreeExpression.Local("_state")), Plus(new TreeExpression.Integer(_offsets[symbol.Name]))),
                         new TreeExpression.Integer(rank),
-                        new TreeExpression.Integer(ElementSize(symbol)),
+                        .. elementUnitCount,
                     ])));
             file.Add(new TreeStatement.Declare(type + "*", name, new TreeExpression.Local($"{name}{DescriptorSuffix}->Address")));
             return;
@@ -78,7 +79,7 @@ internal sealed partial class UnitEmitter
             name + DescriptorSuffix,
             new TreeExpression.Call(
                 $"FortranArrayDescriptor.InitializeAllocatable<{type}>",
-                [new TreeExpression.AddressOf(new TreeExpression.Local(name + StorageSuffix)), new TreeExpression.Integer(rank), .. elementSize])));
+                [new TreeExpression.AddressOf(new TreeExpression.Local(name + StorageSuffix)), new TreeExpression.Integer(rank), .. elementUnitCount])));
     }
 
     // ALLOCATE: each array in turn, and none after one that failed where
