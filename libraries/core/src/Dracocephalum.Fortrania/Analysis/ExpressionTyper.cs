@@ -161,6 +161,12 @@ internal sealed class ExpressionTyper
             throw at.Error("TRANSFER stands where it is not handled yet; it is taken in an assignment over arrays and as an argument of a CALL.");
         }
 
+        // One that asks about an array takes it whole, of any type.
+        if (ArrayInquiry.Contains(intrinsic.Name))
+        {
+            return ResolveInquiryType(reference, at);
+        }
+
         var first = ResolveType(reference.Arguments[0], at);
         if (Array.IndexOf(intrinsic.Accepts, first) < 0)
         {
@@ -193,6 +199,48 @@ internal sealed class ExpressionTyper
         }
 
         return intrinsic.Result ?? first;
+    }
+
+    // ALLOCATED is a logical value, and the rest whole numbers. The
+    // statements over arrays have SHAPE, and a bound with no dimension,
+    // written out before this is asked, where an array has room.
+    private DataType ResolveInquiryType(Expression.Reference reference, SourceLocation at)
+    {
+        var name = reference.Identifier;
+        var (array, dimension) = ArrayInquiry.GetArguments(reference, at);
+        var symbol = ArrayInquiry.FindArray(_table, array, name, at);
+        if (name == "ALLOCATED")
+        {
+            return symbol.IsAllocatable ? DataType.Logical : throw at.Error($"ALLOCATED is asked of {symbol.Name}, which is not an allocatable array.");
+        }
+
+        if (!ArrayInquiry.GivesOneValue(reference))
+        {
+            throw at.Error($"{name} with no dimension gives an array, which stands where an array is not handled yet; it is taken in an assignment over arrays and as an argument of a CALL.");
+        }
+
+        if (dimension is null)
+        {
+            return symbol.Dimensions[^1].Upper is null && name == "SIZE"
+                ? throw at.Error($"SIZE is asked of {symbol.Name} whole, and the language gives no size to an array whose last dimension is *.")
+                : DataType.Integer;
+        }
+
+        Expect(dimension, DataType.Integer, $"The dimension {name} is asked of", at);
+        if (dimension is Expression.Literal literal && int.TryParse(literal.Text, out var number))
+        {
+            if (number < 1 || number > symbol.Dimensions.Count)
+            {
+                throw at.Error($"{name} is asked of dimension {number} of {symbol.Name}, which has {symbol.Dimensions.Count}.");
+            }
+
+            if (name != "LBOUND" && number == symbol.Dimensions.Count && symbol.Dimensions[^1].Upper is null)
+            {
+                throw at.Error($"{name} is asked of the last dimension of {symbol.Name}, which is *, and the language gives it no upper bound.");
+            }
+        }
+
+        return DataType.Integer;
     }
 
     private DataType ResolveSubstringType(Expression.Substring substring, SourceLocation at)

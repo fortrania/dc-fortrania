@@ -197,7 +197,6 @@ internal sealed class ArrayStatementLowering
     private ArrayOperand Materialize(Expression expression, List<Statement> before, List<string> temporaries, SourceLocation at)
     {
         _hasLowered = true;
-        Expression.Literal ToNumber(long value) => new(DataType.Integer, value.ToString(CultureInfo.InvariantCulture));
         ArrayOperand Take(DataType type, Expression count)
         {
             if (type == DataType.Character)
@@ -283,15 +282,28 @@ internal sealed class ArrayStatementLowering
             _ => false,
         };
 
+        var isWritten = parsed.Statement is Statement.Write or Statement.Print;
+        IEnumerable<IOItem> Spread(Expression.ArrayConstructor constructor)
+        {
+            _hasLowered = true;
+            return constructor.Items.Select(IOItem (value) => new IOItem.Value(value));
+        }
+
         IReadOnlyList<IOItem> Lower(IReadOnlyList<IOItem> items) =>
         [
-            .. items.Select(IOItem (item) => item switch
+            .. items.SelectMany(IEnumerable<IOItem> (item) => item switch
             {
-                IOItem.Value value when IsSection(value) => LowerItem(
-                    GetOperand(value.Expression, at) ?? throw at.Error("An expression of arrays in a list that is read or written is not handled yet; a section by itself is."),
-                    at),
-                IOItem.ImpliedDo loop => loop with { Items = Lower(loop.Items) },
-                _ => item,
+                // What is written of an array constructor of single values
+                // is those values, one after another.
+                IOItem.Value { Expression: Expression.ArrayConstructor constructor } when isWritten && !constructor.Items.Any(HasArray) => Spread(constructor),
+                IOItem.Value value when IsSection(value) =>
+                [
+                    LowerItem(
+                        GetOperand(value.Expression, at) ?? throw at.Error("An expression of arrays in a list that is read or written is not handled yet; a section by itself is."),
+                        at),
+                ],
+                IOItem.ImpliedDo loop => [loop with { Items = Lower(loop.Items) }],
+                _ => [item],
             }),
         ];
 
@@ -338,6 +350,8 @@ internal sealed class ArrayStatementLowering
     // they lie in the array.
     private ParsedStatement LowerFunctions(ParsedStatement parsed)
     {
+        parsed = LowerInquiries(parsed);
+
         // A statement that names no such function is left the object
         // it is: what was noted of it by that stays true.
         if (!NameWalker.NamesIn(parsed.Statement).Any(Intrinsics.IsOverArray))
@@ -348,6 +362,109 @@ internal sealed class ArrayStatementLowering
         var at = new SourceLocation(parsed.Source.Line, null);
         return parsed with { Statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => LowerFunctions(expression, at)) };
     }
+
+    // A statement with what SIZE, SHAPE, LBOUND and UBOUND ask written
+    // out where it is not left to be written from an array's bounds.
+    private ParsedStatement LowerInquiries(ParsedStatement parsed)
+    {
+        if (!NameWalker.NamesIn(parsed.Statement).Any(ArrayInquiry.Contains))
+        {
+            return parsed;
+        }
+
+        var at = new SourceLocation(parsed.Source.Line, null);
+        return parsed with
+        {
+            Statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, part => part is Expression.Reference call ? LowerInquiry(call, at) : null)),
+        };
+    }
+
+    // What is asked of an array whole, with its arguments by place, is
+    // left to be written from the array's bounds, but where it gives an
+    // array, one number for each dimension, which is written out as an
+    // array constructor of what each dimension is asked. Of a section or
+    // an expression of arrays it is worked out here, from the subscripts
+    // that run. Nothing where a reference is none of them, or is already
+    // as it is to be.
+    private Expression? LowerInquiry(Expression.Reference call, SourceLocation at)
+    {
+        var name = call.Identifier;
+        if (!ArrayInquiry.Contains(name) || name == "ALLOCATED" || !IsIntrinsic(name))
+        {
+            return null;
+        }
+
+        var (array, dimension) = ArrayInquiry.GetArguments(call, at);
+        if (array is Expression.Name whole && _table.Find(whole.Identifier) is { IsArray: true, Kind: SymbolKind.Variable } symbol)
+        {
+            if (ArrayInquiry.GivesOneValue(call))
+            {
+                Expression.Reference plain = call with { Arguments = dimension is null ? [array] : [array, dimension] };
+                if (plain.Arguments.SequenceEqual(call.Arguments))
+                {
+                    return null;
+                }
+
+                _hasLowered = true;
+                return plain;
+            }
+
+            _hasLowered = true;
+            var each = name == "SHAPE" ? "SIZE" : name;
+            RequireIntrinsic(each, name, at);
+            return new Expression.ArrayConstructor(
+                [.. Enumerable.Range(1, symbol.Dimensions.Count).Select(Expression (index) => new Expression.Reference(each, [array, ToNumber(index)]))]);
+        }
+
+        var operand = FindOperand(array, at) ?? throw at.Error($"{name} is asked of an array, a section of one or an expression of arrays.");
+        _hasLowered = true;
+        var counts = operand.Subscripts.Where(subscript => subscript.IsAxis).Select(subscript => ToNotBelowZero(GetCount(subscript, at), name, at)).ToList();
+        Expression Ask(int index) => name == "LBOUND" ? One : counts[index];
+        if (!ArrayInquiry.GivesOneValue(call))
+        {
+            return new Expression.ArrayConstructor([.. Enumerable.Range(0, counts.Count).Select(Ask)]);
+        }
+
+        if (dimension is null)
+        {
+            return counts.Aggregate((product, count) => new Expression.Binary(BinaryOperator.Multiply, product, count));
+        }
+
+        return ToLinear(dimension, at) is { IsConstant: true, Constant: var asked }
+            ? asked >= 1 && asked <= counts.Count
+                ? Ask((int)asked - 1)
+                : throw at.Error($"{name} is asked of dimension {asked} of what has {counts.Count}.")
+            : throw at.Error($"{name} of a section or of an expression of arrays is asked of a dimension known only as the program runs, which is not handled yet; of an array whole, or of a dimension known when translating, it is.");
+    }
+
+    // The first array or section in an expression of arrays, whose shape
+    // the language has be the shape of the whole.
+    private ArrayOperand? FindOperand(Expression expression, SourceLocation at) =>
+        FindArrayExpression(expression) is { } found ? GetOperand(found, at) : null;
+
+    // A count of elements, which is never below none.
+    private Expression ToNotBelowZero(Expression count, string function, SourceLocation at)
+    {
+        if (ToLinear(count, at) is { IsConstant: true, Constant: var known })
+        {
+            return ToNumber(Math.Max(0, known));
+        }
+
+        RequireIntrinsic("MAX", function, at);
+        return new Expression.Reference("MAX", [Zero, count]);
+    }
+
+    // A function of the language that what a unit asks is written with,
+    // which the unit is not to have a name of its own for.
+    private void RequireIntrinsic(string name, string function, SourceLocation at)
+    {
+        if (_table.Find(name) is not (null or { Kind: SymbolKind.IntrinsicFunction }))
+        {
+            throw at.Error($"{function} is written here with the function {name}, and the unit has a {name} of its own.");
+        }
+    }
+
+    private static Expression.Literal ToNumber(long value) => new(DataType.Integer, value.ToString(CultureInfo.InvariantCulture));
 
     private Expression LowerFunctions(Expression expression, SourceLocation at) =>
         SyntaxRewriter.Rewrite(expression, part => part is Expression.Reference call && Intrinsics.IsOverArray(call.Identifier) && IsIntrinsic(call.Identifier)
@@ -405,10 +522,113 @@ internal sealed class ArrayStatementLowering
             ? new Expression.Literal(DataType.Integer, known.Constant.ToString(CultureInfo.InvariantCulture))
             : expression;
 
-    // The loops of one assignment, with what is read before them. The
-    // first statement written carries the label and the comments of the
-    // assignment.
+    // The bounds an assignment that allocates gives its array: those of
+    // an array assigned whole, and otherwise bounds that begin at one, as
+    // many as a section has dimensions that run or as an array worked out
+    // has elements.
+    private List<DimensionBound> GetBoundsGiven(Expression shaping, Symbol target, SourceLocation at)
+    {
+        const string Function = "An assignment that allocates";
+        switch (shaping)
+        {
+            case Expression.ArrayConstructor constructor:
+                return [new DimensionBound(null, ToNumber(constructor.Items.Count))];
+            case Expression.Reference { Arguments: [_, _, var size] } when IsTransfer(shaping):
+                return [new DimensionBound(null, ToNotBelowZero(size, Function, at))];
+            case Expression.Reference when IsTransfer(shaping):
+                throw at.Error("TRANSFER is taken with its size given, TRANSFER ( SOURCE, MOLD, SIZE ); what it gives without one is not handled yet.");
+        }
+
+        var source = GetOperand(shaping, at) ?? throw new ArgumentOutOfRangeException(nameof(shaping));
+        var isWhole = shaping is Expression.Name;
+        return
+        [
+            .. source.Subscripts.Where(subscript => subscript.IsAxis).Select((subscript, index) =>
+                !isWhole || subscript.First is Expression.Literal { Text: "1" }
+                    ? new DimensionBound(null, ToNotBelowZero(GetCount(subscript, at), Function, at))
+                    : index < target.Dimensions.Count && target.Dimensions[index].Lower is not null
+                        ? new DimensionBound(subscript.First, subscript.Last)
+                        : throw at.Error($"{target.Name} is allocated by an assignment with the bounds of {source.Symbol.Name}, which do not begin at one, and no ALLOCATE gives it lower bounds; that is not handled yet.")),
+        ];
+    }
+
+    // An assignment over arrays: what allocates its array first, where
+    // anything does, and the loops. The first statement written carries
+    // the label and the comments of the assignment.
     private List<Construct> LowerAssignment(Statement.Assignment assignment, SourceStatement first, SourceStatement source)
+    {
+        var allocating = Reallocate(assignment, new SourceLocation(source.Line, null));
+        if (allocating.Count == 0)
+        {
+            return LowerLoops(assignment, first, source);
+        }
+
+        var plain = ToPlain(source);
+        return [.. ToConstructs(allocating, first, plain), .. LowerLoops(assignment, plain, source)];
+    }
+
+    // What an array assigned to an allocatable array whole does first, as
+    // Fortran 2003 has it and the reference compiler follows: allocates
+    // the array where it is not allocated, and again where it has another
+    // shape than what is assigned, which then gives it its bounds. Where
+    // the shapes agree the array keeps its own. Nothing for any other
+    // assignment, and for one whose right side has the shape of the array
+    // because it is the array, as in A = A + 1.
+    private List<Statement> Reallocate(Statement.Assignment assignment, SourceLocation at)
+    {
+        if (assignment.Target is not Expression.Name whole
+            || _table.Find(whole.Identifier) is not { IsAllocatable: true } target
+            || !HasArray(assignment.Value))
+        {
+            return [];
+        }
+
+        var shaping = FindArrayExpression(assignment.Value) ?? throw at.Error($"What is assigned to {target.Name} has no array to take its shape from.");
+        if (NameWalker.NamesIn(assignment.Value).Contains(target.Name))
+        {
+            return shaping is Expression.Name { Identifier: var named } && named == target.Name
+                ? []
+                : throw at.Error($"What is assigned to the allocatable array {target.Name} whole reads {target.Name} in another shape, and may have it allocated again first; that is not handled yet.");
+        }
+
+        var bounds = GetBoundsGiven(shaping, target, at);
+        if (bounds.Count != target.Dimensions.Count)
+        {
+            throw at.Error($"{target.Name} has {target.Dimensions.Count} dimension(s), and what is assigned to it has {bounds.Count}.");
+        }
+
+        RequireIntrinsic("ALLOCATED", "An assignment that allocates", at);
+        RequireIntrinsic("SIZE", "An assignment that allocates", at);
+        var name = new Expression.Name(target.Name);
+        var isAllocated = new Expression.Reference("ALLOCATED", [name]);
+        var differs = bounds
+            .Select((bound, index) => (Expression)new Expression.Binary(
+                BinaryOperator.NotEqual,
+                new Expression.Reference("SIZE", [name, ToNumber(index + 1)]),
+                bound.Lower is null ? bound.Upper! : ToNotBelowZero(Add(Subtract(bound.Upper!, bound.Lower), One), "An assignment that allocates", at)))
+            .Aggregate((left, right) => new Expression.Binary(BinaryOperator.Or, left, right));
+        return
+        [
+            new Statement.LogicalIf(new Expression.Binary(BinaryOperator.And, isAllocated, new Expression.Parenthesized(differs)), new Statement.Deallocate([target.Name], null)),
+            new Statement.LogicalIf(new Expression.Unary(UnaryOperator.Not, isAllocated), new Statement.Allocate([new Allocation(target.Name, bounds)], null)),
+        ];
+    }
+
+    // The first array or section in an expression of arrays, as it is
+    // written.
+    private Expression? FindArrayExpression(Expression expression) => expression switch
+    {
+        _ when IsArray(expression) || IsMade(expression) => expression,
+        Expression.Unary unary => FindArrayExpression(unary.Operand),
+        Expression.Binary binary => (HasArray(binary.Left) ? FindArrayExpression(binary.Left) : null) ?? FindArrayExpression(binary.Right),
+        Expression.Parenthesized parenthesized => FindArrayExpression(parenthesized.Inner),
+        Expression.Reference reference when IsIntrinsic(reference.Identifier) => reference.Arguments.Where(HasArray).Select(FindArrayExpression).FirstOrDefault(found => found is not null),
+        _ => null,
+    };
+
+    // The loops of an assignment over arrays, with what is read before
+    // them.
+    private List<Construct> LowerLoops(Statement.Assignment assignment, SourceStatement first, SourceStatement source)
     {
         _hasLowered = true;
         var plain = ToPlain(source);
@@ -771,6 +991,7 @@ internal sealed class ArrayStatementLowering
         Expression.Parenthesized parenthesized => HasArray(parenthesized.Inner),
         Expression.Substring substring => HasArray(substring.Target) || HasArray(substring.First) || HasArray(substring.Last),
         Expression.Reference reference when IsIntrinsic(reference.Identifier) && (reference.Identifier == "LEN" || NumericInquiry.Contains(reference.Identifier)) => false,
+        Expression.Reference reference when IsIntrinsic(reference.Identifier) && ArrayInquiry.Contains(reference.Identifier) && ArrayInquiry.GivesOneValue(reference) => false,
         Expression.Reference reference when IsIntrinsic(reference.Identifier) || _table.Find(reference.Identifier) is { IsArray: true } =>
             reference.Arguments.Any(HasArray),
         Expression.Reference reference => reference.Arguments.Any(argument => argument is not Expression.Name && HasArray(argument)),

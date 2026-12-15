@@ -122,8 +122,8 @@ where their terms allow. Left:
   tells a caller of it.
 - **An allocatable array that is kept, of a module, of text, or an
   argument.**
-- **`ALLOCATED`, and `SIZE` and the bounds asked of one.**
-- **`ERRMSG=`**, and an assignment that allocates.
+
+- **`ERRMSG=`.**
 - **Pointers.**
 
 ### Shapes that do not agree
