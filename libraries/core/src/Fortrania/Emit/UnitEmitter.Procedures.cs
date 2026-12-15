@@ -233,10 +233,10 @@ internal sealed partial class UnitEmitter
         var forwarder = (Name: $"_{MemberStem}_passes_{plain}{(module is null ? string.Empty : "_of_" + module)}", Type: PointerType(target.ResultType, types));
         var returns = target.ResultType is { } result ? ResultType(result) : "void";
         var libraryClass = FindOwner(target.Name)?.QualifiedName ?? _options.LibraryClassName ?? _options.ClassName;
-        var owner = module is null ? libraryClass : $"{libraryClass}.{CSharpEmitter.ModulesClass}.{module}";
-        var library = new TreeExpression.Local("library");
+        var ownerClass = module is null ? libraryClass : $"{libraryClass}.{CSharpEmitter.ModulesClass}.{module}";
+        var owner = new TreeExpression.Local("owner");
         var forwarded = new TreeExpression.MemberCall(
-            library,
+            owner,
             _options.Convention.ProcedureName(plain),
             [.. passed.Concat(passedLengths).Select(name => new TreeExpression.Local(name))]);
         _forwarderMethods.Add(new TreeMethod(
@@ -251,13 +251,13 @@ internal sealed partial class UnitEmitter
                 // the arena of its own, since it may call back into a library
                 // whose chain of calls is still running; the copy is closed
                 // however the call ends.
-                // What it is given is the library that has the procedure,
-                // which whoever passed it saw to: nothing is checked.
-                new TreeStatement.Declare(owner, "library", new TreeExpression.Call($"Unsafe.As<{owner}>", [new TreeExpression.Local("target")])),
-                new TreeStatement.Evaluate(new TreeExpression.Call("library.Context.StaticLayoutArena.Push", [])),
+                // What it is given is what has the procedure, a library or
+                // a module, which whoever passed it saw to: nothing is checked.
+                new TreeStatement.Declare(ownerClass, owner.Name, new TreeExpression.Call($"Unsafe.As<{ownerClass}>", [new TreeExpression.Local("target")])),
+                new TreeStatement.Evaluate(new TreeExpression.Call($"{owner.Name}.Context.StaticLayoutArena.Push", [])),
                 new TreeStatement.TryFinally(
                     [target.ResultType is null ? new TreeStatement.Evaluate(forwarded) : new TreeStatement.Return(forwarded)],
-                    [new TreeStatement.Evaluate(new TreeExpression.Call("library.Context.StaticLayoutArena.Pop", []))]),
+                    [new TreeStatement.Evaluate(new TreeExpression.Call($"{owner.Name}.Context.StaticLayoutArena.Pop", []))]),
             ])
         {
             IsPublic = false,

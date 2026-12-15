@@ -188,13 +188,13 @@ public class CSharpEmitterLibrariesTests
         caller.ShouldContain("@out[2] = _Core.CAPPLY(&_ARUN_passes_ATRIPL, this, Arg(&_i1, 4));");
         caller.ShouldContain("@out[3] = _Core.CAPPLY(&_ARUN_passes_CTWICE, _Core, Arg(&_i1, 4));");
         caller.ShouldContain("private static int _ARUN_passes_ATRIPL(object target, int* a1)");
-        caller.ShouldContain("App library = Unsafe.As<App>(target);");
-        caller.ShouldContain("return library.ATRIPL(a1);");
+        caller.ShouldContain("App owner = Unsafe.As<App>(target);");
+        caller.ShouldContain("return owner.ATRIPL(a1);");
         caller.ShouldContain("private static int _ARUN_passes_CTWICE(object target, int* a1)");
-        caller.ShouldContain("global::Translated.Core library = Unsafe.As<global::Translated.Core>(target);");
-        caller.ShouldContain("return library.CTWICE(a1);");
-        caller.ShouldContain("library.Context.StaticLayoutArena.Push();");
-        caller.ShouldContain("library.Context.StaticLayoutArena.Pop();");
+        caller.ShouldContain("global::Translated.Core owner = Unsafe.As<global::Translated.Core>(target);");
+        caller.ShouldContain("return owner.CTWICE(a1);");
+        caller.ShouldContain("owner.Context.StaticLayoutArena.Push();");
+        caller.ShouldContain("owner.Context.StaticLayoutArena.Pop();");
     }
 
     [Fact]
