@@ -472,10 +472,24 @@ bounds until `ALLOCATE` gives it both.
   array in another shape, which would be allocated again before it is
   read; and an array whose bounds do not begin at one assigned to one
   that no `ALLOCATE` gives lower bounds, which has no variable for them.
-- **Refused for now**: an allocatable array that is kept, in a common
-  block, of a module, of text or an argument; a colon for a dimension
-  of an array that is not allocatable; `ERRMSG=` and the other keywords
-  of `ALLOCATE`; and more than seven dimensions.
+- **One that is kept between calls** has its record among what its unit
+  keeps, made a record at the first call and read from there at every
+  call after; its bounds are kept with it, and its memory stays
+  allocated until the program does with it or the context is given
+  back.
+- **One of text** has elements as long as the text, which is known when
+  translating.
+- **`ERRMSG=` is given what went wrong**, where `STAT=` says something
+  did, as the reference compiler words it: blanks after it, or cut short
+  to the length of the text.
+- **Refused, as the language refuses it**: an allocatable array named in
+  a common block.
+- **Not taken yet, and of features of their own**: an allocatable array
+  of a module, which comes with the variables of a module; one that is
+  an argument, and a colon for a dimension of an array that is not
+  allocatable, which come with arguments of assumed shape; text of a
+  length given by `ALLOCATE`, `SOURCE=` and `MOLD=`, which are of
+  Fortran 2003; and more than seven dimensions, of Fortran 2008.
 
 ## What is asked of an array is answered from its bounds
 

@@ -85,8 +85,9 @@ internal static class SyntaxRewriter
             {
                 Arrays = [.. allocate.Arrays.Select(array => array with { Bounds = [.. array.Bounds.Select(bound => bound with { Lower = Optional(bound.Lower), Upper = Optional(bound.Upper) })] })],
                 Status = Optional(allocate.Status),
+                Message = Optional(allocate.Message),
             },
-            Statement.Deallocate deallocate => deallocate with { Status = Optional(deallocate.Status) },
+            Statement.Deallocate deallocate => deallocate with { Status = Optional(deallocate.Status), Message = Optional(deallocate.Message) },
             Statement.TakeTemporary take => take with { Count = rewrite(take.Count) },
             Statement.TransferStorage transfer => transfer with
             {

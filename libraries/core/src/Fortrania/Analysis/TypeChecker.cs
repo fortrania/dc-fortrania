@@ -142,9 +142,11 @@ internal static class TypeChecker
                     }
 
                     ExpectInteger(allocate.Status, "What STAT= names", at);
+                    ExpectText(allocate.Message, "What ERRMSG= names", at);
                     break;
                 case Statement.Deallocate deallocate:
                     ExpectInteger(deallocate.Status, "What STAT= names", at);
+                    ExpectText(deallocate.Message, "What ERRMSG= names", at);
                     break;
                 case Statement.TakeTemporary take:
                     ExpectInteger(take.Count, "The number of elements of a temporary array", at);
@@ -289,6 +291,14 @@ internal static class TypeChecker
             if (expression is not null && _typer.ResolveType(expression, at) != DataType.Integer)
             {
                 throw at.Error($"{what} is not an integer.");
+            }
+        }
+
+        private void ExpectText(Expression? expression, string what, SourceLocation at)
+        {
+            if (expression is not null && _typer.ResolveType(expression, at) != DataType.Character)
+            {
+                throw at.Error($"{what} is not text.");
             }
         }
 

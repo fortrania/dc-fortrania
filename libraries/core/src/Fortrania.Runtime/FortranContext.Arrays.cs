@@ -50,7 +50,7 @@ sealed unsafe partial class FortranContext
                 count = checked(count * Math.Max(0L, (long)bounds[(2 * index) + 1] - bounds[2 * index] + 1));
             }
 
-            var bytes = checked(count * sizeof(T));
+            var bytes = checked(count * array->ElementSize);
             array->Address = (T*)Heap.AllocateBlock(FortranHeapUsage.Allocated, bytes, bytes >= LargeArrayBytes ? 64 : 16, zeroed: false);
         }
         catch (Exception exception) when (exception is OutOfMemoryException or OverflowException)
@@ -60,7 +60,7 @@ sealed unsafe partial class FortranContext
 
         // A dimension of no elements begins at one whatever was written,
         // as the language has it.
-        nint stride = sizeof(T);
+        var stride = array->ElementSize;
         for (var index = 0; index < array->Rank; index++)
         {
             var extent = Math.Max(0, (nint)bounds[(2 * index) + 1] - bounds[2 * index] + 1);
@@ -117,6 +117,34 @@ sealed unsafe partial class FortranContext
         {
             throw new FortranAllocationException(FortranAllocationException.NotAllocated, "An array that is not allocated was to be deallocated.");
         }
+    }
+
+    /// <summary>
+    /// <c>ERRMSG=</c>: writes what went wrong, as the reference compiler
+    /// words it, into the text given, with blanks after it or cut short to
+    /// its length. Nothing is written where the status is no failure.
+    /// </summary>
+    /// <param name="status">The status of the <c>ALLOCATE</c> or the <c>DEALLOCATE</c>.</param>
+    /// <param name="text">The first byte of the text.</param>
+    /// <param name="length">The length of the text.</param>
+    public static void WriteAllocationMessage(int status, byte* text, int length)
+    {
+        var message = status switch
+        {
+            FortranAllocationException.AlreadyAllocated => "Attempt to allocate an allocated object"u8,
+            FortranAllocationException.NoMemory => "Insufficient virtual memory"u8,
+            FortranAllocationException.NotAllocated => "Attempt to deallocate an unallocated object"u8,
+            _ => default,
+        };
+        if (message.IsEmpty)
+        {
+            return;
+        }
+
+        var target = new Span<byte>(text, length);
+        var written = Math.Min(message.Length, length);
+        message[..written].CopyTo(target);
+        target[written..].Fill((byte)' ');
     }
 
     /// <summary>
