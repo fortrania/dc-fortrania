@@ -94,6 +94,18 @@ internal sealed partial class UnitEmitter
             }
 
             _line = symbol.Line;
+
+            // An allocatable array keeps its record, and its elements
+            // are the heap's.
+            if (symbol.IsAllocatable)
+            {
+                var record = AllocatableRecordBytes(symbol.Dimensions.Count);
+                Reserve(record, 8);
+                _offsets[symbol.Name] = _stateSize;
+                _stateSize += record;
+                continue;
+            }
+
             var bytes = ElementCount(symbol) * ElementSize(symbol);
             Reserve(bytes, Math.Min(ElementSize(symbol), 8));
             _offsets[symbol.Name] = _stateSize;
@@ -212,7 +224,7 @@ internal sealed partial class UnitEmitter
                 [new TreeStatement.Assign(state, new TreeExpression.Call(StateLoader, []))]),
         ]));
 
-        file.AddRange(kept.Select(KeptDeclaration));
+        file.AddRange(kept.Where(symbol => !symbol.IsAllocatable).Select(KeptDeclaration));
     }
 
     // The character elements a DATA statement gives a part of, each of

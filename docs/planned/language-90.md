@@ -120,10 +120,7 @@ where their terms allow. Left:
 
 - **An argument of assumed shape**, and the `INTERFACE` block that
   tells a caller of it.
-- **An allocatable array that is kept, of a module, of text, or an
-  argument.**
-
-- **`ERRMSG=`.**
+- **An allocatable array of a module, or one that is an argument.**
 - **Pointers.**
 
 ### Shapes that do not agree

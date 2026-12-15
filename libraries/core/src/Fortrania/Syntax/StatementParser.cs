@@ -231,20 +231,22 @@ internal static class StatementParser
         return new Statement.TypeDeclaration(type, entities) { IsExternal = isExternal, IsSaved = isSaved, IsAllocatable = isAllocatable, Constants = constants };
     }
 
-    // ALLOCATE ( A ( M, N ), B ( 0 : K ), STAT = S ): each array with the
-    // bounds it is to have, and last, if at all, where the status goes.
+    // ALLOCATE ( A ( M, N ), B ( 0 : K ), STAT = S, ERRMSG = M ): each
+    // array with the bounds it is to have, and last, if at all, where the
+    // status and the message go.
     private static Statement.Allocate ParseAllocate(TokenizedStatement statement)
     {
         var reader = SplitKeyword(statement, "ALLOCATE");
         reader.Expect(TokenKind.LeftParenthesis, "An opening parenthesis is expected after ALLOCATE.");
         var arrays = new List<Allocation>();
         Expression? status = null;
+        Expression? message = null;
         do
         {
             var name = reader.ReadName("The name of an array to allocate is expected.");
             if (reader.TryRead(TokenKind.Assign))
             {
-                status = ParseStatus(reader, name, "ALLOCATE");
+                (status, message) = ParseControls(reader, name, "ALLOCATE");
                 break;
             }
 
@@ -261,7 +263,7 @@ internal static class StatementParser
 
         reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after what ALLOCATE names.");
         reader.ExpectEnd();
-        return arrays.Count == 0 ? throw reader.Fail("ALLOCATE names no array.") : new Statement.Allocate(arrays, status);
+        return arrays.Count == 0 ? throw reader.Fail("ALLOCATE names no array.") : new Statement.Allocate(arrays, status, message);
     }
 
     private static Statement.Deallocate ParseDeallocate(TokenizedStatement statement)
@@ -270,12 +272,13 @@ internal static class StatementParser
         reader.Expect(TokenKind.LeftParenthesis, "An opening parenthesis is expected after DEALLOCATE.");
         var names = new List<string>();
         Expression? status = null;
+        Expression? message = null;
         do
         {
             var name = reader.ReadName("The name of an array to deallocate is expected.");
             if (reader.TryRead(TokenKind.Assign))
             {
-                status = ParseStatus(reader, name, "DEALLOCATE");
+                (status, message) = ParseControls(reader, name, "DEALLOCATE");
                 break;
             }
 
@@ -285,14 +288,43 @@ internal static class StatementParser
 
         reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after what DEALLOCATE names.");
         reader.ExpectEnd();
-        return names.Count == 0 ? throw reader.Fail("DEALLOCATE names no array.") : new Statement.Deallocate(names, status);
+        return names.Count == 0 ? throw reader.Fail("DEALLOCATE names no array.") : new Statement.Deallocate(names, status, message);
     }
 
-    // Called after the equals sign of what is given by a keyword, which is
-    // the last thing in the parentheses.
-    private static Expression ParseStatus(Reader reader, string keyword, string statement) => keyword == "STAT"
-        ? reader.ParseExpression()
-        : throw reader.Fail($"{keyword}= in {statement} is not translated yet; STAT= is.");
+    // What is given by a keyword, which comes after the arrays: STAT= and
+    // ERRMSG=, each once, in either order. Called after the equals sign of
+    // the first.
+    private static (Expression? Status, Expression? Message) ParseControls(Reader reader, string keyword, string statement)
+    {
+        Expression? status = null;
+        Expression? message = null;
+        while (true)
+        {
+            switch (keyword)
+            {
+                case "STAT" when status is null:
+                    status = reader.ParseExpression();
+                    break;
+                case "ERRMSG" when message is null:
+                    message = reader.ParseExpression();
+                    break;
+                case "STAT" or "ERRMSG":
+                    throw reader.Fail($"{keyword}= is given twice in {statement}.");
+                case "SOURCE" or "MOLD":
+                    throw reader.Fail($"{keyword}= in {statement} is of a later Fortran and is not translated yet; STAT= and ERRMSG= are.");
+                default:
+                    throw reader.Fail($"{statement} has no {keyword}=; it takes STAT= and ERRMSG=.");
+            }
+
+            if (!reader.TryRead(TokenKind.Comma))
+            {
+                return (status, message);
+            }
+
+            keyword = reader.ReadName($"STAT= or ERRMSG= is expected after a comma in {statement}.");
+            reader.Expect(TokenKind.Assign, $"An equals sign is expected after {keyword} in {statement}.");
+        }
+    }
 
     private static List<DeclaredEntity> ParseEntityList(Reader reader)
     {

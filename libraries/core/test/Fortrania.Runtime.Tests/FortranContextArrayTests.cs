@@ -27,6 +27,64 @@ public unsafe class FortranContextArrayTests
     }
 
     [Fact]
+    public void AllocateArray_WhenAnElementIsSeveralElementUnits_ShouldTakeThatManyBytesForEach()
+    {
+        // Arrange: text of length 3, whose element units are its bytes.
+        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        FortranArray2D<byte> storage = default;
+        var array = FortranArrayDescriptor.InitializeAllocatable<byte>(&storage, 2, 3);
+
+        // Act
+        context.AllocateArray(array, 1, 2, 1, 2);
+
+        // Assert
+        (array->ElementSize, array->ElementUnitSize, array->ElementUnitCount, array->Count).ShouldBe((3, 1, 3, 4));
+        (storage.Dimension1.Stride, storage.Dimension2.Stride).ShouldBe((3, 6));
+        context.Heap.GetBytes(FortranHeapUsage.Allocated).ShouldBe(12);
+    }
+
+    [Fact]
+    public void InitializeAllocatable_WhenAnElementIsOneElementUnit_ShouldTakeItsSizeFromTheType()
+    {
+        // Arrange
+        FortranArray1D<double> storage = default;
+
+        // Act
+        var array = FortranArrayDescriptor.InitializeAllocatable<double>(&storage, 1);
+
+        // Assert
+        (array->ElementSize, array->ElementUnitSize, array->ElementUnitCount).ShouldBe((8, 8, 1));
+    }
+
+    [Fact]
+    public void SizeOf_WhenTheRecordOfAnArrayIsLaidOut_ShouldBeNoMoreThanTheTranslatorSetsAsideForOneThatIsKept()
+    {
+        // The translator sets aside 24 bytes and 24 for each dimension for
+        // the record of an allocatable array that is kept between calls
+        // (RecordBytes and DimensionBytes in UnitEmitter.Allocatables):
+        // exactly the size in a process of 64 bits, and more than enough in
+        // one of 32. A field added to the record has to grow them.
+        int[] sizes =
+        [
+            sizeof(FortranArray1D<double>), sizeof(FortranArray2D<double>), sizeof(FortranArray3D<double>), sizeof(FortranArray4D<double>),
+            sizeof(FortranArray5D<double>), sizeof(FortranArray6D<double>), sizeof(FortranArray7D<double>),
+        ];
+
+        foreach (var (index, size) in sizes.Index())
+        {
+            var setAside = 24 + (24 * (index + 1));
+            if (sizeof(nint) == 8)
+            {
+                size.ShouldBe(setAside);
+            }
+            else
+            {
+                size.ShouldBeLessThanOrEqualTo(setAside);
+            }
+        }
+    }
+
+    [Fact]
     public void TryAllocateArray_WhenTheArrayIsAllocatedAlready_ShouldGiveTheReferenceCompilersStatusAndLeaveItAsItWas()
     {
         // Arrange

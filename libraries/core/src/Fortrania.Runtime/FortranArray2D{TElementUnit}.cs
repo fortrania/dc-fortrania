@@ -8,24 +8,27 @@ using System.Runtime.InteropServices;
 namespace Fortrania.Runtime;
 
 /// <summary>
-/// An array of one dimension that brings its description with it: a
-/// <see cref="FortranArrayDescriptor{T}"/> and the room for its
+/// An array of 2 dimensions that brings its description with it: a
+/// <see cref="FortranArrayDescriptor{TElementUnit}"/> and the room for its
 /// dimensions, in one piece. A routine declares one for an allocatable
 /// array of that rank. The elements are not in it.
 /// </summary>
-/// <typeparam name="T">The type of an element.</typeparam>
+/// <typeparam name="TElementUnit">What the array's address points at, an element unit, as <see cref="FortranArrayDescriptor{TElementUnit}"/> has it.</typeparam>
 [StructLayout(LayoutKind.Sequential)]
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
 #else
 public
 #endif
-struct FortranArray1D<T>
-    where T : unmanaged
+struct FortranArray2D<TElementUnit>
+    where TElementUnit : unmanaged
 {
     /// <summary>Gets or sets where the elements lie and what they are.</summary>
-    public FortranArrayDescriptor<T> Descriptor { get; set; }
+    public FortranArrayDescriptor<TElementUnit> Descriptor { get; set; }
 
     /// <summary>Gets or sets the first dimension.</summary>
     public FortranArrayDimension Dimension1 { get; set; }
+
+    /// <summary>Gets or sets the second dimension.</summary>
+    public FortranArrayDimension Dimension2 { get; set; }
 }

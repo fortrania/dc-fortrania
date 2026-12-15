@@ -5,7 +5,7 @@
 
 namespace Fortrania.Runtime;
 
-/// <summary>What is the same for a <see cref="FortranArrayDescriptor{T}"/> of every type of element.</summary>
+/// <summary>What is the same for a <see cref="FortranArrayDescriptor{TElementUnit}"/> of every type of element.</summary>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
 #else
@@ -21,19 +21,34 @@ static unsafe class FortranArrayDescriptor
 
     /// <summary>
     /// Makes the memory a routine declared for an allocatable array into
-    /// the descriptor of one that is not allocated.
+    /// the descriptor of one that is not allocated, whose element is one
+    /// element unit: a number.
     /// </summary>
-    /// <typeparam name="T">The type of an element.</typeparam>
-    /// <param name="storage">The memory: a <see cref="FortranArray1D{T}"/> or one of the types after it, of the rank given.</param>
+    /// <typeparam name="TElementUnit">What the array's address points at, which is here the whole of an element.</typeparam>
+    /// <param name="storage">The memory: a <see cref="FortranArray1D{TElementUnit}"/> or one of the types after it, of the rank given.</param>
     /// <param name="rank">How many dimensions the array has.</param>
     /// <returns>The descriptor, which is where the memory is.</returns>
-    public static FortranArrayDescriptor<T>* InitializeAllocatable<T>(void* storage, int rank)
-        where T : unmanaged
+    public static FortranArrayDescriptor<TElementUnit>* InitializeAllocatable<TElementUnit>(void* storage, int rank)
+        where TElementUnit : unmanaged =>
+        InitializeAllocatable<TElementUnit>(storage, rank, 1);
+
+    /// <summary>
+    /// Makes the memory a routine declared for an allocatable array into
+    /// the descriptor of one that is not allocated, whose element is so
+    /// many element units: text, of as many bytes as its length.
+    /// </summary>
+    /// <typeparam name="TElementUnit">What the array's address points at, <see cref="byte"/> for text.</typeparam>
+    /// <param name="storage">The memory: a <see cref="FortranArray1D{TElementUnit}"/> or one of the types after it, of the rank given.</param>
+    /// <param name="rank">How many dimensions the array has.</param>
+    /// <param name="elementUnitCount">How many element units make one element: the length of text, one for a number.</param>
+    /// <returns>The descriptor, which is where the memory is.</returns>
+    public static FortranArrayDescriptor<TElementUnit>* InitializeAllocatable<TElementUnit>(void* storage, int rank, int elementUnitCount)
+        where TElementUnit : unmanaged
     {
-        var array = (FortranArrayDescriptor<T>*)storage;
-        *array = new FortranArrayDescriptor<T>
+        var array = (FortranArrayDescriptor<TElementUnit>*)storage;
+        *array = new FortranArrayDescriptor<TElementUnit>
         {
-            ElementSize = sizeof(T),
+            ElementSize = (nint)elementUnitCount * sizeof(TElementUnit),
             Version = Version,
             Rank = (byte)rank,
             Category = FortranArrayCategory.Allocatable,
@@ -44,5 +59,35 @@ static unsafe class FortranArrayDescriptor
         }
 
         return array;
+    }
+
+    /// <summary>
+    /// Gives the descriptor of an allocatable array that is kept between
+    /// calls, in memory that is nothing but zeros until the first: made
+    /// then into that of one that is not allocated, and left as it is,
+    /// allocated or not, at every call after.
+    /// </summary>
+    /// <typeparam name="TElementUnit">What the array's address points at, which is here the whole of an element.</typeparam>
+    /// <param name="storage">The memory, among what the routine keeps, as large as a <see cref="FortranArray1D{TElementUnit}"/> or one of the types after it, of the rank given.</param>
+    /// <param name="rank">How many dimensions the array has.</param>
+    /// <returns>The descriptor, which is where the memory is.</returns>
+    public static FortranArrayDescriptor<TElementUnit>* GetKeptAllocatable<TElementUnit>(void* storage, int rank)
+        where TElementUnit : unmanaged =>
+        GetKeptAllocatable<TElementUnit>(storage, rank, 1);
+
+    /// <summary>
+    /// The same for an array whose element is so many element units:
+    /// text, of as many bytes as its length.
+    /// </summary>
+    /// <typeparam name="TElementUnit">What the array's address points at, <see cref="byte"/> for text.</typeparam>
+    /// <param name="storage">The memory, among what the routine keeps, as large as a <see cref="FortranArray1D{TElementUnit}"/> or one of the types after it, of the rank given.</param>
+    /// <param name="rank">How many dimensions the array has.</param>
+    /// <param name="elementUnitCount">How many element units make one element: the length of text, one for a number.</param>
+    /// <returns>The descriptor, which is where the memory is.</returns>
+    public static FortranArrayDescriptor<TElementUnit>* GetKeptAllocatable<TElementUnit>(void* storage, int rank, int elementUnitCount)
+        where TElementUnit : unmanaged
+    {
+        var array = (FortranArrayDescriptor<TElementUnit>*)storage;
+        return array->Version == 0 ? InitializeAllocatable<TElementUnit>(storage, rank, elementUnitCount) : array;
     }
 }
