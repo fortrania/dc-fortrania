@@ -277,6 +277,23 @@ undecided adds it here rather than mentioning it once in a conversation.
       read costs a pull request that changes only it. Close by: the
       measurement of where the time goes, and what is changed for it or
       why nothing is.
+- [ ] **What it costs to let every procedure of a library call itself is
+      to be measured, before anything is made a setting.** Fortran 2018
+      has a procedure recursive unless it says otherwise; the reference
+      compiler does not follow it, and neither does a translation here,
+      where a procedure calls itself only if it is declared `RECURSIVE`.
+      Letting every procedure of a library do so would give each call its
+      own locals, as a `RECURSIVE` one has, large ones in a frame of its
+      own; and a kept variable that the translation holds in a local while
+      a method runs would be written back before every call that may come
+      back to the procedure, and read again after it. A kept variable
+      stays one for every call, as the language has it: only the copy in
+      the local is the translation's. Close by: the reference sources'
+      test program timed both ways, by turns, with what the writing back
+      costs apart from the frames; and from that, whether a setting is
+      wanted at all, and which way its default goes: procedures that may
+      call themselves, with the writing back, or kept variables held in
+      locals throughout, as now.
 - [ ] **What was taken in part is to be finished in one round**, and its
       condition is met: the largest library runs whole, and its own
       test programs give what the reference compiler's build gives.
