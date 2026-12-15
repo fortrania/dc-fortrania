@@ -69,6 +69,49 @@ public sealed class TranslatorRecursiveFunctionTests : IDisposable
         "named abc     ",
     ];
 
+    private const string Saves =
+        """
+        subroutine saves ( log )
+           character*(*) log
+           integer p, depth, k
+           p = 24
+           open ( p, file=log, status='new' )
+           k = depth ( 4, p )
+           write ( p, '(a,i4)' ) 'depth', k
+           k = depth ( 2, p )
+           write ( p, '(a,i4)' ) 'again', k
+           close ( p )
+        end subroutine saves
+        
+        recursive integer function depth ( n, p ) result ( r )
+           integer n, p, calls
+           save calls
+           data calls / 0 /
+           calls = calls + 1
+           if ( n .gt. 0 ) then
+              r = depth ( n - 1, p ) + 1
+           else
+              r = 0
+           end if
+           calls = calls + 10
+           write ( p, '(a,2i4)' ) 'level', n, calls
+        end function depth
+        """;
+
+    private static readonly string[] SavesExpected =
+    [
+        "level   0  15",
+        "level   1  25",
+        "level   2  35",
+        "level   3  45",
+        "level   4  55",
+        "depth   4",
+        "level   0  68",
+        "level   1  78",
+        "level   2  88",
+        "again   2",
+    ];
+
     private readonly LoggedTranslation _translation = new();
 
     public void Dispose() => _translation.Dispose();
@@ -83,6 +126,18 @@ public sealed class TranslatorRecursiveFunctionTests : IDisposable
         // Assert
         lines.ShouldBe(Expected);
         fact.ShouldContain("FACT(");
+    }
+
+    [Fact]
+    public void Run_WhenARecursiveFunctionChangesAKeptVariableAroundCallingItself_ShouldSeeEveryCallsChange()
+    {
+        // Act: each level adds one before it calls itself and ten after,
+        // so a kept variable held in a local and not written back around
+        // the call would lose what the calls inside it added.
+        var lines = _translation.Run("saves.f90", Saves, "SAVES");
+
+        // Assert
+        lines.ShouldBe(SavesExpected);
     }
 
     [Theory]
