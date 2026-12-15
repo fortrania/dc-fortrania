@@ -13,7 +13,7 @@
 Fortrania: a FORTRAN 77 to C# translator, and the small managed runtime
 library the translated code runs on, with no native binaries. It was
 written to translate NASA's SPICE Toolkit, which
-[dc-spice](https://github.com/fortrania/dc-spice) does with it, and it
+[dc-fortrania-spice](https://github.com/fortrania/dc-fortrania-spice) does with it, and it
 holds nothing of it: whatever is particular to one body of source
 is given to it as settings or as a plugin. It is part of the
 [Fortrania organization](https://github.com/fortrania), with the libraries
@@ -41,7 +41,7 @@ a plugin's*][], how a plugin takes part.
 Toolkit's main library, its support library and its test program, as
 their projects build, and that translation agrees with a native build of
 the same sources, test for test and to the last digit where that was
-compared; dc-spice is where that is checked. What it does not have yet is
+compared; dc-fortrania-spice is where that is checked. What it does not have yet is
 a release: nothing is on nuget.org, the builds of its default branch are
 not on a public registry, and what is public of its types is still to be
 decided. [`FEATURES.md`](FEATURES.md) says what of each standard of the
@@ -74,7 +74,7 @@ largest features only.
 
 | What | How much | Held against | Outcome | Checked |
 |---|---|---|---|---|
-| SPICE Toolkit N0067, in [dc-spice](https://github.com/fortrania/dc-spice), an unofficial translation | its main library, its support library, its test program and its utility programs: some 2,200 program units | the reference compiler's build of the same sources, by the toolkit's own test program | agrees, family of tests by family | on every change there, by its pipeline |
+| SPICE Toolkit N0067, in [dc-fortrania-spice](https://github.com/fortrania/dc-fortrania-spice), an unofficial translation | its main library, its support library, its test program and its utility programs: some 2,200 program units | the reference compiler's build of the same sources, by the toolkit's own test program | agrees, family of tests by family | on every change there, by its pipeline |
 | LAPACK 3.12.0, with the reference BLAS | what its own build makes by default, which leaves out the 130 routines that want the BLAS of extended precision: 2,097 program units | its own test programs, 18 of them in 94 runs, under the reference compiler without optimization | the same output line for line, but for the times taken; one count of tests differs, by a variable that release reads and never sets | by hand, 2026-12-13 |
 | The reference BLAS, as LAPACK 3.12.0 has it | its 155 files of routines, which are part of the line above | LAPACK's test programs, which call it throughout; its own test programs have not been run | as the line above | with the line above |
 | The FORTRAN 77 validation suite, version 2.1 | 192 programs | the reference compiler's builds of them | prints what they print | by hand, with [`tools/conformance`](tools/conformance/README.md) |
