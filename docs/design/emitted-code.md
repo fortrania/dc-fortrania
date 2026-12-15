@@ -65,6 +65,35 @@ that is what the source language does:
   expected. Where the types differ the emitter casts the pointer. A
   function called as a subroutine has its value dropped.
 
+## A store the language forbids does what it does in a compiled program
+
+Memory is reached by addresses that nothing checks, for speed, so a
+program that breaks the language's rules fails as it would built by any
+compiler of FORTRAN. This is a choice of the convention and not a reading
+of the language: the checked ways of reaching memory are planned under
+*The language written and the safety of what is written are two choices*
+in [`docs/planned/product.md`](../planned/product.md).
+
+- **A store outside an array, past the end of text, or through a
+  constant** lands where the address points. Where the memory is
+  protected the system stops the process with an access violation, at
+  the faulty statement; where it is not, the store changes whatever lies
+  there.
+- **The process that ends is the host's.** .NET does not let an access
+  violation be caught, so a translation called from a larger application
+  takes that application down with it, as a native library of FORTRAN
+  called from .NET does.
+- **Which memory is protected is the system's and the host's to say, and
+  not the translation's.** A constant is read-only where the assembly is
+  loaded from a file. One loaded from a stream, as the tests here load
+  what they compile, is a copy in ordinary memory, and a store to a
+  constant there succeeds and is seen by every later use of it. A native
+  program is the same: its loader makes constants read-only, and a
+  system without protection lets the store through.
+
+None of these is listed as a variance: each is a program the language
+does not allow, and each fails here as it does elsewhere.
+
 ## Nothing an address reaches may move
 
 What outlives a call, the variables a unit keeps, is native memory that the
@@ -100,7 +129,10 @@ it:
 
 Being read-only is useful in itself: translated code that writes through
 the address of a constant, which FORTRAN forbids and faulty code does,
-stops at once and does not go on with a changed constant.
+stops at once and does not go on with a changed constant, as long as the
+assembly was loaded from a file: [*A store the language forbids does what
+it does in a compiled
+program*](#a-store-the-language-forbids-does-what-it-does-in-a-compiled-program).
 
 ## A value with no address is passed through an expression
 
