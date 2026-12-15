@@ -13,7 +13,8 @@ namespace Fortrania.Analysis;
 /// <remarks>
 /// A lower bound has a variable only where some <c>ALLOCATE</c> of the
 /// array writes one; otherwise it is one, as it is for most arrays, and
-/// is written as the number.
+/// is written as the number. The bounds of an array that is kept between
+/// calls are kept with it.
 /// </remarks>
 internal static class AllocatableLowering
 {
@@ -24,12 +25,30 @@ internal static class AllocatableLowering
     {
         var ranks = FindAllocatables(unit);
         var withLower = FindLowerBounds(unit, ranks);
+
+        // The storage of a common block is laid out once for every unit
+        // that names it, and the language has no array there whose size
+        // changes.
+        foreach (var parsed in unit.Body.OfType<Construct.Simple>().Select(simple => simple.Statement))
+        {
+            if (parsed.Statement is Statement.Common common
+                && common.Blocks.SelectMany(block => block.Entities).FirstOrDefault(entity => ranks.ContainsKey(entity.Name)) is { } named)
+            {
+                throw new SourceLocation(parsed.Source.Line, null).Error($"{named.Name} is an allocatable array and is named in a common block, which the language does not allow.");
+            }
+        }
+
         if (ranks.Count == 0)
         {
             return unit;
         }
 
         var taken = unit.Body.SelectMany(NameWalker.NamesIn).ToHashSet(StringComparer.Ordinal);
+        var saved = unit.Body
+            .Select(construct => (construct as Construct.Simple)?.Statement.Statement)
+            .OfType<Statement.Save>()
+            .SelectMany(save => save.Names)
+            .ToHashSet(StringComparer.Ordinal);
         var body = new List<Construct>();
         foreach (var construct in unit.Body)
         {
@@ -40,17 +59,25 @@ internal static class AllocatableLowering
             }
 
             var made = new List<DeclaredEntity>();
-            var entities = declaration.Entities.Select(entity => entity with
+            var madeKept = new List<DeclaredEntity>();
+            var entities = declaration.Entities.Select(entity =>
             {
-                Dimensions =
-                [
-                    .. entity.Dimensions.Select((_, index) => new DimensionBound(
-                        withLower.Contains((entity.Name, index)) ? MakeBound(entity.Name, "LB", index, taken, made) : null,
-                        MakeBound(entity.Name, "UB", index, taken, made))),
-                ],
+                var bounds = declaration.IsSaved || saved.Contains(entity.Name) ? madeKept : made;
+                return entity with
+                {
+                    Dimensions =
+                    [
+                        .. entity.Dimensions.Select((_, index) => new DimensionBound(
+                            withLower.Contains((entity.Name, index)) ? MakeBound(entity.Name, "LB", index, taken, bounds) : null,
+                            MakeBound(entity.Name, "UB", index, taken, bounds))),
+                    ],
+                };
             }).ToList();
             body.Add(simple with { Statement = parsed with { Statement = declaration with { Entities = entities } } });
-            body.Add(new Construct.Simple(parsed with { Statement = new Statement.TypeDeclaration(new TypeSpecification(DataType.Integer, null), made) }));
+            foreach (var (bounds, isKept) in new[] { (made, false), (madeKept, true) }.Where(group => group.Item1.Count > 0))
+            {
+                body.Add(new Construct.Simple(parsed with { Statement = new Statement.TypeDeclaration(new TypeSpecification(DataType.Integer, null), bounds) { IsSaved = isKept } }));
+            }
         }
 
         return unit with { Body = body };
@@ -99,7 +126,7 @@ internal static class AllocatableLowering
                     throw at.Error($"{entity.Name} is declared ALLOCATABLE, and each dimension of such an array is a colon; one that is no array is not translated yet.");
                 }
 
-                if (GetRefusal(unit, declaration, arguments.Contains(entity.Name)) is { } refused)
+                if (GetRefusal(unit, arguments.Contains(entity.Name)) is { } refused)
                 {
                     throw at.Error($"{entity.Name} is an allocatable array {refused}, which is not translated yet.");
                 }
@@ -113,18 +140,8 @@ internal static class AllocatableLowering
 
     // What kind of allocatable array a declaration makes that is not
     // handled yet, in words that follow "an allocatable array", or nothing.
-    private static string? GetRefusal(ProgramUnit unit, Statement.TypeDeclaration declaration, bool isArgument)
+    private static string? GetRefusal(ProgramUnit unit, bool isArgument)
     {
-        if (declaration.Type.Type == DataType.Character)
-        {
-            return "of text";
-        }
-
-        if (declaration.IsSaved)
-        {
-            return "that is saved";
-        }
-
         if (unit.Header?.Statement is Statement.Module)
         {
             return "of a module";

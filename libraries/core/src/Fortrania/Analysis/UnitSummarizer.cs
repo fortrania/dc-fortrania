@@ -249,14 +249,18 @@ internal static class UnitSummarizer
                         Collect(bound.Upper, at);
                     }
 
-                    if (allocate.Status is { } stored)
+                    foreach (var stored in new[] { allocate.Status, allocate.Message }.OfType<Expression>())
                     {
                         CollectTarget(stored, at);
                     }
 
                     break;
-                case Statement.Deallocate { Status: { } outcome }:
-                    CollectTarget(outcome, at);
+                case Statement.Deallocate deallocate:
+                    foreach (var stored in new[] { deallocate.Status, deallocate.Message }.OfType<Expression>())
+                    {
+                        CollectTarget(stored, at);
+                    }
+
                     break;
                 case Statement.TakeTemporary take:
                     Collect(take.Count, at);

@@ -21,10 +21,21 @@ internal sealed partial class UnitEmitter
     // The most dimensions the runtime has a record with room for.
     private const int MostDimensions = 7;
 
-    private IEnumerable<Symbol> Allocatables => _table.Symbols.Where(symbol => symbol.IsAllocatable && _named.Contains(symbol));
+    // The bytes of a record and of each dimension after it, as large as
+    // they are in a process of 64 bits, where an address is the largest.
+    private const int RecordBytes = 24;
+    private const int DimensionBytes = 24;
+
+    // The allocatable arrays of the method whose memory is given back as
+    // it is left: all but those it keeps between calls.
+    private IEnumerable<Symbol> Allocatables => _table.Symbols.Where(symbol => symbol.IsAllocatable && _named.Contains(symbol) && !IsKept(symbol));
+
+    private static int AllocatableRecordBytes(int rank) => RecordBytes + (rank * DimensionBytes);
 
     // The locals of an allocatable array, which is not allocated as the
-    // method begins.
+    // method begins, unless it is kept between calls: its record is then
+    // among what the unit keeps, made a record at the first call, and its
+    // address is read from there at every call.
     private void DeclareAllocatable(List<TreeStatement> file, Symbol symbol)
     {
         var rank = symbol.Dimensions.Count;
@@ -40,6 +51,27 @@ internal sealed partial class UnitEmitter
 
         var type = symbol.Type!.Type.ToCSharpStorageType();
         var name = symbol.Name.ToCSharpLocal();
+
+        // An element of text is as many bytes, its element units, as the
+        // text is long; any other is one element unit, its number, which
+        // the runtime takes when no count is given.
+        TreeExpression[] elementUnitCount = symbol.Type.Type == DataType.Character ? [new TreeExpression.Integer(GetConstantLength(symbol))] : [];
+        if (IsKept(symbol))
+        {
+            file.Add(new TreeStatement.Declare(
+                "var",
+                name + DescriptorSuffix,
+                new TreeExpression.Call(
+                    $"FortranArrayDescriptor.GetKeptAllocatable<{type}>",
+                    [
+                        Add(Plus(new TreeExpression.Local("_state")), Plus(new TreeExpression.Integer(_offsets[symbol.Name]))),
+                        new TreeExpression.Integer(rank),
+                        .. elementUnitCount,
+                    ])));
+            file.Add(new TreeStatement.Declare(type + "*", name, new TreeExpression.Local($"{name}{DescriptorSuffix}->Address")));
+            return;
+        }
+
         file.Add(new TreeStatement.Declare(type + "*", name, new TreeExpression.Null()));
         file.Add(new TreeStatement.Declare($"FortranArray{rank}D<{type}>", name + StorageSuffix, new TreeExpression.Local("default")));
         file.Add(new TreeStatement.Declare(
@@ -47,7 +79,7 @@ internal sealed partial class UnitEmitter
             name + DescriptorSuffix,
             new TreeExpression.Call(
                 $"FortranArrayDescriptor.InitializeAllocatable<{type}>",
-                [new TreeExpression.AddressOf(new TreeExpression.Local(name + StorageSuffix)), new TreeExpression.Integer(rank)])));
+                [new TreeExpression.AddressOf(new TreeExpression.Local(name + StorageSuffix)), new TreeExpression.Integer(rank), .. elementUnitCount])));
     }
 
     // ALLOCATE: each array in turn, and none after one that failed where
@@ -64,6 +96,7 @@ internal sealed partial class UnitEmitter
                 .. array.Bounds.SelectMany(bound => new[] { GetBound(bound.Lower), GetBound(bound.Upper) }),
             ]));
         WriteWithStatus(calls, allocate.Status);
+        WriteMessage(allocate.Message, allocate.Status);
         foreach (var array in arrays)
         {
             var descriptor = Descriptor(array);
@@ -83,6 +116,7 @@ internal sealed partial class UnitEmitter
         WriteWithStatus(
             arrays.Select(array => new TreeExpression.Call(deallocate.Status is null ? "_context.DeallocateArray" : "_context.TryDeallocateArray", [Descriptor(array)])),
             deallocate.Status);
+        WriteMessage(deallocate.Message, deallocate.Status);
         foreach (var array in arrays)
         {
             _body.Add(new TreeStatement.Assign(new TreeExpression.Local(Local(array)), new TreeExpression.Null()));
@@ -114,6 +148,26 @@ internal sealed partial class UnitEmitter
                 : new TreeStatement.If([new TreeStatement.Branch(new TreeExpression.Binary(TreeExpression.Operation.Equal, Value(status).Node, new TreeExpression.Integer(0)), [stores])]));
             isFirst = false;
         }
+    }
+
+    // ERRMSG=: what went wrong, written where a status says something did.
+    // Without STAT= a failure ends the program, and there is nothing to
+    // write.
+    private void WriteMessage(Expression? message, Expression? status)
+    {
+        if (message is null || status is null)
+        {
+            return;
+        }
+
+        var text = Value(message);
+        var outcome = Value(status).Node;
+        _body.Add(new TreeStatement.If(
+        [
+            new TreeStatement.Branch(
+                new TreeExpression.Binary(TreeExpression.Operation.NotEqual, outcome, new TreeExpression.Integer(0)),
+                [new TreeStatement.Evaluate(new TreeExpression.Call("FortranContext.WriteAllocationMessage", [outcome, text.Node, text.LengthNode!]))]),
+        ]));
     }
 
     // A bound that is a variable made for it is set to what the record

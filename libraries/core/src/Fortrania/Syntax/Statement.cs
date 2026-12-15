@@ -217,12 +217,14 @@ internal abstract record Statement
     /// <summary><c>ALLOCATE</c>: memory taken for allocatable arrays, each with the bounds it then has.</summary>
     /// <param name="Arrays">The arrays, in order.</param>
     /// <param name="Status">Where <c>STAT=</c> has the outcome stored, or <see langword="null"/>: a failure then ends the program.</param>
-    public sealed record Allocate(IReadOnlyList<Allocation> Arrays, Expression? Status) : Statement;
+    /// <param name="Message">Where <c>ERRMSG=</c> has what went wrong written, where something did, or <see langword="null"/>.</param>
+    public sealed record Allocate(IReadOnlyList<Allocation> Arrays, Expression? Status, Expression? Message = null) : Statement;
 
     /// <summary><c>DEALLOCATE</c>: the memory of allocatable arrays given back.</summary>
     /// <param name="Names">The names of the arrays, in upper case and in order.</param>
     /// <param name="Status">Where <c>STAT=</c> has the outcome stored, or <see langword="null"/>: a failure then ends the program.</param>
-    public sealed record Deallocate(IReadOnlyList<string> Names, Expression? Status) : Statement;
+    /// <param name="Message">Where <c>ERRMSG=</c> has what went wrong written, where something did, or <see langword="null"/>.</param>
+    public sealed record Deallocate(IReadOnlyList<string> Names, Expression? Status, Expression? Message = null) : Statement;
 
     /// <summary>
     /// Memory taken for a temporary array, for as long as the statement

@@ -25,12 +25,12 @@ sealed unsafe partial class FortranContext
     private const int LargeArrayBytes = 4096;
 
     /// <summary><c>ALLOCATE ( A ( ... ), STAT = status )</c>: takes memory for an array, of which nothing is said of what it holds.</summary>
-    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <typeparam name="TElementUnit">What the array's address points at, an element unit; the record says how many make one element.</typeparam>
     /// <param name="array">The array, which is not allocated.</param>
     /// <param name="bounds">The least and the greatest subscript of each dimension, in order; a dimension whose greatest is below its least has no elements.</param>
     /// <returns>Zero, or the status: the array is allocated already, or the memory is not to be had.</returns>
-    public int TryAllocateArray<T>(FortranArrayDescriptor<T>* array, params ReadOnlySpan<int> bounds)
-        where T : unmanaged
+    public int TryAllocateArray<TElementUnit>(FortranArrayDescriptor<TElementUnit>* array, params ReadOnlySpan<int> bounds)
+        where TElementUnit : unmanaged
     {
         if (bounds.Length != 2 * array->Rank)
         {
@@ -50,8 +50,8 @@ sealed unsafe partial class FortranContext
                 count = checked(count * Math.Max(0L, (long)bounds[(2 * index) + 1] - bounds[2 * index] + 1));
             }
 
-            var bytes = checked(count * sizeof(T));
-            array->Address = (T*)Heap.AllocateBlock(FortranHeapUsage.Allocated, bytes, bytes >= LargeArrayBytes ? 64 : 16, zeroed: false);
+            var bytes = checked(count * array->ElementSize);
+            array->Address = (TElementUnit*)Heap.AllocateBlock(FortranHeapUsage.Allocated, bytes, bytes >= LargeArrayBytes ? 64 : 16, zeroed: false);
         }
         catch (Exception exception) when (exception is OutOfMemoryException or OverflowException)
         {
@@ -60,7 +60,7 @@ sealed unsafe partial class FortranContext
 
         // A dimension of no elements begins at one whatever was written,
         // as the language has it.
-        nint stride = sizeof(T);
+        var stride = array->ElementSize;
         for (var index = 0; index < array->Rank; index++)
         {
             var extent = Math.Max(0, (nint)bounds[(2 * index) + 1] - bounds[2 * index] + 1);
@@ -72,12 +72,12 @@ sealed unsafe partial class FortranContext
     }
 
     /// <summary><c>ALLOCATE ( A ( ... ) )</c>: takes memory for an array, and ends the program where that fails.</summary>
-    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <typeparam name="TElementUnit">What the array's address points at, an element unit; the record says how many make one element.</typeparam>
     /// <param name="array">The array, which is not allocated.</param>
     /// <param name="bounds">The least and the greatest subscript of each dimension, in order.</param>
     /// <exception cref="FortranAllocationException">The array is allocated already, or the memory is not to be had.</exception>
-    public void AllocateArray<T>(FortranArrayDescriptor<T>* array, params ReadOnlySpan<int> bounds)
-        where T : unmanaged
+    public void AllocateArray<TElementUnit>(FortranArrayDescriptor<TElementUnit>* array, params ReadOnlySpan<int> bounds)
+        where TElementUnit : unmanaged
     {
         switch (TryAllocateArray(array, bounds))
         {
@@ -91,11 +91,11 @@ sealed unsafe partial class FortranContext
     }
 
     /// <summary><c>DEALLOCATE ( A, STAT = status )</c>: gives the memory of an array back.</summary>
-    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <typeparam name="TElementUnit">What the array's address points at, an element unit; the record says how many make one element.</typeparam>
     /// <param name="array">The array, which is allocated.</param>
     /// <returns>Zero, or the status where the array is not allocated.</returns>
-    public int TryDeallocateArray<T>(FortranArrayDescriptor<T>* array)
-        where T : unmanaged
+    public int TryDeallocateArray<TElementUnit>(FortranArrayDescriptor<TElementUnit>* array)
+        where TElementUnit : unmanaged
     {
         if (!array->IsAllocated)
         {
@@ -107,11 +107,11 @@ sealed unsafe partial class FortranContext
     }
 
     /// <summary><c>DEALLOCATE ( A )</c>: gives the memory of an array back, and ends the program where it has none.</summary>
-    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <typeparam name="TElementUnit">What the array's address points at, an element unit; the record says how many make one element.</typeparam>
     /// <param name="array">The array, which is allocated.</param>
     /// <exception cref="FortranAllocationException">The array is not allocated.</exception>
-    public void DeallocateArray<T>(FortranArrayDescriptor<T>* array)
-        where T : unmanaged
+    public void DeallocateArray<TElementUnit>(FortranArrayDescriptor<TElementUnit>* array)
+        where TElementUnit : unmanaged
     {
         if (TryDeallocateArray(array) != 0)
         {
@@ -120,13 +120,41 @@ sealed unsafe partial class FortranContext
     }
 
     /// <summary>
+    /// <c>ERRMSG=</c>: writes what went wrong, as the reference compiler
+    /// words it, into the text given, with blanks after it or cut short to
+    /// its length. Nothing is written where the status is no failure.
+    /// </summary>
+    /// <param name="status">The status of the <c>ALLOCATE</c> or the <c>DEALLOCATE</c>.</param>
+    /// <param name="text">The first byte of the text.</param>
+    /// <param name="length">The length of the text.</param>
+    public static void WriteAllocationMessage(int status, byte* text, int length)
+    {
+        var message = status switch
+        {
+            FortranAllocationException.AlreadyAllocated => "Attempt to allocate an allocated object"u8,
+            FortranAllocationException.NoMemory => "Insufficient virtual memory"u8,
+            FortranAllocationException.NotAllocated => "Attempt to deallocate an unallocated object"u8,
+            _ => default,
+        };
+        if (message.IsEmpty)
+        {
+            return;
+        }
+
+        var target = new Span<byte>(text, length);
+        var written = Math.Min(message.Length, length);
+        message[..written].CopyTo(target);
+        target[written..].Fill((byte)' ');
+    }
+
+    /// <summary>
     /// Gives the memory of an array back where it has any, as the language
     /// does for an allocatable array of a routine that is left.
     /// </summary>
-    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <typeparam name="TElementUnit">What the array's address points at, an element unit; the record says how many make one element.</typeparam>
     /// <param name="array">The array, allocated or not.</param>
-    public void ReleaseArray<T>(FortranArrayDescriptor<T>* array)
-        where T : unmanaged
+    public void ReleaseArray<TElementUnit>(FortranArrayDescriptor<TElementUnit>* array)
+        where TElementUnit : unmanaged
     {
         if (!array->IsAllocated)
         {

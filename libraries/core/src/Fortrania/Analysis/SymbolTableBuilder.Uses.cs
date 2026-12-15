@@ -76,6 +76,7 @@ internal static partial class SymbolTableBuilder
                     }
 
                     UseStatus(allocate.Status, location);
+                    UseStatus(allocate.Message, location);
                     break;
                 case Statement.Deallocate deallocate:
                     foreach (var name in deallocate.Names)
@@ -84,6 +85,7 @@ internal static partial class SymbolTableBuilder
                     }
 
                     UseStatus(deallocate.Status, location);
+                    UseStatus(deallocate.Message, location);
                     break;
                 case Statement.TakeTemporary take:
                     Get(take.Name, location).AssignedAt ??= location;

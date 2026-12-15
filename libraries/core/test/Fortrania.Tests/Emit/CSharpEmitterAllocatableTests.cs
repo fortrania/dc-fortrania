@@ -142,8 +142,6 @@ public class CSharpEmitterAllocatableTests
     }
 
     [Theory]
-    [InlineData("      REAL, ALLOCATABLE, SAVE :: Z(:)", "Z is an allocatable array that is saved, which is not translated yet.")]
-    [InlineData("      CHARACTER*4, ALLOCATABLE :: Z(:)", "Z is an allocatable array of text, which is not translated yet.")]
     [InlineData("      REAL, ALLOCATABLE :: A(:)", "A is an allocatable array that is an argument, which is not translated yet.")]
     [InlineData("      REAL, ALLOCATABLE :: Z", "Z is declared ALLOCATABLE, and each dimension of such an array is a colon; one that is no array is not translated yet.")]
     [InlineData("      REAL, ALLOCATABLE :: Z(4)", "Z is declared ALLOCATABLE, and each dimension of such an array is a colon; one that is no array is not translated yet.")]
@@ -151,6 +149,7 @@ public class CSharpEmitterAllocatableTests
     [InlineData("      REAL, ALLOCATABLE :: Z(:)|      ALLOCATE ( Z(2,2) )", "Z has 1 dimension(s) and is allocated with 2.")]
     [InlineData("      REAL Z(4)|      ALLOCATE ( Z(4) )", "Z is allocated and is not declared an allocatable array.")]
     [InlineData("      REAL Z(4)|      DEALLOCATE ( Z )", "Z is deallocated and is not declared an allocatable array.")]
+    [InlineData("      REAL, ALLOCATABLE :: Z(:)|      COMMON /B/ Z", "Z is an allocatable array and is named in a common block, which the language does not allow.")]
     public void Translate_WhenAnAllocatableArrayIsNotHandled_ShouldSayWhy(string body, string expected)
     {
         // Arrange
@@ -161,7 +160,6 @@ public class CSharpEmitterAllocatableTests
     }
 
     [Theory]
-    [InlineData("      ALLOCATE ( Z(4), ERRMSG = M )", "ERRMSG= in ALLOCATE is not translated yet; STAT= is.")]
     [InlineData("      ALLOCATE ( Z(*) )", "Each dimension of Z is given its greatest subscript where it is allocated.")]
     [InlineData("      ALLOCATE ( STAT = K )", "ALLOCATE names no array.")]
     public void Parse_WhenAnAllocateIsNotHandled_ShouldSayWhy(string statement, string expected)
@@ -171,16 +169,5 @@ public class CSharpEmitterAllocatableTests
 
         // Act & Assert
         Should.Throw<FortranSyntaxException>(() => TranslatedProgram.Translate(source)).Message.ShouldEndWith(expected);
-    }
-
-    [Fact]
-    public void Emit_WhenAnAllocatableArrayIsKept_ShouldRefuseIt()
-    {
-        // Arrange
-        const string Kept = "      SUBROUTINE S|      REAL, ALLOCATABLE :: Z(:)|      SAVE|      ALLOCATE ( Z(4) )|      Z(1) = 1.0|      END";
-
-        // Act & Assert
-        Should.Throw<FortranUnsupportedConstructException>(() => TranslatedProgram.Translate(Kept.Replace('|', '\n')))
-            .Message.ShouldContain("an array whose size is not constant that is kept between calls");
     }
 }

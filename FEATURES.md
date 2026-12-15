@@ -80,9 +80,9 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 35 | 1 | 44 | 80 |
+| Fortran 90 | 36 | 1 | 43 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
-| Fortran 2003 | 1 | 1 | 9 | 11 |
+| Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
 | Fortran 2023 | 0 | 0 | 4 | 4 |
@@ -276,7 +276,7 @@ standards are listed by their largest features only.
 | Automatic arrays, a local array sized by an argument | done | `automatic-arrays` |  |
 | Allocatable arrays of a routine, with `ALLOCATE`, `DEALLOCATE` and `STAT=` | done | `allocatable-local` | On a descriptor; `docs/design/language-90.md` has how. |
 | `ALLOCATED`, asking whether an array is allocated | done | `allocated` |  |
-| Allocatable arrays that are saved or belong to a module | not yet | `allocatable-saved` |  |
+| Allocatable arrays that are saved | done | `allocatable-saved` |  |
 | Arguments of assumed shape, `A(:,:)`, with an explicit interface | not yet | `assumed-shape` |  |
 | Functions that give an array | not yet | `array-functions` |  |
 | `SIZE`, `SHAPE`, `LBOUND` and `UBOUND` | done | `array-inquiry` |  |
@@ -318,7 +318,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | Modules that hold named constants, and `USE` | done | `module-constants` |  |
 | Modules that hold procedures, after `CONTAINS` | done | `module-procedures` |  |
-| Modules that hold variables, shared by what uses them | not yet | `module-variables` |  |
+| Modules that hold variables, allocatable arrays among them, shared by what uses them | not yet | `module-variables` |  |
 | `USE` with `ONLY` and with names changed, `=>` | done | `use-only-rename` |  |
 | `PUBLIC` and `PRIVATE` | not yet | `public-private` |  |
 
@@ -417,6 +417,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Allocatable components, arguments and function results, and an assignment that allocates | in part | `allocatable-components` | An assignment that allocates; not yet components, arguments or function results. |
+| `ERRMSG=` in `ALLOCATE` and `DEALLOCATE` | done | `errmsg` |  |
 | Array constructors in square brackets | not yet | `square-brackets` |  |
 
 ### Fortran 2003: Control
