@@ -122,10 +122,16 @@ it is translated as Fortrania reads Fortran. Decided with the owner on
   `H` edit descriptor; and what is obsolescent kept as a matter of
   course. Where two standards do mean different things by one form, it
   takes the one most programs mean, the later as a rule, the `DO` loop of
-  FORTRAN 77 among them; each such choice is in one table, beside the
-  standard that reads the form otherwise. It is what the reference
-  compiler does when it is not told a standard, and what the translator
-  does already without saying so.
+  FORTRAN 77 among them. It is what the reference compiler does when it
+  is not told a standard, and what the translator does already without
+  saying so.
+- **Where that reading departs from a standard, `VARIANCES.md` says so**,
+  in a section of its own beside those of another kind, by the edition it
+  departs from: each deleted form kept, as `ASSIGN` against Fortran 95,
+  and each meaning taken over another, as the `DO` loop against FORTRAN
+  66, with what that standard says and what is done here. Why the rule is
+  what it is goes to the design when it is built, and each row points to
+  it.
 - **The form of a source says nothing of its standard.** Fixed form is
   Fortran 2023's as well as FORTRAN 77's, obsolescent and not deleted,
   and the largest library is fixed form and Fortran 90; the reference
