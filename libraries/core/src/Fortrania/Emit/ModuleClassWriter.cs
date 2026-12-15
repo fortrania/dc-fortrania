@@ -78,6 +78,12 @@ internal static class ModuleClassWriter
             }
 
             file.Close();
+
+            // What a procedure of the module passed as an argument opens its
+            // copy of the arena in, as one of the library does.
+            file.Blank();
+            file.Line("/// <summary>Gets the context the module's library was made over.</summary>");
+            file.Line("public FortranContext Context => _context;");
             if (module.Constants.Count > 0)
             {
                 file.Blank();

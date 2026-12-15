@@ -1479,6 +1479,7 @@ public static partial class Translator
                             {
                                 ClassName = module,
                                 Module = module,
+                                LibraryClassName = source.ClassName,
                                 EnclosingClasses = [$"public unsafe partial class {source.ClassName}", $"public static partial class {CSharpEmitter.ModulesClass}"],
                             },
                             source.Catalogue.Find),
@@ -1501,11 +1502,6 @@ public static partial class Translator
                         }
 
                         var emitted = (unit.Module is null ? emitter : moduleEmitters[unit.Module]).EmitUnit(unit.Table, unit.File, platform);
-                        if (unit.Module is not null && emitted.CommonBlocks.Count > 0)
-                        {
-                            Error($"{unit.Name} is a procedure of a module and names a common block, which is not handled yet.", unit.File);
-                            continue;
-                        }
 
                         source.Files[name] = emitted.Text;
                         source.Emitted[name] = emitted;
