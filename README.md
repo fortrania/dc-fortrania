@@ -47,9 +47,10 @@ not on a public registry, and what is public of its types is still to be
 decided. [`FEATURES.md`](FEATURES.md) says what of each standard of the
 language it translates, feature by feature;
 [`DESIGN.md`](DESIGN.md) says how it works and why,
-[`PLANNED.md`](PLANNED.md) what is planned, and [`TODO.md`](TODO.md) what
-is open; the order of what comes before a first release, and of the
-versions of the language after it, is in [`ROADMAP.md`](ROADMAP.md).
+[`PLANNED.md`](PLANNED.md) what is planned, [`TODO.md`](TODO.md) what is
+open, and [`IDEAS.md`](IDEAS.md) what was only thought of; the order of
+what comes before a first release, and of the versions of the language
+after it, is in [`ROADMAP.md`](ROADMAP.md).
 
 ### How much of the language
 

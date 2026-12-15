@@ -115,6 +115,7 @@ replace by excluding, amend by saying so in the document — *Precedence* in
 | Making the runtime or translated code behave otherwise than the reference compiler or the reference sources do, or asked how it differs | [`VARIANCES.md`](VARIANCES.md) — every deliberate difference, with what the reference does, what this does and why; add the row in the change that makes it |
 | Asked what comes next, in what order, which versions of the language are to follow, or what a piece of work waits for | [`ROADMAP.md`](ROADMAP.md) — the stages in order, each a paragraph that names where its detail is; changed first when the order changes |
 | Understanding how a part of it works, or why it is built as it is | [`DESIGN.md`](DESIGN.md) — how the whole works in a few lines, and which file of [`docs/design`](docs/design) holds each area; read that one file, each decision is a heading there |
+| Thinking of something nobody has decided belongs to the product, or asked whether a thing was ever considered | [`IDEAS.md`](IDEAS.md) — what was thought of, each with what would settle it; an entry moves to [`PLANNED.md`](PLANNED.md) or [`TODO.md`](TODO.md) when it is taken up |
 | Building the translator or the runtime, or asked what is planned and how it is to be done | [`PLANNED.md`](PLANNED.md) — which file of [`docs/planned`](docs/planned) holds the plans of each area, approaches decided ahead of the code; a section moves to the file of the same name in [`docs/design`](docs/design) when it is built |
 
 ## The documents, and how to read and change them
