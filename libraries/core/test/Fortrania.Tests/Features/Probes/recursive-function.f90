@@ -1,7 +1,7 @@
 !> feature: `RECURSIVE` functions
 !> standard: Fortran 90
 !> area: Procedures
-!> status: not yet
+!> status: done
 !> order: 1060
 program main
   integer :: fact

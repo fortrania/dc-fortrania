@@ -171,9 +171,15 @@ internal static partial class SymbolTableBuilder
         private bool _executableSeen;
         private bool _isFunction;
 
-        // Whether the unit is a subroutine declared RECURSIVE, which may
-        // call itself.
+        // Whether the unit is a subroutine or a function declared
+        // RECURSIVE, which may call itself.
         private bool _isRecursive;
+
+        // A function whose result RESULT names, and that name: the
+        // function's own name is then the function, which a RECURSIVE one
+        // may call, and the other the variable that holds the result.
+        private string? _function;
+        private string? _result;
 
         public SymbolTable Build(ProgramUnit unit)
         {
@@ -188,10 +194,23 @@ internal static partial class SymbolTableBuilder
                         break;
                     case Statement.Function function:
                         _isFunction = true;
+                        _isRecursive = function.IsRecursive;
                         AddEntryPoint(header, function.Name, function.Parameters, location);
+                        if (function.Result is { } result)
+                        {
+                            if (result == function.Name || function.Parameters.Contains(result))
+                            {
+                                throw location.Error($"RESULT names {result}, which is the function or one of its arguments.");
+                            }
+
+                            _function = function.Name;
+                            _result = result;
+                            Get(result, location).IsEntryPoint = true;
+                        }
+
                         if (function.ReturnType is not null)
                         {
-                            SetType(Get(function.Name, location), function.ReturnType, location);
+                            SetType(Get(function.Result ?? function.Name, location), function.ReturnType, location);
                         }
 
                         break;
@@ -496,6 +515,11 @@ internal static partial class SymbolTableBuilder
 
         private void AddEntryPoint(ParsedStatement statement, string name, IReadOnlyList<string> parameters, SourceLocation location)
         {
+            if (_result is not null)
+            {
+                throw location.Error($"ENTRY {name} stands in a function whose result RESULT names, which is not handled yet.");
+            }
+
             _entryPoints.Add(statement);
 
             var entry = Get(name, location);

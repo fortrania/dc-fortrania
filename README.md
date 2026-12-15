@@ -63,7 +63,7 @@ largest features only.
 | FORTRAN 66 and before | 2 of 4 | text kept in numbers; not a loop that always runs once, nor a jump back into a loop |
 | FORTRAN 77 | 43 of 45 | the language, but for a subroutine with alternate returns passed as an argument and complex arithmetic in a constant |
 | Extensions to FORTRAN 77 in wide use | 4 of 6 | sizes after a type, `DOUBLE COMPLEX`, `INCLUDE` and the procedures compilers add; not tab-form source, nor integers of other sizes |
-| Fortran 90 | 35 of 80 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
+| Fortran 90 | 37 of 80 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
 | Fortran 95 | 3 of 9 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back; not `FORALL`, `PURE` or `ELEMENTAL` |
 | Fortran 2003 | 1 of 11 | the kinds of `ISO_FORTRAN_ENV` |
 | Fortran 2008 | 0 of 8 | nothing yet |

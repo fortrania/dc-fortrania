@@ -49,8 +49,17 @@ edited back. What does not meet both waits for the stage of that language.
   needs buffers of its own takes a frame*. It may pass itself to a
   procedure that calls it back.
   A subroutine that calls itself without the word is refused as
-  before. A `RECURSIVE` function is not taken yet: it needs a name for
-  its result that is not its own, `RESULT`.
+  before.
+- **`RESULT` after the arguments of a function** names the variable
+  that holds what it gives, which the function's own name otherwise
+  is. The type before `FUNCTION` is then the result's, and the
+  function's own name stands for the function. An `ENTRY` in such a
+  function is refused for now.
+- **`RECURSIVE` before a function**, with a type before or after the
+  word or none, and the function may call itself, as a subroutine may,
+  by its own name with arguments. That needs `RESULT`: without it the
+  name is the result, and the language reads it so, as the reference
+  compiler does.
 - **A local array whose size an argument gives**, `DOUBLE PRECISION
   W(N)` where `N` is a dummy argument and `W` is not: an automatic
   array, which FORTRAN 77 has only for dummy arguments. Its bounds are

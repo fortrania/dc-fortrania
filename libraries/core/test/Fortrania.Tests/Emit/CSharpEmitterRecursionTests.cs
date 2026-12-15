@@ -141,7 +141,7 @@ public class CSharpEmitterRecursionTests
 
     [Theory]
     [InlineData("      SUBROUTINE S ( N )|      INTEGER N|      IF ( N .GT. 0 ) CALL S ( N - 1 )|      END|", "S is an entry of this subroutine and is called inside it; FORTRAN 77 has no recursion, and the subroutine is not declared RECURSIVE.")]
-    [InlineData("      RECURSIVE FUNCTION F ( N )|      INTEGER F, N|      F = N|      END|", "A RECURSIVE function is not translated yet; a RECURSIVE subroutine is.")]
+    [InlineData("      RECURSIVE FUNCTION F ( N )|      INTEGER F, N|      F = F ( N - 1 )|      END|", "F is invoked inside itself, and a RECURSIVE function calls itself only where RESULT names its result.")]
     [InlineData("      SUBROUTINE S|      REAL, POINTER :: X ( : )|      END|", "The attribute POINTER of a declaration is not translated yet.")]
     [InlineData("      SUBROUTINE S|      INTEGER :: N = 3|      END|", "N is given a value where it is declared, which is not translated yet unless it is a PARAMETER.")]
     [InlineData("      SUBROUTINE S|      INTEGER, PARAMETER :: N|      END|", "N is declared a PARAMETER and is given no value.")]

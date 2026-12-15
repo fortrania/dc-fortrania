@@ -91,6 +91,11 @@ internal static class UseLowering
             case Statement.Function function:
                 names.Add(function.Name);
                 names.UnionWith(function.Parameters);
+                if (function.Result is { } result)
+                {
+                    names.Add(result);
+                }
+
                 break;
         }
 

@@ -1,7 +1,7 @@
 !> feature: `RESULT`, a name for what a function gives
 !> standard: Fortran 90
 !> area: Procedures
-!> status: not yet
+!> status: done
 !> order: 1050
 program main
   integer :: twice
