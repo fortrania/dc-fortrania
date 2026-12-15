@@ -336,7 +336,18 @@ internal abstract record Statement
     /// <param name="ReturnType">The type written before the keyword, or <see langword="null"/> when the result's type is declared in the body or left implicit.</param>
     /// <param name="Name">The function's name, in upper case.</param>
     /// <param name="Parameters">Its dummy arguments, in order.</param>
-    public sealed record Function(TypeSpecification? ReturnType, string Name, IReadOnlyList<string> Parameters) : Statement;
+    public sealed record Function(TypeSpecification? ReturnType, string Name, IReadOnlyList<string> Parameters) : Statement
+    {
+        /// <summary>Gets a value indicating whether the function may call itself: <c>RECURSIVE</c> before the keyword, which is Fortran 90's.</summary>
+        public bool IsRecursive { get; init; }
+
+        /// <summary>
+        /// Gets the name <c>RESULT</c> gives the variable that holds what
+        /// the function gives, in upper case; nothing where the function's
+        /// own name holds it, as in FORTRAN 77.
+        /// </summary>
+        public string? Result { get; init; }
+    }
 
     /// <summary><c>ENTRY</c>: a further way into the subroutine or function it stands in.</summary>
     /// <param name="Name">The entry's name, in upper case.</param>

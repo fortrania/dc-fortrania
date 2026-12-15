@@ -222,7 +222,10 @@ internal sealed partial class UnitEmitter
         _loops = 0;
         _tests = 0;
         _parameters = parameters;
-        _result = isFunction ? _table.Find(name)! : null;
+
+        // The variable RESULT names, where it names one, holds what the
+        // function gives; otherwise the function's own name does.
+        _result = isFunction ? _table.Find(_table.Unit.Header?.Statement is Statement.Function { Result: { } result } ? result : name)! : null;
 
         FindLabels(statements);
         Write(statements, _result);

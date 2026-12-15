@@ -108,14 +108,30 @@ internal static partial class SymbolTableBuilder
 
         private SymbolKind ClassifyEntryPoint(Draft entry)
         {
+            // Where RESULT names the result, the function's own name is
+            // the function, which a RECURSIVE one may call.
+            if (entry.Name == _function)
+            {
+                if (entry.ReferencedAt is { } call && !_isRecursive)
+                {
+                    throw call.Error($"{entry.Name} is invoked inside itself, and the function is not declared RECURSIVE.");
+                }
+
+                Reject(entry, entry.CalledAt, "called", SymbolKind.ExternalFunction);
+                return SymbolKind.ExternalFunction;
+            }
+
             if (_isFunction)
             {
                 // Inside the function its name is the variable that holds the
                 // result, so a reference with arguments would be a call to
-                // itself, which FORTRAN 77 does not have.
+                // itself, which FORTRAN 77 does not have, and a function of
+                // Fortran 90 makes only through the name RESULT gives.
                 if ((entry.ReferencedAt ?? entry.CalledAt) is { } recursive)
                 {
-                    throw recursive.Error($"{entry.Name} is an entry of this function and is invoked inside it; FORTRAN 77 has no recursion.");
+                    throw recursive.Error(_isRecursive
+                        ? $"{entry.Name} is invoked inside itself, and a RECURSIVE function calls itself only where RESULT names its result."
+                        : $"{entry.Name} is an entry of this function and is invoked inside it; FORTRAN 77 has no recursion.");
                 }
 
                 return SymbolKind.Variable;
@@ -146,6 +162,12 @@ internal static partial class SymbolTableBuilder
 
         private TypeSpecification? ResolveType(Draft entry, SymbolKind kind)
         {
+            // A function gives what its result holds.
+            if (entry.Name == _function && _result is not null)
+            {
+                return ResolveType(_byName[_result], SymbolKind.Variable);
+            }
+
             switch (kind)
             {
                 case SymbolKind.Subroutine or SymbolKind.ExternalProcedure:

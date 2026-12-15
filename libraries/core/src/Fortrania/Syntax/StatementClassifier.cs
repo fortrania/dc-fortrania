@@ -226,11 +226,10 @@ internal static class StatementClassifier
             }
         }
 
-        // A function that calls itself needs a name for its result that
-        // is not its own, RESULT, which is not read yet.
+        // RECURSIVE before FUNCTION, with a type between them or none.
         if (startsProgramUnit && first.StartsWith("RECURSIVE", StringComparison.Ordinal) && first.Contains(FunctionKeyword, StringComparison.Ordinal))
         {
-            throw new FortranSyntaxException(statement.Source.Line, "A RECURSIVE function is not translated yet; a RECURSIVE subroutine is.");
+            return StatementKind.Function;
         }
 
         // DO WHILE has no equals sign, so it arrives here; a label may sit
@@ -295,6 +294,12 @@ internal static class StatementClassifier
 
         rest = rest[type.Length..];
 
+        // A type may come before RECURSIVE as well as after it.
+        if (rest.StartsWith("RECURSIVE", StringComparison.Ordinal))
+        {
+            rest = rest["RECURSIVE".Length..];
+        }
+
         // With a length, "REAL*8 FUNCTION F" lexes as REAL, *, 8, FUNCTIONF;
         // with a kind, "REAL(WP) FUNCTION F", as REAL, the kind in its
         // parentheses, FUNCTIONF.
@@ -316,11 +321,17 @@ internal static class StatementClassifier
             rest = statement.GetText(tokens[nameIndex]);
         }
 
+        // The arguments end the statement, or RESULT and its name do.
+        var last = tokens.Count >= 4
+            && tokens[^4].Kind == TokenKind.Name && statement.GetText(tokens[^4]) is "RESULT"
+            && tokens[^3].Kind == TokenKind.LeftParenthesis && tokens[^1].Kind == TokenKind.RightParenthesis
+                ? tokens.Count - 5
+                : tokens.Count - 1;
         return rest.Length > FunctionKeyword.Length
             && rest.StartsWith(FunctionKeyword, StringComparison.Ordinal)
             && nameIndex + 1 < tokens.Count
             && tokens[nameIndex + 1].Kind == TokenKind.LeftParenthesis
-            && FindClosingParenthesis(tokens, nameIndex + 1) == tokens.Count - 1;
+            && FindClosingParenthesis(tokens, nameIndex + 1) == last;
     }
 
     private static int FindAtDepthZero(IReadOnlyList<Token> tokens, TokenKind kind, int from)

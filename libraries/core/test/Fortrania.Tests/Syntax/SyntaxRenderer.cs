@@ -67,7 +67,7 @@ internal static class SyntaxRenderer
         Statement.Program program => $"PROGRAM {program.Name}",
         Statement.Subroutine subroutine => $"{(subroutine.IsRecursive ? "RECURSIVE " : string.Empty)}SUBROUTINE {subroutine.Name}({string.Join(", ", subroutine.Parameters)})",
         Statement.Function function =>
-            $"{(function.ReturnType is null ? string.Empty : $"{function.ReturnType.Type}{Render(function.ReturnType.Length)} ")}FUNCTION {function.Name}({string.Join(", ", function.Parameters)})",
+            $"{(function.IsRecursive ? "RECURSIVE " : string.Empty)}{(function.ReturnType is null ? string.Empty : $"{function.ReturnType.Type}{Render(function.ReturnType.Length)} ")}FUNCTION {function.Name}({string.Join(", ", function.Parameters)}){(function.Result is null ? string.Empty : $" RESULT({function.Result})")}",
         Statement.Entry entry => $"ENTRY {entry.Name}({string.Join(", ", entry.Parameters)})",
         Statement.BlockData block => $"BLOCK DATA {block.Name}".TrimEnd(),
         Statement.Read read => $"READ({Render(read.Controls)}) {Render(read.Items)}".TrimEnd(),

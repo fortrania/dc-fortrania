@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 36 | 1 | 43 | 80 |
+| Fortran 90 | 38 | 1 | 41 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
@@ -303,8 +303,8 @@ standards are listed by their largest features only.
 | Internal procedures that use nothing of the unit they stand in | done | `internal-procedures` | Written as a procedure beside the unit. |
 | Internal procedures that use the variables of the unit they stand in | not yet | `host-association` |  |
 | `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. Differs in a corner: [`stack-recursive-large-array`](VARIANCES.md#stack-recursive-large-array). |
-| `RESULT`, a name for what a function gives | not yet | `result-clause` |  |
-| `RECURSIVE` functions | not yet | `recursive-function` |  |
+| `RESULT`, a name for what a function gives | done | `result-clause` |  |
+| `RECURSIVE` functions | done | `recursive-function` |  |
 | `INTENT(IN)`, `INTENT(OUT)` and `INTENT(INOUT)` | done | `intent` |  |
 | `OPTIONAL` arguments and `PRESENT` | not yet | `optional-arguments` |  |
 | Arguments given by name | not yet | `keyword-arguments` |  |

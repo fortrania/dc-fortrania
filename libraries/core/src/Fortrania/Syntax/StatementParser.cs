@@ -1004,6 +1004,9 @@ internal static class StatementParser
         var reader = new Reader(statement, 0);
         TypeSpecification? returnType = null;
 
+        // RECURSIVE, Fortran 90's, may stand before the type or after it.
+        var isRecursive = reader.TryReadKeyword("RECURSIVE");
+
         // An untyped function starts with the keyword itself; otherwise a
         // type, and perhaps a length, come first.
         if (!reader.TryReadKeyword(FunctionKeyword))
@@ -1017,6 +1020,7 @@ internal static class StatementParser
                 }
             }
 
+            isRecursive |= returnType is not null && reader.TryReadKeyword("RECURSIVE");
             if (returnType is null || !reader.TryReadKeyword(FunctionKeyword))
             {
                 throw reader.Fail("FUNCTION is expected, after an optional type.");
@@ -1024,9 +1028,21 @@ internal static class StatementParser
         }
 
         var name = reader.ReadName("The name of the function is expected.");
-        var (parameters, alternateReturns) = ParseParameters(reader);
+        var (parameters, alternateReturns) = ParseParameterList(reader);
+
+        // RESULT ( R ), Fortran 90's: the name of the variable that holds
+        // what the function gives.
+        string? result = null;
+        if (reader.TryReadKeyword("RESULT"))
+        {
+            reader.Expect(TokenKind.LeftParenthesis, "An opening parenthesis is expected after RESULT.");
+            result = reader.ReadName("The name of the result is expected after RESULT.");
+            reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after the name of the result.");
+        }
+
+        reader.ExpectEnd();
         return alternateReturns == 0
-            ? new Statement.Function(returnType, name, parameters)
+            ? new Statement.Function(returnType, name, parameters) { IsRecursive = isRecursive, Result = result }
             : throw reader.Fail("A function takes no alternate return: an asterisk is a dummy argument of a subroutine alone.");
     }
 
@@ -1036,6 +1052,14 @@ internal static class StatementParser
     // them: each is an alternate return, which has no name and takes no
     // value.
     private static (List<string> Parameters, int AlternateReturns) ParseParameters(Reader reader)
+    {
+        var parsed = ParseParameterList(reader);
+        reader.ExpectEnd();
+        return parsed;
+    }
+
+    // The same, with what may follow them left to the caller.
+    private static (List<string> Parameters, int AlternateReturns) ParseParameterList(Reader reader)
     {
         var parameters = new List<string>();
         var alternateReturns = 0;
@@ -1057,7 +1081,6 @@ internal static class StatementParser
             reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after the dummy arguments.");
         }
 
-        reader.ExpectEnd();
         return (parameters, alternateReturns);
     }
 
