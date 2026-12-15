@@ -24,7 +24,7 @@ for, is at the end, under *Beside the language*.
 
 **Each row with a probe is checked.** A probe is a small program that uses
 the feature and nothing else that is in doubt; they are in
-`libraries/core/test/Dracocephalum.Fortrania.Tests/Features/Probes`, one
+`libraries/core/test/Fortrania.Tests/Features/Probes`, one
 file each under the name in the row. A test translates every probe and
 fails where a row says otherwise: a feature that is built makes its row's
 test fail until the row says done. Each probe marked done or in part was

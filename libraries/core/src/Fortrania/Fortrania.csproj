@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Fortrania, a FORTRAN 77 to C# translator: reads fixed-form sources and writes C# that runs on Fortrania.Runtime.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The tool that sets a translation against a reference compiler fetches a suite's archive as sources are fetched. -->
+    <InternalsVisibleTo Include="Fortrania.Conformance" />
+  </ItemGroup>
+
+</Project>

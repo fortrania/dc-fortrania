@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Description>Fortrania's command, fortrania: translates FORTRAN 77 to C# as a settings file says, with Fortrania. Installed as a .NET tool.</Description>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>fortrania</ToolCommandName>
+    <!-- Runs on a newer runtime where this one is not installed, as a build of a newer SDK has. -->
+    <RollForward>Major</RollForward>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Fortrania/Fortrania.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tool that sets a translation against a reference compiler translates a suite by the command, as a user would. -->
+    <InternalsVisibleTo Include="Fortrania.Conformance" />
+  </ItemGroup>
+
+</Project>

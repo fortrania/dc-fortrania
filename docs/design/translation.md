@@ -351,7 +351,7 @@ and the build's own targets took its place.
   what lets a later run remove it. An exception a plugin throws is an error
   naming it and the point.
 - **The contract lives in the translator's assembly for now**, in a
-  namespace of its own, `Dracocephalum.Fortrania.Plugins`, so that moving
+  namespace of its own, `Fortrania.Plugins`, so that moving
   it to a package of its own when it is settled changes no plugin's
   source. The stages before writing give the projects and messages and
   nothing of the analysis yet: what they hand a plugin is to be shaped by

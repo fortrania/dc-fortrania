@@ -4,7 +4,7 @@ Fortrania: a FORTRAN 77 to C# translator, and the small managed runtime
 library the translated code runs on, with no native binaries. It was
 written to translate NASA's SPICE Toolkit, and holds nothing of it.
 
-Primary framework: .NET. Namespace prefix: `Dracocephalum`.
+Primary framework: .NET. Namespace prefix: `Fortrania`.
 
 ## Repository layout
 
@@ -135,7 +135,7 @@ each by the address that gives it as text.
   `docs/planned` to the file of the same name in `docs/design`, in the
   same change, as headings that state what was decided.
 - **A row of [`FEATURES.md`](FEATURES.md) is the heading of its probe**,
-  in `libraries/core/test/Dracocephalum.Fortrania.Tests/Features/Probes`.
+  in `libraries/core/test/Fortrania.Tests/Features/Probes`.
   Change a status there, then have the tables written: the tests with
   `FORTRANIA_WRITE_FEATURES=1`. A variance is a heading of its name in
   [`VARIANCES.md`](VARIANCES.md), which a row links to.
@@ -152,11 +152,11 @@ each by the address that gives it as text.
 | Thing | Convention | Example |
 |---|---|---|
 | Directories | lowercase, hyphenated | `proxy-gateway` |
-| Projects, assemblies, namespaces | PascalCase, prefixed | `Dracocephalum.ProxyGateway` |
-| Test projects | `test/<Project>.Tests/` mirrors `src/<Project>/` | `Dracocephalum.ProxyGateway.Tests` |
+| Projects, assemblies, namespaces | PascalCase, prefixed | `Fortrania.ProxyGateway` |
+| Test projects | `test/<Project>.Tests/` mirrors `src/<Project>/` | `Fortrania.ProxyGateway.Tests` |
 
-A trailing `.Core` names the assembly, not the namespace — `Dracocephalum.Core` has
-namespace `Dracocephalum` — applied by `Directory.Build.props`; the full rule and
+A trailing `.Core` names the assembly, not the namespace — `Fortrania.Core` has
+namespace `Fortrania` — applied by `Directory.Build.props`; the full rule and
 its edge cases are in [`agentics/rules/layout/dotnet.md`](agentics/rules/layout/dotnet.md), *The `.Core` exception*.
 
 ## Code intelligence — use what is connected, fall back when it is not
