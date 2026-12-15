@@ -1033,7 +1033,8 @@ public static partial class Translator
                     var lifted = InternalProcedureLifting.Lift(
                         unit,
                         built => SymbolTableBuilder.Build(built, name => Include(source, file, name), FindModule, module),
-                        made => module is null ? null : new ModuleOrigin(module, made, GetQualifiedName(source)));
+                        made => module is null ? null : new ModuleOrigin(module, made, GetQualifiedName(source)),
+                        CSharpEmitter.MainProgramName);
                     foreach (var one in lifted)
                     {
                         AnalyzeUnit(source, file, variant, one, module);

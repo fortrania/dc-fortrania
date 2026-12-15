@@ -1,3 +1,4 @@
+using System.Globalization;
 using Fortrania.Syntax;
 
 namespace Fortrania.Analysis;
@@ -33,16 +34,15 @@ internal static class InternalProcedureLifting
     /// <param name="unit">A unit that holds procedures.</param>
     /// <param name="build">What gathers the names of a unit.</param>
     /// <param name="getOrigin">What says where a procedure made here is from, by its new name, for a unit that stands in a module; nothing for one that stands in none.</param>
+    /// <param name="mainProgramName">The name a main program that is given none is written under, which the procedures it holds are named after.</param>
     /// <returns>The unit first, then the procedures it held, in their order.</returns>
     /// <exception cref="FortranAnalysisException">A procedure names what the unit has, or is of a kind not handled yet.</exception>
-    public static IReadOnlyList<ProgramUnit> Lift(ProgramUnit unit, Func<ProgramUnit, SymbolTable> build, Func<string, ModuleOrigin?> getOrigin)
+    public static IReadOnlyList<ProgramUnit> Lift(ProgramUnit unit, Func<ProgramUnit, SymbolTable> build, Func<string, ModuleOrigin?> getOrigin, string mainProgramName)
     {
         ArgumentNullException.ThrowIfNull(unit);
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(getOrigin);
-        var at = new SourceLocation((unit.Header ?? unit.End).Source.Line, null);
-        var host = GetName(unit)
-            ?? throw at.Error("A program unit without a name has procedures of its own after CONTAINS, which is not handled yet.");
+        var host = GetName(unit) ?? mainProgramName;
 
         var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
         var held = new List<(ProgramUnit Unit, string Name)>();
@@ -69,7 +69,7 @@ internal static class InternalProcedureLifting
         var uses = unit.Body.Where(construct => construct is Construct.Simple { Statement.Statement: Statement.Use }).ToList();
         var typing = unit.Body.Where(construct => construct is Construct.Simple { Statement.Statement: Statement.ImplicitNone or Statement.Implicit }).ToList();
 
-        var lifted = new List<(string Name, ProgramUnit Unit, HashSet<string> Own, ProcedureInterface Interface)>();
+        var lifted = new List<(string Name, ProgramUnit Unit, HashSet<string> Own, ProcedureInterface Interface, LengthSpecification? Length)>();
         foreach (var (inner, name) in held)
         {
             var own = UseLowering.GetOwnNames(inner);
@@ -83,30 +83,30 @@ internal static class InternalProcedureLifting
             // How it is called is found under its own name: a function
             // that is given no type has the one its first letter says,
             // and is given that one in so many words under the new name.
-            var called = UnitSummarizer.Summarize(build(KeepDeclarations(whole))).EntryPoints[0] with { Name = renamed[name] };
+            var declared = build(KeepDeclarations(whole));
+            var called = UnitSummarizer.Summarize(declared).EntryPoints[0] with { Name = renamed[name] };
             var written = Rename(whole, seen);
+
+            // What holds the result is typed where it is declared: the
+            // function, or the name RESULT gives the result.
+            var result = inner.Header?.Statement is Statement.Function { Result: { } named } ? named : name;
             var isTyped = inner.Body.Any(construct =>
-                construct is Construct.Simple { Statement.Statement: Statement.TypeDeclaration declaration } && declaration.Entities.Any(entity => entity.Name == name));
+                construct is Construct.Simple { Statement.Statement: Statement.TypeDeclaration declaration } && declaration.Entities.Any(entity => entity.Name == result));
             if (written.Header is { Statement: Statement.Function { ReturnType: null } function } header && !isTyped && called.ResultType is { } given)
             {
                 written = written with { Header = header with { Statement = function with { ReturnType = new TypeSpecification(given, null) } } };
             }
 
-            if (called.ResultType is DataType.Character)
-            {
-                throw new SourceLocation((inner.Header ?? inner.End).Source.Line, null).Error(
-                    $"{name}, a function inside {host}, gives text, which is not handled yet for a function inside another unit.");
-            }
-
-            lifted.Add((name, written, own, called));
+            var length = called.ResultType is DataType.Character ? GetResultLength(declared, name, host) : null;
+            lifted.Add((name, written, own, called, length));
         }
 
         // Each is declared wherever it can be called: in the unit, and in
         // the procedures beside it.
-        var outer = Declare(Rename(unit with { Contained = [] }, renamed), lifted.Select(one => one.Interface), getOrigin);
+        var outer = Declare(Rename(unit with { Contained = [] }, renamed), lifted.Select(one => (one.Interface, one.Length)), getOrigin);
         var table = build(outer);
         var units = new List<ProgramUnit> { outer };
-        foreach (var (name, written, own, called) in lifted)
+        foreach (var (name, written, own, _, _) in lifted)
         {
             var inner = held.First(one => one.Name == name).Unit;
             foreach (var used in inner.Body.SelectMany(NameWalker.NamesIn).Distinct(StringComparer.Ordinal))
@@ -120,7 +120,7 @@ internal static class InternalProcedureLifting
                 }
             }
 
-            units.Add(Declare(written, lifted.Where(one => one.Name != name).Select(one => one.Interface), getOrigin));
+            units.Add(Declare(written, lifted.Where(one => one.Name != name).Select(one => (one.Interface, one.Length)), getOrigin));
         }
 
         return units;
@@ -134,6 +134,26 @@ internal static class InternalProcedureLifting
         _ => null,
     };
 
+    // The length of the text a function inside another gives, which its
+    // host and the procedures beside it declare it with, as a unit of
+    // FORTRAN 77 declares a function of text it calls. It is to be known
+    // when translating: one the caller gives, *(*), the language does not
+    // allow a function inside another, and one worked out from the
+    // arguments as the program runs is not handled yet.
+    private static LengthSpecification GetResultLength(SymbolTable table, string name, string host)
+    {
+        var symbol = table.Find(name)!;
+        var at = new SourceLocation(symbol.Line, symbol.IncludeFile);
+        return symbol.Type!.Length switch
+        {
+            null => new LengthSpecification(new Expression.Literal(DataType.Integer, "1")),
+            { IsAssumed: true } => throw at.Error($"{name}, a function inside {host}, gives text of the length its caller declares, *(*), which the language does not allow a function inside another."),
+            { Value: { } value } when new ConstantEvaluator(table).TryEvaluate(value, symbol.Line, symbol.IncludeFile) is Constant.Integer { Value: var known } =>
+                new LengthSpecification(new Expression.Literal(DataType.Integer, known.ToString(CultureInfo.InvariantCulture))),
+            _ => throw at.Error($"{name}, a function inside {host}, gives text whose length is worked out as the program runs, which is not handled yet."),
+        };
+    }
+
     private static bool IsDeclaration(Construct construct) => construct is Construct.Simple
     {
         Statement.Statement: Statement.TypeDeclaration or Statement.Dimension or Statement.Parameter or Statement.ImplicitNone or Statement.Implicit
@@ -144,16 +164,16 @@ internal static class InternalProcedureLifting
     // function with its type, and each with where it is from. They stand
     // after what the unit brings in and how it types names, which come
     // first in a unit.
-    private static ProgramUnit Declare(ProgramUnit unit, IEnumerable<ProcedureInterface> procedures, Func<string, ModuleOrigin?> getOrigin)
+    private static ProgramUnit Declare(ProgramUnit unit, IEnumerable<(ProcedureInterface Procedure, LengthSpecification? Length)> procedures, Func<string, ModuleOrigin?> getOrigin)
     {
         var source = (unit.Header ?? unit.End).Source with { Label = null, LeadingComments = [], InteriorComments = [] };
         var declarations = new List<Construct>();
-        foreach (var procedure in procedures)
+        foreach (var (procedure, length) in procedures)
         {
             if (procedure.ResultType is { } result)
             {
                 declarations.Add(new Construct.Simple(new ParsedStatement(
-                    new Statement.TypeDeclaration(new TypeSpecification(result, null), [new DeclaredEntity(procedure.Name, [], null)]),
+                    new Statement.TypeDeclaration(new TypeSpecification(result, length), [new DeclaredEntity(procedure.Name, [], null)]),
                     source)));
             }
 

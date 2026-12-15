@@ -425,8 +425,15 @@ unit is in.
   procedures share while both run, which nothing here has yet. So is a
   name it does not declare that the unit has, which the language makes
   the unit's.
-- **Refused besides**: one that gives text, and one in a main program
-  that has no name.
+- **One that gives text is declared where it is called with the length
+  it gives**, in the unit and in the procedures beside it, as a unit of
+  FORTRAN 77 declares a function of text it calls. The length is to be
+  known when translating: written, or worked out from constants. One of
+  the length its caller declares, `*(*)`, is refused as the language
+  refuses it a procedure inside another; one whose length is worked out
+  from its arguments as the program runs is refused by name for now.
+- **A main program that has no name holds them under the name it is
+  written under**, `MAIN_inner_` and their own.
 - **The kind in the heading of a function may be a constant the function
   brings in or declares**, as in `real(wp) function f ( x )` with the
   `USE` below it: the statements of a unit are read for kinds before its
