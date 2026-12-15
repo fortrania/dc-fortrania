@@ -80,9 +80,9 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 33 | 1 | 46 | 80 |
+| Fortran 90 | 35 | 1 | 44 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
-| Fortran 2003 | 1 | 0 | 10 | 11 |
+| Fortran 2003 | 1 | 1 | 9 | 11 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
 | Fortran 2023 | 0 | 0 | 4 | 4 |
@@ -275,11 +275,11 @@ standards are listed by their largest features only.
 | Vector subscripts, an array of places as a subscript | not yet | `vector-subscripts` |  |
 | Automatic arrays, a local array sized by an argument | done | `automatic-arrays` |  |
 | Allocatable arrays of a routine, with `ALLOCATE`, `DEALLOCATE` and `STAT=` | done | `allocatable-local` | On a descriptor; `docs/design/language-90.md` has how. |
-| `ALLOCATED`, asking whether an array is allocated | not yet | `allocated` |  |
+| `ALLOCATED`, asking whether an array is allocated | done | `allocated` |  |
 | Allocatable arrays that are saved or belong to a module | not yet | `allocatable-saved` |  |
 | Arguments of assumed shape, `A(:,:)`, with an explicit interface | not yet | `assumed-shape` |  |
 | Functions that give an array | not yet | `array-functions` |  |
-| `SIZE`, `SHAPE`, `LBOUND` and `UBOUND` | not yet | `array-inquiry` |  |
+| `SIZE`, `SHAPE`, `LBOUND` and `UBOUND` | done | `array-inquiry` |  |
 | `MAXVAL`, `MINVAL`, `MAXLOC` and `MINLOC` of an array of one dimension | done | `maxloc-maxval` |  |
 | `SUM` and `PRODUCT` | not yet | `sum-product` |  |
 | `DOT_PRODUCT`, `MATMUL` and `TRANSPOSE` | not yet | `dot-matmul` |  |
@@ -416,7 +416,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Allocatable components, arguments and function results, and an assignment that allocates | not yet | `allocatable-components` |  |
+| Allocatable components, arguments and function results, and an assignment that allocates | in part | `allocatable-components` | An assignment that allocates; not yet components, arguments or function results. |
 | Array constructors in square brackets | not yet | `square-brackets` |  |
 
 ### Fortran 2003: Control

@@ -1,7 +1,7 @@
 !> feature: `SIZE`, `SHAPE`, `LBOUND` and `UBOUND`
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 910
 program main
   real :: a(0:2, 4)

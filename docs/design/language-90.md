@@ -461,10 +461,56 @@ bounds until `ALLOCATE` gives it both.
   however it is left: the statements of a routine that has such arrays
   stand in a block that does it. A zero-sized array is allocated, and
   begins at one.
+- **An array assigned to one whole allocates it**, as Fortran 2003 has
+  it and the reference compiler follows. Where the array is not
+  allocated, or has another shape than what is assigned, it is given
+  back and allocated again in that shape before the loops; where the
+  shapes agree it keeps its bounds. An array assigned whole gives its
+  own bounds, and anything else bounds that begin at one. `A = A + 1`
+  has nothing to allocate, its right side being the array itself.
+- **Refused by name for now, of that**: a right side that reads the
+  array in another shape, which would be allocated again before it is
+  read; and an array whose bounds do not begin at one assigned to one
+  that no `ALLOCATE` gives lower bounds, which has no variable for them.
 - **Refused for now**: an allocatable array that is kept, in a common
   block, of a module, of text or an argument; a colon for a dimension
   of an array that is not allocatable; `ERRMSG=` and the other keywords
   of `ALLOCATE`; and more than seven dimensions.
+
+## What is asked of an array is answered from its bounds
+
+`SIZE`, `LBOUND`, `UBOUND` and `SHAPE` ask how many elements an array has
+and where its subscripts run, and `ALLOCATED` whether an allocatable array
+has memory. None of them reads an element: each is worked out from the
+bounds the unit has for the array, the same that say where an element
+lies.
+
+- **Of an array whole, the answer is written from its bounds.** Bounds
+  known when translating give a number; an array sized by an argument,
+  its bounds as the program has them; an allocatable array, the
+  variables its bounds were read back into. A dimension whose upper
+  bound is below its lower has no elements, and its bounds are then one
+  and nought, as the language has them.
+- **A dimension given as a variable** chooses among the dimensions as
+  the program runs.
+- **`SHAPE`, and a bound asked with no dimension, is an array**, written
+  out as an array constructor of what each dimension is asked. It stands
+  where a constructor does: in an assignment over arrays, as an
+  argument of a call, and in a list that is written, where a
+  constructor of single values is those values one after another.
+- **Of a section, or of an expression of arrays**, the answer is worked
+  out from the subscripts that run, before the statement is written as
+  loops. Such an array begins at one along each dimension, as the
+  language has it.
+- **An allocatable array is allocated while it has an address**, which
+  it has from an `ALLOCATE` that gave it memory to the `DEALLOCATE` that
+  gives the memory back.
+- **The last dimension of an array whose size is assumed has no upper
+  bound**, so its size and that bound are refused, as the language
+  refuses them.
+- **Not taken yet**, and refused by name: a section or an expression of
+  arrays asked of a dimension known only as the program runs; and
+  `KIND=`, of a later standard.
 
 [*Arrays: what is still to build*]: ../planned/language-90.md#arrays-what-is-still-to-build
 [*Modules: what is still to build*]: ../planned/language-90.md#modules-what-is-still-to-build

@@ -254,6 +254,11 @@ internal sealed partial class UnitEmitter
             return new Code(Group(length), DataType.Integer);
         }
 
+        if (ArrayInquiry.Contains(reference.Identifier))
+        {
+            return Inquiry(reference);
+        }
+
         // A function over a section is given where the section's first
         // element lies, and not its value.
         if (Intrinsics.IsOverArray(reference.Identifier))

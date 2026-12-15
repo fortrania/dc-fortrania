@@ -1,7 +1,7 @@
 !> feature: `ALLOCATED`, asking whether an array is allocated
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 870
 program main
   real, allocatable :: a(:)
