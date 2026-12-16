@@ -316,7 +316,7 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| Modules that hold named constants, and `USE` | done | `module-constants` |  |
+| Modules that hold named constants, and `USE` | done | `module-constants` | Differs in a corner: [`module-of-one-name-in-two-projects`](VARIANCES.md#module-of-one-name-in-two-projects). |
 | Modules that hold procedures, after `CONTAINS` | done | `module-procedures` |  |
 | Modules that hold variables, allocatable arrays among them, shared by what uses them | not yet | `module-variables` |  |
 | `USE` with `ONLY` and with names changed, `=>` | done | `use-only-rename` |  |
