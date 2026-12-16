@@ -54,7 +54,6 @@ public class StatementParserTests
     [InlineData("REAL, POINTER :: X ( : )", "The attribute POINTER of a declaration is not translated yet.")]
     [InlineData("REAL, POINTER :: P", "The attribute POINTER of a declaration is not translated yet.")]
     [InlineData("INTEGER, INTENT ( BOTH ) :: N", "IN, OUT or INOUT is expected after INTENT.")]
-    [InlineData("INTEGER :: N = 3", "N is given a value where it is declared, which is not translated yet unless it is a PARAMETER.")]
     [InlineData("INTEGER, PARAMETER :: N", "N is declared a PARAMETER and is given no value.")]
     public void Parse_WhenADeclarationWithTwoColonsCannotBeTaken_ShouldSayWhy(string text, string expected)
     {

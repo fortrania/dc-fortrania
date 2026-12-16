@@ -42,8 +42,15 @@ edited back. What does not meet both waits for the stage of that language.
   declaration's word. `EXTERNAL`, `INTRINSIC` may have the two colons
   with no type. `ALLOCATABLE` is taken for an array of a routine, as
   said further on. Not taken: `POINTER`, `TARGET` and
-  `OPTIONAL`, which are of the next language whole, and a value given
-  where a name that is no constant is declared.
+  `OPTIONAL`, which are of the next language whole.
+- **A first value given where a name is declared**, `INTEGER :: K = 0`,
+  is what a `DATA` statement of the name gives, with the `SAVE` the
+  language gives every name so given a value: the name keeps it from
+  one call to the next. An array written out gives its values one after
+  another, as `DATA` fills an array in the order its elements lie, and
+  a single value given an array is every element's,
+  `INTEGER :: Z(2,3) = 7`. An allocatable array given one is refused,
+  as the language refuses it.
 - **`RECURSIVE` before `SUBROUTINE`**, and the subroutine may call
   itself. A routine on a chain of calls that comes back to itself has
   no place in the arena and keeps its buffers on the stack, *Where a

@@ -66,6 +66,7 @@ internal static class SyntaxRewriter
                 Type = declaration.Type with { Length = Length(declaration.Type.Length) },
                 Entities = Entities(declaration.Entities),
                 Constants = Constants(declaration.Constants),
+                Initials = Constants(declaration.Initials),
             },
             Statement.Dimension dimension => dimension with { Entities = Entities(dimension.Entities) },
             Statement.Parameter parameter => parameter with { Constants = Constants(parameter.Constants) },

@@ -235,7 +235,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Declarations with `::` and attributes: `DIMENSION`, `PARAMETER`, `SAVE`, `EXTERNAL`, `INTRINSIC` | done | `entity-declarations` |  |
-| A first value given where a variable is declared | not yet | `initial-values` |  |
+| A first value given where a variable is declared | done | `initial-values` |  |
 | `IMPLICIT NONE` | done | `implicit-none` |  |
 | Kinds: `REAL(KIND=k)`, `SELECTED_REAL_KIND`, `SELECTED_INT_KIND`, `KIND`, and constants as `1.0_wp` | done | `kind-parameters` |  |
 | `CHARACTER(LEN=n)` and `CHARACTER(n)` | done | `character-len` |  |

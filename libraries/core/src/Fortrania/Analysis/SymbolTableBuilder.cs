@@ -357,6 +357,17 @@ internal static partial class SymbolTableBuilder
                         AddConstant(constant, location);
                     }
 
+                    // A name given its first value where it is declared is
+                    // saved, as the language has it, and has the value as a
+                    // DATA statement gives one.
+                    foreach (var initial in declaration.Initials)
+                    {
+                        var entry = Get(initial.Name, location);
+                        entry.IsSaved = true;
+                        Check(entry, location);
+                        _data.Add(ToDataGroup(initial, entry.Dimensions, location));
+                    }
+
                     break;
                 case Statement.Dimension dimension:
                     foreach (var entity in dimension.Entities)
@@ -672,6 +683,37 @@ internal static partial class SymbolTableBuilder
         }
 
         // Each of these pairs excludes the other; FORTRAN 77 allows none.
+        // The DATA a first value given where a name is declared stands for:
+        // an array written out gives its values one after another, as DATA
+        // fills an array in the order its elements lie, and a single value
+        // is that of the name, or of every element of an array.
+        private static DataGroup ToDataGroup(NamedConstant initial, IReadOnlyList<DimensionBound> dimensions, SourceLocation location)
+        {
+            var target = new DataTarget.Variable(new Expression.Name(initial.Name));
+            if (initial.Value is Expression.ArrayConstructor constructor)
+            {
+                return new DataGroup([target], [.. constructor.Items.Select(item => new DataValue(null, item))]);
+            }
+
+            if (dimensions.Count == 0)
+            {
+                return new DataGroup([target], [new DataValue(null, initial.Value)]);
+            }
+
+            Expression GetExtent(DimensionBound bound) =>
+                (bound.Lower, bound.Upper) switch
+                {
+                    (_, null) => throw location.Error($"{initial.Name} is given a value where it is declared, and has no upper bound to give it to every element of."),
+                    (null, var upper) => upper,
+                    (var lower, var upper) => new Expression.Binary(
+                        BinaryOperator.Add,
+                        new Expression.Parenthesized(new Expression.Binary(BinaryOperator.Subtract, upper, lower)),
+                        new Expression.Literal(DataType.Integer, "1")),
+                };
+            var count = dimensions.Select(GetExtent).Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, new Expression.Parenthesized(extent)));
+            return new DataGroup([target], [new DataValue(count, initial.Value)]);
+        }
+
         private static void Check(Draft entry, SourceLocation location)
         {
             var isArray = entry.Dimensions.Count > 0;
