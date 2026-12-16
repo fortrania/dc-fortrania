@@ -61,6 +61,7 @@ public sealed class TranslatorIntrinsicArgumentNameTests : IDisposable
     [Theory]
     [InlineData("subroutine s|integer v(8)|call date_and_time ( value = v )|end subroutine s", "DATE_AND_TIME has no argument VALUE")]
     [InlineData("subroutine s|integer v(8)|call date_and_time ( values = v, values = v )|end subroutine s", "DATE_AND_TIME given an argument twice")]
+    [InlineData("subroutine s|real r|integer c|call system_clock ( c, count_rate = r )|end subroutine s", "SYSTEM_CLOCK given Real for its argument 2, which it takes of Integer alone for now")]
     public void Translate_WhenAnArgumentIsGivenByAName_TheSubroutineDoesNotHave_ShouldSayWhich(string source, string expected)
     {
         // Act

@@ -78,6 +78,14 @@ internal sealed partial class UnitEmitter
                 continue;
             }
 
+            // The context's procedures take each argument of one type, and
+            // an address of another would be written through as that one.
+            _typer ??= new ExpressionTyper(_table);
+            if (system is not null && dummy?.Type is { } taken && _typer.ResolveArgumentType(argument, new SourceLocation(_line, null)) is { } given && given != taken)
+            {
+                throw Unsupported($"{name} given {given} for its argument {index + 1}, which it takes of {taken} alone for now");
+            }
+
             if (argument is Expression.Name named && _table.Find(named.Identifier) is { } passed && IsProcedure(passed))
             {
                 if (passed.IsDummyArgument)
