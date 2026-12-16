@@ -486,6 +486,7 @@ program is met that needs it.
 | Name | Where |
 |---|---|
 | [`system-clock-step`](#system-clock-step) | How finely `SYSTEM_CLOCK` of a default integer counts |
+| [`random-seed-byte-order`](#random-seed-byte-order) | The numbers a seed gives on a machine that keeps the most significant byte first |
 
 #### `system-clock-step`
 
@@ -503,6 +504,23 @@ program is met that needs it.
   or to time a part of itself, so neither holds here. A host that wants
   another clock gives the context a `FortranClock` over a `TimeProvider` of
   its own, which a program built by a compiler cannot be given
+
+#### `random-seed-byte-order`
+
+- **Where:** The numbers `RANDOM_NUMBER` gives after `RANDOM_SEED` puts a
+  seed, on a machine that keeps the most significant byte of a number first
+- **The reference compiler** takes the seed's integers into its generator
+  as they lie in memory, two to a word, so that the same seed gives other
+  numbers on such a machine than on one that keeps the least significant
+  byte first: measured on an emulated s390x Linux
+- **Here** takes them as the second kind of machine lays them, on every
+  machine, so that a seed gives the same numbers wherever the translation
+  runs, and the reference compiler's own on x64 and Arm
+- **Why:** a seed is put to have the same numbers again, and a translation
+  is to give them wherever it runs. The rest of the runtime follows the
+  machine's order where a program sees the bytes, a Hollerith constant in
+  an integer or a record of an unformatted file; a program sees only the
+  numbers a seed gives
 
 ## Set against a second compiler
 
