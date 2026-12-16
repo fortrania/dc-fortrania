@@ -113,17 +113,31 @@ internal sealed partial class UnitEmitter
     private Code Named(Symbol constant)
     {
         // A character constant is written out where it is used: its bytes
-        // lie in the assembly once, however often they are named.
+        // lie in the assembly once, however often they are named. Where
+        // the settings ask, one of a module is the module's own bytes,
+        // reached by its name.
+        var member = GetMemberNamed(constant);
         if (_evaluator.GetValue(constant) is Constant.Character text)
         {
-            return Text(text.Value);
+            return member is null
+                ? Text(text.Value, GetNote(constant))
+                : new Code(
+                    new TreeExpression.Call(Runtime("AddrOf"), [new TreeExpression.Local(member)]),
+                    DataType.Character,
+                    new TreeExpression.Integer(text.Value.Length));
         }
 
         // So is a complex one, which C# cannot declare as a constant: it is
-        // two numbers given to a constructor that is inlined.
+        // two numbers given to a constructor that is inlined, with the
+        // name beside them. One of a module may be its member instead, a
+        // property that builds the same value and is inlined to it.
         if (constant.Type!.Type.IsComplex())
         {
-            return new Code(new TreeExpression.Number(_evaluator.GetValue(constant)), constant.Type.Type);
+            return new Code(
+                member is null
+                    ? new TreeExpression.Noted(new TreeExpression.Number(_evaluator.GetValue(constant)), GetNote(constant))
+                    : new TreeExpression.Local(member),
+                constant.Type.Type);
         }
 
         if (!_constantsUsed.Contains(constant))
@@ -134,9 +148,28 @@ internal sealed partial class UnitEmitter
         return new Code(new TreeExpression.Local(constant.Name.ToCSharpLocal()), constant.Type.Type);
     }
 
+    // How a named constant is known where it is written out: by the
+    // module's name and its own where it was brought in from one.
+    private static string GetNote(Symbol constant) =>
+        constant.Origin is { } origin ? $"{origin.Module}.{origin.Name}" : constant.Name;
+
+    // The member a constant C# has no constant for is reached through,
+    // where the settings ask for constants by their names; nothing where
+    // it is written out, as it is unless they ask.
+    private string? GetMemberNamed(Symbol constant) =>
+        _options.UseConstantNames ? GetModuleMember(constant) : null;
+
+    // The member of its module that holds a constant brought in by a
+    // USE; nothing for one of the unit's own.
+    private string? GetModuleMember(Symbol constant) =>
+        constant.Origin is { Owner: { } owner } origin
+            ? $"{(owner == $"{_options.Namespace}.{_options.ClassName}" ? string.Empty : owner + ".")}{CSharpEmitter.ModulesClass}.{origin.Module}.{origin.Name}"
+            : null;
+
     // A character constant: the address of a literal the compiler keeps in
-    // the assembly, and the number of its bytes.
-    private Code Text(string value)
+    // the assembly, and the number of its bytes; with the name of the
+    // constant where it is the value of one.
+    private Code Text(string value, string? constantName = null)
     {
         if (value.Any(character => character > '\u007f'))
         {
@@ -144,7 +177,7 @@ internal sealed partial class UnitEmitter
         }
 
         return new Code(
-            new TreeExpression.Call(Runtime("AddrOf"), [new TreeExpression.Utf8(value)]),
+            new TreeExpression.Call(Runtime("AddrOf"), [new TreeExpression.Utf8(value, constantName)]),
             DataType.Character,
             new TreeExpression.Integer(value.Length));
     }

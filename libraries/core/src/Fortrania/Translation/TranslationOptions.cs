@@ -316,6 +316,29 @@ public sealed class TranslationOptions
     }
 
     /// <summary>
+    /// Whether a named constant that the target language has no constant
+    /// for, a complex value or text, is written where it is used, or
+    /// reached by its name.
+    /// </summary>
+    public enum NamedConstantInlining
+    {
+        /// <summary>
+        /// It is written where it is used, as the reference compiler does,
+        /// with its name beside it as a note. A method that names hundreds
+        /// of them costs no more than one that names a few.
+        /// </summary>
+        Enabled,
+
+        /// <summary>
+        /// One brought in from a module is reached through the module's
+        /// member, so that whoever reads the code can find every use of it
+        /// by its name. Each use is a small call the just-in-time compiler
+        /// writes in line, which a very long method may run out of room for.
+        /// </summary>
+        Disabled,
+    }
+
+    /// <summary>
     /// Whether a <c>DO</c> loop that only copies one array to another,
     /// gives every element of one the same value, or looks through one
     /// for a value is given to the runtime.
@@ -369,6 +392,12 @@ public sealed class TranslationOptions
     {
         /// <summary>Gets or sets whether the character constants are gathered in one block; they are unless set.</summary>
         public TextConstantPooling TextConstantPooling { get; set; }
+
+        /// <summary>
+        /// Gets or sets whether a named constant that C# has no constant for
+        /// is written where it is used; it is unless set.
+        /// </summary>
+        public NamedConstantInlining NamedConstantInlining { get; set; }
 
         /// <summary>
         /// Gets or sets whether a <c>DO</c> loop that only copies, fills

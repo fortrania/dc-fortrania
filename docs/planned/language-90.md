@@ -356,16 +356,6 @@ on it:
    its class, types that extend one another and their procedures, and
    a name for C, as another public name of a container.
 
-- **One more thing a module of constants left: a setting for the
-  constants the target language has no constant for.** A complex value
-  brought in from a module is written where it is used. A setting, as
-  the one for the block of text is, is to have the unit read the
-  module's field instead, for whoever wants the two to stay one and
-  takes the read for it; and where the value is written, a note beside
-  it is to name the constant. A program that stores through text that
-  is a constant was looked at and needs nothing of its own: [*A store
-  the language forbids does what it does in a compiled
-  program*](../design/emitted-code.md#a-store-the-language-forbids-does-what-it-does-in-a-compiled-program).
 - **Not of this path**: the descriptor of an array as it is laid out,
   the lexer of free form, the preprocessor. The standards of 2018 and
   2023 add nothing to it.

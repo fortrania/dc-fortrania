@@ -1,3 +1,4 @@
+using Fortrania.Translation;
 using Shouldly;
 
 namespace Fortrania.Tests.Translation;
@@ -114,9 +115,9 @@ public sealed class TranslatorModuleTests : IDisposable
         var users = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "USERS.g.cs"));
 
         // Assert: a number and a logical are constants of the target
-        // language, a complex number a field that is read, and text its
-        // bytes with the blanks of its length. What the module brought in
-        // from another it shows as its own.
+        // language, a complex number a property that builds it, and text
+        // its bytes with the blanks of its length. What the module brought
+        // in from another it shows as its own.
         module.ShouldContain("public static partial class Modules");
         module.ShouldContain("public static class LIMITS");
         module.ShouldContain("public const int DP = 8;");
@@ -124,14 +125,70 @@ public sealed class TranslatorModuleTests : IDisposable
         module.ShouldContain("public const double DSAFMIN = 2.2250738585072014E-308;");
         module.ShouldContain("public const int LEAST = -12;");
         module.ShouldContain("public const bool CAREFUL = true;");
-        module.ShouldContain("public static readonly FortranDoubleComplex ZUNIT = new FortranDoubleComplex(0.0, 1.0);");
+        module.ShouldContain("public static FortranDoubleComplex ZUNIT");
+        module.ShouldContain("get => new FortranDoubleComplex(0.0, 1.0);");
         module.ShouldContain("public static ReadOnlySpan<byte> PREFIX => \"D   \"u8;");
 
         // And a unit that uses it names the module's own, under the name
-        // its USE gives.
+        // its USE gives; what C# has no constant for is written out where
+        // it is used, with the module's name for it beside it.
         users.ShouldContain("const double half = Modules.LIMITS.DHALF;");
         users.ShouldContain("const double safmin = Modules.LIMITS.DSAFMIN;");
         users.ShouldContain("const int most = Modules.LIMITS.MOST;");
+        users.ShouldContain("new FortranDoubleComplex(0.0, 1.0) /* LIMITS.ZUNIT */ * new FortranDoubleComplex(0.0, 1.0) /* LIMITS.ZUNIT */");
+        users.ShouldContain("/* LIMITS.PREFIX = \"D   \" */");
+    }
+
+    [Fact]
+    public void Run_WhenTheSettingsAskForConstantsByTheirNames_ShouldReachTheModulesMembersAndWriteTheSame()
+    {
+        // Arrange
+        _translation.Emit.NamedConstantInlining = TranslationOptions.NamedConstantInlining.Disabled;
+        _translation.Add("z_limits.f90", Limits);
+        _translation.Add("a_users.f90", Users);
+
+        // Act
+        var lines = _translation.Run("kinds_of.f90", KindsOf, "USERS");
+        var users = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "USERS.g.cs"));
+
+        // Assert: the complex number and the text are the module's, where
+        // whoever reads the code finds every use of them by their names.
+        lines.ShouldBe(Expected);
+        users.ShouldContain("Modules.LIMITS.ZUNIT * Modules.LIMITS.ZUNIT");
+        users.ShouldContain("AddrOf(Modules.LIMITS.PREFIX)");
+        users.ShouldNotContain("new FortranDoubleComplex(0.0, 1.0)");
+    }
+
+    [Fact]
+    public void Run_WhenALoopFillsAnArrayWithANamedComplexConstant_ShouldStillGiveTheFillToTheRuntime()
+    {
+        // Arrange: the constant is the unit's own, written out with its
+        // name beside it, which is no part of the value the loop stores.
+        const string Fills =
+            """
+            subroutine fills ( log )
+               character*(*) log
+               double complex, parameter :: both = ( 1.0d0, 2.0d0 )
+               double complex :: z(40)
+               integer :: i, n, p
+               p = 21
+               open ( p, file=log, status='new' )
+               n = 40
+               do i = 1, n
+                  z ( i ) = both
+               end do
+               write ( p, '(a,2f5.1)' ) 'filled', z ( n )
+               close ( p )
+            end subroutine fills
+            """;
+
+        // Act
+        var lines = _translation.Run("fills.f90", Fills, "FILLS");
+        var fills = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "FILLS.g.cs"));
+
+        // Assert
+        lines.ShouldBe(["filled  1.0  2.0"]);
+        fills.ShouldContain("FillElements(z, _last1, new FortranDoubleComplex(1.0, 2.0) /* BOTH */)");
     }
 
     [Theory]

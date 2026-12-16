@@ -286,9 +286,11 @@ rest.
   own. A host reads a constant with no context:
   `Library.Modules.LIMITS.DHALF`. A number or a logical is a constant
   of the target language. What that language has no constant for is a
-  value that is read and not written: a complex number a static field,
-  and text a property that gives its bytes where they lie in the
-  assembly, with the blanks of its declared length.
+  property, read and never written: a complex number one that builds
+  the value, which the just-in-time compiler writes in line down to the
+  two numbers, and text one that gives its bytes where they lie in the
+  assembly, with the blanks of its declared length. Neither has anything
+  to set when the class is first used.
 - **A `USE` is written as declarations, on the unit as it was parsed.**
   Each name it brings in becomes a named constant of the unit, under
   the name the `USE` gives it, with the value the module has for it,
@@ -300,9 +302,21 @@ rest.
   double half = Modules.LIMITS.DHALF;`, where the target language has a
   constant for its type. So the two stay one to whoever reads the code
   or asks an editor where a constant is used, and it costs nothing: the
-  target language's compiler puts the value in. A complex value and
-  text are written where they are used, as any constant of those types
-  is.
+  target language's compiler puts the value in.
+- **A complex value and text are written where they are used**, as any
+  constant of those types is, with the constant's name beside them as a
+  note: `new FortranDoubleComplex(0.0, 1.0) /* LIMITS.ZUNIT */`, and
+  `_text + 8 /* LIMITS.PREFIX = "D   " */` in the block of text. A
+  constant of the unit's own is noted by its name alone. A method that
+  names hundreds of them costs no more than one that names a few.
+- **Where the settings ask, one of a module is reached by its name**:
+  `"emit": { "namedConstantInlining": "disabled" }` writes
+  `Modules.LIMITS.ZUNIT` and `AddrOf(Modules.LIMITS.PREFIX)`, so that an
+  editor finds every use of the constant. The value is the same, and so
+  is the code the just-in-time compiler writes where it writes the
+  property in line; in a very long method it may run out of room to,
+  and the property is then a call. A constant of the unit's own is
+  written where it is used either way.
 - **Modules are looked into before the units that use them**, wherever
   the two stand among the files, and a module after those it uses. So
   every file is parsed first, and only then are names gathered. Two

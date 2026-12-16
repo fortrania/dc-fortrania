@@ -1463,6 +1463,7 @@ public static partial class Translator
                 {
                     References = ReferTo(source),
                     CommonScope = source.Project.Name,
+                    UseConstantNames = source.Part.Settings.Emit.NamedConstantInlining == TranslationOptions.NamedConstantInlining.Disabled,
                 };
 
                 var emitter = new CSharpEmitter(options, source.Catalogue.Find);

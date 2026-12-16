@@ -239,7 +239,12 @@ internal sealed partial class UnitEmitter
     {
         if (_evaluator.TryEvaluate(value, _line) is Constant.Character constant && constant.Value.All(character => character <= '\u007f'))
         {
-            return new TreeExpression.Utf8(constant.Value);
+            // A named constant is noted by its name, and one of a module is
+            // its member, a span already, where the settings ask for names.
+            var named = value is Expression.Name name && _table.Find(name.Identifier) is { Kind: SymbolKind.Constant } found ? found : null;
+            return named is not null && GetMemberNamed(named) is { } member
+                ? new TreeExpression.Local(member)
+                : new TreeExpression.Utf8(constant.Value, named is null ? null : GetNote(named));
         }
 
         var (address, length) = ArgumentNode(value, null);

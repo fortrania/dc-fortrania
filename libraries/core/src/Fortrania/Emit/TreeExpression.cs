@@ -74,8 +74,12 @@ internal abstract record TreeExpression
     /// <summary>A local or a parameter of the method, a constant it declares, or a member of the framework named in full, by its name.</summary>
     internal sealed record Local(string Name) : TreeExpression;
 
-    /// <summary>The bytes of ASCII text, kept in the assembly.</summary>
-    internal sealed record Utf8(string Text) : TreeExpression;
+    /// <summary>
+    /// The bytes of ASCII text, kept in the assembly, with the name of the
+    /// constant they are the value of where they are one, which is written
+    /// beside them as a note.
+    /// </summary>
+    internal sealed record Utf8(string Text, string? ConstantName = null) : TreeExpression;
 
     /// <summary>The address of a variable or of an element.</summary>
     internal sealed record AddressOf(TreeExpression Operand) : TreeExpression;

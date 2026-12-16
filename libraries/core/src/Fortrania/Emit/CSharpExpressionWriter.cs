@@ -32,7 +32,9 @@ internal static class CSharpExpressionWriter
             case TreeExpression.Local local:
                 return local.Name;
             case TreeExpression.Utf8 text:
-                return text.Text.ToUtf8Literal();
+                return text.ConstantName is null
+                    ? text.Text.ToUtf8Literal()
+                    : Write(new TreeExpression.Noted(text with { ConstantName = null }, text.ConstantName));
             case TreeExpression.AddressOf address:
                 return "&" + WriteAt(address.Operand, Level.Unary);
             case TreeExpression.Dereference dereference:

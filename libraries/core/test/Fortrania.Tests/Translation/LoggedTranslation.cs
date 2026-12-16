@@ -23,6 +23,9 @@ internal sealed class LoggedTranslation : IDisposable
     /// <summary>Gets the names the conditions of the C preprocessor are asked about, each with its number; none unless added.</summary>
     public Dictionary<string, long> Definitions { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Gets how the code is written: as it is unless set.</summary>
+    public TranslationOptions.EmitOptions Emit { get; } = new();
+
     /// <summary>Gets the folder what is translated is written under.</summary>
     public string Output => Path.Combine(_root, "out");
 
@@ -48,6 +51,7 @@ internal sealed class LoggedTranslation : IDisposable
                         {
                             Folder = _root,
                             Output = "out/Example.Toolkit",
+                            Emit = Emit,
                             Sources =
                             [
                                 new TranslationOptions.SourceOptions

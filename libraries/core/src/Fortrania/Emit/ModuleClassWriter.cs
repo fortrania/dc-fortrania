@@ -11,10 +11,11 @@ namespace Fortrania.Emit;
 /// </summary>
 /// <remarks>
 /// A number or a logical is a constant of the target language. What that
-/// language has no constant for is a value that is read and not written:
-/// a complex number a static field, and text a property that gives its
+/// language has no constant for is a property, read and never written: a
+/// complex number one that builds the value, and text one that gives its
 /// bytes where they lie in the assembly, blanks to its declared length
-/// among them.
+/// among them. Translated code reaches either by its name where the
+/// settings ask for names, and has the value written out otherwise.
 /// </remarks>
 internal static class ModuleClassWriter
 {
@@ -37,7 +38,7 @@ internal static class ModuleClassWriter
         file.Line("#nullable enable");
         file.Blank();
         file.Line("using System;");
-        if (hasProcedures)
+        if (hasProcedures || module.Constants.Any(constant => constant.Value is Constant.Complex or Constant.DoubleComplex))
         {
             file.Line("using System.Runtime.CompilerServices;");
         }
@@ -97,13 +98,27 @@ internal static class ModuleClassWriter
 
         foreach (var constant in module.Constants)
         {
-            file.Line(constant.Value switch
+            switch (constant.Value)
             {
-                Constant.Character text => $"public static ReadOnlySpan<byte> {constant.Name} => {text.Value.PadRight(constant.Length ?? text.Value.Length).ToUtf8Literal()};",
-                Constant.Complex or Constant.DoubleComplex =>
-                    $"public static readonly {constant.Type.ToCSharpStorageType()} {constant.Name} = {constant.Value.ToCSharpLiteral()};",
-                _ => $"public const {(constant.Type == DataType.Logical ? "bool" : constant.Type.ToCSharpStorageType())} {constant.Name} = {constant.Value.ToCSharpLiteral()};",
-            });
+                case Constant.Character text:
+                    file.Line($"public static ReadOnlySpan<byte> {constant.Name} => {text.Value.PadRight(constant.Length ?? text.Value.Length).ToUtf8Literal()};");
+                    break;
+
+                // Built where it is read, and not kept in a field: the
+                // just-in-time compiler writes the call in line and is left
+                // with the two numbers, as where the value is written out,
+                // and there is nothing to set as the class is first used.
+                case Constant.Complex or Constant.DoubleComplex:
+                    file.Open($"public static {constant.Type.ToCSharpStorageType()} {constant.Name}");
+                    file.Line("[MethodImpl(MethodImplOptions.AggressiveInlining)]");
+                    file.Line($"get => {constant.Value.ToCSharpLiteral()};");
+                    file.Close();
+                    break;
+
+                default:
+                    file.Line($"public const {(constant.Type == DataType.Logical ? "bool" : constant.Type.ToCSharpStorageType())} {constant.Name} = {constant.Value.ToCSharpLiteral()};");
+                    break;
+            }
         }
 
         // A name that stands for several procedures is a method for each

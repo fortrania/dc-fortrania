@@ -236,11 +236,13 @@ internal static class ArrayLoopPass
     // A constant, or a variable that is neither the loop's nor the array
     // stored to. One reached through a pointer may lie in the array, and
     // then the loop stores its own value back to it, which changes
-    // nothing.
+    // nothing. A note beside a value, the name of the constant it is, is
+    // no part of it.
     private static bool IsUnchangedByTheLoop(TreeExpression value, TreeExpression.Local variable, TreeExpression.Local target) => value switch
     {
         TreeExpression.Integer or TreeExpression.Number => true,
-        TreeExpression.Unary { Operator: TreeExpression.Operation.Negate, Operand: TreeExpression.Integer or TreeExpression.Number } => true,
+        TreeExpression.Noted noted => IsUnchangedByTheLoop(noted.Inner, variable, target),
+        TreeExpression.Unary { Operator: TreeExpression.Operation.Negate, Operand: TreeExpression.Integer or TreeExpression.Number or TreeExpression.Noted { Inner: TreeExpression.Number } } => true,
         TreeExpression.Local local => local != variable && local != target,
         TreeExpression.Dereference { Address: TreeExpression.Local pointer } => pointer != variable && pointer != target,
         _ => false,
