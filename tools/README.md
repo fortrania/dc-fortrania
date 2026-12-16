@@ -11,6 +11,6 @@ measures or checks it as it is in the tree.
 | [`conformance`](conformance/README.md) | sets a translation of a suite of programs against a reference compiler's builds of them, run by hand | active |
 
 Each component has its own solution and `README.md`, but for `big-endian`,
-which builds nothing of .NET of its own. To add one, follow
+a spike whose one project the workflow that runs it builds. To add one, follow
 `agentics/rules/coding/csharp/csharp-new-project.md` (or `/new` in Claude Code)
 — it appends the row here.

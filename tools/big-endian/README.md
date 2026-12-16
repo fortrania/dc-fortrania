@@ -30,3 +30,11 @@ machine, where .NET is Mono's runtime and not the one it runs on elsewhere.
 A test whose expected value was taken on a machine of the other order fails
 there, as a runtime that has the order wrong does, and each failure is to
 be told apart.
+
+**The image pages** are where a character constant lies, which translated
+code reaches by its address in the assembly's image. The project in
+`image-pages` finds the page in the system's map of the process and says
+whether a store there would be let through, on the runner and on the
+emulated machine, where .NET loads assemblies its own way. Under QEMU the
+map is the emulator's account of the process, which is a guide and no
+proof.
