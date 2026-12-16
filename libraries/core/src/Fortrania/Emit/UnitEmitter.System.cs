@@ -5,10 +5,12 @@ namespace Fortrania.Emit;
 
 /// <content>
 /// Writes calls of the procedures a FORTRAN program takes from its
-/// compiler's library and no standard defines. The program's context
-/// supplies them, under names of its own, and a call of one is written on
-/// the context. A procedure of the program that has one of these names is
-/// the program's, and is found first.
+/// compiler's library and no standard defines, and of the language's own
+/// subroutines of the time and of random numbers. The first are the
+/// program's context's, under names of its own, and a call of one is
+/// written on the context; the language's are the runtime's, called with
+/// the context they read. A procedure of the program that has one of these
+/// names is the program's, and is found first.
 /// </content>
 internal sealed partial class UnitEmitter
 {
@@ -25,6 +27,8 @@ internal sealed partial class UnitEmitter
         // Its argument is a real of either length, and so is not said:
         // the context has a method for each.
         ["CPU_TIME"] = ("CpuTime", Takes("CPU_TIME", null)),
+        ["RANDOM_NUMBER"] = ("RandomNumber", Takes("RANDOM_NUMBER", null)),
+        ["RANDOM_SEED"] = ("RandomSeed", WithArrays(Takes("RANDOM_SEED", null, DataType.Integer, DataType.Integer, DataType.Integer), 2, 3)),
         ["DATE_AND_TIME"] = ("DateAndTime", Takes("DATE_AND_TIME", null, DataType.Character, DataType.Character, DataType.Character, DataType.Integer)),
         ["SYSTEM_CLOCK"] = ("SystemClock", Takes("SYSTEM_CLOCK", null, DataType.Integer, DataType.Integer, DataType.Integer)),
         ["SYSTEM"] = ("RunCommand", Takes("SYSTEM", null, DataType.Character, DataType.Integer)),
@@ -32,10 +36,14 @@ internal sealed partial class UnitEmitter
 
     // The names the standard gives the arguments of those it defines, in
     // their order, by which a call may give them, and leave out the rest.
+    // These are the language's own subroutines, which the runtime's
+    // Fortran has, and the rest are the context's.
     private static readonly Dictionary<string, string[]> SystemArgumentNames = new(StringComparer.Ordinal)
     {
         ["CPU_TIME"] = ["TIME"],
         ["DATE_AND_TIME"] = ["DATE", "TIME", "ZONE", "VALUES"],
+        ["RANDOM_NUMBER"] = ["HARVEST"],
+        ["RANDOM_SEED"] = ["SIZE", "PUT", "GET"],
         ["SYSTEM_CLOCK"] = ["COUNT", "COUNT_RATE", "COUNT_MAX"],
     };
 
@@ -75,6 +83,40 @@ internal sealed partial class UnitEmitter
         return [.. placed.Take(last + 1)];
     }
 
+    // An array given to one of the context's procedures that takes one:
+    // its address, and how many elements it has, which the context reads
+    // or stores no more than. A whole array of a size known as the
+    // program runs; a section waits for sections passed to procedures.
+    private (TreeExpression Address, TreeExpression Count) ToSystemArray(string name, int index, Expression argument)
+    {
+        var at = new SourceLocation(_line, null);
+        var role = SystemArgumentNames.TryGetValue(name, out var names) && index < names.Length ? names[index] : $"its argument {index + 1}";
+        if (argument is not Expression.Name { Identifier: var identifier } || _table.Find(identifier) is not { Kind: SymbolKind.Variable, IsArray: true } array)
+        {
+            throw argument is Expression.Reference or Expression.Substring
+                ? Unsupported($"a section given to {name} for {role}, which comes with sections passed to procedures")
+                : at.Error($"{name} is given a single value for {role}, and takes an array.");
+        }
+
+        if (array.Dimensions[^1].Upper is null)
+        {
+            throw at.Error($"{name} is given {array.Name} for {role}, whose size is assumed, and the language gives no size to such an array.");
+        }
+
+        var count = Inquiry(new Expression.Reference("SIZE", [argument])).Node;
+
+        // A seed is the context's eight integers, which an array known to
+        // be smaller cannot hold, as the reference compiler refuses it.
+        if (name == "RANDOM_SEED" && count is TreeExpression.Integer { Value: < 8 } known)
+        {
+            throw at.Error($"RANDOM_SEED is given {array.Name} for {role}, of {known.Value} elements, and a seed has 8.");
+        }
+
+        return (ArgumentNode(argument, DataType.Integer).Address, count);
+    }
+
+    private static bool IsLanguageSubroutine(string name) => SystemArgumentNames.ContainsKey(name);
+
     // The context's method for a name, where the name is one of these and
     // no library of the program defines a procedure of it.
     private string? SystemMethod(string name) =>
@@ -87,4 +129,12 @@ internal sealed partial class UnitEmitter
         result,
         [.. arguments.Select((type, index) => new DummyArgument($"A{index + 1}", DummyArgumentKind.Variable, type, 0, ArgumentUses.Read | ArgumentUses.Written, []))],
         0);
+
+    // The same, with the arguments at these places, from one, arrays of
+    // one dimension, which the context takes each with how many elements
+    // it has.
+    private static ProcedureInterface WithArrays(ProcedureInterface procedure, params int[] places) => procedure with
+    {
+        Arguments = [.. procedure.Arguments.Select((argument, index) => places.Contains(index + 1) ? argument with { Kind = DummyArgumentKind.Array, Rank = 1 } : argument)],
+    };
 }

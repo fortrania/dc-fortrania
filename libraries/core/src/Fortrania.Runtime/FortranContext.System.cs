@@ -6,7 +6,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.Text;
 
 namespace Fortrania.Runtime;
@@ -17,8 +16,8 @@ namespace Fortrania.Runtime;
 
 /// <content>
 /// The procedures FORTRAN programs take from their compiler's library and
-/// no standard of the language defines: ending the program, the date and
-/// time, the command line, the environment, and running a command. A
+/// no standard of the language defines: ending the program, the command
+/// line, the environment, and running a command. A
 /// translated program reaches them here, and the context's own settings
 /// say what each may do.
 /// </content>
@@ -40,6 +39,9 @@ sealed unsafe partial class FortranContext
 
     /// <summary>Gets where the program's times come from: its date and time of day, its counts and its processor's seconds.</summary>
     public FortranClock Clock { get; }
+
+    // The program's random numbers, which RANDOM_NUMBER draws.
+    internal FortranRandom Random { get; } = new();
 
     /// <summary>
     /// Gets a value indicating whether the program may have the operating
@@ -156,7 +158,7 @@ sealed unsafe partial class FortranContext
     /// <param name="value">Is set to the argument, followed by blanks, or to blanks where there is none.</param>
     /// <param name="valueLength">The length of <paramref name="value"/>.</param>
     public void GetArgument(int* position, byte* value, int valueLength) =>
-        SetText(value, valueLength, (uint)*position < (uint)CommandLine.Count ? CommandLine[*position] : string.Empty);
+        Fortran.SetText(value, valueLength, (uint)*position < (uint)CommandLine.Count ? CommandLine[*position] : string.Empty);
 
     /// <summary><c>CALL GETENV ( NAME, VALUE )</c>: a variable of the environment.</summary>
     /// <param name="name">The variable's name; trailing blanks do not count.</param>
@@ -166,110 +168,7 @@ sealed unsafe partial class FortranContext
     public void GetEnvironment(byte* name, int nameLength, byte* value, int valueLength)
     {
         var variable = Encoding.UTF8.GetString(new ReadOnlySpan<byte>(name, Math.Max(nameLength, 0)).TrimEnd(Blank));
-        SetText(value, valueLength, variable.Length == 0 ? string.Empty : Environment.GetEnvironmentVariable(variable) ?? string.Empty);
-    }
-
-    /// <summary><c>CALL CPU_TIME ( TIME )</c>: how long the processor has worked for the process.</summary>
-    /// <param name="time">Is set to the seconds, of which only the difference between two calls says anything.</param>
-    public void CpuTime(float* time) => *time = (float)Clock.GetCpuTime().TotalSeconds;
-
-    /// <summary><c>CALL CPU_TIME ( TIME )</c>, for a variable of double precision.</summary>
-    /// <param name="time">Is set to the seconds, of which only the difference between two calls says anything.</param>
-    public void CpuTime(double* time) => *time = Clock.GetCpuTime().TotalSeconds;
-
-    /// <summary><c>CALL SYSTEM_CLOCK ( COUNT )</c>: a count of milliseconds, as the reference compiler counts for a default integer.</summary>
-    /// <param name="count">Is set to the count, which goes back to nothing past the largest; nothing where it is left out.</param>
-    public void SystemClock(int* count) => SystemClock(count, null, null);
-
-    /// <summary><c>CALL SYSTEM_CLOCK ( COUNT, COUNT_RATE )</c>.</summary>
-    /// <param name="count">Is set to the count; nothing where it is left out.</param>
-    /// <param name="countRate">Is set to how many counts make a second, a thousand; nothing where it is left out.</param>
-    public void SystemClock(int* count, int* countRate) => SystemClock(count, countRate, null);
-
-    /// <summary><c>CALL SYSTEM_CLOCK ( COUNT, COUNT_RATE, COUNT_MAX )</c>.</summary>
-    /// <param name="count">Is set to the count; nothing where it is left out.</param>
-    /// <param name="countRate">Is set to how many counts make a second, a thousand; nothing where it is left out.</param>
-    /// <param name="countMax">Is set to the largest count, the largest default integer; nothing where it is left out.</param>
-    public void SystemClock(int* count, int* countRate, int* countMax)
-    {
-        // The milliseconds of the counter of the context's clock, which only
-        // goes forward and is read as finely as the system gives it: only
-        // the difference between two counts says anything. They are worked
-        // out in 128 bits, exact whatever the counter's frequency and with
-        // no overflow however long it has run.
-        if (count is not null)
-        {
-            var milliseconds = (long)((Int128)Clock.TimeProvider.GetTimestamp() * 1000 / Clock.TimeProvider.TimestampFrequency);
-            *count = (int)(milliseconds % ((long)int.MaxValue + 1));
-        }
-
-        if (countRate is not null)
-        {
-            *countRate = 1000;
-        }
-
-        if (countMax is not null)
-        {
-            *countMax = int.MaxValue;
-        }
-    }
-
-    /// <summary><c>CALL DATE_AND_TIME ( DATE )</c>.</summary>
-    /// <param name="date">Is set to the date as <c>CCYYMMDD</c>.</param>
-    /// <param name="dateLength">The length of <paramref name="date"/>.</param>
-    public void DateAndTime(byte* date, int dateLength) => DateAndTime(date, dateLength, null, 0, null, 0, null);
-
-    /// <summary><c>CALL DATE_AND_TIME ( DATE, TIME )</c>.</summary>
-    /// <param name="date">Is set to the date as <c>CCYYMMDD</c>.</param>
-    /// <param name="dateLength">The length of <paramref name="date"/>.</param>
-    /// <param name="time">Is set to the time as <c>hhmmss.sss</c>.</param>
-    /// <param name="timeLength">The length of <paramref name="time"/>.</param>
-    public void DateAndTime(byte* date, int dateLength, byte* time, int timeLength) =>
-        DateAndTime(date, dateLength, time, timeLength, null, 0, null);
-
-    /// <summary><c>CALL DATE_AND_TIME ( DATE, TIME, ZONE )</c>.</summary>
-    /// <param name="date">Is set to the date as <c>CCYYMMDD</c>.</param>
-    /// <param name="dateLength">The length of <paramref name="date"/>.</param>
-    /// <param name="time">Is set to the time as <c>hhmmss.sss</c>.</param>
-    /// <param name="timeLength">The length of <paramref name="time"/>.</param>
-    /// <param name="zone">Is set to the difference from universal time as <c>+hhmm</c>.</param>
-    /// <param name="zoneLength">The length of <paramref name="zone"/>.</param>
-    public void DateAndTime(byte* date, int dateLength, byte* time, int timeLength, byte* zone, int zoneLength) =>
-        DateAndTime(date, dateLength, time, timeLength, zone, zoneLength, null);
-
-    /// <summary><c>CALL DATE_AND_TIME ( DATE, TIME, ZONE, VALUES )</c>: the local date and time, as text and as numbers.</summary>
-    /// <param name="date">Is set to the date as <c>CCYYMMDD</c>.</param>
-    /// <param name="dateLength">The length of <paramref name="date"/>.</param>
-    /// <param name="time">Is set to the time as <c>hhmmss.sss</c>.</param>
-    /// <param name="timeLength">The length of <paramref name="time"/>.</param>
-    /// <param name="zone">Is set to the difference from universal time as <c>+hhmm</c>.</param>
-    /// <param name="zoneLength">The length of <paramref name="zone"/>.</param>
-    /// <param name="values">
-    /// Eight integers that are set to the year, the month, the day, the
-    /// difference from universal time in minutes, the hour, the minute, the
-    /// second and the millisecond.
-    /// </param>
-    public void DateAndTime(byte* date, int dateLength, byte* time, int timeLength, byte* zone, int zoneLength, int* values)
-    {
-        var now = Clock.TimeProvider.GetLocalNow();
-        var offset = (int)now.Offset.TotalMinutes;
-        var culture = CultureInfo.InvariantCulture;
-
-        SetText(date, dateLength, now.ToString("yyyyMMdd", culture));
-        SetText(time, timeLength, now.ToString("HHmmss.fff", culture));
-        SetText(zone, zoneLength, string.Create(culture, $"{(offset < 0 ? '-' : '+')}{Math.Abs(offset) / 60:00}{Math.Abs(offset) % 60:00}"));
-
-        if (values != null)
-        {
-            values[0] = now.Year;
-            values[1] = now.Month;
-            values[2] = now.Day;
-            values[3] = offset;
-            values[4] = now.Hour;
-            values[5] = now.Minute;
-            values[6] = now.Second;
-            values[7] = now.Millisecond;
-        }
+        Fortran.SetText(value, valueLength, variable.Length == 0 ? string.Empty : Environment.GetEnvironmentVariable(variable) ?? string.Empty);
     }
 
     /// <summary><c>CALL SYSTEM ( COMMAND )</c>: has the operating system run a command, and waits for it.</summary>
@@ -316,18 +215,5 @@ sealed unsafe partial class FortranContext
         {
             // The command was not run, and the status says so.
         }
-    }
-
-    private static void SetText(byte* text, int length, string value)
-    {
-        if (text == null || length <= 0)
-        {
-            return;
-        }
-
-        var target = new Span<byte>(text, length);
-        target.Fill(Blank);
-        var bytes = Encoding.UTF8.GetBytes(value);
-        bytes.AsSpan(0, Math.Min(bytes.Length, length)).CopyTo(target);
     }
 }

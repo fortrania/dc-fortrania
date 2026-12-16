@@ -1,7 +1,7 @@
 !> feature: `RANDOM_NUMBER` and `RANDOM_SEED`
 !> standard: Fortran 90
 !> area: Intrinsic procedures
-!> status: not yet
+!> status: done
 !> order: 1350
 program main
   real :: x

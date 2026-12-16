@@ -368,36 +368,58 @@ writes nothing. The exception has the characters as its `Text`.
 
 Procedures that the standard of 1977 does not define are called by the
 reference sources and by most programs of their time: `EXIT`, `IARGC`,
-`GETARG`, `GETENV`, `DATE_AND_TIME`, `CPU_TIME`, `SYSTEM_CLOCK`, `SYSTEM`
-and `FLUSH`. A call of one is written on the program's context, which has a
-method for each. `DATE_AND_TIME`, `CPU_TIME` and `SYSTEM_CLOCK` are the
-language's own since, and a unit may name them in an `INTRINSIC` statement,
+`GETARG`, `GETENV`, `SYSTEM` and `FLUSH`, which no standard has taken up,
+and `DATE_AND_TIME`, `CPU_TIME` and `SYSTEM_CLOCK`, which are the
+language's own since Fortran 90, as `RANDOM_NUMBER` and `RANDOM_SEED` are.
+A call of one of the first is written on the program's context, which has a
+method for each. They are the context's because they are about the program
+and not the library: its command line, and whether it may have the
+operating system run a command, which it may not unless the host says so.
+`EXIT` throws as `STOP` does. `FLUSH` has the file of a unit hand on what it
+still holds, a buffer's or a snapshot's, and of every unit where it names
+none, which the reference compiler takes and Intel's does not; a unit that
+is not connected is left.
+
+The language's own are `Fortran`'s, as its functions are, and each is given
+the context whose clock or generator it reads: `CPU_TIME ( T )` is written
+`CpuTime(_context, t)`. A unit may name them in an `INTRINSIC` statement,
 and give their arguments by the names the standard gives them, `CALL
 DATE_AND_TIME ( VALUES = V )`, leaving out what it does not want: each is
 put in its place, and one left out before the last given is passed as no
-address, which the context's method passes over. `CPU_TIME` gives the
-seconds the processor has worked for the whole process, in single or double
-precision. `SYSTEM_CLOCK` counts milliseconds, a thousand to the second,
-back to nothing past the largest default integer, as the reference compiler
-counts for a default integer: only the difference between two counts says
-anything. All three read the context's clock, a `FortranClock`, which the
-context is given when it is made: the date, the time of day, the zone and
-the counter from its `TimeProvider`, and the processor's seconds from
-`GetCpuTime`, which no provider has. The counter is the system's finest, so
-the milliseconds step by one on every system, which the reference compiler
-does not on Windows: `system-clock-step` in
+address, which the method passes over. A procedure of the program that has
+the name of any of these is the program's own and is called as any other.
+
+`CPU_TIME` gives the seconds the processor has worked for the whole
+process, in single or double precision. `SYSTEM_CLOCK` counts milliseconds,
+a thousand to the second, back to nothing past the largest default integer,
+as the reference compiler counts for a default integer: only the difference
+between two counts says anything. The three of the time read the context's
+clock, a `FortranClock`, which the context is given when it is made: the
+date, the time of day, the zone and the counter from its `TimeProvider`,
+and the processor's seconds from `GetCpuTime`, which no provider has. The
+counter is the system's finest, so the milliseconds step by one on every
+system, which the reference compiler does not on Windows:
+`system-clock-step` in
 [`VARIANCES.md`](../../VARIANCES.md#system-clock-step). A program asks the
 clock a few times in a run, to seed its random numbers or to time a part of
-itself, so what a read of it costs is no matter. A host gives other times by
-a clock made over a `TimeProvider` of its own, or one that overrides
-`GetCpuTime`. They are the context's because they are about the program and not
-the library: its command line, its clock, which the host can replace, and
-whether it may have the operating system run a command, which it may not
-unless the host says so. `EXIT` throws as `STOP` does. `FLUSH` has the file
-of a unit hand on what it still holds, a buffer's or a snapshot's, and of
-every unit where it names none, which the reference compiler takes and
-Intel's does not; a unit that is not connected is left. A procedure of the
-program that has one of these names is the program's own and is called as
-any other.
+itself, so what a read of it costs is no matter. A host gives other times
+by a clock made over a `TimeProvider` of its own, or one that overrides
+`GetCpuTime`.
+
+`RANDOM_NUMBER` and `RANDOM_SEED` give for a seed the numbers the reference
+compiler's library gives, bit for bit: the generator is xoshiro256**, a
+seed is eight default integers put into its state as that library puts
+them, and a real is made from the upper bits of a step, 24 of them for a
+default real and 53 for double precision. Each context holds a generator of
+its own, a `FortranRandom`, whose state is taken whole from the system's
+entropy until the program puts a seed, so that two runs that put none
+differ, as the reference compiler's do. An array given to `RANDOM_NUMBER`,
+whole or a section, is written as loops that give each element its value in
+turn, in the order the elements lie, which is the order that library draws
+them in. An array given to `RANDOM_SEED` is passed with how many elements
+it has: one known to be too small for a seed is refused when translating,
+as the reference compiler refuses it, and one found too small as the
+program runs is refused with an `ArgumentException`, as one too short is
+by every method of `Fortran`.
 
 [*One caller at a time, and a pool of contexts*]: ../planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts

@@ -532,6 +532,7 @@ variance from the reference compiler*][], has what this is for.
 | A Hollerith constant passed where `CHARACTER*(*)` is taken | passes no length either: `LEN` there is 0 | neither |
 | `G`, the form it chooses | takes the limits FORTRAN 77 gives, powers of ten with nothing taken off, so that a number which rounds up to the next power is written with a digit more than asked, `100.` under `G10.2` for 99.95, where the reference compiler and the runtime write `0.10E+03` | neither |
 | `SYSTEM_CLOCK` of a default integer, on Windows | counts ten thousand to the second, and steps by the millisecond | here, in its steps |
+| `RANDOM_NUMBER` and `RANDOM_SEED` | draws from a generator of its own, whose seed is two integers, and gives the same numbers on every run where no seed is put | neither |
 
 The layout of a file is the same from both: the counts around an
 unformatted record in sequence, a record of text by number filled with

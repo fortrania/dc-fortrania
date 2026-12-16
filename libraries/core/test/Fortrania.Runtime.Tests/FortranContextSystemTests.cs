@@ -54,9 +54,9 @@ public unsafe class FortranContextSystemTests
         double second;
 
         // Act
-        context.CpuTime(&single);
-        context.CpuTime(&first);
-        context.CpuTime(&second);
+        Fortran.CpuTime(context, &single);
+        Fortran.CpuTime(context, &first);
+        Fortran.CpuTime(context, &second);
 
         // Assert
         single.ShouldBeGreaterThan(0f);
@@ -75,7 +75,7 @@ public unsafe class FortranContextSystemTests
         int* values = stackalloc int[8];
 
         // Act
-        context.DateAndTime(date, 8, time, 10, zone, 5, values);
+        Fortran.DateAndTime(context, date, 8, time, 10, zone, 5, values);
 
         // Assert
         Encoding.ASCII.GetString(date, 8).ShouldBe("20261119");
@@ -95,9 +95,9 @@ public unsafe class FortranContextSystemTests
         byte* zone = stackalloc byte[5];
 
         // Act
-        context.DateAndTime(date, 8);
-        context.DateAndTime(date, 8, time, 10);
-        context.DateAndTime(date, 8, time, 10, zone, 5);
+        Fortran.DateAndTime(context, date, 8);
+        Fortran.DateAndTime(context, date, 8, time, 10);
+        Fortran.DateAndTime(context, date, 8, time, 10, zone, 5);
 
         // Assert
         Encoding.ASCII.GetString(date, 8).ShouldBe("20010203");
@@ -171,7 +171,7 @@ public unsafe class FortranContextSystemTests
         int most;
 
         // Act
-        context.SystemClock(&count, &rate, &most);
+        Fortran.SystemClock(context, &count, &rate, &most);
 
         // Assert: 2e12 seconds and a half, in whole milliseconds, past the
         // largest default integer as many times as it goes.
@@ -190,8 +190,8 @@ public unsafe class FortranContextSystemTests
         double seconds;
 
         // Act
-        context.SystemClock(&count);
-        context.CpuTime(&seconds);
+        Fortran.SystemClock(context, &count);
+        Fortran.CpuTime(context, &seconds);
 
         // Assert
         count.ShouldBe(1234);
