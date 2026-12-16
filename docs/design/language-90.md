@@ -369,13 +369,10 @@ rest.
   summary writes what translating both at once writes, and reaches a
   procedure of the module through the property of the module's name on
   the other library.
-- **Two projects may each have a module of one name.** The language
-  knows programs and not libraries, so it has nothing to say of two
-  that are built apart; each project is a program of the language on
-  its own. How a unit of a third chooses is a design of the projects,
-  in [`docs/design/translation.md`](translation.md),
-  *A source says which project a module of one name in several is
-  taken from*. A unit takes the module of its own project, or the one its settings
+- **Two projects may each have a module of one name**, which the
+  language does not allow in one program:
+  [`module-of-one-name-in-two-projects`](../../VARIANCES.md#module-of-one-name-in-two-projects).
+  A unit takes the module of its own project, or the one its settings
   import, `"imports": { "UNITS": "Example.Geometry" }` on its source or
   on the entry of its files, the entry's first; or the only one there
   is. With two and nothing said, the two are taken as one: what only

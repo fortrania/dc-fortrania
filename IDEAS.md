@@ -49,6 +49,10 @@ refused, or chosen by `imports`).
 - **What would settle it**: the review of the documents, booked after the
   largest library runs, which is to sort what each document holds; and the
   settings for the standard, without which the table has holes.
+- **Taken up, it takes with it the rows of `VARIANCES.md` that are of the
+  tools**, such as two modules of one name in two projects, in one change:
+  until then they stand there, as every difference from the reference
+  compiler does.
 
 [*A kind is written as the type it names, before the names of the unit are gathered*]: docs/design/language-90.md#a-kind-is-written-as-the-type-it-names-before-the-names-of-the-unit-are-gathered
 [*An extended-precision variant*]: docs/planned/product.md#an-extended-precision-variant
