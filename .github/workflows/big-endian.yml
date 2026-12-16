@@ -22,6 +22,9 @@ env:
   # of the official images and not Docker Hub, which refuses a runner's
   # pulls at times.
   IMAGE: public.ecr.aws/ubuntu/ubuntu:24.04
+  # A release whose QEMU has every instruction the tests ask for, from
+  # the same copy of the images.
+  QEMU_IMAGE: public.ecr.aws/ubuntu/ubuntu:26.10
 
 jobs:
   # The reference compiler's own answers, on a machine of each order, with
@@ -36,11 +39,24 @@ jobs:
           command -v gfortran > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gfortran; }
           gfortran --version | head -n 1
           sh tools/big-endian/run.sh | tee little.txt
+      # QEMU of 11.0 or later, which has DIVIDE TO INTEGER: the instruction
+      # Mono takes for the remainder of two reals, which QEMU before it has
+      # not, so that a program that asks for one stops. The runner's own
+      # release has 8.2, so it is installed in a container of a release
+      # that has it, and registered from there with the flag that has the
+      # system keep the emulator open for every container after.
       - name: Install QEMU
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
-          sudo systemctl restart systemd-binfmt
-          test -e /proc/sys/fs/binfmt_misc/qemu-s390x
+          docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-user-static > /dev/null
+            qemu-s390x-static --version | head -n 1
+            [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+            [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
+            conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
+            cat "$conf" > /proc/sys/fs/binfmt_misc/register'
+          cat /proc/sys/fs/binfmt_misc/qemu-s390x
+          grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install gfortran on it
@@ -84,11 +100,24 @@ jobs:
         run: |
           dotnet restore libraries/core/test/${{ matrix.project }} --locked-mode
           dotnet build libraries/core/test/${{ matrix.project }} -c Release --no-restore
+      # QEMU of 11.0 or later, which has DIVIDE TO INTEGER: the instruction
+      # Mono takes for the remainder of two reals, which QEMU before it has
+      # not, so that a program that asks for one stops. The runner's own
+      # release has 8.2, so it is installed in a container of a release
+      # that has it, and registered from there with the flag that has the
+      # system keep the emulator open for every container after.
       - name: Install QEMU
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
-          sudo systemctl restart systemd-binfmt
-          test -e /proc/sys/fs/binfmt_misc/qemu-s390x
+          docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-user-static > /dev/null
+            qemu-s390x-static --version | head -n 1
+            [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+            [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
+            conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
+            cat "$conf" > /proc/sys/fs/binfmt_misc/register'
+          cat /proc/sys/fs/binfmt_misc/qemu-s390x
+          grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install .NET on it
@@ -128,11 +157,24 @@ jobs:
         run: |
           dotnet publish tools/big-endian/image-pages -p:TargetFrameworks=net8.0 -f net8.0 -c Release -r linux-x64 --self-contained -p:UseMonoRuntime=true -o mono
           ./mono/Fortrania.BigEndian.ImagePages
+      # QEMU of 11.0 or later, which has DIVIDE TO INTEGER: the instruction
+      # Mono takes for the remainder of two reals, which QEMU before it has
+      # not, so that a program that asks for one stops. The runner's own
+      # release has 8.2, so it is installed in a container of a release
+      # that has it, and registered from there with the flag that has the
+      # system keep the emulator open for every container after.
       - name: Install QEMU
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
-          sudo systemctl restart systemd-binfmt
-          test -e /proc/sys/fs/binfmt_misc/qemu-s390x
+          docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-user-static > /dev/null
+            qemu-s390x-static --version | head -n 1
+            [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+            [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
+            conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
+            cat "$conf" > /proc/sys/fs/binfmt_misc/register'
+          cat /proc/sys/fs/binfmt_misc/qemu-s390x
+          grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install .NET on it
