@@ -157,6 +157,30 @@ where their terms allow. Left:
   projects in the summary, as what a procedure does with its arguments
   is. A setting may turn it off, and the run's result lists where it was
   done.
+- **What a program provably does wrong with a pointer is refused when
+  translating**, where the reference compiler compiles it, warns at most,
+  and fails as it runs or corrupts memory without a word. A program that
+  does it is not one of the language, so no program of it is refused;
+  each is to be a row of [`VARIANCES.md`](../../VARIANCES.md) when it is
+  built. A statement is refused only where the fault holds on every path
+  that reaches it, the message naming the line that made the pointer
+  point where it does; where any path could make it right, nothing is
+  said, and the checked build is what looks. Those known:
+  - `DEALLOCATE` of a pointer that points at what `ALLOCATE` did not
+    give, a variable that is a `TARGET`;
+  - `DEALLOCATE` of a pointer that points at part of what `ALLOCATE`
+    gave, a section of it;
+  - a pointer that outlives what it points at: a function that gives a
+    pointer to a local of its own that is not kept, or a pointer that is
+    kept, or of a module, set to point at one;
+  - a read or a store through a pointer to what was given back by
+    another pointer to it;
+  - what was given back once given back again, by another pointer to it;
+  - a pointer of a routine used before anything sets it, which the
+    standard of 1990 leaves with no value at all.
+
+  More may be found where the reference compiler warns; each is taken
+  only where it is outright wrong.
 - **The heap stays the native one** unless a host gives another. A heap
   of the collector's own arrays, pinned, with everything inside the
   managed world, is to be tried and measured, not assumed.
