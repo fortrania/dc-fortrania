@@ -144,6 +144,19 @@ where their terms allow. Left:
   same. An allocatable that is kept, and one of a module, lives as long
   as its context. What a pointer was allocated is the program's to
   give back, and the context gives back what is left.
+- **The translator gives back what a pointer was allocated only where
+  it can prove nothing reaches it any more**, which no program can tell
+  from its own memory left as it was: the value of a function that
+  gives a pointer, on every path memory it allocated and kept nowhere
+  else, once a plain assignment has copied it; and a local of a routine
+  that is not kept, allocated and never pointed at by another, kept, or
+  given to an argument that is a pointer, as the routine leaves. That is
+  what the standard of 2003 has of an allocatable, where only what is
+  proved is done. Anything else, and whatever cannot be told, is left as
+  the reference compiler leaves it. What a function gives is told across
+  projects in the summary, as what a procedure does with its arguments
+  is. A setting may turn it off, and the run's result lists where it was
+  done.
 - **The heap stays the native one** unless a host gives another. A heap
   of the collector's own arrays, pinned, with everything inside the
   managed world, is to be tried and measured, not assumed.
