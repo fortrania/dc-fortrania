@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 39 | 1 | 40 | 80 |
+| Fortran 90 | 40 | 1 | 39 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
