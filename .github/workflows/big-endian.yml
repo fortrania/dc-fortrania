@@ -49,12 +49,14 @@ jobs:
         run: |
           docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
             apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-user-static > /dev/null
-            qemu-s390x-static --version | head -n 1
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-user qemu-user-binfmt > /dev/null
+            qemu-s390x --version | head -n 1
             [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
             [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
             conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
-            cat "$conf" > /proc/sys/fs/binfmt_misc/register'
+            line=$(grep -v "^#" "$conf" | grep . | head -n 1)
+            case "${line##*:}" in *F*) ;; *) line="${line}F" ;; esac
+            printf "%s" "$line" > /proc/sys/fs/binfmt_misc/register'
           cat /proc/sys/fs/binfmt_misc/qemu-s390x
           grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
@@ -110,12 +112,14 @@ jobs:
         run: |
           docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
             apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-user-static > /dev/null
-            qemu-s390x-static --version | head -n 1
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-user qemu-user-binfmt > /dev/null
+            qemu-s390x --version | head -n 1
             [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
             [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
             conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
-            cat "$conf" > /proc/sys/fs/binfmt_misc/register'
+            line=$(grep -v "^#" "$conf" | grep . | head -n 1)
+            case "${line##*:}" in *F*) ;; *) line="${line}F" ;; esac
+            printf "%s" "$line" > /proc/sys/fs/binfmt_misc/register'
           cat /proc/sys/fs/binfmt_misc/qemu-s390x
           grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
@@ -167,12 +171,14 @@ jobs:
         run: |
           docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
             apt-get update -qq
-            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-user-static > /dev/null
-            qemu-s390x-static --version | head -n 1
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-user qemu-user-binfmt > /dev/null
+            qemu-s390x --version | head -n 1
             [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
             [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
             conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
-            cat "$conf" > /proc/sys/fs/binfmt_misc/register'
+            line=$(grep -v "^#" "$conf" | grep . | head -n 1)
+            case "${line##*:}" in *F*) ;; *) line="${line}F" ;; esac
+            printf "%s" "$line" > /proc/sys/fs/binfmt_misc/register'
           cat /proc/sys/fs/binfmt_misc/qemu-s390x
           grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
