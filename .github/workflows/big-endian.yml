@@ -42,7 +42,7 @@ jobs:
       - name: Install gfortran on it
         run: |
           docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gfortran > /dev/null'
-          docker exec s390x sh -c 'uname -m; lscpu | grep -i "byte order"; gfortran --version | head -n 1'
+          docker exec s390x sh -c 'uname -m; printf "\001\000" | od -An -tu2; gfortran --version | head -n 1'
       - name: Run the probes on it
         run: docker exec s390x sh tools/big-endian/run.sh | tee big.txt
       - name: Set the two side by side
@@ -76,7 +76,7 @@ jobs:
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install .NET on it
         run: |
-          docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-runtime-10.0 > /dev/null'
-          docker exec s390x sh -c 'uname -m; lscpu | grep -i "byte order"; dotnet --list-runtimes'
+          docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-runtime-10.0 aspnetcore-runtime-10.0 > /dev/null'
+          docker exec s390x sh -c 'uname -m; printf "\001\000" | od -An -tu2; dotnet --list-runtimes'
       - name: Run the runtime's tests on it
         run: docker exec -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll
