@@ -12,7 +12,7 @@ public unsafe class FortranCommonBlockTests
     public void Allocate_WhenLibrariesDeclaredDifferentSizes_ShouldGiveTheBlockTheLargestAndZeroIt()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var first = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "BLK", 16, "First");
         var second = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "BLK", 4096, "Second");
 
@@ -33,7 +33,7 @@ public unsafe class FortranCommonBlockTests
     public void DeclareCommonBlock_WhenTheBlockHasItsStorage_ShouldTakeALibraryThatFitsAndRefuseOneThatDoesNot()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var block = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "BLK", 64, "First");
         var address = block.Allocate();
 
@@ -54,7 +54,7 @@ public unsafe class FortranCommonBlockTests
     public void Allocate_WhenTheBlockWasGivenWhatStoresItsFirstValues_ShouldRunItOnceOnStorageThatIsZero()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var block = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "BLK", 8, "First");
         var runs = 0;
         var wasZero = false;
@@ -80,7 +80,7 @@ public unsafe class FortranCommonBlockTests
     public void SetInitialValues_WhenAnotherGivesThemOrTheBlockHasItsStorage_ShouldRefuse()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var given = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "GIVEN", 8, "First");
         var taken = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "TAKEN", 8, "First");
         given.SetInitialValues("First.ONE", () => { });
@@ -102,7 +102,7 @@ public unsafe class FortranCommonBlockTests
     public void DeclareCommonBlock_WhenTwoScopesUseOneName_ShouldGiveEachItsOwnBlock()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         var first = context.SharedMemory.DeclareCommonBlock("Contoso.Numerics", "WORK", 8, "First");

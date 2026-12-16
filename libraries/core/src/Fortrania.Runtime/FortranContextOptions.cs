@@ -87,9 +87,6 @@ sealed class FortranContextOptions
     /// <summary>Gets or sets a value indicating whether the program may have the operating system run a command.</summary>
     public bool AllowsCommands { get; set; }
 
-    /// <summary>Gets or sets where the program's date and time come from; the system's clock when left <see langword="null"/>.</summary>
-    public TimeProvider? Clock { get; set; }
-
     /// <summary>Gets or sets the number of bytes the unit of <c>RECL</c> stands for in unformatted direct access; one unless set.</summary>
     public int RecordLengthUnit { get; set; } = 1;
 

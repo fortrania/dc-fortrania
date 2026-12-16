@@ -23,7 +23,7 @@ public class FortranRuntimeExceptionTests
     public void Push_WhenCallsRunDeeperThanTheContextAllows_ShouldBeCaughtAsTheProgramsOwnAndSayTheLimit()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions { CallbackDepth = 1 }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions { CallbackDepth = 1 }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         context.StaticLayoutArena.Push();
         context.StaticLayoutArena.Push();
 

@@ -57,6 +57,10 @@ sealed partial class FortranContext : IDisposable
 
     /// <summary>Initializes a new instance of the <see cref="FortranContext"/> class as a host has decided it.</summary>
     /// <param name="options">What the program is given. It is read now and not again.</param>
+    /// <param name="clock">
+    /// Where the program's times come from, which other contexts may be
+    /// given too; the system's own is <see cref="FortranClock.System"/>.
+    /// </param>
     /// <param name="heap">
     /// Where the context's memory comes from, which other contexts may be
     /// given too; the system's own is <see cref="FortranHeap.Native"/>.
@@ -71,9 +75,10 @@ sealed partial class FortranContext : IDisposable
     /// them, and none has a default: what a host gives is what it said, in
     /// its own code as through a container of services.
     /// </remarks>
-    public FortranContext(FortranContextOptions options, IFortranHeap heap, IFortranIO io)
+    public FortranContext(FortranContextOptions options, FortranClock clock, IFortranHeap heap, IFortranIO io)
     {
         ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(heap);
         ArgumentNullException.ThrowIfNull(io);
         ArgumentOutOfRangeException.ThrowIfNegative(options.CallbackDepth, nameof(options));
@@ -117,7 +122,7 @@ sealed partial class FortranContext : IDisposable
 
         CommandLine = options.CommandLine;
         AllowsCommands = options.AllowsCommands;
-        Clock = options.Clock ?? TimeProvider.System;
+        Clock = clock;
     }
 
     /// <summary>

@@ -115,9 +115,10 @@ internal static class TypeChecker
                     ExpectAssignable(_typer.ResolveType(assignment.Target, at), assignment.Value, "The target", at);
                     break;
                 case Statement.Call call:
+                    // An argument given by name is typed as its value is.
                     foreach (var argument in call.Arguments)
                     {
-                        _typer.ResolveArgumentType(argument, at);
+                        _typer.ResolveArgumentType(argument is Expression.NamedArgument named ? named.Value : argument, at);
                     }
 
                     break;

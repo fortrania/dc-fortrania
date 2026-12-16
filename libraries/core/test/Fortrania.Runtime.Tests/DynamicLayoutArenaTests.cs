@@ -8,7 +8,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenNoFrameWasEverTaken_ShouldHoldNothingUntilTheFirst()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act & Assert
@@ -28,7 +28,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenACallReturnsAndAnotherAsksForMore_ShouldGiveTheSameMemoryAgain()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act: a call of 4 KB that returns, and then one of 5 KB.
@@ -46,7 +46,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenACallIsStillRunning_ShouldPutTheNextFrameAfterItsOwn()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act
@@ -65,7 +65,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenAFrameDoesNotFitWhatIsLeft_ShouldBeginABlockTwiceTheOneBefore()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act: the first block is filled but for a little, three times over.
@@ -89,7 +89,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenTheFirstFrameIsLarge_ShouldMakeABlockOfAPowerOfTwoOrOfTheFramesOwnSize(int bytes, int expected)
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act
@@ -105,7 +105,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Release_WhenBlocksAreLeftEmpty_ShouldGiveThemBackButForOneAndAllButTheFirstWhenNoFrameIsLeft()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         var empty = arena.GetMark();
         arena.Take(DynamicLayoutArena.SmallestBlockBytes);
@@ -137,7 +137,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Release_WhenTheOnlyBlockWasMadeForOneLargeFrame_ShouldKeepNothing()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         var empty = arena.GetMark();
         arena.Take(20_000_000);
@@ -155,7 +155,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenALargeFrameIsTakenAgainInsideOneCall_ShouldUseTheBlockKeptForIt()
     {
         // Arrange: a routine of 20 MB called in a loop by one that is running.
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         arena.Take(1000);
         var mark = arena.GetMark();
@@ -178,7 +178,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Hold_WhenALibrarySaysWhatItsCallsNeed_ShouldMakeTheFirstBlockThatLargeAndKeepIt(long said, int expected)
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act: nothing is taken for what is said, only for a frame.
@@ -199,7 +199,7 @@ public unsafe class DynamicLayoutArenaTests
     {
         // Arrange: a first library, and a call of it that is running when
         // the second is made.
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         var empty = arena.GetMark();
         var frame = arena.Take(1000);
@@ -232,7 +232,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Declare_WhenALibrarySaysTheFramesItsProceduresTake_ShouldKeepRoomForMostOfThemAFewCallsDeep(long[] frames, int expected)
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         context.DynamicLayoutArena.Declare(frames);
@@ -247,7 +247,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Declare_WhenASecondLibraryJoins_ShouldWorkOutWhatIsKeptFromTheFramesOfBoth()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
 
         // Act
@@ -265,7 +265,7 @@ public unsafe class DynamicLayoutArenaTests
     {
         // Arrange: a call through a procedure argument, which opens a
         // copy, and frames taken beneath it by calls that a throw ended.
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         arena.Take(1000);
         var before = arena.GetMark();
@@ -288,7 +288,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Clear_WhenFramesWereLeftByACallThatThrew_ShouldLetGoOfAllOfThem()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         arena.Take(DynamicLayoutArena.SmallestBlockBytes);
         arena.Take(DynamicLayoutArena.LargestBlockBytes);
@@ -308,7 +308,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenAskedForLessThanNothing_ShouldThrow(long bytes)
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         context.DynamicLayoutArena.Take(100);
 
         // Act & Assert
@@ -319,7 +319,7 @@ public unsafe class DynamicLayoutArenaTests
     public void Take_WhenTheContextIsDisposed_ShouldThrow()
     {
         // Arrange
-        var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         arena.Take(100);
         context.Dispose();
@@ -340,7 +340,7 @@ public unsafe class DynamicLayoutArenaTests
         // ends. A call ends alone, or with every call inside it at once, as
         // one that threw does. Sizes are a few bytes, most of a block, and
         // more than the largest block.
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var arena = context.DynamicLayoutArena;
         var random = new Random(seed);
         var running = new Stack<(FrameMark Mark, nint Frame, int Bytes, byte Stamp)>();

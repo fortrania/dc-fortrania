@@ -48,13 +48,13 @@ public sealed class TranslatorVariantTests : IDisposable
 
             public static int OnTheMachine()
             {
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 return context.GetOrCreate<Example.Toolkit.Core>().WHICH();
             }
 
             private static int On(string system)
             {
-                using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(system) }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(system) }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 return context.GetOrCreate<Example.Toolkit.Core>().WHICH();
             }
         }
@@ -205,7 +205,7 @@ public sealed class TranslatorVariantTests : IDisposable
 
                 private static int Run(string system, BufferPlacement placement)
                 {
-                    using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(system), LocalBufferPlacement = placement }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                    using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(system), LocalBufferPlacement = placement }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                     return context.GetOrCreate<Example.Toolkit.Core>().RUN();
                 }
             }

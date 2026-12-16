@@ -1,8 +1,9 @@
 !> feature: `SYSTEM_CLOCK`
 !> standard: Fortran 90
 !> area: Intrinsic procedures
-!> status: not yet
+!> status: done
 !> order: 1340
+!> variances: system-clock-step
 program main
   integer :: c, r
   call system_clock(c, r)

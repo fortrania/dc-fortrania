@@ -481,6 +481,29 @@ program is met that needs it.
 - **Why:** the number rounded is what the descriptor asks for; 30 of 13,144
   numbers on and beside the powers of ten differ
 
+### Fortran 90: Intrinsic procedures
+
+| Name | Where |
+|---|---|
+| [`system-clock-step`](#system-clock-step) | How finely `SYSTEM_CLOCK` of a default integer counts |
+
+#### `system-clock-step`
+
+- **Where:** How finely `SYSTEM_CLOCK` of a default integer counts
+- **The reference compiler** counts milliseconds, a thousand to the second,
+  and on Windows steps by the system's timer, some fifteen milliseconds,
+  where it reads the system's tick count; on other systems it steps by the
+  millisecond. Of an integer of eight bytes it counts finely everywhere
+- **Here** counts milliseconds, a thousand to the second, from the system's
+  finest counter, and steps by the millisecond on every system
+- **Why:** the language says what is counted and not how finely. The tick
+  count is cheaper to read, which was the reference compiler's reason, and
+  on the systems of its day the finer counter could not always be trusted;
+  a program asks the clock a few times in a run, to seed its random numbers
+  or to time a part of itself, so neither holds here. A host that wants
+  another clock gives the context a `FortranClock` over a `TimeProvider` of
+  its own, which a program built by a compiler cannot be given
+
 ## Set against a second compiler
 
 What Intel's compiler was seen to do in the same places, for the rows
@@ -508,6 +531,7 @@ variance from the reference compiler*][], has what this is for.
 | A Hollerith constant assigned to a character variable | refuses to compile it, where the reference compiler and the translator take it for a character constant | neither |
 | A Hollerith constant passed where `CHARACTER*(*)` is taken | passes no length either: `LEN` there is 0 | neither |
 | `G`, the form it chooses | takes the limits FORTRAN 77 gives, powers of ten with nothing taken off, so that a number which rounds up to the next power is written with a digit more than asked, `100.` under `G10.2` for 99.95, where the reference compiler and the runtime write `0.10E+03` | neither |
+| `SYSTEM_CLOCK` of a default integer, on Windows | counts ten thousand to the second, and steps by the millisecond | here, in its steps |
 
 The layout of a file is the same from both: the counts around an
 unformatted record in sequence, a record of text by number filled with

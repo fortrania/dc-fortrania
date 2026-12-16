@@ -240,7 +240,7 @@ public sealed class TranslatorCallChainTests : IDisposable
                 foreach (var placement in new[] { BufferPlacement.Balanced, BufferPlacement.Stack, BufferPlacement.Arena })
                 {
                     using var output = new System.IO.StringWriter();
-                    using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                    using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                     context.IO.Output = output;
                     context.IO.NewLine = "~";
                     var library = context.GetOrCreate<Example.Toolkit.Core>();

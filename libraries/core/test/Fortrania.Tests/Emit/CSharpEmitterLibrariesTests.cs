@@ -16,7 +16,7 @@ public class CSharpEmitterLibrariesTests
                 var name = System.Text.Encoding.UTF8.GetBytes(
                     System.IO.Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N") + ".bin"));
                 var results = new int[5];
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 var app = isMadeByHand ? new App(new Core(context)) : context.GetOrCreate<App>();
 
                 fixed (byte* file = name)
@@ -34,7 +34,7 @@ public class CSharpEmitterLibrariesTests
 
             public static bool[] Asked()
             {
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 var none = !context.TryGet<Core>(out _);
                 var app = context.GetOrCreate<App>();
                 return
@@ -54,7 +54,7 @@ public class CSharpEmitterLibrariesTests
                 var name = System.Text.Encoding.UTF8.GetBytes(
                     System.IO.Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N") + ".bin"));
                 var results = new int[5];
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 var first = context.GetOrCreate<Core>();
                 var second = new App(new Core(context));
                 int three = 3, kept = 0;
@@ -72,8 +72,8 @@ public class CSharpEmitterLibrariesTests
 
             public static int[] TwoPrograms()
             {
-                using var one = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
-                using var other = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var one = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var other = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 var first = new Core(one);
                 var second = new Core(other);
                 int five = 5, seven = 7, a = 0, b = 0;
@@ -89,8 +89,8 @@ public class CSharpEmitterLibrariesTests
         """
             public static string OfTwoContexts()
             {
-                using var one = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions(), FortranHeap.Native, []));
-                using var other = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions(), FortranHeap.Native, []));
+                using var one = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions(), FortranHeap.Native, []));
+                using var other = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions(), FortranHeap.Native, []));
                 try
                 {
                     _ = new Both(new Left(one), new Right(other));
@@ -104,7 +104,7 @@ public class CSharpEmitterLibrariesTests
 
             public static int OfOneContext()
             {
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions(), FortranHeap.Native, []));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions(), FortranHeap.Native, []));
                 var both = new Both(new Left(context), new Right(context));
                 int n = 0;
                 both.BSUM(&n);

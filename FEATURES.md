@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 40 | 1 | 39 | 80 |
+| Fortran 90 | 41 | 2 | 37 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
@@ -307,7 +307,7 @@ standards are listed by their largest features only.
 | `RECURSIVE` functions | done | `recursive-function` |  |
 | `INTENT(IN)`, `INTENT(OUT)` and `INTENT(INOUT)` | done | `intent` |  |
 | `OPTIONAL` arguments and `PRESENT` | not yet | `optional-arguments` |  |
-| Arguments given by name | not yet | `keyword-arguments` |  |
+| Arguments given by name | in part | `keyword-arguments` | For the subroutines of the language, `DATE_AND_TIME`, `SYSTEM_CLOCK` and `CPU_TIME`; not yet for a procedure of the program, which wants its interface told. |
 | `INTERFACE` blocks that describe a procedure of another unit | not yet | `interface-blocks` |  |
 | Generic names: one name for several procedures of a module, chosen by the arguments | done | `generic-interfaces` |  |
 | Operators and assignment defined for a type, `INTERFACE OPERATOR` and `ASSIGNMENT` | not yet | `operator-overloading` |  |
@@ -347,7 +347,7 @@ standards are listed by their largest features only.
 | Bits: `IAND`, `IOR`, `IEOR`, `NOT` and `ISHFT` | done | `bit-functions` |  |
 | Bits tested, set, cleared, taken and moved: `BTEST`, `IBSET`, `IBCLR`, `IBITS`, `ISHFTC`, `MVBITS`, `BIT_SIZE` | not yet | `bit-fields` |  |
 | `DATE_AND_TIME` | done | `date-and-time` |  |
-| `SYSTEM_CLOCK` | not yet | `system-clock` |  |
+| `SYSTEM_CLOCK` | done | `system-clock` | Differs in a corner: [`system-clock-step`](VARIANCES.md#system-clock-step). |
 | `RANDOM_NUMBER` and `RANDOM_SEED` | not yet | `random-number` |  |
 
 ## Fortran 95

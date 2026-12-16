@@ -76,7 +76,7 @@ public class CSharpEmitterImplicitTests
             public static string Run()
             {
                 using var output = new System.IO.StringWriter();
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 context.IO.Output = output;
                 context.IO.NewLine = "~";
                 context.GetOrCreate<Library>().IMP();

@@ -374,8 +374,12 @@ internal static class UnitSummarizer
 
         // A call, or a reference to a function that is not the language's
         // own. A variable passed is in the hands of the procedure called.
-        private void CollectCall(Symbol procedure, DataType? resultType, IReadOnlyList<Expression> arguments, SourceLocation at, int returnLabels = 0)
+        private void CollectCall(Symbol procedure, DataType? resultType, IReadOnlyList<Expression> given, SourceLocation at, int returnLabels = 0)
         {
+            // An argument given by name, which a subroutine of the language
+            // takes, is what is passed.
+            IReadOnlyList<Expression> arguments = [.. given.Select(argument => argument is Expression.NamedArgument named ? named.Value : argument)];
+
             // What a dummy argument stands for is known only where the unit
             // itself is called, so such a call is no call site.
             if (!procedure.IsDummyArgument && _listsCalls)

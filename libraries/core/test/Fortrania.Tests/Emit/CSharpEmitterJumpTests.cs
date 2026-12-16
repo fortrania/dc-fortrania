@@ -212,7 +212,7 @@ public class CSharpEmitterJumpTests
                 using var output = new System.IO.StringWriter();
                 using var files = new MemoryFileProvider(FortranHeap.Native);
                 using var io = new FortranIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, FortranHeap.Native, [files]);
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, io);
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
                 context.IO.Output = output;
                 context.IO.NewLine = "\n";
                 context.GetOrCreate<Library>().IOJUMP();
@@ -282,7 +282,7 @@ public class CSharpEmitterJumpTests
             public static string Run()
             {
                 using var output = new System.IO.StringWriter();
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 context.IO.Output = output;
                 context.IO.NewLine = "\n";
                 context.GetOrCreate<Library>().JUMPS();

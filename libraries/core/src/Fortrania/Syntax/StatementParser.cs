@@ -664,6 +664,13 @@ internal static class StatementParser
                 {
                     labels.Add(reader.TryReadTargetLabel() ?? throw reader.Fail("A statement label is expected after the asterisk of an alternate return."));
                 }
+                else if (reader.TryReadArgumentName() is { } keyword)
+                {
+                    // A name and an equals sign before an argument say
+                    // which argument of the subroutine it is, as Fortran 90
+                    // has it.
+                    arguments.Add(new Expression.NamedArgument(keyword, reader.ParseExpression()));
+                }
                 else
                 {
                     arguments.Add(reader.ParseExpression());
@@ -1396,6 +1403,20 @@ internal static class StatementParser
         public int? TryReadTargetLabel() => Current == TokenKind.IntegerLiteral
             ? int.Parse(statement.GetText(statement.Tokens[position++]), CultureInfo.InvariantCulture)
             : null;
+
+        // The name of an argument, where a name and an equals sign stand
+        // next, which it reads; nothing, and nothing read, otherwise.
+        public string? TryReadArgumentName()
+        {
+            if (Current != TokenKind.Name || position + 1 >= statement.Tokens.Count || statement.Tokens[position + 1].Kind != TokenKind.Assign)
+            {
+                return null;
+            }
+
+            var name = statement.GetText(statement.Tokens[position]).ToString();
+            position += 2;
+            return name;
+        }
 
         // The tokens not yet read, as a statement of their own.
         public TokenizedStatement TakeRest()
