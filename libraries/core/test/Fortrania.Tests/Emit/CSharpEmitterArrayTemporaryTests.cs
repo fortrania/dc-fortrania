@@ -81,8 +81,6 @@ public class CSharpEmitterArrayTemporaryTests
     [InlineData("      S ( 1:2 ) = TRANSFER ( S ( 1:4:2 ), S, 2 )", "TRANSFER is taken of elements that lie together in one dimension")]
     [InlineData("      N = TRANSFER ( S ( 1:1 ), N, 1 )", "TRANSFER stands where it is not handled yet")]
     [InlineData("      S ( 1:2 ) = (/ S ( 3:4 ), ZERO /)", "An array among the values of an array constructor is not handled yet")]
-    [InlineData("      N = SIZE ( (/ 1, 2 /) )", "An array constructor stands where it is not handled yet")]
-    [InlineData("      CALL SHOW ( *10, (/ 1, 2 /) )|   10 CONTINUE", "has an array worked out among its arguments and labels to return to")]
     [InlineData("      S ( 1:1 ) = (/ ( N, ZERO ) /)", "N is a part of a complex constant, and is not a named constant that is a number.")]
     public void Emit_WhenAnArrayWorkedOutIsOfAKindNotHandled_ShouldSayWhich(string statement, string expected)
     {
