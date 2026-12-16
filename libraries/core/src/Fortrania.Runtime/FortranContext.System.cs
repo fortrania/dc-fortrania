@@ -192,11 +192,15 @@ sealed unsafe partial class FortranContext
     /// <param name="countMax">Is set to the largest count, the largest default integer; nothing where it is left out.</param>
     public void SystemClock(int* count, int* countRate, int* countMax)
     {
-        // The milliseconds of the context's clock, which only go forward:
-        // only the difference between two counts says anything.
+        // The milliseconds of the counter of the context's clock, which only
+        // goes forward and is read as finely as the system gives it: only
+        // the difference between two counts says anything. They are worked
+        // out in 128 bits, exact whatever the counter's frequency and with
+        // no overflow however long it has run.
         if (count is not null)
         {
-            *count = (int)(Clock.GetMilliseconds() % ((long)int.MaxValue + 1));
+            var milliseconds = (long)((Int128)Clock.Time.GetTimestamp() * 1000 / Clock.Time.TimestampFrequency);
+            *count = (int)(milliseconds % ((long)int.MaxValue + 1));
         }
 
         if (countRate is not null)

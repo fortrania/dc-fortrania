@@ -381,16 +381,16 @@ precision. `SYSTEM_CLOCK` counts milliseconds, a thousand to the second,
 back to nothing past the largest default integer, as the reference compiler
 counts for a default integer: only the difference between two counts says
 anything. All three read the context's clock, a `FortranClock`, which the
-context is given when it is made: the date, the time of day and the zone
-from its `TimeProvider`, the milliseconds from `GetMilliseconds`, the
-processor's seconds from `GetCpuTime`. The system's clock reads the
-milliseconds from the system's tick count, cheap and as coarse as the
-system's timer, as the reference compiler does on Windows, for a program
-that asks at every line it logs: `system-clock-step` in
-[`VARIANCES.md`](../../VARIANCES.md#system-clock-step). A host that wants
-them finer gives a clock that overrides `GetMilliseconds`; one made over
-another `TimeProvider` reads them from that one's counter, so that a host or
-a test that gives one has all the times from it. They are the context's because they are about the program and not
+context is given when it is made: the date, the time of day, the zone and
+the counter from its `TimeProvider`, and the processor's seconds from
+`GetCpuTime`, which no provider has. The counter is the system's finest, so
+the milliseconds step by one on every system, which the reference compiler
+does not on Windows: `system-clock-step` in
+[`VARIANCES.md`](../../VARIANCES.md#system-clock-step). A program asks the
+clock a few times in a run, to seed its random numbers or to time a part of
+itself, so what a read of it costs is no matter. A host gives other times by
+a clock made over a `TimeProvider` of its own, or one that overrides
+`GetCpuTime`. They are the context's because they are about the program and not
 the library: its command line, its clock, which the host can replace, and
 whether it may have the operating system run a command, which it may not
 unless the host says so. `EXIT` throws as `STOP` does. `FLUSH` has the file

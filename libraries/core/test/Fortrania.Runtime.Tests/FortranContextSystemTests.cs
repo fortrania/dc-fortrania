@@ -183,9 +183,9 @@ public unsafe class FortranContextSystemTests
     [Fact]
     public void SystemClockAndCpuTime_WhenTheClockIsAHostsOwn_ShouldGiveWhatItGives()
     {
-        // Arrange: a host's clock that counts finely over the system's own
-        // provider, and says how long the processor has worked.
-        using var context = new FortranContext(new FortranContextOptions(), new HostClock(), FortranHeap.Native, TestFortran.CreateIO());
+        // Arrange: a host's clock over a counter of its own, which says how
+        // long the processor has worked as well.
+        using var context = new FortranContext(new FortranContextOptions(), new HostClock(new CountingClock(1_234_567, 1_000_000)), FortranHeap.Native, TestFortran.CreateIO());
         int count;
         double seconds;
 
@@ -198,16 +198,10 @@ public unsafe class FortranContextSystemTests
         seconds.ShouldBe(2.5);
     }
 
-    // A clock a host might give: milliseconds from its own counter, and the
+    // A clock a host might give: over a provider of its own, with the
     // processor's time it keeps itself.
-    private sealed class HostClock() : FortranClock(TimeProvider.System)
+    private sealed class HostClock(TimeProvider time) : FortranClock(time)
     {
-        public override long TimestampFrequency => 1_000_000;
-
-        public override long GetTimestamp() => 1_234_567;
-
-        public override long GetMilliseconds() => GetTimestamp() * 1000 / TimestampFrequency;
-
         public override TimeSpan GetCpuTime() => TimeSpan.FromSeconds(2.5);
     }
 
