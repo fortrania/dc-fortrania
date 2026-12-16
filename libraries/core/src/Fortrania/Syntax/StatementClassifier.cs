@@ -232,6 +232,17 @@ internal static class StatementClassifier
             return StatementKind.Function;
         }
 
+        // A DO with no control, of Fortran 90, has no equals sign either:
+        // the word alone, or with the label of the statement it ends at,
+        // which fixed form joins to the word. It is read as DO WHILE of a
+        // condition that holds, which an EXIT leaves.
+        var isBareDo = first is "DO" && (tokens.Count == 1 || (tokens.Count == 2 && second == TokenKind.IntegerLiteral));
+        var isBareDoJoined = tokens.Count == 1 && first.Length > 2 && first.StartsWith("DO", StringComparison.Ordinal) && first[2..].IndexOfAnyExceptInRange('0', '9') < 0;
+        if (isBareDo || isBareDoJoined)
+        {
+            return StatementKind.DoWhile;
+        }
+
         // DO WHILE has no equals sign, so it arrives here; a label may sit
         // between the two words.
         if (first.StartsWith("DO", StringComparison.Ordinal) && first.EndsWith("WHILE", StringComparison.Ordinal) && second == TokenKind.LeftParenthesis)

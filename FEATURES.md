@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 38 | 1 | 41 | 80 |
+| Fortran 90 | 39 | 1 | 40 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
@@ -256,7 +256,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | `DO` ended by `END DO`, with `EXIT` and `CYCLE` | done | `do-end-do` |  |
 | `DO WHILE` | done | `do-while` |  |
-| A `DO` with no control, which `EXIT` leaves | not yet | `do-forever` |  |
+| A `DO` with no control, which `EXIT` leaves | done | `do-forever` |  |
 | Names on `DO`, `IF` and `SELECT CASE`, and `EXIT` or `CYCLE` of a named loop | not yet | `named-constructs` |  |
 | `SELECT CASE` on an integer, with lists, ranges and `CASE DEFAULT` | done | `select-case` |  |
 | `SELECT CASE` on a character value or a logical | done | `select-case-character` |  |
