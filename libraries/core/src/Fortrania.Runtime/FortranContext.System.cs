@@ -199,7 +199,7 @@ sealed unsafe partial class FortranContext
         // no overflow however long it has run.
         if (count is not null)
         {
-            var milliseconds = (long)((Int128)Clock.Time.GetTimestamp() * 1000 / Clock.Time.TimestampFrequency);
+            var milliseconds = (long)((Int128)Clock.TimeProvider.GetTimestamp() * 1000 / Clock.TimeProvider.TimestampFrequency);
             *count = (int)(milliseconds % ((long)int.MaxValue + 1));
         }
 
@@ -251,7 +251,7 @@ sealed unsafe partial class FortranContext
     /// </param>
     public void DateAndTime(byte* date, int dateLength, byte* time, int timeLength, byte* zone, int zoneLength, int* values)
     {
-        var now = Clock.Time.GetLocalNow();
+        var now = Clock.TimeProvider.GetLocalNow();
         var offset = (int)now.Offset.TotalMinutes;
         var culture = CultureInfo.InvariantCulture;
 

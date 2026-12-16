@@ -39,7 +39,7 @@ public unsafe class ProcedureArgumentBenchmarks : IDisposable
     public void Make()
     {
         _io = new FortranIO(new FortranIOOptions(), FortranHeap.Native, []);
-        _context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, _io);
+        _context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, _io);
         _library = _context.GetOrCreate<Library>();
     }
 

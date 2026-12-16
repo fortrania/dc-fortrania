@@ -147,7 +147,7 @@ internal static class SuiteRunner
             using Fortrania.Runtime;
 
             using var io = new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]);
-            using var context = new FortranContext(FortranContextOptions.Standalone, FortranHeap.Native, io);
+            using var context = new FortranContext(FortranContextOptions.Standalone, FortranClock.System, FortranHeap.Native, io);
             var library = context.GetOrCreate<{{Namespace}}.{{ClassName}}>();
             try
             {

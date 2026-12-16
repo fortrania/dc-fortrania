@@ -19,19 +19,19 @@ namespace Fortrania.Runtime;
 /// A context reads its clock from whatever thread it runs on, so a clock is
 /// to be safe to read from several, as the system's own is.
 /// </remarks>
-/// <param name="time">What the date, the time of day, the zone and the counter of intervals are read from.</param>
+/// <param name="timeProvider">What the date, the time of day, the zone and the counter of intervals are read from.</param>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
 #else
 public
 #endif
-class FortranClock(TimeProvider time)
+class FortranClock(TimeProvider timeProvider)
 {
     /// <summary>Gets the clock of the system: its date, time of day, zone and counter, and the process's own processor time.</summary>
     public static FortranClock System { get; } = new(TimeProvider.System);
 
     /// <summary>Gets what the date, the time of day, the zone and the counter of intervals are read from.</summary>
-    public TimeProvider Time { get; } = time ?? throw new ArgumentNullException(nameof(time));
+    public TimeProvider TimeProvider { get; } = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
 
     /// <summary>Gives how long the processor has worked for the process, which <c>CPU_TIME</c> gives.</summary>
     /// <returns>The time, of which only the difference between two says anything.</returns>
