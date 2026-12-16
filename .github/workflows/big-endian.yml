@@ -85,10 +85,11 @@ jobs:
           docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-runtime-10.0 aspnetcore-runtime-10.0 > /dev/null'
           docker exec s390x sh -c 'uname -m; printf "\001\000" | od -An -tu2; dotnet --list-runtimes'
       # Each test as it ends, so that a run that stops can be seen to
-      # stop, and where.
+      # stop, and where. As the runner's own user and not the machine's
+      # root, for whom a file that may only be read can be written too.
       - name: Run the runtime's tests on it
         timeout-minutes: 90
-        run: docker exec -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll --output Detailed
+        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll --output Detailed
 
   # Where a character constant lies, which translated code reaches by its
   # address in the assembly's image: whether the page is the image's and
