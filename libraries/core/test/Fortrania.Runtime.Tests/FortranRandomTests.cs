@@ -8,7 +8,7 @@ namespace Fortrania.Runtime.Tests;
 /// built by it printed them; and a generator of the context's own that
 /// starts from the system's entropy until a seed is put.
 /// </summary>
-public unsafe class FortranContextRandomTests
+public unsafe class FortranRandomTests
 {
     // A seed a program might put, 12345 times its place less seven.
     private static readonly int[] Seed = [12338, 24683, 37028, 49373, 61718, 74063, 86408, 98753];
@@ -30,7 +30,7 @@ public unsafe class FortranContextRandomTests
         {
             for (var index = 0; index < singles.Length; index++)
             {
-                context.RandomNumber(single + index);
+                Fortran.RandomNumber(context, single + index);
             }
         }
 
@@ -38,7 +38,7 @@ public unsafe class FortranContextRandomTests
         {
             for (var index = 0; index < doubles.Length; index++)
             {
-                context.RandomNumber(@double + index);
+                Fortran.RandomNumber(context, @double + index);
             }
         }
 
@@ -93,10 +93,10 @@ public unsafe class FortranContextRandomTests
         var size = 0;
 
         // Act
-        context.RandomSeed(&size);
+        Fortran.RandomSeed(context, &size);
 
         // Assert
-        size.ShouldBe(FortranContext.RandomSeedSize);
+        size.ShouldBe(Fortran.RandomSeedSize);
         size.ShouldBe(8);
     }
 
@@ -125,7 +125,7 @@ public unsafe class FortranContextRandomTests
         var seeded = Draw(context, 8);
 
         // Act
-        context.RandomSeed();
+        Fortran.RandomSeed(context);
         var after = Draw(context, 8);
 
         // Assert
@@ -135,30 +135,31 @@ public unsafe class FortranContextRandomTests
     [Theory]
     [InlineData("PUT")]
     [InlineData("GET")]
-    public void RandomSeed_WhenTheArrayIsSmallerThanASeed_ShouldEndTheProgramAndSaySo(string name)
+    public void RandomSeed_WhenTheArrayIsSmallerThanASeed_ShouldRefuseAndSayWhich(string name)
     {
         // Arrange
         using var context = Create();
         var seed = new int[7];
 
         // Act
-        var exception = Should.Throw<FortranArgumentException>(() =>
+        var exception = Should.Throw<ArgumentException>(() =>
         {
             fixed (int* first = seed)
             {
                 if (name == "PUT")
                 {
-                    context.RandomSeed(null, first, seed.Length);
+                    Fortran.RandomSeed(context, null, first, seed.Length);
                 }
                 else
                 {
-                    context.RandomSeed(null, null, 0, first, seed.Length);
+                    Fortran.RandomSeed(context, null, null, 0, first, seed.Length);
                 }
             }
         });
 
         // Assert
-        exception.Message.ShouldBe($"The array {name} of RANDOM_SEED has 7 elements, and a seed has 8.");
+        exception.Message.ShouldStartWith($"The array {name} of RANDOM_SEED has 7 elements, and a seed has 8.");
+        exception.ParamName.ShouldBe(name.ToLowerInvariant());
     }
 
     [Fact]
@@ -174,7 +175,7 @@ public unsafe class FortranContextRandomTests
         {
             fixed (int* first = seed, asked = size)
             {
-                context.RandomSeed(asked, first, seed.Length);
+                Fortran.RandomSeed(context, asked, first, seed.Length);
             }
         });
     }
@@ -185,7 +186,7 @@ public unsafe class FortranContextRandomTests
     {
         fixed (int* first = seed)
         {
-            context.RandomSeed(null, first, seed.Length);
+            Fortran.RandomSeed(context, null, first, seed.Length);
         }
     }
 
@@ -193,7 +194,7 @@ public unsafe class FortranContextRandomTests
     {
         fixed (int* first = seed)
         {
-            context.RandomSeed(null, null, 0, first, seed.Length);
+            Fortran.RandomSeed(context, null, null, 0, first, seed.Length);
         }
     }
 
@@ -204,7 +205,7 @@ public unsafe class FortranContextRandomTests
         {
             for (var index = 0; index < count; index++)
             {
-                context.RandomNumber(first + index);
+                Fortran.RandomNumber(context, first + index);
             }
         }
 

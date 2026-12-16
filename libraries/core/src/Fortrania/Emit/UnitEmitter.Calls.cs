@@ -152,8 +152,14 @@ internal sealed partial class UnitEmitter
             return CallThrough(called!, arguments, addresses.Concat(lengths));
         }
 
-        // A procedure of the compiler's library that ends the program says
-        // who ends it, as STOP does.
+        // A subroutine of the language is the runtime's, given the context
+        // it reads. A procedure of the compiler's library is the context's,
+        // and one that ends the program says who ends it, as STOP does.
+        if (system is not null && IsLanguageSubroutine(name))
+        {
+            return new TreeExpression.Call(Runtime(system), [new TreeExpression.Local("_context"), .. addresses]);
+        }
+
         if (system is not null)
         {
             return new TreeExpression.Call($"_context.{system}", name == "EXIT" ? [.. FromHere(), .. addresses] : addresses);

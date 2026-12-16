@@ -5,10 +5,12 @@ namespace Fortrania.Emit;
 
 /// <content>
 /// Writes calls of the procedures a FORTRAN program takes from its
-/// compiler's library and no standard defines. The program's context
-/// supplies them, under names of its own, and a call of one is written on
-/// the context. A procedure of the program that has one of these names is
-/// the program's, and is found first.
+/// compiler's library and no standard defines, and of the language's own
+/// subroutines of the time and of random numbers. The first are the
+/// program's context's, under names of its own, and a call of one is
+/// written on the context; the language's are the runtime's, called with
+/// the context they read. A procedure of the program that has one of these
+/// names is the program's, and is found first.
 /// </content>
 internal sealed partial class UnitEmitter
 {
@@ -34,6 +36,8 @@ internal sealed partial class UnitEmitter
 
     // The names the standard gives the arguments of those it defines, in
     // their order, by which a call may give them, and leave out the rest.
+    // These are the language's own subroutines, which the runtime's
+    // Fortran has, and the rest are the context's.
     private static readonly Dictionary<string, string[]> SystemArgumentNames = new(StringComparer.Ordinal)
     {
         ["CPU_TIME"] = ["TIME"],
@@ -110,6 +114,8 @@ internal sealed partial class UnitEmitter
 
         return (ArgumentNode(argument, DataType.Integer).Address, count);
     }
+
+    private static bool IsLanguageSubroutine(string name) => SystemArgumentNames.ContainsKey(name);
 
     // The context's method for a name, where the name is one of these and
     // no library of the program defines a procedure of it.

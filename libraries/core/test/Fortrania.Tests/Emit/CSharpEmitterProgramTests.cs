@@ -121,9 +121,9 @@ public class CSharpEmitterProgramTests
         // Assert
         file.ShouldContain("_context.GetEnvironment(name, name_len, value, value_len);");
         file.ShouldContain("_context.RunCommand(name, name_len, status);");
-        file.ShouldContain("_context.DateAndTime(clock, clock_len, clock + 1 * clock_len, clock_len, clock + 2 * clock_len, clock_len, parts);");
-        file.ShouldContain("_context.CpuTime(t);");
-        file.ShouldContain("_context.CpuTime(d);");
+        file.ShouldContain("DateAndTime(_context, clock, clock_len, clock + 1 * clock_len, clock_len, clock + 2 * clock_len, clock_len, parts);");
+        file.ShouldContain("CpuTime(_context, t);");
+        file.ShouldContain("CpuTime(_context, d);");
         file.ShouldContain("_context.Flush(status);");
         file.ShouldContain("_context.Flush();");
         file.ShouldContain("_context.Exit(this, ProgramUnits.calls_.Value);");
