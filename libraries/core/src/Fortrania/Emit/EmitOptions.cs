@@ -67,4 +67,11 @@ internal sealed record EmitOptions(string Namespace, string ClassName)
 
     /// <summary>Gets the name of the library's class, where the class written is a module's that stands in it; nothing where the class is the library's own.</summary>
     public string? LibraryClassName { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a named constant brought in from a
+    /// module, which C# has no constant for, is reached through the
+    /// module's member and not written where it is used.
+    /// </summary>
+    public bool UseConstantNames { get; init; }
 }

@@ -470,8 +470,8 @@ internal sealed partial class UnitEmitter
             // module's own, so that the two stay one to whoever reads the
             // code; the target language still has it as a constant.
             var type = ValueType(constant.Type!.Type);
-            TreeExpression value = constant.Origin is { Owner: { } owner } origin
-                ? new TreeExpression.Local($"{(owner == $"{_options.Namespace}.{_options.ClassName}" ? string.Empty : owner + ".")}{CSharpEmitter.ModulesClass}.{origin.Module}.{origin.Name}")
+            TreeExpression value = GetModuleMember(constant) is { } member
+                ? new TreeExpression.Local(member)
                 : new TreeExpression.Number(_evaluator.GetValue(constant));
             file.Add(new TreeStatement.Declare(type, constant.Name.ToCSharpLocal(), value, IsConstant: true));
         }

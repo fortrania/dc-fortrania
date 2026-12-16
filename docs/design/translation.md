@@ -96,11 +96,12 @@ elsewhere refuses such a file.
   or `disabled`; none is `true` or `false`, so one that comes to have a
   third answer keeps its key, and one that is a number says what it
   counts. The answer of a file that gives none is the first, and for
-  these three it is the fastest:
+  these four it is the fastest:
 
   | Key | Answers | The first gives | The other gives |
   |---|---|---|---|
   | `textConstantPooling` | `enabled`, `disabled` | a method with hundreds of constants that stays fast, and its frame small | each constant where it is used, as the FORTRAN reads |
+  | `namedConstantInlining` | `enabled`, `disabled` | a complex or text constant written where it is used, with its name beside it as a note | one brought in from a module reached through the module's member, which an editor finds every use of |
   | `arrayLoopOptimization` | `enabled`, `disabled` | a long copy, fill or search done by the runtime, several times as fast | the loop alone, some lines shorter |
   | `argumentAliasing` | `forbidden`, `allowed` | scalar arguments kept in locals, faster wherever one is used in a loop | sources that pass one storage as two arguments, which FORTRAN 77 forbids, run as they were written |
 

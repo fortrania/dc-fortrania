@@ -50,9 +50,13 @@ internal static class TextBlockPass
             found = true;
             var offset = block.Add(constant.Text);
             var start = new TreeExpression.Local(Block);
+
+            // The note is the text, and the name of the constant it is the
+            // value of where it is one.
+            var text = constant.Text.ToUtf8Literal()[..^2];
             return new TreeExpression.Noted(
                 offset == 0 ? start : new TreeExpression.Sum([new(start), new(new TreeExpression.Integer(offset))]),
-                constant.Text.ToUtf8Literal()[..^2]);
+                constant.ConstantName is null ? text : $"{constant.ConstantName} = {text}");
         }
 
         var declarations = TreeRewriter.Rewrite(method.Declarations, Place);
