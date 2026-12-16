@@ -109,6 +109,13 @@ jobs:
           dotnet build tools/big-endian/image-pages -c Release --no-restore
       - name: Run it on the runner
         run: dotnet tools/big-endian/image-pages/bin/Release/net10.0/Fortrania.BigEndian.ImagePages.dll
+      # The same on Mono, natively: whether a page of the heap on s390x is
+      # Mono's way or that machine's. Microsoft makes Mono for x64 Linux
+      # up to .NET 8, and the probe has that target for it.
+      - name: Run it on the runner, on Mono
+        run: |
+          dotnet publish tools/big-endian/image-pages -p:TargetFrameworks=net8.0 -f net8.0 -c Release -r linux-x64 --self-contained -p:UseMonoRuntime=true -o mono
+          ./mono/Fortrania.BigEndian.ImagePages
       - name: Install QEMU
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null

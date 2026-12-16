@@ -3,13 +3,15 @@
 // the process has it, and whether a store there would be let through. On
 // Linux only, which has the map in /proc/self/maps.
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using Fortrania.Runtime;
 
+// The address taken as Fortran.AddrOf takes it, written out here so that
+// the probe builds for .NET 8 too, which the runtime does not.
 nuint address;
 unsafe
 {
-    address = (nuint)Fortran.AddrOf("A CHARACTER CONSTANT"u8);
+    address = (nuint)Unsafe.AsPointer(ref MemoryMarshal.GetReference("A CHARACTER CONSTANT"u8));
 }
 
 Console.WriteLine($"runtime: {RuntimeInformation.FrameworkDescription}, {(Type.GetType("Mono.RuntimeStructs") is null ? "CoreCLR" : "Mono")}");
