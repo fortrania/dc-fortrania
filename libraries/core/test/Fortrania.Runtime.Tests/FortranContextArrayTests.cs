@@ -8,7 +8,7 @@ public unsafe class FortranContextArrayTests
     public void AllocateArray_WhenGivenBounds_ShouldTakeMemoryAndDescribeEachDimension()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         FortranArray2D<double> storage = default;
         var array = FortranArrayDescriptor.InitializeAllocatable<double>(&storage, 2);
 
@@ -30,7 +30,7 @@ public unsafe class FortranContextArrayTests
     public void AllocateArray_WhenAnElementIsSeveralElementUnits_ShouldTakeThatManyBytesForEach()
     {
         // Arrange: text of length 3, whose element units are its bytes.
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         FortranArray2D<byte> storage = default;
         var array = FortranArrayDescriptor.InitializeAllocatable<byte>(&storage, 2, 3);
 
@@ -88,7 +88,7 @@ public unsafe class FortranContextArrayTests
     public void TryAllocateArray_WhenTheArrayIsAllocatedAlready_ShouldGiveTheReferenceCompilersStatusAndLeaveItAsItWas()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         FortranArray1D<int> storage = default;
         var array = FortranArrayDescriptor.InitializeAllocatable<int>(&storage, 1);
         context.AllocateArray(array, 1, 5);
@@ -107,7 +107,7 @@ public unsafe class FortranContextArrayTests
     public void TryAllocateArray_WhenTheMemoryIsNotToBeHad_ShouldGiveTheReferenceCompilersStatus()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         FortranArray3D<double> storage = default;
         var array = FortranArrayDescriptor.InitializeAllocatable<double>(&storage, 3);
 
@@ -123,7 +123,7 @@ public unsafe class FortranContextArrayTests
     public void AllocateArray_WhenADimensionHasNoElements_ShouldBeAllocatedWithNone()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         FortranArray1D<float> storage = default;
         var array = FortranArrayDescriptor.InitializeAllocatable<float>(&storage, 1);
 
@@ -139,7 +139,7 @@ public unsafe class FortranContextArrayTests
     public void DeallocateArray_WhenCalledTwice_ShouldGiveTheMemoryBackOnceAndThenFail()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         FortranArray1D<int> storage = default;
         var array = FortranArrayDescriptor.InitializeAllocatable<int>(&storage, 1);
         context.AllocateArray(array, 1, 5);

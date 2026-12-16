@@ -38,8 +38,8 @@ sealed unsafe partial class FortranContext
     /// </summary>
     public IReadOnlyList<string> CommandLine { get; }
 
-    /// <summary>Gets where the program's date and time come from; the system's clock unless the context's options give another.</summary>
-    public TimeProvider Clock { get; }
+    /// <summary>Gets where the program's times come from: its date and time of day, its counts and its processor's seconds.</summary>
+    public FortranClock Clock { get; }
 
     /// <summary>
     /// Gets a value indicating whether the program may have the operating
@@ -171,11 +171,11 @@ sealed unsafe partial class FortranContext
 
     /// <summary><c>CALL CPU_TIME ( TIME )</c>: how long the processor has worked for the process.</summary>
     /// <param name="time">Is set to the seconds, of which only the difference between two calls says anything.</param>
-    public void CpuTime(float* time) => *time = (float)Environment.CpuUsage.TotalTime.TotalSeconds;
+    public void CpuTime(float* time) => *time = (float)Clock.GetCpuTime().TotalSeconds;
 
     /// <summary><c>CALL CPU_TIME ( TIME )</c>, for a variable of double precision.</summary>
     /// <param name="time">Is set to the seconds, of which only the difference between two calls says anything.</param>
-    public void CpuTime(double* time) => *time = Environment.CpuUsage.TotalTime.TotalSeconds;
+    public void CpuTime(double* time) => *time = Clock.GetCpuTime().TotalSeconds;
 
     /// <summary><c>CALL SYSTEM_CLOCK ( COUNT )</c>: a count of milliseconds, as the reference compiler counts for a default integer.</summary>
     /// <param name="count">Is set to the count, which goes back to nothing past the largest; nothing where it is left out.</param>
@@ -192,15 +192,11 @@ sealed unsafe partial class FortranContext
     /// <param name="countMax">Is set to the largest count, the largest default integer; nothing where it is left out.</param>
     public void SystemClock(int* count, int* countRate, int* countMax)
     {
-        // The context's clock, which only goes forward and is read as finely
-        // as the system gives it, as the reference compiler's is: only the
-        // difference between two counts says anything. The milliseconds are
-        // worked out in 128 bits, exact whatever the counter's frequency and
-        // with no overflow however long it has run.
+        // The milliseconds of the context's clock, which only go forward:
+        // only the difference between two counts says anything.
         if (count is not null)
         {
-            var milliseconds = (long)((Int128)Clock.GetTimestamp() * 1000 / Clock.TimestampFrequency);
-            *count = (int)(milliseconds % ((long)int.MaxValue + 1));
+            *count = (int)(Clock.GetMilliseconds() % ((long)int.MaxValue + 1));
         }
 
         if (countRate is not null)
@@ -251,7 +247,7 @@ sealed unsafe partial class FortranContext
     /// </param>
     public void DateAndTime(byte* date, int dateLength, byte* time, int timeLength, byte* zone, int zoneLength, int* values)
     {
-        var now = Clock.GetLocalNow();
+        var now = Clock.Time.GetLocalNow();
         var offset = (int)now.Offset.TotalMinutes;
         var culture = CultureInfo.InvariantCulture;
 

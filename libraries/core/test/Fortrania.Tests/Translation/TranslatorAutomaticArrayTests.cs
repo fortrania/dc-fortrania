@@ -152,7 +152,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
                 foreach (var placement in new[] { BufferPlacement.Balanced, BufferPlacement.Stack, BufferPlacement.Arena })
                 {
                     using var output = new System.IO.StringWriter();
-                    using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement, AutomaticBufferPlacement = placement }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                    using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement, AutomaticBufferPlacement = placement }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                     context.IO.Output = output;
                     context.IO.NewLine = "~";
                     var library = context.GetOrCreate<Example.Toolkit.Core>();
@@ -258,7 +258,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
                     var results = new System.Collections.Generic.List<double>();
                     foreach (var placement in new[] { BufferPlacement.Balanced, BufferPlacement.Arena })
                     {
-                        using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement, AutomaticBufferPlacement = placement }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                        using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement, AutomaticBufferPlacement = placement }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                         var number = 375;
                         double sum = 0;
                         context.GetOrCreate<Example.Toolkit.Core>().LOTS(&number, &sum);
@@ -378,7 +378,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
                     var results = new System.Collections.Generic.List<double>();
                     foreach (var placement in new[] { BufferPlacement.Balanced, BufferPlacement.Arena, BufferPlacement.Stack })
                     {
-                        using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                        using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = placement }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                         var number = 100;
                         double sum = 0;
                         context.GetOrCreate<Example.Toolkit.Core>().DOWN(&number, &sum);
@@ -444,7 +444,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
 
                 private static double[] Run(BufferPlacement local, BufferPlacement automatic)
                 {
-                    using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = local, AutomaticBufferPlacement = automatic }, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                    using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = local, AutomaticBufferPlacement = automatic }, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                     var number = 2000;
                     double sum = 0;
                     context.GetOrCreate<Example.Toolkit.Core>().APART(&number, &sum);

@@ -50,7 +50,7 @@ public unsafe class FortranIOTests
     {
         // Arrange
         var provider = new RecordingFileProvider();
-        using var context = new FortranContext(new FortranContextOptions { Name = "left", RecordLengthUnit = 4 }, FortranHeap.Native, TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(RecordingFileProvider) }, providers: [provider]));
+        using var context = new FortranContext(new FortranContextOptions { Name = "left", RecordLengthUnit = 4 }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(RecordingFileProvider) }, providers: [provider]));
 
         // Act
         context.IO.Open(TestLibrary.ProgramUnits.OPENER.Value, 11, file: "records  "u8, status: "new"u8, access: "DIRECT"u8, recl: 8).ShouldBe(0);
@@ -99,8 +99,8 @@ public unsafe class FortranIOTests
     {
         // Arrange
         var io = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [new MemoryFileProvider(FortranHeap.Native)]);
-        using var first = new FortranContext(new FortranContextOptions(), FortranHeap.Native, io);
-        using var second = new FortranContext(new FortranContextOptions(), FortranHeap.Native, io);
+        using var first = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
+        using var second = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
         var written = 42;
         int read;
 

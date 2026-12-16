@@ -137,12 +137,11 @@ has them said once for every provider.
 
 ## What a host decides for a program is one object
 
-`FortranContextOptions` holds it, and the heap and the input and output a
-context takes its memory and its files from are given beside it, to the
-constructor: the context's name and what else tells it from another,
-whether the console is
-the program's, its command line, whether it may run commands, its clock,
-what `RECL` counts, how a line ends, where local buffers are kept and how
+`FortranContextOptions` holds it, and the clock, the heap and the input and
+output a context takes its times, its memory and its files from are given
+beside it, to the constructor, in that order: the context's name and what
+else tells it from another, whether the console is the program's, its
+command line, whether it may run commands, what `RECL` counts, how a line ends, where local buffers are kept and how
 deep calls through an argument may go, `LocalBufferPlacement` and
 `CallbackDepth`. Left as made it gives nothing but files on disk, and
 `Standalone` is what a FORTRAN program run on its own has. A context is made
@@ -202,7 +201,8 @@ Three rules:
 | `StreamFileProvider` | streams a host mounts, each to be disposed or left open as the host says | nothing but the streams it was told to dispose | which streams are mounted |
 | `DiskFileProvider`, `ConsoleFileProvider`, `NullFileProvider` | nothing | nothing they keep | nothing |
 | `FortranIO` | its options, read once; a heap; its providers; what its rules' conditions name | what it holds of files in memory | nothing; what is kept in memory is let go through `FileEntries` |
-| `FortranContext` | its options, read once; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `StateMemory` and `StaticLayoutArena`; each library, the first time it is asked for | nothing of its own |
+| `FortranClock` | a `TimeProvider` | nothing | nothing |
+| `FortranContext` | its options, read once; a clock; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `StateMemory` and `StaticLayoutArena`; each library, the first time it is asked for | nothing of its own |
 | `FortranIOContext` | the `FortranIO`; a `FortranIO` of its own, `Local`; the writers and reader of the screen and keyboard | its units, and the file of each | all it is given but the first, each read at the next `OPEN` or the next statement |
 | `FortranHeapContext` | the heap | every block it took | nothing |
 | `StateMemory`, `StaticLayoutArena` | the context's `FortranHeapContext` | nothing: their memory goes back with it | nothing |
@@ -380,11 +380,17 @@ seconds the processor has worked for the whole process, in single or double
 precision. `SYSTEM_CLOCK` counts milliseconds, a thousand to the second,
 back to nothing past the largest default integer, as the reference compiler
 counts for a default integer: only the difference between two counts says
-anything. They are read from the context's clock, which only goes forward
-and which the host may replace as it may the one `DATE_AND_TIME` reads; the
-system's is as fine as the machine gives, a tenth of a microsecond or a
-nanosecond, and not the timer of some fifteen milliseconds a tick count
-would step by. They are the context's because they are about the program and not
+anything. All three read the context's clock, a `FortranClock`, which the
+context is given when it is made: the date, the time of day and the zone
+from its `TimeProvider`, the milliseconds from `GetMilliseconds`, the
+processor's seconds from `GetCpuTime`. The system's clock reads the
+milliseconds from the system's tick count, cheap and as coarse as the
+system's timer, as the reference compiler does on Windows, for a program
+that asks at every line it logs: `system-clock-step` in
+[`VARIANCES.md`](../../VARIANCES.md#system-clock-step). A host that wants
+them finer gives a clock that overrides `GetMilliseconds`; one made over
+another `TimeProvider` reads them from that one's counter, so that a host or
+a test that gives one has all the times from it. They are the context's because they are about the program and not
 the library: its command line, its clock, which the host can replace, and
 whether it may have the operating system run a command, which it may not
 unless the host says so. `EXIT` throws as `STOP` does. `FLUSH` has the file

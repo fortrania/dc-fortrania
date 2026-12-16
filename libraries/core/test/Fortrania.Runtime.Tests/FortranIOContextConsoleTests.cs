@@ -12,7 +12,7 @@ public unsafe class FortranIOContextConsoleTests
         // Arrange
         var screen = new StringWriter();
         var provider = new ScreenFileProvider(screen);
-        using var context = new FortranContext(new FortranContextOptions { Name = "left", NewLine = "\n" }, FortranHeap.Native, TestFortran.CreateIO(ScreenFileProvider.Options, providers: [provider]));
+        using var context = new FortranContext(new FortranContextOptions { Name = "left", NewLine = "\n" }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO(ScreenFileProvider.Options, providers: [provider]));
 
         // Act
         WriteLine(context.IO, 6, "first", TestLibrary.ProgramUnits.WRITER.Value);

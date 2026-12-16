@@ -252,7 +252,7 @@ public unsafe class FortranIOContextByteOrderTests
 
         // Act
         using var outer = new Wrapper(inner);
-        using var context = new FortranContext(new FortranContextOptions { ByteOrder = FortranByteOrder.BigEndian }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions { ByteOrder = FortranByteOrder.BigEndian }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Assert
         outer.ByteOrder.ShouldBe(FortranByteOrder.BigEndian);

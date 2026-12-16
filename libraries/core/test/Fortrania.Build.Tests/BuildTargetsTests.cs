@@ -73,7 +73,7 @@ public sealed class BuildTargetsTests : IDisposable
         """
         using Fortrania.Runtime;
 
-        using var context = new FortranContext(FortranContextOptions.Standalone, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+        using var context = new FortranContext(FortranContextOptions.Standalone, FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
         try
         {
             context.GetOrCreate<Example.App.AppMain>().TOOL();

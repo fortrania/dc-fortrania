@@ -109,7 +109,7 @@ public class CSharpEmitterAssignedFormatTests
             public static string[] Run()
             {
                 using var output = new System.IO.StringWriter();
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 context.IO.Output = output;
                 var told = new System.Collections.Generic.List<string>();
                 context.Pausing += (_, pausing) =>

@@ -17,7 +17,7 @@ public unsafe class IFortranIOTests
     {
         // Arrange
         var sut = new OwnIO { ["table.bin"] = [1, 2, 3, 4] };
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, sut);
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, sut);
         var io = context.IO;
         var record = stackalloc byte[4];
         int exist, opened, number;
@@ -49,7 +49,7 @@ public unsafe class IFortranIOTests
     {
         // Arrange
         var sut = new OwnIO { ["table.bin"] = [1, 2, 3, 4] };
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, sut);
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, sut);
         context.IO.Open(Caller, 11, file: "table.bin"u8, status: "OLD"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
 
         // Act
@@ -66,7 +66,7 @@ public unsafe class IFortranIOTests
         var files = new MemoryFileProvider(FortranHeap.Native);
         MakeFile(files, "shared.bin", [9]);
         using var shared = new FortranIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, FortranHeap.Native, [files]);
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, shared);
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, shared);
         context.IO.Local = new OwnIO { ["own.bin"] = [1] };
         int own, other, neither;
 

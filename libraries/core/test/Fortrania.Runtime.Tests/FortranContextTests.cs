@@ -10,7 +10,7 @@ public class FortranContextTests
     public void GetOrCreate_WhenALibraryIsAskedForTheFirstTime_ShouldMakeItAndGiveTheSameOneFromThenOn()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         var first = context.GetOrCreate<FirstLibrary>();
@@ -26,7 +26,7 @@ public class FortranContextTests
     public void GetOrCreate_WhenALibraryWasMadeByItsConstructor_ShouldNotKnowItAndMakeAnother()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var made = new FirstLibrary(context);
 
         // Act
@@ -43,7 +43,7 @@ public class FortranContextTests
     public void GetOrCreate_WhenALibraryCallsIntoAnother_ShouldMakeItOnTheContextsOwnOfThatClass()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         var dependent = context.GetOrCreate<Dependent>();
@@ -57,7 +57,7 @@ public class FortranContextTests
     public void TryGet_WhenTheContextMadeNoLibraryOfTheClass_ShouldGiveNoneAndMakeNone()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         context.GetOrCreate<FirstLibrary>();
 
         // Act
@@ -72,7 +72,7 @@ public class FortranContextTests
     public void TryGet_WhenTheContextMadeALibraryOfTheClass_ShouldGiveIt()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var made = context.GetOrCreate<Wrapped<double>>();
 
         // Act
@@ -89,7 +89,7 @@ public class FortranContextTests
         // Arrange
         var heap = new CountingHeap();
         using var shared = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [new MemoryFileProvider(FortranHeap.Native)]);
-        var sut = new FortranContext(new FortranContextOptions(), heap, shared);
+        var sut = new FortranContext(new FortranContextOptions(), FortranClock.System, heap, shared);
         sut.StateMemory.Allocate(16);
         sut.IO.FileClosing += (in FortranFileClosing _) => throw new InvalidOperationException("The host's own.");
         sut.IO.Open(Caller, 11, status: "SCRATCH"u8).ShouldBe(0);
@@ -105,8 +105,8 @@ public class FortranContextTests
     public void GetOrCreate_WhenThereAreTwoPrograms_ShouldGiveEachItsOwnLibrary()
     {
         // Arrange
-        using var one = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
-        using var other = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var one = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
+        using var other = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         var first = one.GetOrCreate<FirstLibrary>();
@@ -122,7 +122,7 @@ public class FortranContextTests
     public void GetOrCreate_WhenManyClassesOfLibraryAreAskedFor_ShouldFindRoomForAll()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         context.GetOrCreate<FirstLibrary>();
@@ -141,8 +141,8 @@ public class FortranContextTests
     public void Handle_WhenAskedFor_ShouldStandForTheContextUntilItIsDisposed()
     {
         // Arrange
-        var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
-        using var other = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
+        using var other = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         var handle = context.Handle;
@@ -162,7 +162,7 @@ public class FortranContextTests
     public void FromHandle_WhenAnotherContextHasTakenThePlaceOfOneThatIsGone_ShouldStillRefuseTheOldHandle()
     {
         // Arrange
-        var gone = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        var gone = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var old = gone.Handle;
         gone.Dispose();
 
@@ -171,7 +171,7 @@ public class FortranContextTests
         var contexts = new List<FortranContext>();
         for (var index = 0; index < 40; index++)
         {
-            contexts.Add(new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO()));
+            contexts.Add(new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO()));
             handles.Add(contexts[^1].Handle);
         }
 
@@ -196,7 +196,7 @@ public class FortranContextTests
     public void Constructor_WhenGivenWhatAProgramRunOnItsOwnHas_ShouldGiveItTheConsoleItsCommandLineAndLeaveToRunCommands()
     {
         // Act
-        using var context = new FortranContext(FortranContextOptions.Standalone, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(FortranContextOptions.Standalone, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Assert
         context.IO.Output.ShouldBeSameAs(Console.Out);
@@ -210,18 +210,17 @@ public class FortranContextTests
     public void Constructor_WhenGivenOptions_ShouldGiveTheProgramWhatTheySay()
     {
         // Arrange
-        var clock = new FakeClock();
+        var clock = new FortranClock(new FakeClock());
         var options = new FortranContextOptions
         {
             CommandLine = ["tool", "argument"],
             AllowsCommands = true,
-            Clock = clock,
             RecordLengthUnit = 4,
             NewLine = "\n",
         };
 
         // Act
-        using var context = new FortranContext(options, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(options, clock, FortranHeap.Native, TestFortran.CreateIO());
 
         // Assert
         context.CommandLine.ShouldBe(["tool", "argument"]);
@@ -240,7 +239,7 @@ public class FortranContextTests
         var options = new FortranContextOptions { Name = "left", Properties = { ["tenant"] = tenant } };
 
         // Act
-        using var context = new FortranContext(options, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(options, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         options.Properties["later"] = 1;
         options.Name = "right";
 
@@ -254,7 +253,7 @@ public class FortranContextTests
     public void Constructor_WhenTheOptionsNameNothing_ShouldLeaveTheContextWithoutANameOrProperties()
     {
         // Act
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Assert
         context.Name.ShouldBeEmpty();
@@ -265,7 +264,7 @@ public class FortranContextTests
     public void IO_WhenItIsAContexts_ShouldSayWhichContextItIsOf()
     {
         // Act
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         using var alone = new FortranIOContext(TestFortran.CreateIO());
 
         // Assert
@@ -281,21 +280,21 @@ public class FortranContextTests
         using var io = TestFortran.CreateIO();
 
         // Act & Assert
-        Should.Throw<ArgumentNullException>(() => new FortranContext(null!, FortranHeap.Native, io)).ParamName.ShouldBe("options");
-        Should.Throw<ArgumentNullException>(() => new FortranContext(options, null!, io)).ParamName.ShouldBe("heap");
-        Should.Throw<ArgumentNullException>(() => new FortranContext(options, FortranHeap.Native, null!)).ParamName.ShouldBe("io");
+        Should.Throw<ArgumentNullException>(() => new FortranContext(null!, FortranClock.System, FortranHeap.Native, io)).ParamName.ShouldBe("options");
+        Should.Throw<ArgumentNullException>(() => new FortranContext(options, FortranClock.System, null!, io)).ParamName.ShouldBe("heap");
+        Should.Throw<ArgumentNullException>(() => new FortranContext(options, FortranClock.System, FortranHeap.Native, null!)).ParamName.ShouldBe("io");
     }
 
     [Fact]
     public void Constructor_WhenTheOptionsAreLeftAsMade_ShouldGiveTheProgramNothingButFilesOnDisk()
     {
         // Act
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Assert
         context.CommandLine.ShouldBeEmpty();
         context.AllowsCommands.ShouldBeFalse();
-        context.Clock.ShouldBeSameAs(TimeProvider.System);
+        context.Clock.ShouldBeSameAs(FortranClock.System);
         context.IO.RecordLengthUnit.ShouldBe(1);
         context.IO.NewLine.ShouldBe(Environment.NewLine);
         context.IO.Output.ShouldBeNull();
@@ -314,7 +313,7 @@ public class FortranContextTests
     public void IsOSPlatform_WhenNoSystemIsGiven_ShouldAnswerAsTheMachineDoes(string name)
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         context.IsOSPlatform(name).ShouldBe(OperatingSystem.IsOSPlatform(name));
@@ -332,7 +331,7 @@ public class FortranContextTests
     public void IsOSPlatform_WhenASystemIsGiven_ShouldAnswerByItsNameAlone(string given, string asked, bool expected)
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(given) }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(given) }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         context.IsOSPlatform(asked).ShouldBe(expected);
@@ -349,7 +348,7 @@ public class FortranContextTests
     public void Constructor_WhenASystemIsGiven_ShouldEndRecordsAsItsLinesEndUnlessTheOptionsSayOtherwise(string system, string? newLine, string expected)
     {
         // Act
-        using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(system), NewLine = newLine }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions { OSPlatform = OSPlatform.Create(system), NewLine = newLine }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Assert
         context.IO.NewLine.ShouldBe(expected);
@@ -359,7 +358,7 @@ public class FortranContextTests
     public unsafe void Dispose_WhenCalled_ShouldCloseTheFilesFreeTheMemoryAndRefuseWhatComesAfter()
     {
         // Arrange
-        var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         context.GetOrCreate<FirstLibrary>();
         context.StateMemory.Allocate(16);
 
@@ -430,7 +429,7 @@ public class FortranContextTests
         {
             for (var index = 0; index < held.Length; index++)
             {
-                var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, io);
+                var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
                 held[index] = (context, context.Handle);
             }
 

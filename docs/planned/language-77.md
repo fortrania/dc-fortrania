@@ -39,13 +39,6 @@ each of these is reported as unsupported and never translated by guess:
   they go to are translated: [*A jump is written as a jump,
   and a label as a label*][].
 
-- **The clock as one of what a context is made with.** A context takes
-  its clock from its options, `Clock`, a `TimeProvider`, and the
-  system's where the options give none. It is a service the context is
-  given, as its heap and its input and output are, and belongs with
-  them in the constructor, after the options, and under the name the
-  platform has for it: `TimeProvider`. The time zone comes with it, so
-  nothing else is needed for a program that is to see another zone.
 - **`CALL SYSTEM` that asks before it runs a command.** A command is
   run where the context's `AllowsCommands` is set and refused where it
   is not, for every command alike. The context is to tell whoever

@@ -114,7 +114,7 @@ public unsafe class FortranContextPauseTests
         said.Text.ShouldBe("DONE");
     }
 
-    private static FortranContext Create(FortranContextOptions options) => new(options, FortranHeap.Native, TestFortran.CreateIO());
+    private static FortranContext Create(FortranContextOptions options) => new(options, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
     private sealed class PausingLibrary(FortranContext context) : FortranLibrary(context);
 }

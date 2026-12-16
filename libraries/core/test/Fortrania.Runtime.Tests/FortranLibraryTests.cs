@@ -8,7 +8,7 @@ public class FortranLibraryTests
     public void Constructor_WhenMadeOverAContext_ShouldBeOfThatContext()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         IFortranLibrary sut = new Leaf(context);
@@ -21,7 +21,7 @@ public class FortranLibraryTests
     public void Constructor_WhenMadeOnLibrariesOfOneContext_ShouldBeOfTheirContext()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
         var sut = new Top(new Leaf(context), new Other(context));
@@ -34,8 +34,8 @@ public class FortranLibraryTests
     public void Constructor_WhenMadeOnLibrariesOfTwoContexts_ShouldRefuseAndNameBoth()
     {
         // Arrange
-        using var one = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
-        using var other = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var one = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
+        using var other = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         Should.Throw<ArgumentException>(() => new Top(new Leaf(one), new Other(other)))
@@ -46,7 +46,7 @@ public class FortranLibraryTests
     public void Constructor_WhenGivenNoContextOrNoLibrary_ShouldRefuse()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         Should.Throw<ArgumentNullException>(() => new Leaf(null!));

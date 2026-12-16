@@ -347,7 +347,7 @@ standards are listed by their largest features only.
 | Bits: `IAND`, `IOR`, `IEOR`, `NOT` and `ISHFT` | done | `bit-functions` |  |
 | Bits tested, set, cleared, taken and moved: `BTEST`, `IBSET`, `IBCLR`, `IBITS`, `ISHFTC`, `MVBITS`, `BIT_SIZE` | not yet | `bit-fields` |  |
 | `DATE_AND_TIME` | done | `date-and-time` |  |
-| `SYSTEM_CLOCK` | done | `system-clock` |  |
+| `SYSTEM_CLOCK` | done | `system-clock` | Differs in a corner: [`system-clock-step`](VARIANCES.md#system-clock-step). |
 | `RANDOM_NUMBER` and `RANDOM_SEED` | not yet | `random-number` |  |
 
 ## Fortran 95

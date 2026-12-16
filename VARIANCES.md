@@ -481,6 +481,29 @@ program is met that needs it.
 - **Why:** the number rounded is what the descriptor asks for; 30 of 13,144
   numbers on and beside the powers of ten differ
 
+### Fortran 90: Intrinsic procedures
+
+| Name | Where |
+|---|---|
+| [`system-clock-step`](#system-clock-step) | How finely `SYSTEM_CLOCK` of a default integer counts |
+
+#### `system-clock-step`
+
+- **Where:** How finely `SYSTEM_CLOCK` of a default integer counts
+- **The reference compiler** counts milliseconds, a thousand to the second,
+  and on Windows steps by the system's timer, some fifteen milliseconds,
+  where it reads the system's tick count; on other systems it steps by the
+  millisecond. Of an integer of eight bytes it counts finely everywhere
+- **Here** counts milliseconds, a thousand to the second, from the system's
+  tick count everywhere: as the reference compiler on Windows, and on other
+  systems by the kernel's tick, ten milliseconds where it was measured
+- **Why:** the language says what is counted and not how finely; a tick
+  count is several times cheaper to read than a fine counter, for a program
+  that asks at every line it logs, and the reference compiler made the same
+  choice where it had the same reason. A host that wants it finer gives the
+  context a `FortranClock` that overrides `GetMilliseconds`, which a program
+  built by a compiler cannot be given
+
 ## Set against a second compiler
 
 What Intel's compiler was seen to do in the same places, for the rows

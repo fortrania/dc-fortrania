@@ -20,7 +20,7 @@ public unsafe class IFortranHeapTests
         // Arrange
         var heap = new OwnHeap();
         using var io = TestFortran.CreateIO();
-        var sut = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, heap, io);
+        var sut = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, heap, io);
 
         // Act
         var state = sut.StateMemory.Allocate(64);

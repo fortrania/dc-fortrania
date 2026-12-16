@@ -22,7 +22,7 @@ public sealed class TranslatorComplexLocalArrayTests : IDisposable
         {
             public static double[] Run()
             {
-                using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
+                using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, new FortranIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, FortranHeap.Native, [new DiskFileProvider()]));
                 var core = context.GetOrCreate<Example.Toolkit.Core>();
                 BODY
             }

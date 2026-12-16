@@ -9,7 +9,7 @@ public unsafe class FortranContextSystemTests
     public void GetArgument_WhenTheCommandLineIsSet_ShouldGiveEachPartAndBlanksPastTheLast()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions { CommandLine = ["tool", "first", "the second one"] }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions { CommandLine = ["tool", "first", "the second one"] }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         context.ArgumentCount().ShouldBe(2);
@@ -24,7 +24,7 @@ public unsafe class FortranContextSystemTests
     public void ArgumentCount_WhenNoCommandLineIsSet_ShouldBeZero()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         context.ArgumentCount().ShouldBe(0);
@@ -35,7 +35,7 @@ public unsafe class FortranContextSystemTests
     public void GetEnvironment_WhenAVariableIsSetOrNot_ShouldGiveItsValueOrBlanks()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         Environment.SetEnvironmentVariable("FORTRANIA_RUNTIME_TEST", "värde");
 
         // Act & Assert
@@ -48,7 +48,7 @@ public unsafe class FortranContextSystemTests
     public void CpuTime_WhenCalledTwice_ShouldNotGoBack()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         float single;
         double first;
         double second;
@@ -68,7 +68,7 @@ public unsafe class FortranContextSystemTests
     {
         // Arrange
         var moment = new DateTimeOffset(2026, 11, 19, 13, 16, 31, 882, TimeSpan.FromHours(13));
-        using var context = new FortranContext(new FortranContextOptions { Clock = new FixedClock(moment) }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), new FortranClock(new FixedClock(moment)), FortranHeap.Native, TestFortran.CreateIO());
         byte* date = stackalloc byte[8];
         byte* time = stackalloc byte[10];
         byte* zone = stackalloc byte[5];
@@ -89,7 +89,7 @@ public unsafe class FortranContextSystemTests
     {
         // Arrange
         var moment = new DateTimeOffset(2001, 2, 3, 4, 5, 6, 7, new TimeSpan(-9, -30, 0));
-        using var context = new FortranContext(new FortranContextOptions { Clock = new FixedClock(moment) }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), new FortranClock(new FixedClock(moment)), FortranHeap.Native, TestFortran.CreateIO());
         byte* date = stackalloc byte[8];
         byte* time = stackalloc byte[10];
         byte* zone = stackalloc byte[5];
@@ -109,7 +109,7 @@ public unsafe class FortranContextSystemTests
     public void RunCommand_WhenCommandsAreNotAllowed_ShouldRunNothingAndSaySo()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         context.AllowsCommands.ShouldBeFalse();
@@ -120,7 +120,7 @@ public unsafe class FortranContextSystemTests
     public void RunCommand_WhenCommandsAreAllowed_ShouldRunTheCommandAndGiveItsStatus()
     {
         // Arrange
-        using var context = new FortranContext(new FortranContextOptions { AllowsCommands = true }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions { AllowsCommands = true }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act & Assert
         Run(context, "exit 3   ").ShouldBe(3);
@@ -165,7 +165,7 @@ public unsafe class FortranContextSystemTests
         // machines, that has run so long that its ticks times a thousand
         // would not fit 64 bits.
         var clock = new CountingClock(timestamp: (3_579_545L * 2_000_000_000_000L) + (3_579_545L / 2), frequency: 3_579_545L);
-        using var context = new FortranContext(new FortranContextOptions { Clock = clock }, FortranHeap.Native, TestFortran.CreateIO());
+        using var context = new FortranContext(new FortranContextOptions(), new FortranClock(clock), FortranHeap.Native, TestFortran.CreateIO());
         int count;
         int rate;
         int most;
@@ -178,6 +178,37 @@ public unsafe class FortranContextSystemTests
         count.ShouldBe((int)((2_000_000_000_000_000L + 499) % ((long)int.MaxValue + 1)));
         rate.ShouldBe(1000);
         most.ShouldBe(int.MaxValue);
+    }
+
+    [Fact]
+    public void SystemClockAndCpuTime_WhenTheClockIsAHostsOwn_ShouldGiveWhatItGives()
+    {
+        // Arrange: a host's clock that counts finely over the system's own
+        // provider, and says how long the processor has worked.
+        using var context = new FortranContext(new FortranContextOptions(), new HostClock(), FortranHeap.Native, TestFortran.CreateIO());
+        int count;
+        double seconds;
+
+        // Act
+        context.SystemClock(&count);
+        context.CpuTime(&seconds);
+
+        // Assert
+        count.ShouldBe(1234);
+        seconds.ShouldBe(2.5);
+    }
+
+    // A clock a host might give: milliseconds from its own counter, and the
+    // processor's time it keeps itself.
+    private sealed class HostClock() : FortranClock(TimeProvider.System)
+    {
+        public override long TimestampFrequency => 1_000_000;
+
+        public override long GetTimestamp() => 1_234_567;
+
+        public override long GetMilliseconds() => GetTimestamp() * 1000 / TimestampFrequency;
+
+        public override TimeSpan GetCpuTime() => TimeSpan.FromSeconds(2.5);
     }
 
     private sealed class CountingClock(long timestamp, long frequency) : TimeProvider

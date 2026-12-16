@@ -30,9 +30,9 @@ public unsafe class FortranFileTagTests
             ],
         };
         using var shared = TestFortran.CreateIO(options, providers: [memory]);
-        using var sandbox = new FortranContext(new FortranContextOptions { Tag = "sandbox" }, FortranHeap.Native, shared);
-        using var other = new FortranContext(new FortranContextOptions { Tag = "other" }, FortranHeap.Native, shared);
-        using var untagged = new FortranContext(new FortranContextOptions(), FortranHeap.Native, shared);
+        using var sandbox = new FortranContext(new FortranContextOptions { Tag = "sandbox" }, FortranClock.System, FortranHeap.Native, shared);
+        using var other = new FortranContext(new FortranContextOptions { Tag = "other" }, FortranClock.System, FortranHeap.Native, shared);
+        using var untagged = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, shared);
 
         // Act
         var written = (Write(sandbox.IO, "table.dat"), Write(other.IO, "table.dat"), Write(untagged.IO, "table.dat"));
@@ -61,10 +61,10 @@ public unsafe class FortranFileTagTests
             ],
         };
         using var shared = TestFortran.CreateIO(options, providers: [memory]);
-        using var first = new FortranContext(new FortranContextOptions { Tag = "first" }, FortranHeap.Native, shared);
-        using var firstAgain = new FortranContext(new FortranContextOptions { Tag = "first" }, FortranHeap.Native, shared);
-        using var second = new FortranContext(new FortranContextOptions { Tag = "second" }, FortranHeap.Native, shared);
-        using var untagged = new FortranContext(new FortranContextOptions(), FortranHeap.Native, shared);
+        using var first = new FortranContext(new FortranContextOptions { Tag = "first" }, FortranClock.System, FortranHeap.Native, shared);
+        using var firstAgain = new FortranContext(new FortranContextOptions { Tag = "first" }, FortranClock.System, FortranHeap.Native, shared);
+        using var second = new FortranContext(new FortranContextOptions { Tag = "second" }, FortranClock.System, FortranHeap.Native, shared);
+        using var untagged = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, shared);
 
         // Act: the first group writes, and the others read; then the
         // second writes its own.
@@ -94,9 +94,9 @@ public unsafe class FortranFileTagTests
             Rules = [new FortranFileRule { Tags = ["sandbox"], Access = FortranFileAccess.CopyOnWrite, MemoryRetention = FortranFileMemoryRetention.UntilCleared }],
         };
         using var shared = TestFortran.CreateIO(options, providers: [new MemoryFileProvider(FortranHeap.Native)]);
-        using var maker = new FortranContext(new FortranContextOptions { Tag = "sandbox" }, FortranHeap.Native, shared);
-        using var another = new FortranContext(new FortranContextOptions { Tag = "sandbox" }, FortranHeap.Native, shared);
-        using var outside = new FortranContext(new FortranContextOptions(), FortranHeap.Native, shared);
+        using var maker = new FortranContext(new FortranContextOptions { Tag = "sandbox" }, FortranClock.System, FortranHeap.Native, shared);
+        using var another = new FortranContext(new FortranContextOptions { Tag = "sandbox" }, FortranClock.System, FortranHeap.Native, shared);
+        using var outside = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, shared);
         maker.IO.Open(Caller, 11, file: "made.dat"u8, status: "NEW"u8).ShouldBe(0);
         maker.IO.Close(Caller, 11).ShouldBe(0);
         int inGroup = 0, outOfIt = 1;
@@ -115,7 +115,7 @@ public unsafe class FortranFileTagTests
         // Arrange
         var provider = new RecordingFileProvider();
         using var shared = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(RecordingFileProvider) }, providers: [provider]);
-        using var context = new FortranContext(new FortranContextOptions { Tag = "batch" }, FortranHeap.Native, shared);
+        using var context = new FortranContext(new FortranContextOptions { Tag = "batch" }, FortranClock.System, FortranHeap.Native, shared);
         string? toldOnClosing = null;
         context.IO.FileClosing += (in FortranFileClosing closing) => toldOnClosing = closing.IO.Tag;
 
