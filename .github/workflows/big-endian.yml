@@ -18,8 +18,10 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # The s390x image, the same release as the runner.
-  IMAGE: ubuntu:24.04
+  # The s390x image, the same release as the runner, from Amazon's copy
+  # of the official images and not Docker Hub, which refuses a runner's
+  # pulls at times.
+  IMAGE: public.ecr.aws/ubuntu/ubuntu:24.04
 
 jobs:
   # The reference compiler's own answers, on a machine of each order, with
@@ -34,9 +36,11 @@ jobs:
           command -v gfortran > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gfortran; }
           gfortran --version | head -n 1
           sh tools/big-endian/run.sh | tee little.txt
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-        with:
-          platforms: s390x
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
+          sudo systemctl restart systemd-binfmt
+          test -e /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install gfortran on it
@@ -69,17 +73,22 @@ jobs:
         run: |
           dotnet restore libraries/core/test/Fortrania.Runtime.Tests --locked-mode
           dotnet build libraries/core/test/Fortrania.Runtime.Tests -c Release --no-restore
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-        with:
-          platforms: s390x
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
+          sudo systemctl restart systemd-binfmt
+          test -e /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install .NET on it
         run: |
           docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-runtime-10.0 aspnetcore-runtime-10.0 > /dev/null'
           docker exec s390x sh -c 'uname -m; printf "\001\000" | od -An -tu2; dotnet --list-runtimes'
+      # Each test as it ends, so that a run that stops can be seen to
+      # stop, and where.
       - name: Run the runtime's tests on it
-        run: docker exec -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll
+        timeout-minutes: 90
+        run: docker exec -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll --output Detailed
 
   # Where a character constant lies, which translated code reaches by its
   # address in the assembly's image: whether the page is the image's and
@@ -100,9 +109,11 @@ jobs:
           dotnet build tools/big-endian/image-pages -c Release --no-restore
       - name: Run it on the runner
         run: dotnet tools/big-endian/image-pages/bin/Release/net10.0/Fortrania.BigEndian.ImagePages.dll
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-        with:
-          platforms: s390x
+      - name: Install QEMU
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
+          sudo systemctl restart systemd-binfmt
+          test -e /proc/sys/fs/binfmt_misc/qemu-s390x
       - name: Start the s390x machine
         run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
       - name: Install .NET on it
