@@ -174,7 +174,33 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   dimension that runs, `MAXLOC` and `MINLOC` with the dimension given,
   which makes the place a single number.
 - **A section in a list that is read or written** is the implied `DO`
-  over its elements that FORTRAN 77 writes.
+  over its elements that FORTRAN 77 writes. **An expression of arrays in
+  a list that is written** is the implied `DO` over the shape of its
+  first array, with the expression at one element as its item, text
+  among them: `2 * A(1:4) + B`, `C(1:3) // '!'`. Nothing is stored, so
+  what is read needs no copy; a single value is read before the
+  statement, unless it names a variable of an implied `DO` of the list,
+  which has no value before it. An expression in a list that is read is
+  refused, as the language refuses it. A logical `IF` that holds such a
+  statement becomes a block where it is made several.
+- **A statement over arrays a labelled `DO` ends at** is the loops it
+  stands for, the first with its label, so that a jump to the label runs
+  the whole statement before the loop steps on; the loop then ends at a
+  `CONTINUE` with no label after them. Two loops that end at one
+  statement end there both.
+- **An array worked out as an argument**, an expression of arrays, an
+  array written out or what `TRANSFER` gives, is worked out into a
+  temporary array before the call, element by element over the shape of
+  its first array, and given back after it. The procedure has a copy, as
+  the language has it. A function of the program's so given is called
+  before the statement it stands in, wherever that is, and its value
+  kept in a variable the statement names: the language has it called
+  once where it is written once, and so a statement over arrays reads it
+  once. A logical `IF` whose statement calls one becomes a block, so
+  that it is called only where the condition holds. A call with labels
+  to return to gives the temporary arrays back whichever way it ends:
+  each label is reached through one made for it, past the largest a
+  program can write, which gives them back and goes on to the label.
 - **A temporary array is memory a statement takes and gives back.**
   Where a statement over arrays needs somewhere to keep values, a local
   array is made for it, declared with no upper bound as no local of a
@@ -202,14 +228,13 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   reference compiler does the same, measured, where passing the source
   itself would have been less work. It is taken with its size given,
   of elements that lie together.
-- **Not taken yet**, and refused by name: a statement over arrays that
-  a labelled `DO` ends at; a section given to a function of the
-  program's; an array as a subscript; text read from the array stored
+- **Not taken yet**, and refused by name: a section given to a
+  function of the program's; an array as a subscript; text read from the array stored
   to; a whole array whose last dimension has no upper bound, which no
   statement can mean; the functions above over more than one dimension,
-  of an expression of arrays, or with a mask; an expression of arrays
-  in a list that is read or written; an array worked out as an argument
-  of a function, or of a call with labels to return to; a section given
+  of an expression of arrays, or with a mask; a function given an
+  array worked out in the condition of an `ELSE IF` or a `DO WHILE`,
+  worked out again at every turn, or one that gives text; a section given
   to a procedure outside a statement over arrays; an array among the
   values of an array constructor; `MAXLOC` and `MINLOC` with no
   dimension given; `TRANSFER` with no size, of a single value, or of a
