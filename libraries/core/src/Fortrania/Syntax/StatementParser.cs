@@ -776,6 +776,13 @@ internal static class StatementParser
         var reader = SplitKeyword(statement, "DO");
         var label = reader.TryReadLabel();
 
+        // A DO with no control repeats until something leaves it, as a DO
+        // WHILE of a condition that always holds does.
+        if (reader.IsAtEnd)
+        {
+            return new Statement.DoWhile(label, new Expression.Literal(DataType.Logical, ".TRUE."));
+        }
+
         if (reader.ReadName("WHILE is expected.") is not "WHILE")
         {
             throw reader.Fail("WHILE is expected.");

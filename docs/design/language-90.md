@@ -19,6 +19,11 @@ edited back. What does not meet both waits for the stage of that language.
   where the loop steps on. A label is written for a loop that has the
   statement and for no other. The loop's variable keeps the value it
   had, as the language has it.
+- **A `DO` with no control** repeats until something leaves it, and is
+  read as a `DO WHILE` of a condition that always holds: `DO` alone,
+  `DO 10` that names the statement it ends at, and `DO10` as fixed form
+  joins the two. No statement of FORTRAN 77 is the word alone, nor the
+  word and a label alone.
 - **`CHARACTER(8)` and `CHARACTER(LEN=8)`** say what `CHARACTER*8` says.
   In FORTRAN 77 a name stands between the word and a parenthesis, so
   neither can be taken for the other.
