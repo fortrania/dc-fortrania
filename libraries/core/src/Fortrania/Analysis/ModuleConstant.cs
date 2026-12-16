@@ -8,6 +8,14 @@ namespace Fortrania.Analysis;
 /// <param name="Length">For text, how many characters it is declared to have; nothing for any other.</param>
 internal sealed record ModuleConstant(string Name, Constant Value, int? Length = null)
 {
+    /// <summary>
+    /// Gets the module that declares the constant, and its name there,
+    /// where the module shows one it brought in from another; nothing for
+    /// one of its own. Two names for one constant are one entity, as the
+    /// language has it, and two equal constants of two modules are two.
+    /// </summary>
+    public ModuleOrigin? Origin { get; init; }
+
     /// <summary>Gets the type of the constant.</summary>
     public DataType Type => Value.Type;
 }

@@ -5,4 +5,8 @@ namespace Fortrania.Translation;
 /// <param name="Namespace">The namespace of its class.</param>
 /// <param name="Class">The name of its class.</param>
 /// <param name="Procedures">Its procedures, every entry point among them, in the order of their names.</param>
-internal sealed record SourceSummary(string Name, string Namespace, string Class, IReadOnlyList<string> Uses, IReadOnlyList<ProcedureSummary> Procedures);
+internal sealed record SourceSummary(string Name, string Namespace, string Class, IReadOnlyList<string> Uses, IReadOnlyList<ProcedureSummary> Procedures)
+{
+    /// <summary>Gets its modules, in the order of their names; none where it has none, which the summary's text leaves out.</summary>
+    public IReadOnlyList<ModuleSummary> Modules { get; init; } = [];
+}

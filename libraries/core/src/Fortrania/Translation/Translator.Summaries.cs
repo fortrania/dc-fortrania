@@ -85,6 +85,17 @@ public static partial class Translator
                     source.Catalogue.Add(procedure.ToInterface());
                     source.Summarized[procedure.Name] = procedure;
                 }
+
+                // Its modules are there to be used, as those of a project
+                // translated in the run are.
+                foreach (var module in sourceSummary.Modules)
+                {
+                    var exports = module.ToExports(GetQualifiedName(source));
+                    if (AddModule(project.SummaryPath, exports, project))
+                    {
+                        source.Modules.Add(exports);
+                    }
+                }
             }
         }
 
@@ -214,7 +225,10 @@ public static partial class Translator
                             {
                                 AlternateReturns = entry.AlternateReturns,
                             }),
-                    ]))
+                    ])
+                {
+                    Modules = [.. source.Modules.OrderBy(module => module.Name, StringComparer.Ordinal).Select(ModuleSummary.From)],
+                })
                 .ToList();
 
             return new ProjectSummary(

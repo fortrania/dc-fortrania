@@ -323,6 +323,37 @@ rest.
   modules that use each other are refused.
 - **A module shows what it brought in from another as its own**, as the
   language has it where nothing is said to be private.
+- **One name brought in from two modules is settled as the language
+  settles it**, by what the name is and not by its value: one constant
+  reached through two modules that show it is one, and a name that
+  stands for several procedures in both stands for all their
+  procedures. Two things under one name, two constants even of one
+  value, are ambiguous: a unit may bring them in, and is refused where
+  it names one, in what it does or in what it declares. The reference
+  compiler says the same. A name a `USE` of the unit brings in that the
+  unit declares again is refused, as the language refuses it; one that
+  only the module the unit stands in, or the unit a procedure stood
+  inside, has gives way to the unit's own declaration and its own
+  `USE`. A module that brings in one name from two modules is refused
+  by name for now, used or not.
+- **A module of another project is used as one of the run is.** The
+  summary of a project shows each of its modules: its constants, with
+  each value as it is read back to the same bits, and the procedures
+  and the names for several that it shows, each with how it is called
+  and the length of the text it gives. A project translated against the
+  summary writes what translating both at once writes, and reaches a
+  procedure of the module through the property of the module's name on
+  the other library.
+- **Two projects may each have a module of one name**, which the
+  language does not allow in one program:
+  [`module-of-one-name-in-two-projects`](../../VARIANCES.md#module-of-one-name-in-two-projects).
+  A unit takes the module of its own project, or the one its settings
+  import, `"imports": { "UNITS": "Example.Geometry" }` on its source or
+  on the entry of its files, the entry's first; or the only one there
+  is. With two and nothing said, the two are taken as one: what only
+  one has comes from it, and a name both have is ambiguous where the
+  unit names it, as above. Two modules of one name with a procedure of
+  one name are refused, since a call could not tell them apart.
 - **The language's own module of kinds**, `ISO_FORTRAN_ENV`, is known
   to the translator and written nowhere: its kinds are the bytes of one
   number, as everywhere here.
@@ -449,8 +480,8 @@ unit is in.
   the one its first letter gave it, in so many words, whatever its new
   name begins with. In a module it sees the module as the unit does.
 - **A name may so come in more than once**, by the procedure's own `USE`
-  and by the unit's; it is declared the first time. The same holds for
-  one name shown by two modules a unit uses.
+  and by the unit's: the procedure's own stands, as a name it declares
+  does.
 - **One that names a variable, a constant or a statement function of the
   unit is refused**, by the name it uses: that is a variable two
   procedures share while both run, which nothing here has yet. So is a

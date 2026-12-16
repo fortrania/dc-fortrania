@@ -134,11 +134,13 @@ internal sealed partial class UnitEmitter
         var holder = module is null ? string.Empty : CSharpEmitter.GetModuleField(module) + ".";
 
         // From a module, everything but its own is reached through the
-        // library it was made with.
+        // library it was made with. A module of another library is reached
+        // as that library shows it, by the property of its name: the field
+        // that holds it is the library's own.
         var library = _options.Module is null ? string.Empty : CSharpEmitter.LibraryField + ".";
         if (FindOwner(global) is { } other)
         {
-            return $"{library}{other.Accessor}.{holder}";
+            return $"{library}{other.Accessor}.{(module is null ? string.Empty : module + ".")}";
         }
 
         return module == _options.Module ? string.Empty : library + holder;
