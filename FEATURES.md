@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 41 | 2 | 37 | 80 |
+| Fortran 90 | 42 | 2 | 36 | 80 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
@@ -348,7 +348,7 @@ standards are listed by their largest features only.
 | Bits tested, set, cleared, taken and moved: `BTEST`, `IBSET`, `IBCLR`, `IBITS`, `ISHFTC`, `MVBITS`, `BIT_SIZE` | not yet | `bit-fields` |  |
 | `DATE_AND_TIME` | done | `date-and-time` |  |
 | `SYSTEM_CLOCK` | done | `system-clock` | Differs in a corner: [`system-clock-step`](VARIANCES.md#system-clock-step). |
-| `RANDOM_NUMBER` and `RANDOM_SEED` | not yet | `random-number` |  |
+| `RANDOM_NUMBER` and `RANDOM_SEED` | done | `random-number` |  |
 
 ## Fortran 95
 

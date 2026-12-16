@@ -64,13 +64,18 @@ internal sealed partial class UnitEmitter
         }
 
         var placed = system is not null ? PlaceArguments(name, arguments) : [.. arguments];
+        if (name == "RANDOM_SEED" && system is not null && placed.Count(argument => argument is not null) > 1)
+        {
+            throw new SourceLocation(_line, null).Error("RANDOM_SEED is given more than one of SIZE, PUT and GET, and takes one at most.");
+        }
+
         for (var index = 0; index < placed.Count; index++)
         {
             var dummy = procedure is not null && index < procedure.Arguments.Count ? procedure.Arguments[index] : null;
             if (placed[index] is not { } argument)
             {
                 addresses.Add(new TreeExpression.Null());
-                if (dummy?.Type == DataType.Character)
+                if (dummy?.Type == DataType.Character || dummy?.Kind == DummyArgumentKind.Array)
                 {
                     addresses.Add(new TreeExpression.Integer(0));
                 }
@@ -84,6 +89,22 @@ internal sealed partial class UnitEmitter
             if (system is not null && dummy?.Type is { } taken && _typer.ResolveArgumentType(argument, new SourceLocation(_line, null)) is { } given && given != taken)
             {
                 throw Unsupported($"{name} given {given} for its argument {index + 1}, which it takes of {taken} alone for now");
+            }
+
+            // Those that take a real of either length have a method for
+            // each, and nothing else.
+            if (system is not null && name is "CPU_TIME" or "RANDOM_NUMBER"
+                && _typer.ResolveArgumentType(argument, new SourceLocation(_line, null)) is { } real and not (DataType.Real or DataType.DoublePrecision))
+            {
+                throw new SourceLocation(_line, null).Error($"{name} is given {real}, and takes a real.");
+            }
+
+            if (system is not null && dummy is { Kind: DummyArgumentKind.Array })
+            {
+                var (array, count) = ToSystemArray(name, index, argument);
+                addresses.Add(array);
+                addresses.Add(count);
+                continue;
             }
 
             if (argument is Expression.Name named && _table.Find(named.Identifier) is { } passed && IsProcedure(passed))

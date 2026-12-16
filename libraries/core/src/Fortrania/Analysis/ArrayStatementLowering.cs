@@ -125,6 +125,15 @@ internal sealed class ArrayStatementLowering
                         [new IfBranch(new ParsedStatement(new Statement.BlockIf(test.Condition), parsed.Source), LowerAssignment(guarded, plain, plain))],
                         new ParsedStatement(new Statement.EndIf(), plain)));
                     break;
+                case Construct.Simple { Statement: { Statement: Statement.Call call } parsed } when FindHarvest(call) is { } harvest:
+                    lowered.AddRange(LowerHarvest(harvest, parsed.Source, parsed.Source));
+                    break;
+                case Construct.Simple { Statement: { Statement: Statement.LogicalIf { Body: Statement.Call guarded } test } parsed } when FindHarvest(guarded) is { } guardedHarvest:
+                    var harvestPlain = ToPlain(parsed.Source);
+                    lowered.Add(new Construct.If(
+                        [new IfBranch(new ParsedStatement(new Statement.BlockIf(test.Condition), parsed.Source), LowerHarvest(guardedHarvest, harvestPlain, harvestPlain))],
+                        new ParsedStatement(new Statement.EndIf(), harvestPlain)));
+                    break;
                 case Construct.Simple { Statement: { Statement: Statement.Call call } parsed } when call.Arguments.Any(IsWorkedOut):
                     lowered.AddRange(LowerCall(call, parsed.Source, parsed.Source));
                     break;
@@ -192,6 +201,39 @@ internal sealed class ArrayStatementLowering
         [.., Construct.Loop { EndsAtLabel: true } inner] => inner.End,
         _ => null,
     };
+
+    // The array RANDOM_NUMBER is given, where it is given one, whole or a
+    // section. The language's procedure stores a value in each element,
+    // which is the same as calling it on each in turn, in the order the
+    // elements lie, as the reference compiler draws them. Where the program
+    // says the name is a procedure of its own, the call is its.
+    private Expression? FindHarvest(Statement.Call call)
+    {
+        if (call.Name != "RANDOM_NUMBER" || _table.Find(call.Name) is { IsExternal: true } or { IsDummyArgument: true } || call.Arguments is not [var given])
+        {
+            return null;
+        }
+
+        var harvest = given is Expression.NamedArgument { Keyword: "HARVEST" } named ? named.Value : given;
+        return IsArray(harvest) ? harvest : null;
+    }
+
+    // RANDOM_NUMBER given an array: the loops over its elements, with the
+    // procedure called on the element at each turn. The first statement
+    // written carries the label and the comments of the call.
+    private List<Construct> LowerHarvest(Expression harvest, SourceStatement first, SourceStatement source)
+    {
+        _hasLowered = true;
+        var plain = ToPlain(source);
+        var at = new SourceLocation(source.Line, null);
+        var prelude = new List<Statement>();
+        var target = Stabilize(GetOperand(harvest, at) ?? throw at.Error("RANDOM_NUMBER is given an array whose shape is not known."), prelude, target: null, at);
+        var (loops, subscripts) = MakeLoops(target);
+        var lowered = prelude.Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain))).ToList();
+        lowered.Add(Nest(loops, [new Statement.Call("RANDOM_NUMBER", [new Expression.Reference(target.Symbol.Name, subscripts)])], plain));
+        lowered[0] = ToFirst(lowered[0], first);
+        return lowered;
+    }
 
     // A call with each argument that is an array worked out, what
     // TRANSFER gives or an array written out, given as a temporary
@@ -892,21 +934,7 @@ internal sealed class ArrayStatementLowering
         var value = ToElement(assignment.Value, context);
         var element = new Expression.Reference(target.Symbol.Name, subscripts);
         Construct ToSimple(Statement statement) => new Construct.Simple(new ParsedStatement(statement, plain));
-        Construct Nest(params Statement[] body)
-        {
-            Construct nested = null!;
-            IReadOnlyList<Construct> inner = [.. body.Select(ToSimple)];
-            foreach (var loop in loops)
-            {
-                nested = new Construct.Loop(
-                    new ParsedStatement(new Statement.Do(null, loop.Variable.Identifier, loop.From, loop.To, null), plain),
-                    inner,
-                    new ParsedStatement(new Statement.EndDo(), plain));
-                inner = [nested];
-            }
-
-            return nested;
-        }
+        Construct Nest(params Statement[] body) => ArrayStatementLowering.Nest(loops, body, plain);
 
         var lowered = prelude.Select(ToSimple).ToList();
         if (!context.NeedsCopy)
@@ -947,6 +975,23 @@ internal sealed class ArrayStatementLowering
             var other => other,
         };
         return lowered;
+    }
+
+    // Statements inside the loops, the first loop innermost.
+    private static Construct Nest(List<LoopAxis> loops, IReadOnlyList<Statement> body, SourceStatement plain)
+    {
+        Construct nested = null!;
+        IReadOnlyList<Construct> inner = [.. body.Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain)))];
+        foreach (var loop in loops)
+        {
+            nested = new Construct.Loop(
+                new ParsedStatement(new Statement.Do(null, loop.Variable.Identifier, loop.From, loop.To, null), plain),
+                inner,
+                new ParsedStatement(new Statement.EndDo(), plain));
+            inner = [nested];
+        }
+
+        return nested;
     }
 
     // A loop for each dimension of what gives the loops their shape, and

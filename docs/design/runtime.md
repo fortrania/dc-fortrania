@@ -400,4 +400,20 @@ Intel's does not; a unit that is not connected is left. A procedure of the
 program that has one of these names is the program's own and is called as
 any other.
 
+`RANDOM_NUMBER` and `RANDOM_SEED`, the language's since Fortran 90, are the
+context's too, and for a seed give the numbers the reference compiler's
+library gives, bit for bit: the generator is xoshiro256**, a seed is eight
+default integers put into its state as that library puts them, and a real
+is made from the upper bits of a step, 24 of them for a default real and 53
+for double precision. Each context has a generator of its own, which starts
+from the system's entropy until the program puts a seed, so that two runs
+that put none differ, as the reference compiler's do. An array given to
+`RANDOM_NUMBER`, whole or a section, is written as loops that give each
+element its value in turn, in the order the elements lie, which is the
+order that library draws them in. An array given to `RANDOM_SEED` is passed
+with how many elements it has: one known to be too small for a seed is
+refused when translating, as the reference compiler refuses it, and one
+found too small as the program runs ends it with a
+`FortranArgumentException`.
+
 [*One caller at a time, and a pool of contexts*]: ../planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
