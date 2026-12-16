@@ -158,6 +158,35 @@ public unsafe class FortranContextSystemTests
         return status;
     }
 
+    [Fact]
+    public void SystemClock_WhenTheCounterRunsAtAnOddFrequencyAndLong_ShouldCountWholeMillisecondsExactly()
+    {
+        // Arrange: a counter of 3,579,545 to the second, the timer of old
+        // machines, that has run so long that its ticks times a thousand
+        // would not fit 64 bits.
+        var clock = new CountingClock(timestamp: (3_579_545L * 2_000_000_000_000L) + (3_579_545L / 2), frequency: 3_579_545L);
+        using var context = new FortranContext(new FortranContextOptions { Clock = clock }, FortranHeap.Native, TestFortran.CreateIO());
+        int count;
+        int rate;
+        int most;
+
+        // Act
+        context.SystemClock(&count, &rate, &most);
+
+        // Assert: 2e12 seconds and a half, in whole milliseconds, past the
+        // largest default integer as many times as it goes.
+        count.ShouldBe((int)((2_000_000_000_000_000L + 499) % ((long)int.MaxValue + 1)));
+        rate.ShouldBe(1000);
+        most.ShouldBe(int.MaxValue);
+    }
+
+    private sealed class CountingClock(long timestamp, long frequency) : TimeProvider
+    {
+        public override long TimestampFrequency => frequency;
+
+        public override long GetTimestamp() => timestamp;
+    }
+
     private sealed class FixedClock(DateTimeOffset moment) : TimeProvider
     {
         public override TimeZoneInfo LocalTimeZone { get; } =

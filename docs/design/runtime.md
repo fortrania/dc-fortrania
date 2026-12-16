@@ -368,12 +368,23 @@ writes nothing. The exception has the characters as its `Text`.
 
 Procedures that the standard of 1977 does not define are called by the
 reference sources and by most programs of their time: `EXIT`, `IARGC`,
-`GETARG`, `GETENV`, `DATE_AND_TIME`, `CPU_TIME`, `SYSTEM` and `FLUSH`. A
-call of one is written on the program's context, which has a method for
-each. `DATE_AND_TIME` and `CPU_TIME` are the language's own since, and a
-unit may name them in an `INTRINSIC` statement. `CPU_TIME` gives the seconds
-the processor has worked for the whole process, in single or double
-precision. They are the context's because they are about the program and not
+`GETARG`, `GETENV`, `DATE_AND_TIME`, `CPU_TIME`, `SYSTEM_CLOCK`, `SYSTEM`
+and `FLUSH`. A call of one is written on the program's context, which has a
+method for each. `DATE_AND_TIME`, `CPU_TIME` and `SYSTEM_CLOCK` are the
+language's own since, and a unit may name them in an `INTRINSIC` statement,
+and give their arguments by the names the standard gives them, `CALL
+DATE_AND_TIME ( VALUES = V )`, leaving out what it does not want: each is
+put in its place, and one left out before the last given is passed as no
+address, which the context's method passes over. `CPU_TIME` gives the
+seconds the processor has worked for the whole process, in single or double
+precision. `SYSTEM_CLOCK` counts milliseconds, a thousand to the second,
+back to nothing past the largest default integer, as the reference compiler
+counts for a default integer: only the difference between two counts says
+anything. They are read from the context's clock, which only goes forward
+and which the host may replace as it may the one `DATE_AND_TIME` reads; the
+system's is as fine as the machine gives, a tenth of a microsecond or a
+nanosecond, and not the timer of some fifteen milliseconds a tick count
+would step by. They are the context's because they are about the program and not
 the library: its command line, its clock, which the host can replace, and
 whether it may have the operating system run a command, which it may not
 unless the host says so. `EXIT` throws as `STOP` does. `FLUSH` has the file

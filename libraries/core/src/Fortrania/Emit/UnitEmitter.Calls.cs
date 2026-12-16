@@ -55,10 +55,30 @@ internal sealed partial class UnitEmitter
         var passes = new List<string>();
         var passesOnArgument = false;
 
-        for (var index = 0; index < arguments.Count; index++)
+        // An argument of one of the context's procedures given by its
+        // name is put in its place, and one left out before the last given
+        // is no address, with no length for text.
+        if (system is null && arguments.Any(argument => argument is Expression.NamedArgument))
+        {
+            throw Unsupported($"arguments of {name} given by name, which are taken for the subroutines of the language alone");
+        }
+
+        var placed = system is not null ? PlaceArguments(name, arguments) : [.. arguments];
+        for (var index = 0; index < placed.Count; index++)
         {
             var dummy = procedure is not null && index < procedure.Arguments.Count ? procedure.Arguments[index] : null;
-            if (arguments[index] is Expression.Name named && _table.Find(named.Identifier) is { } passed && IsProcedure(passed))
+            if (placed[index] is not { } argument)
+            {
+                addresses.Add(new TreeExpression.Null());
+                if (dummy?.Type == DataType.Character)
+                {
+                    addresses.Add(new TreeExpression.Integer(0));
+                }
+
+                continue;
+            }
+
+            if (argument is Expression.Name named && _table.Find(named.Identifier) is { } passed && IsProcedure(passed))
             {
                 if (passed.IsDummyArgument)
                 {
@@ -84,12 +104,12 @@ internal sealed partial class UnitEmitter
             // only some of the processors .NET runs on read at full speed
             // or at all for an 8-byte value.
             if (dummy?.Type == DataType.DoublePrecision
-                && FindPassedVariable(arguments[index]) is { Type.Type: DataType.Integer or DataType.Real or DataType.Logical } variable)
+                && FindPassedVariable(argument) is { Type.Type: DataType.Integer or DataType.Real or DataType.Logical } variable)
             {
                 _widened.Add(new WidenedArgument(variable.Name, name, index + 1, _line));
             }
 
-            var (address, length) = ArgumentNode(arguments[index], dummy?.Type);
+            var (address, length) = ArgumentNode(argument, dummy?.Type);
             addresses.Add(address);
             if (length is not null)
             {

@@ -1,7 +1,7 @@
 !> feature: `SYSTEM_CLOCK`
 !> standard: Fortran 90
 !> area: Intrinsic procedures
-!> status: not yet
+!> status: done
 !> order: 1340
 program main
   integer :: c, r
