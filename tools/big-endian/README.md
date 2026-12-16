@@ -25,8 +25,11 @@ in its summary. They are what the runtime is to match on each machine:
 sh tools/big-endian/run.sh
 ```
 
-**The runtime's tests** are built on the runner and run on the emulated
-machine, where .NET is Mono's runtime and not the one it runs on elsewhere.
+**The tests** of the runtime, the translator and the command are built on
+the runner and run on the emulated machine, each in a job of its own: the
+translator's and the command's translate programs, compile them and run
+them there, end to end. .NET there is Mono's runtime and not the one it
+runs on elsewhere.
 A test whose expected value was taken on a machine of the other order fails
 there, as a runtime that has the order wrong does, and each failure is to
 be told apart.

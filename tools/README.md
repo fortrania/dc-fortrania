@@ -6,7 +6,7 @@ measures or checks it as it is in the tree.
 
 | Component | Purpose | Status |
 |---|---|---|
-| [`big-endian`](big-endian/README.md) | runs the reference compiler's probes and the runtime's tests on an emulated machine of the other byte order, run by hand | spike |
+| [`big-endian`](big-endian/README.md) | runs the reference compiler's probes and the tests on an emulated machine of the other byte order, run by hand | spike |
 | [`benchmarks`](benchmarks/README.md) | measures the runtime and the forms the translator could emit, before a change made for speed | active |
 | [`conformance`](conformance/README.md) | sets a translation of a suite of programs against a reference compiler's builds of them, run by hand | active |
 

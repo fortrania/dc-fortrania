@@ -58,21 +58,32 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           diff little.txt big.txt || true
 
-  # The runtime's own tests, built here and run there: the paths that
-  # follow the machine's order, and whatever else the runtime of .NET on
-  # s390x, which is Mono, does differently.
-  runtime:
-    name: Runtime tests
+  # The tests, built here and run there, each project in a job of its
+  # own: the runtime's, whose paths follow the machine's order, and the
+  # translator's and the command's, which translate programs, compile
+  # them and run them there, end to end. And whatever else the runtime of
+  # .NET on s390x, which is Mono, does differently. The build's tests are
+  # left out: they drive a whole SDK, and test the build and not what a
+  # program does.
+  tests:
+    name: Tests (${{ matrix.project }})
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - Fortrania.Runtime.Tests
+          - Fortrania.Tests
+          - Fortrania.Cli.Tests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
-      - name: Build the runtime's tests
+      - name: Build the tests
         run: |
-          dotnet restore libraries/core/test/Fortrania.Runtime.Tests --locked-mode
-          dotnet build libraries/core/test/Fortrania.Runtime.Tests -c Release --no-restore
+          dotnet restore libraries/core/test/${{ matrix.project }} --locked-mode
+          dotnet build libraries/core/test/${{ matrix.project }} -c Release --no-restore
       - name: Install QEMU
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq qemu-user-static > /dev/null
@@ -87,9 +98,9 @@ jobs:
       # Each test as it ends, so that a run that stops can be seen to
       # stop, and where. As the runner's own user and not the machine's
       # root, for whom a file that may only be read can be written too.
-      - name: Run the runtime's tests on it
+      - name: Run the tests on it
         timeout-minutes: 90
-        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll --output Detailed
+        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/${{ matrix.project }}/bin/Release/net10.0 s390x dotnet ${{ matrix.project }}.dll --output Detailed
 
   # Where a character constant lies, which translated code reaches by its
   # address in the assembly's image: whether the page is the image's and
