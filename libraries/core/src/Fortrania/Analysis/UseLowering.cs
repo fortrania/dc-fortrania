@@ -203,14 +203,16 @@ internal static class UseLowering
 
     private static IEnumerable<Statement> DeclareProcedure(string local, ModuleProcedure procedure, SourceLocation at)
     {
-        if (procedure.Interface.ResultType is DataType.Character)
-        {
-            throw at.Error($"{procedure.Origin.Name} of the module {procedure.Origin.Module} gives text, which is not handled yet for a function of a module.");
-        }
-
+        // A function that gives text is declared with the length of its
+        // result, as a unit of FORTRAN 77 declares one it calls: the unit
+        // makes room for the result.
         if (procedure.Interface.ResultType is { } result)
         {
-            yield return new Statement.TypeDeclaration(new TypeSpecification(result, null), [new DeclaredEntity(local, [], null)]);
+            var length = result is DataType.Character
+                ? FunctionResultLength.ToSpecification(procedure.ResultLength
+                    ?? throw at.Error($"{procedure.Origin.Name} of the module {procedure.Origin.Module} gives text of a length the module does not say."))
+                : null;
+            yield return new Statement.TypeDeclaration(new TypeSpecification(result, length), [new DeclaredEntity(local, [], null)]);
         }
 
         yield return new Statement.External([local])

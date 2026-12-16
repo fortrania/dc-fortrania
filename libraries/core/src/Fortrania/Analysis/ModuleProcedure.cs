@@ -9,4 +9,5 @@ namespace Fortrania.Analysis;
 /// <param name="Name">The name the module shows it under, in upper case.</param>
 /// <param name="Origin">The module that has the procedure, and its name there.</param>
 /// <param name="Interface">How it is called, under its name in the module that has it.</param>
-internal sealed record ModuleProcedure(string Name, ModuleOrigin Origin, ProcedureInterface Interface);
+/// <param name="ResultLength">How many characters the text it gives has, where it is a function that gives text, which a unit that calls it declares it with; nothing for any other.</param>
+internal sealed record ModuleProcedure(string Name, ModuleOrigin Origin, ProcedureInterface Interface, int? ResultLength = null);

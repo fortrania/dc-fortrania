@@ -851,8 +851,17 @@ public static partial class Translator
                 {
                     var declared = InternalProcedureLifting.KeepDeclarations(procedure);
                     var heading = SymbolTableBuilder.Build(declared, included => Include(source, file, included), wanted => wanted == name ? early : FindModule(wanted), name);
+
+                    // A function that gives text is shown with the length
+                    // of its result, which whoever calls it makes room for.
                     shown.AddRange(UnitSummarizer.Summarize(heading).EntryPoints.Select(entry =>
-                        new ModuleProcedure(entry.Name, new ModuleOrigin(name, entry.Name, exports.Owner), entry)));
+                        new ModuleProcedure(
+                            entry.Name,
+                            new ModuleOrigin(name, entry.Name, exports.Owner),
+                            entry,
+                            entry.ResultType is DataType.Character
+                                ? FunctionResultLength.Get(heading, entry.Name, $"a function of the module {name}", "a function of a module")
+                                : null)));
                 }
 
                 // A name the module gives several of its procedures, with

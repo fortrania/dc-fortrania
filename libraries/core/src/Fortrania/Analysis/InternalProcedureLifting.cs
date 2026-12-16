@@ -1,4 +1,3 @@
-using System.Globalization;
 using Fortrania.Syntax;
 
 namespace Fortrania.Analysis;
@@ -97,7 +96,9 @@ internal static class InternalProcedureLifting
                 written = written with { Header = header with { Statement = function with { ReturnType = new TypeSpecification(given, null) } } };
             }
 
-            var length = called.ResultType is DataType.Character ? GetResultLength(declared, name, host) : null;
+            var length = called.ResultType is DataType.Character
+                ? FunctionResultLength.ToSpecification(FunctionResultLength.Get(declared, name, $"a function inside {host}", "a function inside another"))
+                : null;
             lifted.Add((name, written, own, called, length));
         }
 
@@ -133,26 +134,6 @@ internal static class InternalProcedureLifting
         Statement.Program program => program.Name,
         _ => null,
     };
-
-    // The length of the text a function inside another gives, which its
-    // host and the procedures beside it declare it with, as a unit of
-    // FORTRAN 77 declares a function of text it calls. It is to be known
-    // when translating: one the caller gives, *(*), the language does not
-    // allow a function inside another, and one worked out from the
-    // arguments as the program runs is not handled yet.
-    private static LengthSpecification GetResultLength(SymbolTable table, string name, string host)
-    {
-        var symbol = table.Find(name)!;
-        var at = new SourceLocation(symbol.Line, symbol.IncludeFile);
-        return symbol.Type!.Length switch
-        {
-            null => new LengthSpecification(new Expression.Literal(DataType.Integer, "1")),
-            { IsAssumed: true } => throw at.Error($"{name}, a function inside {host}, gives text of the length its caller declares, *(*), which the language does not allow a function inside another."),
-            { Value: { } value } when new ConstantEvaluator(table).TryEvaluate(value, symbol.Line, symbol.IncludeFile) is Constant.Integer { Value: var known } =>
-                new LengthSpecification(new Expression.Literal(DataType.Integer, known.ToString(CultureInfo.InvariantCulture))),
-            _ => throw at.Error($"{name}, a function inside {host}, gives text whose length is worked out as the program runs, which is not handled yet."),
-        };
-    }
 
     private static bool IsDeclaration(Construct construct) => construct is Construct.Simple
     {

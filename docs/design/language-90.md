@@ -381,7 +381,16 @@ no longer.
   of the library passed from within a module is given with the library.
   Its forwarder has the module's name after its own, since a name of the
   language has no dot.
-- **Refused by name for now**: a function of a module that gives text.
+- **A function of a module that gives text is declared where it is used
+  with the length it gives**, as one inside another unit is, below: the
+  module shows each such function with its length, worked out from its
+  heading and its declarations, and a unit that uses the module, or a
+  module that shows it on, declares it with that length. So does a
+  procedure beside it in the module, and a name that stands for several
+  such functions. One of the length its caller declares, `*(*)`, is
+  refused as the language refuses it a function of a module; one whose
+  length is worked out from its arguments as the program runs is refused
+  by name for now.
 
 ## A name that stands for several procedures is written, at each reference, as the one the arguments suit
 
