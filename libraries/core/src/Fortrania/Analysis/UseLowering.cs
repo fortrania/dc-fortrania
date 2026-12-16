@@ -205,7 +205,7 @@ internal static class UseLowering
         Construct.Simple { Statement.Statement: Statement.TypeDeclaration declaration } =>
             GetNamesUsedIn(declaration.Type)
                 .Concat(declaration.Entities.SelectMany(GetNamesUsedIn))
-                .Concat(declaration.Constants.SelectMany(constant => NameWalker.NamesIn(constant.Value))),
+                .Concat(declaration.Constants.Concat(declaration.Initials).SelectMany(constant => NameWalker.NamesIn(constant.Value))),
         Construct.Simple { Statement.Statement: Statement.Dimension dimension } => dimension.Entities.SelectMany(GetNamesUsedIn),
         Construct.Simple { Statement.Statement: Statement.Parameter parameter } => parameter.Constants.SelectMany(constant => NameWalker.NamesIn(constant.Value)),
         _ => NameWalker.NamesIn(construct),

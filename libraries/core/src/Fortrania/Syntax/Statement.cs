@@ -38,6 +38,14 @@ internal abstract record Statement
 
         /// <summary>Gets the values of the names, each a constant as <c>PARAMETER</c> makes one: where the attribute of that name is given, one for each name, in order.</summary>
         public IReadOnlyList<NamedConstant> Constants { get; init; } = [];
+
+        /// <summary>
+        /// Gets the first values of the names given one where they are
+        /// declared and that are no constants, <c>INTEGER :: K = 0</c>, of
+        /// Fortran 90: what a <c>DATA</c> statement gives them, with the
+        /// <c>SAVE</c> the language gives every name so given a value.
+        /// </summary>
+        public IReadOnlyList<NamedConstant> Initials { get; init; } = [];
     }
 
     /// <summary><c>DIMENSION</c>.</summary>

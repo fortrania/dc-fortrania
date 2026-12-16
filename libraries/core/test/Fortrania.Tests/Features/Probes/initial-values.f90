@@ -1,7 +1,7 @@
 !> feature: A first value given where a variable is declared
 !> standard: Fortran 90
 !> area: Declarations
-!> status: not yet
+!> status: done
 !> order: 620
 program main
   integer :: count = 4

@@ -206,6 +206,7 @@ internal static class StatementParser
 
         var entities = new List<DeclaredEntity>();
         var constants = new List<NamedConstant>();
+        var initials = new List<NamedConstant>();
         do
         {
             var name = reader.ReadName("A name to declare is expected.");
@@ -213,12 +214,12 @@ internal static class StatementParser
             entities.Add(new DeclaredEntity(name, own ?? dimensions ?? [], reader.TryParseLength()));
             if (reader.TryRead(TokenKind.Assign))
             {
-                if (!isConstant)
+                if (isAllocatable)
                 {
-                    throw reader.Fail($"{name} is given a value where it is declared, which is not translated yet unless it is a PARAMETER.");
+                    throw reader.Fail($"{name} is allocatable and is given a value where it is declared, which the language does not allow.");
                 }
 
-                constants.Add(new NamedConstant(name, reader.ParseExpression()));
+                (isConstant ? constants : initials).Add(new NamedConstant(name, reader.ParseExpression()));
             }
             else if (isConstant)
             {
@@ -228,7 +229,7 @@ internal static class StatementParser
         while (reader.TryRead(TokenKind.Comma));
 
         reader.ExpectEnd();
-        return new Statement.TypeDeclaration(type, entities) { IsExternal = isExternal, IsSaved = isSaved, IsAllocatable = isAllocatable, Constants = constants };
+        return new Statement.TypeDeclaration(type, entities) { IsExternal = isExternal, IsSaved = isSaved, IsAllocatable = isAllocatable, Constants = constants, Initials = initials };
     }
 
     // ALLOCATE ( A ( M, N ), B ( 0 : K ), STAT = S, ERRMSG = M ): each
