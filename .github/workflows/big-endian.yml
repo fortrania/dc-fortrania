@@ -1,0 +1,82 @@
+# Runs what can be run on a machine that keeps the most significant byte
+# first, which no runner is: an s390x Linux, emulated by QEMU in a container
+# on an x64 runner. It is slow, so it is started by hand and never by a
+# change. tools/big-endian/README.md has what each job tells.
+name: Big-endian
+
+on:
+  workflow_dispatch:
+  # TEMPORARY, while the spike that brings this workflow is open: a manual
+  # start needs the file on main, so until then a push to its branch runs it.
+  push:
+    branches:
+      - 253-big-endian-spike
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The s390x image, the same release as the runner.
+  IMAGE: ubuntu:24.04
+
+jobs:
+  # The reference compiler's own answers, on a machine of each order, with
+  # nothing of Fortrania in them: what the runtime is to match on each.
+  probes:
+    name: Probes
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Run the probes on the runner
+        run: |
+          command -v gfortran > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq gfortran; }
+          gfortran --version | head -n 1
+          sh tools/big-endian/run.sh | tee little.txt
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: s390x
+      - name: Start the s390x machine
+        run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
+      - name: Install gfortran on it
+        run: |
+          docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gfortran > /dev/null'
+          docker exec s390x sh -c 'uname -m; lscpu | grep -i "byte order"; gfortran --version | head -n 1'
+      - name: Run the probes on it
+        run: docker exec s390x sh tools/big-endian/run.sh | tee big.txt
+      - name: Set the two side by side
+        run: |
+          {
+            echo '| x64 | s390x |'
+            echo '|---|---|'
+            paste -d '\t' little.txt big.txt | awk -F '\t' '{ printf "| `%s` | `%s` |\n", $1, $2 }'
+          } >> "$GITHUB_STEP_SUMMARY"
+          diff little.txt big.txt || true
+
+  # The runtime's own tests, built here and run there: the paths that
+  # follow the machine's order, and whatever else the runtime of .NET on
+  # s390x, which is Mono, does differently.
+  runtime:
+    name: Runtime tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the runtime's tests
+        run: |
+          dotnet restore libraries/core/test/Fortrania.Runtime.Tests --locked-mode
+          dotnet build libraries/core/test/Fortrania.Runtime.Tests -c Release --no-restore
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: s390x
+      - name: Start the s390x machine
+        run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
+      - name: Install .NET on it
+        run: |
+          docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-runtime-10.0 > /dev/null'
+          docker exec s390x sh -c 'uname -m; lscpu | grep -i "byte order"; dotnet --list-runtimes'
+      - name: Run the runtime's tests on it
+        run: docker exec -w /repo/libraries/core/test/Fortrania.Runtime.Tests/bin/Release/net10.0 s390x dotnet Fortrania.Runtime.Tests.dll
