@@ -232,13 +232,19 @@ public static partial class Translator
         // one; a file not here is in the form its name says.
         private readonly Dictionary<string, SourceForm> _forms = new(StringComparer.OrdinalIgnoreCase);
 
+        // Which project each file takes a module from that more than one
+        // project has, by the module's name in upper case: its entry's own,
+        // and its source's where the entry names none.
+        private readonly Dictionary<string, Dictionary<string, string>> _imports = new(StringComparer.OrdinalIgnoreCase);
+
         // The units parsed and not yet looked into: the modules among
         // them are, before any unit that may use one.
         private readonly List<(Source Source, string File, PlatformVariant? Variant, ProgramUnit Unit)> _parsed = [];
 
-        // The modules of the translation by their names, each with the
-        // file it is in.
-        private readonly Dictionary<string, (string File, ModuleExports Exports)> _modules = new(StringComparer.Ordinal);
+        // The modules of the translation by their names, each with the file
+        // it is in, or the summary it was read from, and its project: one
+        // of a name in a project, and as many projects as have one.
+        private readonly Dictionary<string, List<(string File, ModuleExports Exports, Project Project)>> _modules = new(StringComparer.Ordinal);
         private readonly List<string> _ignored = [];
         private readonly List<string> _files = [];
         private readonly List<string> _removed = [];
@@ -271,7 +277,6 @@ public static partial class Translator
             if (!HasErrors)
             {
                 Read();
-                ReadReferences();
             }
 
             Call(plugin => plugin.AfterRead, nameof(ITranslationPlugin.AfterRead));
@@ -773,7 +778,11 @@ public static partial class Translator
                 }
             }
 
+            // The projects the options refer to are read before anything
+            // is looked into, since a unit may use a module of one.
+            ReadReferences();
             Analyze(read);
+            CheckImports();
         }
 
         // The units parsed, looked into: the modules first, each after
@@ -831,15 +840,16 @@ public static partial class Translator
                     return;
                 }
 
-                if (_modules.TryGetValue(name, out var before))
+                if (_modules.GetValueOrDefault(name)?.FirstOrDefault(other => other.Project == source.Project).File is { } before)
                 {
-                    Error($"The module {name} is defined here and in {before.File}; a translation has one module of a name.", file, unit.Header.Source.Line);
+                    Error($"The module {name} is defined here and in {before}; a project has one module of a name.", file, unit.Header.Source.Line);
                     return;
                 }
 
-                var table = SymbolTableBuilder.Build(unit, included => Include(source, file, included), FindModule);
+                ModuleExports? Find(string wanted) => FindModule(source, file, wanted);
+                var table = SymbolTableBuilder.Build(unit, included => Include(source, file, included), Find);
                 TypeChecker.Check(table);
-                var exports = ModuleSummarizer.Summarize(table, GetQualifiedName(source), FindModule);
+                var exports = ModuleSummarizer.Summarize(table, GetQualifiedName(source), Find);
 
                 // How each procedure of the module is called is found
                 // first, from its heading and its declarations alone, so
@@ -850,7 +860,7 @@ public static partial class Translator
                 foreach (var procedure in unit.Contained)
                 {
                     var declared = InternalProcedureLifting.KeepDeclarations(procedure);
-                    var heading = SymbolTableBuilder.Build(declared, included => Include(source, file, included), wanted => wanted == name ? early : FindModule(wanted), name);
+                    var heading = SymbolTableBuilder.Build(declared, included => Include(source, file, included), wanted => wanted == name ? early : Find(wanted), name);
 
                     // A function that gives text is shown with the length
                     // of its result, which whoever calls it makes room for.
@@ -897,7 +907,11 @@ public static partial class Translator
                 }
 
                 exports = exports with { Procedures = shown, Generics = generics };
-                _modules[name] = (file, exports);
+                if (!AddModule(file, exports, source.Project, unit.Header.Source.Line))
+                {
+                    return;
+                }
+
                 source.Modules.Add(exports);
                 foreach (var procedure in unit.Contained)
                 {
@@ -910,7 +924,116 @@ public static partial class Translator
             }
         }
 
-        private ModuleExports? FindModule(string name) => _modules.TryGetValue(name, out var found) ? found.Exports : null;
+        // Takes a module into those the translation has. Another project
+        // may have a module of the name too, but not with a procedure of a
+        // name this one has: the procedure is known by the module's name
+        // and its own, which would then reach either.
+        private bool AddModule(string file, ModuleExports exports, Project project, int line = 0)
+        {
+            static IEnumerable<string> GetOwnProcedures(ModuleExports module) => module.Procedures
+                .Where(procedure => procedure.Origin.Module == module.Name)
+                .Select(procedure => procedure.Origin.Name);
+
+            var others = _modules.TryGetValue(exports.Name, out var found) ? found : _modules[exports.Name] = [];
+            var mine = GetOwnProcedures(exports).ToHashSet(StringComparer.Ordinal);
+            foreach (var other in others)
+            {
+                if (GetOwnProcedures(other.Exports).FirstOrDefault(mine.Contains) is { } shared)
+                {
+                    Error(
+                        $"The module {exports.Name} of the project {project.Name} and the one of the project {other.Project.Name} both have the procedure {shared}, which a call could not tell apart.",
+                        file,
+                        line);
+                    return false;
+                }
+            }
+
+            others.Add((file, exports, project));
+            return true;
+        }
+
+        // The module a unit of a source's file means by a name: the one of
+        // the source's project, or the one of the project the settings
+        // import it from, or the only one. Where several projects have one
+        // and nothing says which, all of them are, as one: what only one of
+        // them has is brought in from it, and a name that is in more than
+        // one is ambiguous to a unit that names it.
+        private ModuleExports? FindModule(Source source, string file, string name)
+        {
+            if (!_modules.TryGetValue(name, out var candidates) || candidates.Count == 0)
+            {
+                return null;
+            }
+
+            if (candidates.FirstOrDefault(candidate => candidate.Project == source.Project).Exports is { } own)
+            {
+                return own;
+            }
+
+            if (GetImports(source, file).TryGetValue(name, out var project)
+                && candidates.FirstOrDefault(candidate => candidate.Project.Name == project).Exports is { } imported)
+            {
+                return imported;
+            }
+
+            if (candidates.Count == 1)
+            {
+                return candidates[0].Exports;
+            }
+
+            // Each constant keeps the module it is of, so that two of one
+            // name are two, and every procedure has it already.
+            var constants = candidates
+                .SelectMany(candidate => candidate.Exports.Constants.Select(constant =>
+                    constant with { Origin = constant.Origin ?? new ModuleOrigin(name, constant.Name, candidate.Exports.Owner) }))
+                .ToList();
+            return new ModuleExports(name, null, constants)
+            {
+                Procedures = [.. candidates.SelectMany(candidate => candidate.Exports.Procedures)],
+                Generics = [.. candidates.SelectMany(candidate => candidate.Exports.Generics)],
+            };
+        }
+
+        // Which project a file takes each module from that more than one
+        // project has, by the module's name in upper case.
+        private Dictionary<string, string> GetImports(Source source, string file) =>
+            _imports.TryGetValue(file, out var given) ? given : ToImports(source.Settings.Imports, null);
+
+        private static Dictionary<string, string> ToImports(IDictionary<string, string> source, IDictionary<string, string>? entry)
+        {
+            var imports = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var (module, project) in source.Concat(entry ?? new Dictionary<string, string>()))
+            {
+                imports[module.ToUpperInvariant()] = project;
+            }
+
+            return imports;
+        }
+
+        // A module the settings import from a project the run does not
+        // have, or from one that has no module of the name, is said: the
+        // setting would otherwise do nothing, and no one would know.
+        private void CheckImports()
+        {
+            foreach (var source in _sources.Where(source => !source.IsSummarized))
+            {
+                var given = source.Settings.Imports
+                    .Concat(source.Settings.Files.SelectMany(entry => entry.Imports))
+                    .Select(pair => (Module: pair.Key.ToUpperInvariant(), Project: pair.Value))
+                    .Distinct();
+                foreach (var (module, project) in given)
+                {
+                    if (!_projects.Any(known => known.Name == project))
+                    {
+                        Error($"The source {source.Settings.Name} imports the module {module} from the project {project}, which the run does not have.");
+                    }
+                    else if (!_modules.TryGetValue(module, out var candidates) || !candidates.Any(candidate => candidate.Project.Name == project))
+                    {
+                        Error($"The source {source.Settings.Name} imports the module {module} from the project {project}, which has no module of that name.");
+                    }
+                }
+            }
+        }
 
         // Each unit read from a variant's files stands in for the unit of its
         // name among the source's own on its platform, and has to be callable
@@ -1005,6 +1128,8 @@ public static partial class Translator
                         {
                             _forms[file] = form;
                         }
+
+                        _imports[file] = ToImports(source.Imports, entry.Imports);
                     }
                 }
             }
@@ -1041,7 +1166,7 @@ public static partial class Translator
                 {
                     var lifted = InternalProcedureLifting.Lift(
                         unit,
-                        built => SymbolTableBuilder.Build(built, name => Include(source, file, name), FindModule, module),
+                        built => SymbolTableBuilder.Build(built, name => Include(source, file, name), wanted => FindModule(source, file, wanted), module),
                         made => module is null ? null : new ModuleOrigin(module, made, GetQualifiedName(source)),
                         CSharpEmitter.MainProgramName);
                     foreach (var one in lifted)
@@ -1052,7 +1177,7 @@ public static partial class Translator
                     return;
                 }
 
-                var table = SymbolTableBuilder.Build(unit, name => Include(source, file, name), FindModule, module);
+                var table = SymbolTableBuilder.Build(unit, name => Include(source, file, name), wanted => FindModule(source, file, wanted), module);
                 TypeChecker.Check(table);
                 var summary = UnitSummarizer.Summarize(table);
 

@@ -21,7 +21,8 @@ another is the same, gathered. Each project a run translates writes
 `<name>.fortrania-summary.json` beside its project file: for each of its
 sources the class it became, and for each procedure its interface, what
 it does with each argument, how deep a call of it can go and how deep
-beneath it a procedure it was passed can be called; and the project's
+beneath it a procedure it was passed can be called; each of its modules,
+with what a `USE` of it brings in; and the project's
 working region, its own bytes and what a call into it can reach. Its
 assembly carries it, and a project that calls into it is translated
 against it, reading none of its sources.
@@ -220,6 +221,43 @@ platform it is for where there is one, below:
   the settings ignore is written to the inventory as ignored, so that its
   being there is no change; a new one is, once, until the inventory says
   so.
+
+### A source says which project a module of one name in several is taken from
+
+Two projects may each have a module of one name, which a project that uses
+both means by one `USE`. Where the sources do not settle it, `imports`
+does, on a source and on an entry of its files, by the module's name and
+the project's:
+
+    { "name": "Orbits",
+      "imports": { "UNITS": "Example.Geometry" },
+      "files": [
+        { "paths": [ "src/*.f90" ] },
+        { "paths": [ "src/galactic/*.f90" ], "imports": { "UNITS": "Example.Astro" } } ] }
+
+- **A unit takes the module of its own project**, whatever this says; then
+  the one its file's entry imports, then the one its source does, then the
+  only one there is. A file one of them includes is read with its imports.
+- **With two and nothing said, a `USE` takes both as one**: a name only one
+  has comes from it, and one both have is refused where the unit names it,
+  with both projects in the message and this setting.
+- **A name is compared without regard to case**, as the language compares
+  it. One that imports from a project the run does not have, or from one
+  that has no module of the name, is refused: the setting would otherwise
+  do nothing that anyone would see.
+- **It is named `imports`, as one language or another names bringing in
+  what another unit has**, and not `use`: it is for a name of the program
+  that more than one project has, of which a module is the first.
+- **It is a design of the projects, and not a reading of the language**,
+  which knows programs and not libraries: each project is a program of
+  the language on its own, and two of them meet only in a build. A
+  compiler of the language meets the same case and settles it by its
+  tools, never in so many words: `USE` takes the file of the module it
+  finds first on its search path, a module of constants alone then
+  works with whichever values that was, and two with a procedure of one
+  name end at the linker, which refuses them where it links them into
+  one file and, where each is a library loaded as the program runs,
+  most often lets every call reach whichever was loaded first.
 
 ### A source may take a routine from another platform's copy, and its library chooses which runs
 

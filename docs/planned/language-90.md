@@ -335,16 +335,16 @@ procedure inside it, four at most. What nests without end, `IF`, `DO`,
 `BLOCK`, `ASSOCIATE`, holds names and never a procedure. Still to come
 on it:
 
-1. **What a module shows is in the summary of its project**, a
-   procedure with all a caller is told of it: the types of its
-   arguments, their shapes, what is read and written, what may be left
-   out. A module is found today among the sources translated together;
-   a project that is not translated again and is read from its summary
-   shows none. It serves procedures of modules; operators that are
-   defined, which choose by the arguments; procedures of a type and
-   pointers to procedures, of the standard of 2003; and submodules, of
-   2008. That a caller knows a procedure takes an array with its shape
-   is what the second step of the arrays needs.
+1. **What a module shows in the summary of its project grows with what
+   a module holds.** Its constants, its procedures and its names for
+   several are there:
+   [*A module of constants is a class of them, nested in its library's,
+   and a `USE` is the declaration of what it brings in*][].
+   To come with what they are of: what may be left out of a call;
+   operators that are defined, which choose by the arguments; procedures
+   of a type and pointers to procedures, of the standard of 2003; and
+   submodules, of 2008. That a caller knows a procedure takes an array
+   with its shape is what the second step of the arrays needs.
 2. **The names of a unit are a chain of scopes**: its own, then those
    of what it is in, then what it brings in, each with `ONLY` and its
    other names. A `USE` brings in constants and procedures today. The
@@ -441,3 +441,4 @@ does to the lines chosen. Left to build of that:
 [*Free form has a reader of its own, which gives what the reader of fixed form gives*]: ../design/source.md#free-form-has-a-reader-of-its-own-which-gives-what-the-reader-of-fixed-form-gives
 [*The conditions of the C preprocessor say which lines of a file are read*]: ../design/source.md#the-conditions-of-the-c-preprocessor-say-which-lines-of-a-file-are-read
 [*The routines of extended precision the largest library can call*]: product.md#the-routines-of-extended-precision-the-largest-library-can-call
+[*A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in*]: ../design/language-90.md#a-module-of-constants-is-a-class-of-them-nested-in-its-librarys-and-a-use-is-the-declaration-of-what-it-brings-in

@@ -7,7 +7,7 @@ using Shouldly;
 
 namespace Fortrania.Tests.Translation;
 
-public sealed class TranslatorTests : IDisposable
+public sealed partial class TranslatorTests : IDisposable
 {
     private const string Core =
         """

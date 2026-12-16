@@ -194,7 +194,16 @@ internal abstract record Statement
     /// <param name="IsIntrinsic">Whether the statement says the module is the language's own, <c>USE, INTRINSIC ::</c>.</param>
     /// <param name="HasOnly">Whether only the names listed are brought in; otherwise every name of the module is, those listed under their other names.</param>
     /// <param name="Names">The names listed.</param>
-    public sealed record Use(string ModuleName, bool IsIntrinsic, bool HasOnly, IReadOnlyList<UseName> Names) : Statement;
+    public sealed record Use(string ModuleName, bool IsIntrinsic, bool HasOnly, IReadOnlyList<UseName> Names) : Statement
+    {
+        /// <summary>
+        /// Gets a value indicating whether the statement is the unit's
+        /// host's, given to a procedure that stood inside it: what it
+        /// brings in, the procedure sees as it sees what its host has, and
+        /// a name it declares itself or brings in by a USE of its own wins.
+        /// </summary>
+        public bool IsInherited { get; init; }
+    }
 
     /// <summary>
     /// <c>SELECT CASE ( WHTSVD )</c>, of Fortran 90: the opening of cases

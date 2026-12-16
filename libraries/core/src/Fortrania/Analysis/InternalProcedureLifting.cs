@@ -65,7 +65,12 @@ internal static class InternalProcedureLifting
         // What a procedure inside the unit keeps of it: what the unit
         // brings in, and how it types a name, unless the procedure says
         // that itself.
-        var uses = unit.Body.Where(construct => construct is Construct.Simple { Statement.Statement: Statement.Use }).ToList();
+        var uses = unit.Body
+            .Where(construct => construct is Construct.Simple { Statement.Statement: Statement.Use })
+            .Select(Construct (construct) => construct is Construct.Simple { Statement: { Statement: Statement.Use use } parsed } simple
+                ? simple with { Statement = parsed with { Statement = use with { IsInherited = true } } }
+                : construct)
+            .ToList();
         var typing = unit.Body.Where(construct => construct is Construct.Simple { Statement.Statement: Statement.ImplicitNone or Statement.Implicit }).ToList();
 
         var lifted = new List<(string Name, ProgramUnit Unit, HashSet<string> Own, ProcedureInterface Interface, LengthSpecification? Length)>();

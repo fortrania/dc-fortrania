@@ -148,6 +148,16 @@ public sealed class TranslationOptions
         /// keeps what a file has for a build that defines nothing.
         /// </summary>
         public IDictionary<string, long> Definitions { get; set; } = new Dictionary<string, long>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// Gets or sets which project a module of a name more than one
+        /// project has is taken from, for a <c>USE</c> in the source's
+        /// files: by the module's name, without regard to case, the name of
+        /// the project. A module of the source's own project is taken
+        /// whatever this says, and one only one project has needs nothing.
+        /// None unless set. A file entry's own stand before these.
+        /// </summary>
+        public IDictionary<string, string> Imports { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -209,6 +219,16 @@ public sealed class TranslationOptions
         /// one of them includes is read in the form of that file.
         /// </summary>
         public SourceForm? Form { get; set; }
+
+        /// <summary>
+        /// Gets or sets which project a module of a name more than one
+        /// project has is taken from, for a <c>USE</c> in these files, as
+        /// the source's <see cref="SourceOptions.Imports"/> says it for all
+        /// of its files; a module named here stands before the one named
+        /// there. A file one of them includes is read with these. None
+        /// unless set.
+        /// </summary>
+        public IDictionary<string, string> Imports { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Gets a value indicating whether the files are the source's own, for no platform in particular.</summary>
         internal bool IsBase => OSPlatform is null && ProcessArchitecture is null;
