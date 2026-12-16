@@ -439,6 +439,31 @@ program is met that needs it.
   machine's memory ends
 - **Why:** a host is ended by a stack that runs out, and cannot catch it
 
+### Fortran 90: Modules
+
+| Name | Where |
+|---|---|
+| [`module-of-one-name-in-two-projects`](#module-of-one-name-in-two-projects) | Two projects of a program that each have a module of one name |
+
+#### `module-of-one-name-in-two-projects`
+
+- **Where:** Two projects of a program that each have a module of one name
+- **The reference compiler** has one module of a name in a program, and
+  meets two by its tools, never in so many words: a `USE` takes whichever
+  file of the module it finds first on its path, so a module of constants
+  alone works with whichever values that was; two with a procedure of one
+  name are refused by the linker where it links them into one file, and
+  where each is a library loaded as the program runs, most often every call
+  reaches whichever was loaded first
+- **Here** each project keeps its own. A unit takes the module of its own
+  project, or the one its settings import, or the only one; with two and
+  nothing said, what only one has is taken from it, and a name both have is
+  refused where the unit names it, as one of two modules of different names
+  is. Two with a procedure of one name are refused
+- **Why:** projects are translated apart, so two of them may each have a
+  module of a name without ever meeting in one build; the setting `imports`
+  chooses in so many words what a compiler's path chooses by its order
+
 ### Fortran 90: Input and output
 
 | Name | Where |

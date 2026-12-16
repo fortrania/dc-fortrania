@@ -248,16 +248,9 @@ the project's:
 - **It is named `imports`, as one language or another names bringing in
   what another unit has**, and not `use`: it is for a name of the program
   that more than one project has, of which a module is the first.
-- **It is a design of the projects, and not a reading of the language**,
-  which knows programs and not libraries: each project is a program of
-  the language on its own, and two of them meet only in a build. A
-  compiler of the language meets the same case and settles it by its
-  tools, never in so many words: `USE` takes the file of the module it
-  finds first on its search path, a module of constants alone then
-  works with whichever values that was, and two with a procedure of one
-  name end at the linker, which refuses them where it links them into
-  one file and, where each is a library loaded as the program runs,
-  most often lets every call reach whichever was loaded first.
+- **Why two modules of one name are taken at all, and how the reference
+  compiler's tools meet the same case**, is
+  [`module-of-one-name-in-two-projects`](../../VARIANCES.md#module-of-one-name-in-two-projects).
 
 ### A source may take a routine from another platform's copy, and its library chooses which runs
 

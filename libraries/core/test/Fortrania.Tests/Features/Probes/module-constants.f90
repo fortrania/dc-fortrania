@@ -3,6 +3,7 @@
 !> area: Modules
 !> status: done
 !> order: 1130
+!> variances: module-of-one-name-in-two-projects
 module sizes
   integer, parameter :: n = 4
   double precision, parameter :: half = 0.5d0
