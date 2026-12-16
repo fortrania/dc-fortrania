@@ -17,6 +17,15 @@ emits a test of each index against them that fails at the faulty
 statement. The regression tests are to run against the checked build;
 the published package is the unchecked one.
 
+Where the language has pointers, the checked build keeps the blocks a
+program allocated and has not given back, and says: of each still held
+when its context is disposed, where it was allocated; of a read or a
+store through a pointer to a block given back, where; of a block given
+back twice, or one given back that `ALLOCATE` never gave, a section or a
+variable that is a `TARGET`, where. The language asks none of that of a
+compiler, and a program that does any of it is wrong; this is to find
+it, as a checker of memory does for a native program.
+
 It is the same translation with tests added. The checked ways of reaching
 memory under *The language written and the safety of what is written are
 two choices* are another thing: they change how an argument is passed.
