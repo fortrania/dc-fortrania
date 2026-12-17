@@ -26,18 +26,20 @@ never one.
   need, with values over sixty powers of two, and with values that are no
   number, infinite, or zeros of either sign. Taking the order of one block's
   additions back to front fails them, which is what they are for.
-- **The vectors are the platform's own, of the width it chooses**,
-  `Vector<T>`, which the platform's compiler turns into the processor's
-  instructions; a narrower one or a wider one changes the speed and not a
-  bit.
-- **The width is the host's to widen, not the runtime's.** Where a
-  processor slows its clock for its widest vectors, as Intel's of the
-  Cascade Lake generation do, the platform holds `Vector<T>` to 256 bits.
-  A host that wants the 512 sets `DOTNET_PreferredVectorBitWidth=512` and
-  `DOTNET_MaxVectorTBitWidth=512` for its process; the first alone widens
-  the platform's own routines and not `Vector<T>`. It is the process's
-  choice, since the slower clock is every thread's, and the kernel takes
-  whatever width it is given. The tests pass at both.
+- **The vectors are the platform's own**, which the platform's compiler
+  turns into the processor's instructions: `Vector512<T>` first, where the
+  platform uses vectors of 512 bits, then `Vector<T>`, of the width it
+  chooses, for the rows those leave, then single elements. A narrower or a
+  wider vector changes the speed and not a bit.
+- **Where 512 bits are used is the platform's to say, and the host's to
+  ask.** The platform uses them on the processors that keep their clock
+  with them. Where a processor slows its clock for them, as Intel's of the
+  Cascade Lake generation do, it does not unless the host sets
+  `DOTNET_PreferredVectorBitWidth=512` for its process: the process's
+  choice, since the slower clock is every thread's. The runtime sets
+  nothing. The tests pass at either width, and take the routines of 512
+  bits only on a machine that uses them, which a fault put into those
+  routines on purpose showed.
 - **Each routine is compiled for speed at its first call**, with
   `MethodImplOptions.AggressiveOptimization`: a routine called once on a
   large product would otherwise run its long loops in code compiled for
@@ -74,23 +76,33 @@ other form is the loops the lowering writes, which give the same bits.
   with tiles of two, three and four vectors, gave the same bits and was
   slower on that machine, every shape tried: by five rounds taken in turn
   on the largest product, the kernel as it is took 523 ms, and the best of
-  the copies 638 ms; with vectors of 512 bits, 226 ms against 323 ms. To
-  be tried again on other processors before it is given up.
+  the copies 638 ms; with vectors of 512 bits, 226 ms against 323 ms. The
+  reference compiler's library on that machine has no function that keeps
+  a block of that size on its stack, which says nothing of one it takes
+  from the heap. To be tried again on other processors before it is given
+  up.
 
 Measured on that machine, an Intel processor of the Cascade Lake
 generation, a product of two matrices of 1,024 by 1,024 in double
-precision:
+precision. The machine's load changed from one session to the next, so the
+programs were run in turn, five rounds in one session, and the table has
+the mean of each:
 
-| Worked out by | Time |
-|---|---|
-| The translation's loops, before the kernel | 6.2 s |
-| The reference compiler's loops, in line at `-O2` | 1.3 s |
-| The kernel, called from a translated program, three runs | 0.38 to 0.55 s |
-| The same, with vectors of 512 bits, two runs | 0.27 to 0.30 s |
-| The reference compiler's library, without optimization | 0.06 s |
+| Worked out by | Bits | Time |
+|---|---|---|
+| The reference compiler's library, at any level of optimization | its own order | 0.21 s |
+| The kernel, with vectors of 512 bits | the textbook's | 0.26 s |
+| The kernel | the textbook's | 0.44 s |
+| The reference compiler's loops, in line, `-Ofast -march=native` with vectors of 512 bits | its own order, a product and a sum in one rounding | 0.85 s |
+| The reference compiler's loops, in line at `-O2` | the textbook's | 1.47 s |
 
-The library is free to take its sums in another order, which its results
-show it does, and the standard tier is not. Small products cost the kernel
+The translation's loops before the kernel took 6.2 s, in an earlier
+session. The library is free to take its sums in another order, which its
+results show it does, and the standard tier is not; the reference
+compiler's loops written in line, with every option that makes them
+faster, are not blocked for the cache, and wait on memory. The reference
+compiler's times are of its `CPU_TIME`, which on Windows moves in steps of
+15.6 ms. Small products cost the kernel
 no more than loops: at two by two and three by three a call took about as
 long as the loops it stands for, and at eight by eight a tenth of their
 time.

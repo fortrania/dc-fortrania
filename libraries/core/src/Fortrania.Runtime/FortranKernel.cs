@@ -7,6 +7,7 @@ using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 
 namespace Fortrania.Runtime;
 
@@ -88,9 +89,10 @@ internal static unsafe class FortranKernel
     }
 
     // Four columns of the product, each with the products of one block of
-    // the shared dimension added: two vectors of rows at a time, then one,
-    // then single rows, so that eight sums are under way at once where the
-    // rows allow.
+    // the shared dimension added: as many rows as vectors of 512 bits take,
+    // where the platform uses them; then two vectors of rows at a time, then
+    // one, then single rows, so that eight sums are under way at once where
+    // the rows allow.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void AddFourColumns<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long productColumnStride, long height, long depth)
         where T : unmanaged, INumber<T>
@@ -102,7 +104,9 @@ internal static unsafe class FortranKernel
         var product1 = product + productColumnStride;
         var product2 = product1 + productColumnStride;
         var product3 = product2 + productColumnStride;
-        long row = 0;
+        var row = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported
+            ? AddFourColumnsWide(left, leftColumnStride, right, rightColumnStride, product, productColumnStride, height, depth)
+            : 0;
         for (; row + (2 * width) <= height; row += 2 * width)
         {
             var c00 = Vector.Load(product + row);
@@ -179,7 +183,9 @@ internal static unsafe class FortranKernel
         where T : unmanaged, INumber<T>
     {
         var width = Vector<T>.Count;
-        long row = 0;
+        var row = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported
+            ? AddOneColumnWide(left, leftColumnStride, right, product, height, depth)
+            : 0;
         for (; row + (2 * width) <= height; row += 2 * width)
         {
             var c0 = Vector.Load(product + row);
@@ -212,6 +218,123 @@ internal static unsafe class FortranKernel
         {
             AddOneElement(left + row, leftColumnStride, right, product + row, depth);
         }
+    }
+
+    // The rows of four columns that vectors of 512 bits take, where the
+    // processor has them and the platform uses them: two such vectors at a
+    // time, then one. Gives the first row left for narrower vectors.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static long AddFourColumnsWide<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long productColumnStride, long height, long depth)
+        where T : unmanaged, INumber<T>
+    {
+        var width = Vector512<T>.Count;
+        var right1 = right + rightColumnStride;
+        var right2 = right1 + rightColumnStride;
+        var right3 = right2 + rightColumnStride;
+        var product1 = product + productColumnStride;
+        var product2 = product1 + productColumnStride;
+        var product3 = product2 + productColumnStride;
+        long row = 0;
+        for (; row + (2 * width) <= height; row += 2 * width)
+        {
+            var c00 = Vector512.Load(product + row);
+            var c10 = Vector512.Load(product + row + width);
+            var c01 = Vector512.Load(product1 + row);
+            var c11 = Vector512.Load(product1 + row + width);
+            var c02 = Vector512.Load(product2 + row);
+            var c12 = Vector512.Load(product2 + row + width);
+            var c03 = Vector512.Load(product3 + row);
+            var c13 = Vector512.Load(product3 + row + width);
+            var a = left + row;
+            for (long step = 0; step < depth; step++, a += leftColumnStride)
+            {
+                var a0 = Vector512.Load(a);
+                var a1 = Vector512.Load(a + width);
+                var b0 = Vector512.Create(right[step]);
+                var b1 = Vector512.Create(right1[step]);
+                var b2 = Vector512.Create(right2[step]);
+                var b3 = Vector512.Create(right3[step]);
+                c00 += a0 * b0;
+                c10 += a1 * b0;
+                c01 += a0 * b1;
+                c11 += a1 * b1;
+                c02 += a0 * b2;
+                c12 += a1 * b2;
+                c03 += a0 * b3;
+                c13 += a1 * b3;
+            }
+
+            c00.Store(product + row);
+            c10.Store(product + row + width);
+            c01.Store(product1 + row);
+            c11.Store(product1 + row + width);
+            c02.Store(product2 + row);
+            c12.Store(product2 + row + width);
+            c03.Store(product3 + row);
+            c13.Store(product3 + row + width);
+        }
+
+        for (; row + width <= height; row += width)
+        {
+            var c0 = Vector512.Load(product + row);
+            var c1 = Vector512.Load(product1 + row);
+            var c2 = Vector512.Load(product2 + row);
+            var c3 = Vector512.Load(product3 + row);
+            var a = left + row;
+            for (long step = 0; step < depth; step++, a += leftColumnStride)
+            {
+                var a0 = Vector512.Load(a);
+                c0 += a0 * Vector512.Create(right[step]);
+                c1 += a0 * Vector512.Create(right1[step]);
+                c2 += a0 * Vector512.Create(right2[step]);
+                c3 += a0 * Vector512.Create(right3[step]);
+            }
+
+            c0.Store(product + row);
+            c1.Store(product1 + row);
+            c2.Store(product2 + row);
+            c3.Store(product3 + row);
+        }
+
+        return row;
+    }
+
+    // The rows of one column that vectors of 512 bits take, the same way.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static long AddOneColumnWide<T>(T* left, long leftColumnStride, T* right, T* product, long height, long depth)
+        where T : unmanaged, INumber<T>
+    {
+        var width = Vector512<T>.Count;
+        long row = 0;
+        for (; row + (2 * width) <= height; row += 2 * width)
+        {
+            var c0 = Vector512.Load(product + row);
+            var c1 = Vector512.Load(product + row + width);
+            var a = left + row;
+            for (long step = 0; step < depth; step++, a += leftColumnStride)
+            {
+                var b = Vector512.Create(right[step]);
+                c0 += Vector512.Load(a) * b;
+                c1 += Vector512.Load(a + width) * b;
+            }
+
+            c0.Store(product + row);
+            c1.Store(product + row + width);
+        }
+
+        for (; row + width <= height; row += width)
+        {
+            var c0 = Vector512.Load(product + row);
+            var a = left + row;
+            for (long step = 0; step < depth; step++, a += leftColumnStride)
+            {
+                c0 += Vector512.Load(a) * Vector512.Create(right[step]);
+            }
+
+            c0.Store(product + row);
+        }
+
+        return row;
     }
 
     // One element of the product, with the products of one block added.
