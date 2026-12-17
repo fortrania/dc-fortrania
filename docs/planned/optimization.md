@@ -250,6 +250,51 @@ larger than it writes in line.
   matrices, and have it call the kernel's, as the kernel's plan has it.
   After the kernel, by priority.
 
+## Many elements at once: the patterns
+
+**Many results at once keep their bits; the terms of one result at once
+do not.** An element worked out alone is the same whichever others are
+worked out beside it, so whatever is element by element, whatever moves
+values and does not compute them, and whatever computes exactly, is the
+standard tier's. Only a sum or a product of reals over many elements,
+whose order is its rounding, is the fused tier's. The table is of what a
+translated program does over many elements, by that rule; none of it is
+built yet.
+
+| Pattern | Where it is met | Tier |
+|---|---|---|
+| Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | standard |
+| Values moved, not computed | a fill, a copy, a zeroing; the copy of a section given to a procedure and back; `TRANSPOSE`, in blocks for the cache; `RESHAPE`, `SPREAD`, `CSHIFT`, `EOSHIFT`, `PACK`, `UNPACK` | standard |
+| A mask | `WHERE`, `MERGE` | standard |
+| Exact over all elements | `MAXVAL`, `MINVAL`, `MAXLOC`, `MINLOC`, the first of equals kept; `COUNT`, `ANY`, `ALL`; `SUM` and `PRODUCT` of integers, which wrap the same in any order | standard |
+| Text | `INDEX`, `SCAN`, `VERIFY`; comparison with blanks after the shorter; `LEN_TRIM`, a search from the end; `ADJUSTL`, `ADJUSTR`; the platform's searches over spans already work on many characters at once | standard |
+| Elements apart | a section with a step, and an array as a subscript, by the processor's gathers and scatters, where a measurement shows they pay | standard |
+| Input and output | the bytes of a file of the other order turned; many numbers to and from text | standard |
+| Loops of the kind of the basic linear algebra routines, in the libraries translated | `Y = Y + A * X`, scaling, copying, swapping, rotating; the place of the largest; a product of a matrix and a vector, and a rank-one update, column by column; a triangular solve, column by column; each element in its own order | standard |
+| The same, summing | a dot product, a norm, a sum of absolute values | fused |
+| A polynomial of each element | Horner's rule, element by element | standard; with a product and a sum in one rounding, fused |
+| A sum over all elements | `SUM`, `PRODUCT` and `DOT_PRODUCT` of reals; a running sum | fused |
+
+- **Not planned:** mathematical functions over many elements at once,
+  which would keep the bits only were the single ones ours too, and
+  they are the system's, as the reference compiler's are; and
+  `RANDOM_NUMBER`, whose generator is one stream, a value after
+  another. Only turning its integers into reals could be done many at
+  once; jumping ahead in the stream, which the generator allows, could
+  split it, and is for later.
+- **`MAXVAL` given a not-a-number** is to be settled when it is built:
+  the reference compiler passes over it and gives the largest of the
+  rest, and the platform's routines over spans give the not-a-number.
+  Which is the better answer is a question of what a program means by
+  it, and not of accuracy.
+- **The platform's routines over spans**, `System.Numerics.Tensors`,
+  are a package of their own, not of the platform's framework. Where
+  they are drawn on, two of them want care: their sum takes the
+  elements in another order, so it is the fused tier's at most; and
+  their largest gives a not-a-number where any element is one. The
+  kernel's plan has it that the kernel is ours, and draws on them,
+  attributed, where that helps.
+
 ## Measurements still to make
 
 - **The reference build at `-O3`** for the comparison of the libraries
