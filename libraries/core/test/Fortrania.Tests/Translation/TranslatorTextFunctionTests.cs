@@ -27,6 +27,7 @@ public sealed class TranslatorTextFunctionTests : IDisposable
            write ( 26, '(a,a,a)' ) '[', adjustr ( s ), ']'
            write ( 26, '(a,a,a)' ) '[', trim ( adjustl ( s ) ), ']'
            write ( 26, '(2i4)' ) len_trim ( adjustl ( s ) ), len ( trim ( s ) )
+           write ( 26, '(3i4)' ) len ( trim ( s ) // adjustl ( s ) ), len ( adjustr ( trim ( s ) ) ), len ( ( trim ( s ) ) )
            u = s
            u = adjustl ( u )
            write ( 26, '(a,a,a)' ) '[', u, ']'
@@ -62,6 +63,7 @@ public sealed class TranslatorTextFunctionTests : IDisposable
         "[        left]",
         "[left]",
         "   4   7",
+        "  19   7   7",
         "[left        ]",
         "[a long value of more than sixty-four characters, moved left]",
         "equal",
