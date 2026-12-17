@@ -37,7 +37,7 @@ internal static class Intrinsics
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
         "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR",
         "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
-        "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
+        "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "MATMUL", "TRANSPOSE", "RESHAPE", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     // The functions that give one value from all of an array.
@@ -45,7 +45,7 @@ internal static class Intrinsics
 
     // Those that are only ever worked out before the statement that has
     // them, as the loops over their argument, and never typed as they stand.
-    private static readonly FrozenSet<string> WorkedOutBefore = new[] { "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL" }.ToFrozenSet(StringComparer.Ordinal);
+    private static readonly FrozenSet<string> WorkedOutBefore = new[] { "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "MATMUL", "TRANSPOSE", "RESHAPE" }.ToFrozenSet(StringComparer.Ordinal);
 
     // Name, fewest and most arguments, the types the arguments may have, and
     // the result; a null result is the type of the arguments.
@@ -73,6 +73,12 @@ internal static class Intrinsics
         new("COUNT", 1, 2, [DataType.Logical], DataType.Integer),
         new("ANY", 1, 2, [DataType.Logical], DataType.Logical),
         new("ALL", 1, 2, [DataType.Logical], DataType.Logical),
+
+        // Those that give an array, which are worked out before the
+        // statement that has them into a temporary array the same way.
+        new("MATMUL", 2, 2, [.. Numeric, DataType.Logical], null),
+        new("TRANSPOSE", 1, 1, [], null),
+        new("RESHAPE", 2, 4, [], null),
 
         // The storage of one value read as another. It is written out
         // of every statement that has it before anything asks its type.

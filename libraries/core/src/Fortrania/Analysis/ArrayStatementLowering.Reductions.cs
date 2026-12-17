@@ -205,7 +205,7 @@ internal sealed partial class ArrayStatementLowering
 
         var kept = loops[2 - along.Value];
         var reduced = loops[along.Value - 1];
-        var count = Fold(kept.IsCounted ? Add(kept.To, One) : Add(Subtract(kept.To, kept.From), One), at);
+        var count = Fold(GetExtent(kept), at);
         var before = new List<Statement>();
         var result = TakeTemporary(resultType, count, before, temporaries, at);
         _madeArrays[result.Symbol.Name] = result.Symbol;

@@ -49,8 +49,10 @@ edited back. What does not meet both waits for the stage of that language.
   one call to the next. An array written out gives its values one after
   another, as `DATA` fills an array in the order its elements lie, and
   a single value given an array is every element's,
-  `INTEGER :: Z(2,3) = 7`. An allocatable array given one is refused,
-  as the language refuses it.
+  `INTEGER :: Z(2,3) = 7`. `RESHAPE` of an array written out gives the
+  values of that array, which lie in that order already; with `PAD=` or
+  `ORDER=` it is refused by name for now. An allocatable array given one
+  is refused, as the language refuses it.
 - **`RECURSIVE` before `SUBROUTINE`**, and the subroutine may call
   itself. A routine on a chain of calls that comes back to itself has
   no place in the arena and keeps its buffers on the stack, *Where a
@@ -238,6 +240,31 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
     DIM = 2 ), DIM = 1 )`. A logical `IF` whose statement has one
     becomes a block, so that it is worked out only where the condition
     holds.
+- **A function that gives an array is worked out before the statement
+  that has it the same way**: `MATMUL`, `TRANSPOSE` and `RESHAPE`, of
+  arrays, sections, expressions of arrays and arrays written out. It
+  fills a temporary array of the shape it gives, which the statement
+  names whole as it would any array, and gives back once it has run. So
+  what the statement stores to may be what the function was given,
+  `A = TRANSPOSE ( A )`.
+  - `MATMUL` adds the products along the dimension the two share from
+    nothing, in the order the definition has. That is the reference
+    compiler's where it writes the product in line, which it does for
+    every one when told `-finline-matmul-limit=2147483647`; its library
+    keeps to another, [*Where a result is one of
+    several*](../../VARIANCES.md#where-a-result-is-one-of-several). Of
+    logicals it is whether any two that stand together both hold. An
+    array of one dimension is a row where it comes first, and a column
+    where second.
+  - `RESHAPE` lays the elements of what it is given, in the order they
+    lie, over the shape it is given, as many as that holds. The shape is
+    an array written out, or an array of one dimension whose size is
+    known when translating. An array written out is its elements in
+    that order already, and is what it gives as it is.
+  - The temporary array is declared of one dimension, as every one is,
+    and the statement reads each element at the place it lies, worked
+    out from the extents. An extent not known when translating is kept
+    in a variable first, which nothing after can change.
 - **A section in a list that is read or written** is the implied `DO`
   over its elements that FORTRAN 77 writes. **An expression of arrays in
   a list that is written** is the implied `DO` over the shape of its
@@ -302,7 +329,9 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   gives text; a function over arrays in a list given what an implied
   `DO` there varies, along a dimension known only as the program runs,
   along one dimension of an array of more than two, of text, or given
-  `KIND=`; a section given
+  `KIND=`; `SIZE` and its like asked of what a function that gives an
+  array gives; `RESHAPE` given `PAD=` or `ORDER=`, or its shape any
+  other way than those above; a section given
   to a procedure outside a statement over arrays; an array among the
   values of an array constructor; `TRANSFER` with no size, of a single value, or of a
   section whose elements do not lie together; and text in a temporary
