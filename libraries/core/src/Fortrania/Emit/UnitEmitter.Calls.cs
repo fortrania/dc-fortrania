@@ -306,9 +306,7 @@ internal sealed partial class UnitEmitter
             // Nor is a concatenation joined to be measured.
             var length = reference.Arguments[0] is Expression.Name name && _table.Find(name.Identifier) is { Kind: SymbolKind.Variable } measured
                 ? GetLengthNode(measured)
-                : IsConcatenation(reference.Arguments[0])
-                    ? JoinedLength(reference.Arguments[0])
-                    : Value(reference.Arguments[0]).LengthNode!;
+                : MeasuredLength(reference.Arguments[0]);
             return new Code(Group(length), DataType.Integer);
         }
 
@@ -345,7 +343,10 @@ internal sealed partial class UnitEmitter
             return new Code(new TreeExpression.Number(answer), answer.Type);
         }
 
-        var arguments = reference.Arguments.Select(Value).ToList();
+        // What these do with text does not change with the blanks it ends
+        // in, so ADJUSTL among their arguments moves nothing.
+        Func<Expression, Code> evaluate = reference.Identifier is "TRIM" or "LEN_TRIM" or "LGE" or "LGT" or "LLE" or "LLT" ? PaddedValue : Value;
+        var arguments = reference.Arguments.Select(evaluate).ToList();
         var first = arguments[0];
         if (reference.Identifier is "CMPLX" or "DCMPLX")
         {
@@ -455,22 +456,47 @@ internal sealed partial class UnitEmitter
                 return new Code(new TreeExpression.Unary(TreeExpression.Operation.Complement, first.Node), DataType.Integer);
 
             // The code of a character is its byte, and the character of a
-            // code is one byte put where it has an address. The byte is
-            // widened where it is read, so that what takes the code sees
-            // an integer whatever it is: C# widens it in arithmetic, and
-            // not where it chooses between overloads.
-            case "ICHAR":
+            // code is its place in a table of every byte the runtime keeps
+            // in the image. The byte is widened where it is read, so that
+            // what takes the code sees an integer whatever it is: C# widens
+            // it in arithmetic, and not where it chooses between overloads.
+            // The collating sequence is ASCII, so the functions of Fortran
+            // 90 that name it are these.
+            case "ICHAR" or "IACHAR":
                 return new Code(new TreeExpression.Converted("int", new TreeExpression.Indexed(first.Node, Zero)), DataType.Integer);
-            case "CHAR":
-                var arg = Runtime("Arg");
-                var slot = new TreeExpression.AddressOf(new TreeExpression.Local(TakeSlot(DataType.Character)));
-                return new Code(new TreeExpression.Call(arg, [slot, first.Node]), DataType.Character, One);
+            case "CHAR" or "ACHAR":
+                return new Code(new TreeExpression.Call(Runtime("ToCharacter"), [first.Node]), DataType.Character, One);
 
             case "LEN_TRIM":
                 return Called(Runtime("LenTrim"), DataType.Integer, first.Node, first.LengthNode!);
 
-            case "INDEX":
+            // TRIM gives the first part of its argument, and copies
+            // nothing: the runtime stores its length in a local of the
+            // method, which is read after the address, as a
+            // concatenation's is.
+            case "TRIM":
+                var trimmed = new TreeExpression.Local(TakeSlot(DataType.Integer));
+                return new Code(
+                    new TreeExpression.Call(Runtime("Trim"), [first.Node, first.LengthNode!, new TreeExpression.AddressOf(trimmed)]),
+                    DataType.Character,
+                    trimmed);
+
+            case "ADJUSTL":
+                return Adjusted("AdjustLeft", reference.Arguments[0], first);
+            case "ADJUSTR":
+                return Adjusted("AdjustRight", reference.Arguments[0], first);
+
+            case "INDEX" when arguments.Count == 2:
                 return Called(Runtime("Index"), DataType.Integer, first.Node, first.LengthNode!, arguments[1].Node, arguments[1].LengthNode!);
+            case "INDEX" or "SCAN" or "VERIFY":
+                var back = arguments.Count == 3 ? arguments[2].Node : new TreeExpression.Local("false");
+                var search = reference.Identifier switch
+                {
+                    "INDEX" => "Index",
+                    "SCAN" => "Scan",
+                    _ => "Verify",
+                };
+                return Called(Runtime(search), DataType.Integer, first.Node, first.LengthNode!, arguments[1].Node, arguments[1].LengthNode!, back);
 
             // The collating sequence these four ask for is ASCII, which is
             // the order of the bytes.

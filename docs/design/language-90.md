@@ -109,6 +109,33 @@ edited back. What does not meet both waits for the stage of that language.
   that asks about a type does not evaluate its argument, which may be a
   whole array, and its answer is a constant: it may stand in a
   `PARAMETER` statement or in a bound, and is written as a literal.
+- **The functions of Fortran 90 over text**: `TRIM`, `ADJUSTL`,
+  `ADJUSTR`, `ACHAR`, `IACHAR`, `SCAN`, `VERIFY`, and a third argument
+  of `INDEX`, `SCAN` and `VERIFY`, given by its place, that has them
+  search from the back. A character value is an address and a length,
+  so what is a part of the argument is given as that part, and nothing
+  is copied:
+  - `TRIM` is its argument with a shorter length.
+  - `ADJUSTL` is its argument from its first character that is not a
+    blank, wherever the blanks it would end in do not count: assigned,
+    which pads a value with blanks, as in `S = ADJUSTL(S)`; compared,
+    which takes the shorter of two as followed by blanks; and trimmed,
+    `TRIM(ADJUSTL(S))`. Elsewhere it and `ADJUSTR` move the value into
+    a place of the method's as long as it, which is to be known when
+    translating.
+  - The length is known only once the runtime has looked at the value,
+    which stores it in a local of the method that is read after the
+    address, as a concatenation's is; `LEN` of either is worked out
+    without making the value.
+  - `CHAR` and `ACHAR` are the character's place in a table of every
+    byte the runtime keeps in the image, and store nothing.
+
+  An assignment whose value overlaps its target, as `S = ADJUSTL(S)`'s
+  does, is what Fortran 90 allows and FORTRAN 77 did not, and `Assign`
+  copies it right, reading before it stores. A value of no length is
+  found by `INDEX` at the front, or from the back after the end, as the
+  standard has it. `REPEAT`, whose length its arguments give, waits for
+  a function of the program's own that gives such text.
 - **A name that is such a function and a procedure of the translation
   both is refused until the unit says which it means.** Here a program
   of FORTRAN 77 could mean something else: it may have a `FLOOR` of its

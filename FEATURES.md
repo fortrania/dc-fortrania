@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 43 | 2 | 36 | 81 |
+| Fortran 90 | 43 | 3 | 35 | 81 |
 | Fortran 95 | 3 | 0 | 6 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 0 | 8 | 8 |
@@ -343,7 +343,7 @@ standards are listed by their largest features only.
 | The other parts of a number: `FRACTION`, `NEAREST`, `SPACING`, `SCALE`, `SET_EXPONENT`, `RRSPACING` | not yet | `floating-parts-rest` |  |
 | `CEILING` and `FLOOR` | done | `rounding-functions` |  |
 | `MODULO` | not yet | `modulo` |  |
-| Text: `TRIM`, `ADJUSTL`, `ADJUSTR`, `REPEAT`, `SCAN`, `VERIFY`, `ACHAR`, `IACHAR`, and `INDEX` from the back | not yet | `character-functions` |  |
+| Text: `TRIM`, `ADJUSTL`, `ADJUSTR`, `REPEAT`, `SCAN`, `VERIFY`, `ACHAR`, `IACHAR`, and `INDEX` from the back | in part | `character-functions` | All but `REPEAT`, whose length its arguments give, as a function's of the program's own will. |
 | `LEN_TRIM` | done | `len-trim` |  |
 | Bits: `IAND`, `IOR`, `IEOR`, `NOT` and `ISHFT` | done | `bit-functions` |  |
 | Bits tested, set, cleared, taken and moved: `BTEST`, `IBSET`, `IBCLR`, `IBITS`, `ISHFTC`, `MVBITS`, `BIT_SIZE` | not yet | `bit-fields` |  |

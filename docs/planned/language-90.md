@@ -181,6 +181,22 @@ where their terms allow. Left:
 
   More may be found where the reference compiler warns; each is taken
   only where it is outright wrong.
+- **A constant given to a procedure that stores into that argument on
+  every path is refused when translating**, on the same terms: a literal,
+  a named constant, or an element or the whole of a named constant that
+  is an array. A program of the language never stores into a constant,
+  and memory that is read-only is no guarantee of it: a constant's is
+  read-only only in an image CoreCLR loads from a file, and under Mono or
+  in a browser a store goes on with a changed constant, [*A character
+  constant's address is taken as it
+  stands*](../design/emitted-code.md#a-character-constants-address-is-taken-as-it-stands).
+  A refusal is the same on every platform. What a procedure does with
+  its arguments is worked out already, across projects too, but as what
+  it may do, erring toward more; the stronger "stores into it on every
+  path that returns" is to be worked out for this, and where it does not
+  hold, or the procedure is one the translation cannot see, nothing is
+  said. The message names the call and the store. It is to be a row of
+  [`VARIANCES.md`](../../VARIANCES.md) when it is built.
 - **The heap stays the native one** unless a host gives another. A heap
   of the collector's own arrays, pinned, with everything inside the
   managed world, is to be tried and measured, not assumed.

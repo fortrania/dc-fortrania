@@ -54,6 +54,56 @@ refused, or chosen by `imports`).
   until then they stand there, as every difference from the reference
   compiler does.
 
+## A character set for the processor a program was written on, EBCDIC among them
+
+**A program from an IBM mainframe may count on EBCDIC**: on
+`ICHAR('A')` being 193, or on lower case sorting before upper case and
+letters before digits. Here it behaves as on an ASCII machine, as it does
+under the reference compiler on Linux: [*Where a program differs by
+platform*][] has the rule. Moving such programs to .NET is a real use,
+and a setting could give them their own answers.
+
+- **Text in memory stays ASCII**, and so do the constants in the image and
+  their block. Only what the standard leaves to the processor follows the
+  setting: `CHAR`, `ICHAR`, and the order `.LT.` and its like put two
+  values in. `ACHAR`, `IACHAR`, `LLT` and its like are ASCII on every
+  processor, and stay so.
+- **It is the context's to say**, as a property of the machine the
+  program takes itself to run on, decided when it runs: ASCII unless set.
+  The context holds a pointer to its table of characters, which is the
+  runtime's table in the image for ASCII and for any set whose every byte
+  decodes to itself.
+- **.NET supplies the code pages**: `CodePagesEncodingProvider` has IBM037,
+  IBM500, IBM01047 and the national ones, in managed code on every system.
+  Measured on .NET 10, each of those decodes its 256 bytes to 256
+  different characters of Latin-1, so the two tables, code to byte and
+  byte to code, are derived from it when the context is made, and kept
+  once for each code page. A page that is not a permutation of Latin-1,
+  IBM01140 with its euro sign, is refused by name, or given a character
+  for the one byte that has none. .NET numbers the German page 20273 and
+  not IBM's 273, so names are taken as well as numbers.
+- **What it costs**: `CHAR` reads the context's pointer; `ICHAR`, today the
+  byte itself, becomes a lookup in a table that is the identity for ASCII,
+  which is to be measured on the largest library before it is built; and
+  an EBCDIC context compares through the table, where ASCII keeps its
+  path.
+- **A table built is writable memory**, as Mono's constants are, where
+  the runtime's own is read-only in an image CoreCLR loads: a program that
+  stores through `CHAR`'s result would change it for every later call. A
+  program of the language never does, and the table is not protected: a
+  page of its own made read-only by the system would hold on some
+  platforms and not on others, WebAssembly having no such thing, and a
+  protection that cannot be promised everywhere is not offered. What a
+  program provably stores into a constant is for the translator to
+  refuse: [*Memory*][] of the plan for Fortran 90.
+- **Files are the other half**: a program from a mainframe comes with
+  files in EBCDIC. That is an encoding of the connection, converted where
+  the program reads and writes as `CONVERT=` turns the byte order, through
+  the same tables, and some would want it without the rest.
+- **What would settle it**: someone with such a program.
+
 [*A kind is written as the type it names, before the names of the unit are gathered*]: docs/design/language-90.md#a-kind-is-written-as-the-type-it-names-before-the-names-of-the-unit-are-gathered
 [*An extended-precision variant*]: docs/planned/product.md#an-extended-precision-variant
 [*The routines of extended precision the largest library can call*]: docs/planned/product.md#the-routines-of-extended-precision-the-largest-library-can-call
+[*Where a program differs by platform*]: docs/rules/portability.md#where-a-program-differs-by-platform
+[*Memory*]: docs/planned/language-90.md#memory

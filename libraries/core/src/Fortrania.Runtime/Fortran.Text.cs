@@ -414,10 +414,19 @@ static unsafe partial class Fortran
     /// <param name="textLength">The length of the value searched.</param>
     /// <param name="sought">The value looked for.</param>
     /// <param name="soughtLength">The length of the value looked for.</param>
-    /// <returns>The position of its first character, counted from one, or zero when it does not occur.</returns>
+    /// <returns>
+    /// The position of its first character, counted from one, or zero when it
+    /// does not occur. A value of no length occurs at the front, as the
+    /// standard and the reference compiler have it.
+    /// </returns>
     public static int Index(byte* text, int textLength, byte* sought, int soughtLength)
     {
-        if (soughtLength <= 0 || soughtLength > textLength)
+        if (soughtLength <= 0)
+        {
+            return 1;
+        }
+
+        if (soughtLength > textLength)
         {
             return 0;
         }

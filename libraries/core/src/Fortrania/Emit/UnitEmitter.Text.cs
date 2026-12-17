@@ -94,12 +94,54 @@ internal sealed partial class UnitEmitter
             case Expression.Reference reference:
                 var referenced = _table.Find(reference.Identifier)!;
 
-                // CHAR is the one intrinsic that gives a character value.
-                return referenced.Kind == SymbolKind.IntrinsicFunction ? 1 : DeclaredLength(referenced);
+                // CHAR and ACHAR give one character, and the rest of the
+                // intrinsics that give text no more than their argument has.
+                return referenced.Kind != SymbolKind.IntrinsicFunction
+                    ? DeclaredLength(referenced)
+                    : reference.Identifier is "TRIM" or "ADJUSTL" or "ADJUSTR" ? Bound(reference.Arguments[0]) : 1;
 
             default:
                 return null;
         }
+    }
+
+    // A character value where the blanks it ends in do not count: one
+    // assigned, which is padded with blanks to the target's length, one
+    // compared, the shorter of two taken as followed by blanks, and one
+    // trimmed. ADJUSTL there is its argument from its first character that
+    // is not a blank, without the blanks it would end in, and nothing is
+    // moved; anywhere else it is moved into a place of the method's.
+    private Code PaddedValue(Expression expression)
+    {
+        var inner = expression;
+        while (inner is Expression.Parenthesized parenthesized)
+        {
+            inner = parenthesized.Inner;
+        }
+
+        if (inner is not Expression.Reference { Identifier: "ADJUSTL", Arguments: [var argument] } reference
+            || _table.Find(reference.Identifier) is not { Kind: SymbolKind.IntrinsicFunction })
+        {
+            return Value(expression);
+        }
+
+        var value = Value(argument);
+        var remaining = new TreeExpression.Local(TakeSlot(DataType.Integer));
+        return new Code(
+            new TreeExpression.Call(Runtime("SkipLeadingBlanks"), [value.Node, value.LengthNode!, new TreeExpression.AddressOf(remaining)]),
+            DataType.Character,
+            remaining);
+    }
+
+    // ADJUSTL or ADJUSTR where the whole value counts: moved into a place
+    // of the method's as long as the value, which is to be known when
+    // translating, as a concatenation's is.
+    private Code Adjusted(string method, Expression argument, Code value)
+    {
+        var capacity = Bound(argument)
+            ?? throw Unsupported($"{(method == "AdjustLeft" ? "ADJUSTL" : "ADJUSTR")} of a value of assumed length, outside an assignment, a comparison or TRIM");
+        var buffer = new TreeExpression.Local(TakeBuffer(capacity));
+        return new Code(new TreeExpression.Call(Runtime(method), [buffer, value.Node, value.LengthNode!]), DataType.Character, value.LengthNode);
     }
 
     private int? DeclaredLength(Symbol symbol) => symbol.Type?.Length switch
@@ -154,8 +196,9 @@ internal sealed partial class UnitEmitter
     // side joined into one. A constant's value has nothing to do when it is
     // written, so joining a run moves no other piece's work before or after
     // another's.
-    private List<Code> JoinedPieces(Expression concatenation)
+    private List<Code> JoinedPieces(Expression concatenation, Func<Expression, Code>? evaluate = null)
     {
+        evaluate ??= Value;
         var pieces = new List<Code>();
         string? run = null;
         foreach (var piece in Pieces(concatenation))
@@ -172,7 +215,7 @@ internal sealed partial class UnitEmitter
                 run = null;
             }
 
-            pieces.Add(Value(piece));
+            pieces.Add(evaluate(piece));
         }
 
         if (run is not null)
@@ -187,7 +230,37 @@ internal sealed partial class UnitEmitter
     private TreeExpression JoinedLength(Expression concatenation) =>
         TryFold(concatenation, out var folded)
             ? new TreeExpression.Integer(folded.Length)
-            : new TreeExpression.Sum([.. JoinedPieces(concatenation).Select(piece => Plus(Group(piece.LengthNode!)))]);
+            : new TreeExpression.Sum([.. JoinedPieces(concatenation, piece => new Code(Zero, DataType.Character, MeasuredLength(piece))).Select(piece => Plus(Group(piece.LengthNode!)))]);
+
+    // The length of a character value, worked out without making it. The
+    // length TRIM and ADJUSTL give where nothing is moved is known only
+    // once the runtime has looked at the value: TRIM's is the length of its
+    // argument without its trailing blanks, asked for itself, and ADJUSTL's
+    // and ADJUSTR's are their argument's.
+    private TreeExpression MeasuredLength(Expression expression)
+    {
+        switch (expression)
+        {
+            case Expression.Reference { Identifier: "TRIM", Arguments: [var trimmed] } reference when IsIntrinsic(reference):
+                var value = PaddedValue(trimmed);
+                return new TreeExpression.Call(Runtime("LenTrim"), [value.Node, value.LengthNode!]);
+
+            case Expression.Reference { Identifier: "ADJUSTL" or "ADJUSTR", Arguments: [var adjusted] } reference when IsIntrinsic(reference):
+                return MeasuredLength(adjusted);
+
+            case Expression.Parenthesized { Inner: Expression.Reference } parenthesized:
+                return MeasuredLength(parenthesized.Inner);
+
+            case var joined when IsConcatenation(joined):
+                return JoinedLength(joined);
+
+            default:
+                return Value(expression).LengthNode!;
+        }
+    }
+
+    private bool IsIntrinsic(Expression.Reference reference) =>
+        _table.Find(reference.Identifier) is { Kind: SymbolKind.IntrinsicFunction };
 
     // An assignment to a character variable, element or substring.
     private void AssignText(Code target, Statement.Assignment assignment)
@@ -195,7 +268,7 @@ internal sealed partial class UnitEmitter
         // A constant is copied as one, padded or cut to the variable's length.
         if (!IsConcatenation(assignment.Value) || TryFold(assignment.Value, out _))
         {
-            var value = Value(assignment.Value);
+            var value = PaddedValue(assignment.Value);
             _body.Add(Assigned(target, value));
             return;
         }
