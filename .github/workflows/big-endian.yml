@@ -7,11 +7,6 @@ name: Big-endian
 
 on:
   workflow_dispatch:
-  # TEMPORARY, while the spike that brings this workflow is open: a manual
-  # start needs the file on main, so until then a push to its branch runs it.
-  push:
-    branches:
-      - 253-big-endian-spike
 
 permissions:
   contents: read
