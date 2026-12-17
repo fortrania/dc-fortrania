@@ -158,6 +158,16 @@ internal static class TypeChecker
                     ExpectInteger(transfer.TargetCount, "The number of elements stored to", at);
                     ExpectInteger(transfer.SourceCount, "The number of elements read", at);
                     break;
+                case Statement.MultiplyMatrices product:
+                    _typer.ResolveType(product.Left, at);
+                    _typer.ResolveType(product.Right, at);
+                    _typer.ResolveType(product.Product, at);
+                    ExpectInteger(product.LeftColumnStride, "The distance between the columns of a matrix", at);
+                    ExpectInteger(product.RightColumnStride, "The distance between the columns of a matrix", at);
+                    ExpectInteger(product.Rows, "The number of rows of a product of matrices", at);
+                    ExpectInteger(product.Columns, "The number of columns of a product of matrices", at);
+                    ExpectInteger(product.Shared, "The dimension two matrices share", at);
+                    break;
                 case Statement.ArithmeticIf test:
                     ExpectCounting(test.Value, "The expression of an arithmetic IF", at);
                     break;

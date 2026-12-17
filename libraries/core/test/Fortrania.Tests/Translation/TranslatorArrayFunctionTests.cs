@@ -177,34 +177,46 @@ public sealed class TranslatorArrayFunctionTests : IDisposable
     }
 
     [Fact]
-    public void Translate_WhenAMatrixProductIsAssigned_ShouldWorkItOutIntoATemporaryArrayBeforeTheStatement()
+    public void Translate_WhenAMatrixProductIsOfArraysWhoseRowsLieTogether_ShouldHaveTheKernelWorkItOut()
+    {
+        // Act
+        _translation.Translate("arrays.f90", Source).Messages.Where(message => message.IsError).ShouldBeEmpty();
+
+        // Assert: the kernel is given where the two lie and how far apart
+        // their columns are, and the assignment reads the product at the
+        // place each element lies.
+        var unit = ToUnindented(File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "ARRAYS.g.cs")));
+        unit.ShouldContain("MultiplyMatrices(&a[0], 3, &b[0], 4, &t_3[0], 3, 2, 4);");
+        unit.ShouldContain("c[i_4 + i_5 * 3 - 4] = t_3[(i_5 - 1) * 3 + i_4 - 1];");
+    }
+
+    [Fact]
+    public void Translate_WhenAMatrixProductIsOfASectionWithAStep_ShouldWorkItOutAsLoops()
     {
         // Act
         _translation.Translate("arrays.f90", Source).Messages.Where(message => message.IsError).ShouldBeEmpty();
 
         // Assert: every element starts from nothing and has the products
         // along the dimension the two share added in order, the rows
-        // innermost so that the arrays are read as their elements lie; and
-        // the assignment reads them at the place they lie.
+        // innermost so that the arrays are read as their elements lie.
         var unit = ToUnindented(File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "ARRAYS.g.cs")));
         unit.ShouldContain(ToUnindented(
             """
-            for (i_7 = 1; i_7 <= 6; i_7 += 1)
+            for (i_34 = 1; i_34 <= 6; i_34 += 1)
             {
-            t_6[i_7 - 1] = 0;
+            t_33[i_34 - 1] = 0;
             }
-            for (i_5 = 1; i_5 <= n; i_5 += 1)
+            for (i_32 = 1; i_32 <= n; i_32 += 1)
             {
-            for (i_4 = 1; i_4 <= k; i_4 += 1)
+            for (i_31 = 2; i_31 <= 3; i_31 += 1)
             {
-            for (i_3 = 1; i_3 <= m; i_3 += 1)
+            for (i_30 = 1; i_30 <= m; i_30 += 1)
             {
-            t_6[(i_5 - 1) * 3 + i_3 - 1] = t_6[(i_5 - 1) * 3 + i_3 - 1] + (a[i_3 + i_4 * 3 - 4] * b[i_4 + i_5 * 4 - 5]);
+            t_33[(i_32 - 1) * 3 + i_30 - 1] = t_33[(i_32 - 1) * 3 + i_30 - 1] + (a[i_30 + i_31 * 3 - 4] * b[1 + (i_31 - 2) * 2 + i_32 * 4 - 5]);
             }
             }
             }
             """));
-        unit.ShouldContain("c[i_8 + i_9 * 3 - 4] = t_6[(i_9 - 1) * 3 + i_8 - 1];");
     }
 
     [Theory]

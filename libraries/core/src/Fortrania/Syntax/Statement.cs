@@ -268,6 +268,29 @@ internal abstract record Statement
     /// <param name="SourceCount">How many elements are read at most.</param>
     public sealed record TransferStorage(Expression Target, Expression TargetCount, Expression Source, Expression SourceCount) : Statement;
 
+    /// <summary>
+    /// The product of two matrices worked out by the runtime's kernel, as
+    /// <c>MATMUL</c> gives it, where both lie with the rows of a column one
+    /// after another. No program writes this as a statement.
+    /// </summary>
+    /// <param name="Left">The first element of the first matrix.</param>
+    /// <param name="LeftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+    /// <param name="Right">The first element of the second matrix.</param>
+    /// <param name="RightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+    /// <param name="Product">The first element of the temporary array the product is stored to, column after column.</param>
+    /// <param name="Rows">How many rows the first matrix and the product have.</param>
+    /// <param name="Columns">How many columns the second matrix and the product have.</param>
+    /// <param name="Shared">How many columns the first matrix has, and rows the second.</param>
+    public sealed record MultiplyMatrices(
+        Expression Left,
+        Expression LeftColumnStride,
+        Expression Right,
+        Expression RightColumnStride,
+        Expression Product,
+        Expression Rows,
+        Expression Columns,
+        Expression Shared) : Statement;
+
     /// <summary><c>FORMAT</c>: a format that statements of the unit name by this statement's label.</summary>
     /// <param name="Text">
     /// The format as it is written, from its opening parenthesis to its

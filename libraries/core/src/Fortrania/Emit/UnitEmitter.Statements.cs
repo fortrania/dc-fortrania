@@ -208,6 +208,22 @@ internal sealed partial class UnitEmitter
                     ])));
                 break;
 
+            // The runtime's kernel, given where the matrices lie.
+            case Statement.MultiplyMatrices product:
+                _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(
+                    "MultiplyMatrices",
+                    [
+                        new TreeExpression.AddressOf(Value(product.Left).Node),
+                        Value(product.LeftColumnStride).Node,
+                        new TreeExpression.AddressOf(Value(product.Right).Node),
+                        Value(product.RightColumnStride).Node,
+                        new TreeExpression.AddressOf(Target(product.Product).Node),
+                        Value(product.Rows).Node,
+                        Value(product.Columns).Node,
+                        Value(product.Shared).Node,
+                    ])));
+                break;
+
             case Statement.LogicalIf logical:
                 var condition = Condition(logical.Condition);
                 _body.Begin();

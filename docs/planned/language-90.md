@@ -303,7 +303,9 @@ speed that follows.
     differ in the last bit; they are not planned.
 - **A short statement stays a plain loop**: a call the compiler cannot
   write in place costs more than three elements do. Where the line is,
-  is to be measured.
+  is to be measured for each routine; for the product of matrices there
+  is none, as a call costs no more than the loops from two by two up,
+  [`docs/design/optimization.md`](../design/optimization.md).
 - **Plain `DO` loops are served by it too.** The loops that take the
   time in the libraries counted are those of their innermost routines,
   written as FORTRAN 77 writes them. What sees that a loop is of the

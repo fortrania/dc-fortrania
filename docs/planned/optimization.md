@@ -2,9 +2,10 @@
 
 What compilers do to make a program faster, set against what the
 translation does, and what is to be done of each. One of the parts of what
-is planned, which [`PLANNED.md`](../../PLANNED.md) lists. Nothing of it is
-built yet beyond what the rows say the translation does; when a part is,
-its reasoning moves to `docs/design/optimization.md`.
+is planned, which [`PLANNED.md`](../../PLANNED.md) lists. What is built of it,
+the kernel's first routine, is in
+[`docs/design/optimization.md`](../design/optimization.md), where the
+reasoning of each part moves when it is built.
 
 The kernel these plans lean on, the part of the runtime written for
 several elements at once, is planned in [`language-90.md`, *Speed,
@@ -92,19 +93,185 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
   the instruction are few: every one of 64-bit ARM, those of the x64
   architecture made since 2013, and IBM's of the z family that the
   platform runs on all have it.
-- **How a program chooses a tier** is settled with the fused tier's
-  first routine. Two ways are at hand: a switch the process reads once,
-  as the kernel's plan has it; or a class of the runtime's that derives
-  from `Fortran` and hides some of its members, which a generated file
-  takes in by a second `using static` line beside the first. The second
-  was tried: C# then calls the derived class's member wherever both
-  fit, and the base's everywhere else. A test would hold every hiding
-  member to the parameters of the one it hides, since a member that
-  differs is passed over without a word.
+- **A program chooses its tier as it runs**, by one switch the process
+  reads once: [*Choosing the tier, and what runs
+  it*](#choosing-the-tier-and-what-runs-it). The other way tried, a
+  class of the runtime's that derives from `Fortran` and hides some of
+  its members, taken in by a second `using static` line, chooses when
+  translating, so a library translated once could not be judged by both
+  tiers.
 - **Neither tier changes what the language fixes.** What a program is
   told by its results beyond their last bits, a count of calls, a sign,
   a not-a-number, is the reference compiler's without optimization, or
   a row of [`VARIANCES.md`](../../VARIANCES.md).
+
+## Choosing the tier, and what runs it
+
+Two things are chosen apart: which bits a routine gives, its tier, and
+how the processor works them out, its path. The tier is a guarantee, and
+the program's to choose; the path is speed alone, and the platform's.
+Compilers join the two in one option, as `-Ofast`, ifx's default and
+nvfortran's `-fast` do, which is where their surprises come from; and
+there is no level of optimization to choose here, since the standard
+tier is always as fast as its bits allow.
+
+- **The standard tier guarantees the textbook's bits.** Every operation
+  IEEE 754 defines, the four of arithmetic and the square root among
+  them, is rounded once, where and in the order the program writes it,
+  parentheses kept, and a sum is taken from nothing in the definition's
+  order. The language lets a compiler take more freedom than that; this
+  tier takes none of it. Where IEEE 754 leaves a result open, as it
+  does the mathematical functions, the reference compiler's result is
+  the one set against, and [`VARIANCES.md`](../../VARIANCES.md) has
+  where it is not met.
+- **The fused tier guarantees Fortrania's choice, the same everywhere.**
+  Fortrania chooses what is fused and in what order, routine by
+  routine, under the rule above of coming at least as near the exact
+  result, and fixes it: the same bits on every machine and every path.
+  So a fused order never follows the width of the processor's vectors,
+  and the plain path fuses too, in software where the processor has no
+  instruction, as the fallback above has it.
+- **Fused takes in every kind of joining that changes bits**: a product
+  and a sum in one rounding; a sum taken in several parts; work joined
+  across statements or routines where the joining changes an order.
+  Joining that keeps every element's order, loops run as one, a product
+  used as it is made, changes no bit and is the standard tier's, with
+  no switch. One switch is enough because a program chooses the
+  guarantee and nothing below it: which kinds are fused is Fortrania's,
+  written in each routine's design, and no switch for each kind is
+  planned. The setting of the fallback above, two roundings where the
+  processor has no instruction, is the one other, and comes later.
+- **The switch is `FORTRANIA_EnableFusedArithmetic`**, in the manner of
+  the platform's `DOTNET_EnableHWIntrinsic`. A process reads it once: the
+  application's own setting, `Fortrania.EnableFusedArithmetic` in its
+  `runtimeconfig.json`, which a project file writes with a
+  `RuntimeHostConfigurationOption` item, and the environment variable
+  where that is unset; `1` or `true` to fuse, `0` or `false` not to.
+  Unset, the standard tier, until the fused tier becomes the default and
+  `0` is the way back. The variable's name is spelled exactly, since
+  Linux and FreeBSD tell its cases apart. It is declared a feature
+  switch, `FeatureSwitchDefinition`, so that a trimmed or ahead-of-time
+  build can fix it and leave the other tier out. A change after the
+  first read does nothing, so a process never mixes the two. Not "kernel
+  fusion": elsewhere that is the joining of kernels into one pass.
+- **The switch costs nothing in a loop, measured, with two rules.** The
+  platform's compiler, given a field read once and kept `readonly`, in a
+  helper written in line in a tight loop, left no check in the code it
+  recompiled with full optimization: a product and a sum, `vmulsd` and
+  `vaddsd`, with the switch off, and one `vfmadd213sd` with it on. A
+  method marked to be compiled for speed at its first call, and compiled
+  before the field was read, kept the check in the loop, on every
+  element. So generated code is never so marked, and goes the way that
+  leaves no check; and a routine of the kernel reads the switch once, as
+  it is entered, and calls the routine of the tier chosen, whose loops
+  never see it. A build ahead of time keeps the check in generated code
+  unless the switch is fixed when it is built.
+- **The path is the platform's.** `Simd` by default: vectors of 512 bits
+  where the platform uses them, then `Vector<T>` of the width it
+  chooses, then single elements; and `Plain`, one element at a time,
+  where it has no vectors. The platform's own settings choose:
+  `DOTNET_PreferredVectorBitWidth` the width, and
+  `DOTNET_EnableHWIntrinsic=0` no vectors at all, which runs the plain
+  routines and is how a result is diagnosed, since under the standard
+  tier they give the same bits. Fortrania adds no setting of its own for
+  the path: it changes speed and never a bit.
+- **The translation offers both tiers, and the process chooses.** Where
+  the generated code itself is fused, the translator writes what allows
+  either: a helper of the runtime for one operation, which the
+  platform's compiler writes in line, as measured above; and a loop
+  whose order changes written twice, with one check before it. A
+  setting of the translation may write the standard tier's alone, which
+  is smaller.
+
+### In the runtime: paths as classes, tiers as a type
+
+Each routine of the kernel has one body for each path, and the tier is a
+type parameter, a structure the platform's compiler builds the body for
+once for each tier, so that one loop serves both:
+
+```text
+Fortran.MultiplyMatrices                 public, what generated code calls
+FortranKernel.MultiplyMatrices<T>        reads the switch once: StandardArithmetic<T> or FusedArithmetic<T>
+ |- Simd.MultiplyMatrices<T, TArithmetic>    512 bits, then Vector<T>, then single elements
+ `- Plain.MultiplyMatrices<T, TArithmetic>   one element at a time: the definition
+IFortranArithmetic<T>                    a product and a sum, of one value, of Vector<T>, of Vector512<T>
+ |- StandardArithmetic<T>                (a * b) + c
+ `- FusedArithmetic<T>                   FusedMultiplyAdd for float and double; (a * b) + c otherwise
+Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the same two structures
+```
+
+- **Measured on one loop with the tier as a type**: `double` under the
+  standard structure gave `vmulpd` and `vaddpd`, with `vmulsd` and
+  `vaddsd` for the last elements; under the fused one `vfmadd213pd` and
+  `vfmadd213sd`; and `int` under the fused one `vpmulld` and `vpaddd`.
+  No call and no check is left. Integers have nothing to fuse, as their
+  products are exact, and take the standard tier's operation by
+  themselves. The platform's own routines over spans are built the same
+  way, an operator as a structure given to one loop.
+- **Tests, for each tier**: the `Simd` path the `Plain` one's bytes;
+  `Plain` under the standard tier the textbook's, so the reference
+  compiler's; and `Plain` under the fused tier judged by its error
+  against the exact result. The theories the kernel has gain the tier as
+  a parameter.
+- **A routine whose fused order differs in shape**, a sum taken in
+  several parts, is more than one operation changed. The structure may
+  carry a constant the compiler drops for each tier, or the routine have
+  a body for each; settled with the first such routine.
+- **Each family of routines in a file of its own**, the paths and the
+  definitions of `MATMUL` together, with the sizes it is tuned by, so
+  that a routine is tuned without touching another. The block sizes now
+  in `FortranKernel` move with `MATMUL`.
+- **The names.** `Simd` is what the processors' makers, the compilers
+  and the platform's documents call work on many elements by one
+  instruction. Not "vectorized", since in Fortran a vector is an array of
+  one dimension, as in "a vector given first"; not "tensor", which in
+  the platform's routines over spans names the data and not the
+  technique, and on a graphics processor names its units for products
+  of matrices; not "accelerated", which elsewhere means a device beside
+  the processor.
+
+### A device beside the processor, far off
+
+A graphics processor would be another path, and would keep the tiers as
+they are. Not planned beyond what follows.
+
+- **One contract, many devices.** The interfaces differ too much to be
+  one path: CUDA, HIP, Metal, Vulkan, OpenCL, DirectX and SYCL, each with
+  its own language, platforms and defaults. What is one is the contract:
+  a routine's parameters, the tiers' guarantees, and the tests against
+  `Plain` under each tier. The basic linear algebra routines are the
+  precedent: one interface, and the reference routines, OpenBLAS, MKL and
+  cuBLAS behind it.
+- **Each device a package of its own**, named for what it uses, `Cuda`
+  first if any, which an application takes in and registers on a
+  context, as it gives a context its files and its heap; nothing of it
+  in the runtime. Generated code holds its context already, and gives it
+  to a routine of the kernel as one more argument. The tier is the
+  process's, a constant inside every loop; the device is the context's,
+  asked once for each call, so it can be an object, and two contexts
+  can have two devices, or none.
+- **The path is chosen call by call**: the device, where one is
+  registered, takes the routine, its type and its tier, the work is
+  large enough to pay for copying to it and back, with a size for each
+  routine on each device, and the device is well; else `Simd` where the
+  platform has vectors; else `Plain`. Every path gives a tier's bits, so
+  falling back changes only speed, a device out of memory or its driver
+  failing included; and so a device that cannot give a tier's bits for a
+  routine declines it, and never gives something near them.
+- **What makes a device pay is data kept on it** between calls, which
+  is a heap's whose memory lives on the device: [`memory.md`, *A
+  context's native memory comes from one
+  heap*](memory.md#a-contexts-native-memory-comes-from-one-heap).
+- **The textbook's bits are there to be had.** A thread for each element
+  of a product, adding its products in order, is many results at once,
+  which keeps the bits, and is what such a processor does best. What is
+  to be turned off is its compilers' defaults: CUDA joins a product and
+  a sum in one rounding unless told not to, and its options for speed
+  take small numbers of single precision as zero.
+- **What it would gain is unmeasured.** The libraries translated work in
+  double precision, which the graphics processors of an ordinary machine
+  run at a thirty-second to a sixty-fourth of their speed in single, and
+  those made for data centres at full speed.
 
 ## What was measured
 
@@ -176,6 +343,14 @@ larger than it writes in line.
   keeps the order; the fused tier is to take a sum in a fixed number of
   parts, the same whatever the processor, so that it is the same bits
   on every machine, as the kernel's plan has it.
+- **A sum over the images of a coarray**, `CO_SUM` and the like, from
+  Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
+  by, leaves the order to the library, so a result may change with how
+  many processes there are. The standard tier is to add the images'
+  values in the images' order, whatever carries them; the fused tier in
+  a shape of Fortrania's choosing, a tree say, and the same shape on
+  every transport. Otherwise a transport would change bits, which no
+  path may. With the coarrays, in [`ROADMAP.md`](../../ROADMAP.md).
 - **Many elements at once, each worked out alone.** Both compilers at
   `-O2` and above; it changes no bits, and the standard tier is to do
   it wherever a measurement shows it pays.
@@ -186,10 +361,14 @@ larger than it writes in line.
   never writes in line: [`VARIANCES.md`, *Where a result is one of
   several*](../../VARIANCES.md#where-a-result-is-one-of-several). ifx has
   its own order, and `/Qopt-matmul` hands the product to a library of
-  linear algebra. Planned: a standard routine of the kernel, blocked and
+  linear algebra. Built: the standard routine of the kernel, blocked and
   over many elements at once with the definition's order kept in each,
-  which the lowering calls for arrays that lie together; and a fused one
-  beside it.
+  which the lowering calls for arrays whose rows lie together,
+  [`docs/design/optimization.md`](../design/optimization.md). Planned:
+  the blocks copied together before they are worked on, which was slower
+  on the one processor tried and is to be tried on others; and a fused
+  routine beside it. The widest vectors need nothing of the kernel: it
+  takes the width the host gives the process, the design says how.
 
 ### Functions of the language
 
