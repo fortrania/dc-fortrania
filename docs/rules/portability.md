@@ -1,7 +1,8 @@
 # Portability
 
-Applies when reading or writing binary data, using hardware intrinsics, or
-touching anything that differs by operating system, processor or byte order.
+Applies when reading or writing binary data, using hardware intrinsics,
+writing a test whose expected values depend on the byte order, or touching
+anything that differs by operating system, processor or byte order.
 
 ## The rule
 
@@ -13,18 +14,73 @@ program runs or made not to matter.
 
 ## Byte order
 
-**Hand-written code never assumes a byte order.** That is the whole rule.
-Nothing more is needed because a file format that records its own byte
-order, as the binary files of the reference sources do, is converted by the
-code that reads it, and that code is translated with the rest.
+**Hand-written code never assumes a byte order.** A file format that
+records its own byte order, as the binary files of the reference sources
+do, is converted by the code that reads it, and that code is translated
+with the rest.
 
-- Where hand-written code turns bytes into a wider type or back — the
-  runtime's unformatted file input and output is the main place — it goes
-  through `System.Buffers.Binary.BinaryPrimitives` or checks
-  `BitConverter.IsLittleEndian`. It never reinterprets a span as a wider type
-  on the assumption that the machine is little-endian.
+**What a program sees as bytes follows the machine's order; what it sees
+only as numbers is the same on every machine.** A program built by the
+reference compiler reads the bytes of its own memory in the order of the
+machine it runs on, and the runtime does the same wherever a program can
+see them:
+
+- a Hollerith constant given to a number, which `Fortran.Hollerith<T>`
+  reads in the machine's order;
+- storage that `EQUIVALENCE` shares between text and a number, or between
+  numbers of two types, and a number passed where a procedure takes
+  another type;
+- an unformatted record and its counts, written in the machine's order
+  unless `CONVERT=` names one, where `NATIVE` is the machine's order and
+  `SWAP` the other.
+
+Where a program sees only numbers, the answer does not depend on the
+machine. `RANDOM_SEED` takes the seed's integers in one fixed layout, so a
+seed gives the same numbers everywhere, where the reference compiler's
+differ on a big-endian machine:
+[`random-seed-byte-order`](../../VARIANCES.md#random-seed-byte-order).
+
+**How hand-written code turns bytes into numbers:**
+
+- Where it turns bytes into a wider type or back, it goes through
+  `System.Buffers.Binary.BinaryPrimitives`, checks
+  `BitConverter.IsLittleEndian`, or reads in the machine's order because
+  the machine's order is what is meant, as a record's count is. It never
+  reinterprets a span as a wider type on the assumption that the machine
+  is little-endian.
+- Reading bytes as a wider type is free of the order where the value is
+  only copied, compared for equality, or compared with a value whose bytes
+  are all alike, as the runtime's text routines compare with blanks. A
+  comparison for order, a shift or any other arithmetic is not.
+- Nothing wider than a byte is taken from the assembly's image, which
+  stores constant data little-endian. A character constant is bytes, and
+  its address is taken as it stands: [*A character constant's address is
+  taken as it
+  stands*](../design/emitted-code.md#a-character-constants-address-is-taken-as-it-stands).
 - A new file is written in the byte order of the machine writing it, as a
   program built by the reference compiler writes it.
+
+**A test says which order it means.** A test whose expected value is bytes
+in the machine's order builds them in that order, as the runtime's tests do
+through `MachineBytes`, or names the order it means. A test whose expected
+value depends on the order gives one for each, as the reference compiler's
+programs print on each. Bytes taken on a little-endian machine and written
+into a test as they stood are the mistake to avoid: on a big-endian
+machine, a record's count of 33 written little-endian reads as 553,648,128,
+and the test sets out to read half a gigabyte.
+
+**What the reference compiler does on each order**, measured with gfortran
+on x64 Linux and on s390x Linux under QEMU:
+
+| What the program prints | x64 | s390x |
+|---|---|---|
+| The bytes of the integer 1 | `01 00 00 00` | `00 00 00 01` |
+| `4HABCD` given to an integer, in hexadecimal | `44434241` | `41424344` |
+| An integer sharing the storage of `'ABCD'` by `EQUIVALENCE` | `44434241` | `41424344` |
+| `TRANSFER` of the double precision 1 to two integers | `00000000 3FF00000` | `3FF00000 00000000` |
+| An unformatted record of the integer 258 | `04 00 00 00 02 01 00 00 04 00 00 00` | `00 00 00 04 00 00 01 02 00 00 00 04` |
+| The same, with `CONVERT='LITTLE_ENDIAN'` or `'BIG_ENDIAN'` | the order named | the order named |
+| The first reals after `RANDOM_SEED(PUT=)`, as bits | `3EF9768A 3C541D80 3F438513` | `3F0C2B73 3DACB218 3EDA8D60` |
 
 ## Where a program differs by platform
 
@@ -92,14 +148,47 @@ the cross-platform `Vector128<T>`, `Vector256<T>` and `Vector512<T>` API, which
 serves x64 and ARM64 from one implementation, over an instruction set named
 directly; name one directly only where a measurement shows the difference. A
 vector path that depends on element order within a lane is checked on both
-byte orders or guarded so that big-endian machines take the scalar path.
+byte orders, by *How big-endian is checked* below, or guarded so that
+big-endian machines take the scalar path.
 
-## What is not yet verified
+## How big-endian is checked
 
-No big-endian machine is available to the build, so big-endian support is by
-construction and not by test. A test that reads a file of the non-native
-order exercises the conversions and is welcome, but optional. Wherever
-compatibility is claimed, say that it has not been run on big-endian
-hardware. The same holds for 32-bit ARM, under *Alignment* above.
+**The workflow `Big-endian` runs the tests on an emulated big-endian
+machine**, an s390x Linux under QEMU, in a container on an x64 runner. The
+runtime's, the translator's and the command's tests are built on the
+runner and run there, each project in a job of its own; the translator's
+and the command's translate programs, compile them and run them there, end
+to end. The build's tests are left out, since they drive a whole SDK. It is
+started by hand, from the repository's Actions, at a checkpoint and before
+a change to a path under *Byte order* is merged, and never by a change: a
+run takes a few minutes, against the seconds the tests take on the runner.
+
+**.NET on s390x is Mono's runtime**, Ubuntu's build of it, and not the one
+.NET runs on elsewhere. A failure there may be Mono's and not the byte
+order's, and under Mono a character constant is not read-only:
+[*A store the language forbids does what it does in a compiled
+program*](../design/emitted-code.md#a-store-the-language-forbids-does-what-it-does-in-a-compiled-program).
+
+What the workflow needs, each learned from a run that failed without it:
+
+- **QEMU 11.0 or later.** Before it, QEMU has no `DIVIDE TO INTEGER`, the
+  instruction Mono takes for `MOD` of two reals, and a program that asks
+  for one stops. The runner's Ubuntu has 8.2, so the workflow installs QEMU
+  in a container of Ubuntu 26.10 and registers it with the flag that keeps
+  the emulator open for every container after.
+- **The images from Amazon's copy of the official Ubuntu images**, since
+  Docker Hub refuses a runner's pulls at times.
+- **The ASP.NET Core runtime beside .NET's**, since the test projects take
+  that framework.
+- **The tests run as the runner's user.** Root may write a file that may
+  only be read, which two tests check is refused.
+- **The order is checked with `od`**, since `lscpu` there reports the order
+  of the runner's own system.
+
+**Emulation is not hardware.** Nothing has run on a big-endian processor
+itself, and a fault of QEMU's or of Mono's port shows as a failure here.
+Wherever compatibility is claimed, say that it has been run under
+emulation and not on big-endian hardware. 32-bit ARM, under *Alignment*
+above, is neither run nor emulated.
 
 [*A variable off its alignment is read as unaligned*]: ../planned/emitted-code.md#a-variable-off-its-alignment-is-read-as-unaligned
