@@ -1,7 +1,7 @@
 !> feature: `SUM` and `PRODUCT`
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 930
 program main
   real :: a(4)

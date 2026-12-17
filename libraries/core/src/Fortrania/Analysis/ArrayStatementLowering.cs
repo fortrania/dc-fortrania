@@ -34,7 +34,7 @@ namespace Fortrania.Analysis;
 /// of the rest.
 /// </para>
 /// </remarks>
-internal sealed class ArrayStatementLowering
+internal sealed partial class ArrayStatementLowering
 {
     private static readonly Expression One = new Expression.Literal(DataType.Integer, "1");
     private static readonly Expression Zero = new Expression.Literal(DataType.Integer, "0");
@@ -112,6 +112,11 @@ internal sealed class ArrayStatementLowering
             var hoisted = new List<Construct>();
             construct = HoistCalls(construct, hoisted);
             lowered.AddRange(hoisted);
+
+            // What a function over arrays gave the statement as a temporary
+            // array is given back once the statement has run.
+            var released = _releasedAfter.ToList();
+            _releasedAfter.Clear();
             switch (construct)
             {
                 case Construct.Simple { Statement: { Statement: Statement.Assignment assignment } parsed } when IsArray(assignment.Target):
@@ -189,6 +194,18 @@ internal sealed class ArrayStatementLowering
                 default:
                     lowered.Add(construct);
                     break;
+            }
+
+            if (released.Count > 0)
+            {
+                var source = ToPlain(construct switch
+                {
+                    Construct.Simple simple => simple.Statement.Source,
+                    Construct.If block => block.End.Source,
+                    Construct.Loop loop => loop.End.Source,
+                    _ => written is Construct.Simple first ? first.Statement.Source : _table.Unit.End.Source,
+                });
+                lowered.AddRange(Release(released).Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, source))));
             }
         }
 
@@ -287,11 +304,16 @@ internal sealed class ArrayStatementLowering
     // IF whose statement has such a reference becomes a block, so that
     // the function is called only where the condition holds; the
     // condition of an ELSE IF or a DO WHILE, worked out again and again,
-    // is refused it for now.
+    // is refused it for now. A function over arrays the language supplies,
+    // SUM and its like, is worked out before the construct the same way.
     private Construct HoistCalls(Construct construct, List<Construct> hoisted)
     {
         switch (construct)
         {
+            // What declares, and a statement function, which is worked
+            // out where it is referenced, have nothing to work out before.
+            case Construct.Simple { Statement: var declaring } when IsSpecification(declaring):
+                return construct;
             case Construct.Simple { Statement: { Statement: Statement.LogicalIf test } parsed } when HasHoisted(test.Body):
                 var plain = ToPlain(parsed.Source);
                 return HoistCalls(
@@ -305,13 +327,13 @@ internal sealed class ArrayStatementLowering
                 foreach (var branch in block.Branches.Skip(1).Where(branch => HasHoisted(branch.Header.Statement)))
                 {
                     throw new SourceLocation(branch.Header.Source.Line, null).Error(
-                        "The condition of an ELSE IF calls a function given an array worked out, which is not handled yet; work it out before the IF.");
+                        "The condition of an ELSE IF calls a function over arrays or one given an array worked out, which is not handled yet; work it out before the IF.");
                 }
 
                 return block with { Branches = [block.Branches[0] with { Header = Hoist(block.Branches[0].Header, hoisted) }, .. block.Branches.Skip(1)] };
             case Construct.Loop { Header.Statement: Statement.DoWhile } loop when HasHoisted(loop.Header.Statement):
                 throw new SourceLocation(loop.Header.Source.Line, null).Error(
-                    "The condition of a DO WHILE calls a function given an array worked out, which is not handled yet; work it out in the loop.");
+                    "The condition of a DO WHILE calls a function over arrays or one given an array worked out, which is not handled yet; work it out in the loop.");
             case Construct.Loop loop:
                 return loop with { Header = Hoist(loop.Header, hoisted) };
             default:
@@ -322,9 +344,10 @@ internal sealed class ArrayStatementLowering
     // A reference to a function of the program's given an array that is
     // to be worked out.
     private bool IsHoisted(Expression expression) =>
-        expression is Expression.Reference call
-        && _table.Find(call.Identifier) is { Kind: SymbolKind.ExternalFunction }
-        && call.Arguments.Any(IsWorkedOut);
+        IsReduction(expression)
+        || (expression is Expression.Reference call
+            && _table.Find(call.Identifier) is { Kind: SymbolKind.ExternalFunction }
+            && call.Arguments.Any(IsWorkedOut));
 
     private bool HasHoisted(Statement statement)
     {
@@ -338,6 +361,36 @@ internal sealed class ArrayStatementLowering
         var at = new SourceLocation(parsed.Source.Line, null);
         var plain = ToPlain(parsed.Source);
         var start = hoisted.Count;
+
+        // A function over arrays in a list given what an implied DO there
+        // varies would be another value at each turn.
+        HashSet<string> varying = parsed.Statement switch
+        {
+            Statement.Read read => GetControlVariables(read.Items),
+            Statement.Write write => GetControlVariables(write.Items),
+            Statement.Print print => GetControlVariables(print.Items),
+            _ => [],
+        };
+
+        // Those over arrays first, each after those inside it, so that a
+        // function of the program's given one is given its value.
+        Expression? ReplaceReduction(Expression expression)
+        {
+            if (!IsReduction(expression))
+            {
+                return null;
+            }
+
+            var reduction = (Expression.Reference)expression;
+            if (NameWalker.NamesIn(reduction).FirstOrDefault(varying.Contains) is { } varied)
+            {
+                throw at.Error($"{reduction.Identifier} in a list is given {varied}, which an implied DO there varies; that is not handled yet.");
+            }
+
+            reduction = reduction with { Arguments = [.. reduction.Arguments.Select(argument => SyntaxRewriter.Rewrite(argument, ReplaceReduction))] };
+            return HoistReduction(reduction, hoisted, at, plain);
+        }
+
         Expression? Replace(Expression expression)
         {
             if (!IsHoisted(expression))
@@ -360,7 +413,8 @@ internal sealed class ArrayStatementLowering
             return value;
         }
 
-        var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, Replace));
+        var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, ReplaceReduction));
+        statement = SyntaxRewriter.Rewrite(statement, expression => SyntaxRewriter.Rewrite(expression, Replace));
         if (hoisted.Count == start)
         {
             return parsed;
@@ -387,7 +441,7 @@ internal sealed class ArrayStatementLowering
     // memory of its own before a procedure is given it: one written out,
     // what TRANSFER gives, or an expression of arrays. A whole array and
     // a section are passed as they lie.
-    private bool IsWorkedOut(Expression argument) => IsMade(argument) || (HasArray(argument) && !IsArray(argument));
+    private bool IsWorkedOut(Expression argument) => argument is not Expression.NamedArgument && (IsMade(argument) || (HasArray(argument) && !IsArray(argument)));
 
     // An argument worked out into a temporary array, with what does it
     // added to what comes before the call; the name of the array.
@@ -422,7 +476,7 @@ internal sealed class ArrayStatementLowering
         var count = loops
             .Select(Expression (loop) => Add(loop.IsCounted ? loop.To : Subtract(loop.To, loop.From), One))
             .Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
-        var copy = TakeTemporary(_typer.ResolveType(ToFirstElement(argument, at), at), Fold(count, at), prelude, temporaries, at);
+        var copy = TakeTemporary(ResolveType(ToFirstElement(argument, at), at), Fold(count, at), prelude, temporaries, at);
         var place = new Expression.Name(MakeName("I", DataType.Integer));
         prelude.Add(new Statement.Assignment(place, Zero));
         before.AddRange(prelude.Select(ToSimple));
@@ -503,7 +557,7 @@ internal sealed class ArrayStatementLowering
             }
 
             var items = constructor.Items.Select(item => LowerFunctions(item, at)).ToList();
-            var written = Take(_typer.ResolveType(items[0], at), ToNumber(items.Count));
+            var written = Take(ResolveType(items[0], at), ToNumber(items.Count));
             before.AddRange(items.Select(Statement (item, index) =>
                 new Statement.Assignment(new Expression.Reference(written.Symbol.Name, [ToNumber(index + 1)]), item)));
             return written;
@@ -527,9 +581,9 @@ internal sealed class ArrayStatementLowering
         var mold = transfer.Arguments[1];
         var type = mold switch
         {
-            Expression.ArrayConstructor { Items: [var item, ..] } => _typer.ResolveType(item, at),
+            Expression.ArrayConstructor { Items: [var item, ..] } => ResolveType(item, at),
             _ when GetOperand(mold, at) is { } array => array.Symbol.Type!.Type,
-            _ => _typer.ResolveType(mold, at),
+            _ => ResolveType(mold, at),
         };
         var running = source.Subscripts.Single(subscript => subscript.IsAxis);
         var size = LowerFunctions(transfer.Arguments[2], at);
@@ -765,28 +819,24 @@ internal sealed class ArrayStatementLowering
             ? LowerFunction(call, at)
             : null);
 
-    private Expression.Reference LowerFunction(Expression.Reference call, SourceLocation at)
+    // The runtime takes the simplest: an array or a section that runs in
+    // one dimension, given nothing else but the dimension of MAXLOC and
+    // MINLOC, which is the first. Anything else is left to be worked out
+    // before its statement, as SUM is.
+    private Expression.Reference? LowerFunction(Expression.Reference call, SourceLocation at)
     {
-        _hasLowered = true;
         var name = call.Identifier;
         var isPlace = name is "MAXLOC" or "MINLOC";
-        if (isPlace && call.Arguments.Count == 1)
+        if (call.Arguments.Count != (isPlace ? 2 : 1)
+            || call.Arguments.Any(argument => argument is Expression.NamedArgument)
+            || (isPlace && ToLinear(call.Arguments[1], at) is not { IsConstant: true, Constant: 1 })
+            || GetOperand(call.Arguments[0], at) is not { } operand
+            || operand.Subscripts.Count(subscript => subscript.IsAxis) != 1)
         {
-            throw at.Error($"{name} with no dimension gives an array of places, which is not handled yet; {name} ( X, 1 ) gives the place in an array of one dimension.");
+            return null;
         }
 
-        if (call.Arguments.Count != (isPlace ? 2 : 1) || (isPlace && ToLinear(call.Arguments[1], at) is not { IsConstant: true, Constant: 1 }))
-        {
-            throw at.Error($"{name} is taken over one dimension with nothing left out; a dimension other than the first, or a mask, is not handled yet.");
-        }
-
-        var operand = GetOperand(call.Arguments[0], at) ?? throw at.Error(HasArray(call.Arguments[0])
-            ? $"{name} of an expression of arrays is not handled yet; it is taken of an array or a section of one."
-            : $"{name} is taken of an array or a section of one.");
-        if (operand.Subscripts.Count(subscript => subscript.IsAxis) != 1)
-        {
-            throw at.Error($"{name} over more than one dimension is not handled yet.");
-        }
+        _hasLowered = true;
 
         // What lies between one element of the section and the next: its
         // step, times the elements of every dimension before the one
@@ -978,10 +1028,13 @@ internal sealed class ArrayStatementLowering
     }
 
     // Statements inside the loops, the first loop innermost.
-    private static Construct Nest(List<LoopAxis> loops, IReadOnlyList<Statement> body, SourceStatement plain)
+    private static Construct Nest(List<LoopAxis> loops, IReadOnlyList<Statement> body, SourceStatement plain) =>
+        Nest(loops, [.. body.Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain)))], plain);
+
+    private static Construct Nest(IReadOnlyList<LoopAxis> loops, IReadOnlyList<Construct> body, SourceStatement plain)
     {
         Construct nested = null!;
-        IReadOnlyList<Construct> inner = [.. body.Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain)))];
+        var inner = body;
         foreach (var loop in loops)
         {
             nested = new Construct.Loop(
@@ -1254,7 +1307,7 @@ internal sealed class ArrayStatementLowering
             return expression;
         }
 
-        var type = _typer.ResolveType(expression, at);
+        var type = ResolveType(expression, at);
         if (type == DataType.Character)
         {
             // Text has a length a variable made here would have to be
@@ -1321,7 +1374,7 @@ internal sealed class ArrayStatementLowering
     {
         Expression.Name name => _table.Find(name.Identifier) is { IsArray: true, Kind: SymbolKind.Variable },
         Expression.Substring { Target: Expression.Name name } => _table.Find(name.Identifier) is { IsArray: true },
-        Expression.Reference reference => _table.Find(reference.Identifier) is { IsArray: true } && reference.Arguments.Any(argument => argument is Expression.Range),
+        Expression.Reference reference => FindSymbol(reference.Identifier) is { IsArray: true } && reference.Arguments.Any(argument => argument is Expression.Range),
         _ => false,
     };
 
@@ -1334,6 +1387,7 @@ internal sealed class ArrayStatementLowering
     {
         null or Expression.Literal or Expression.ComplexLiteral => false,
         Expression.Range or Expression.ArrayConstructor => true,
+        Expression.NamedArgument named => HasArray(named.Value),
         _ when IsArray(expression) || IsTransfer(expression) => true,
         Expression.Name => false,
         Expression.Unary unary => HasArray(unary.Operand),
@@ -1365,7 +1419,7 @@ internal sealed class ArrayStatementLowering
             Expression.Reference reference => (reference.Identifier, reference.Arguments),
             _ => throw new ArgumentOutOfRangeException(nameof(expression)),
         };
-        var symbol = _table.Find(name) ?? throw new ArgumentOutOfRangeException(nameof(expression));
+        var symbol = FindSymbol(name) ?? throw new ArgumentOutOfRangeException(nameof(expression));
         if (written is not null && written.Count != symbol.Dimensions.Count)
         {
             throw at.Error($"{name} has {symbol.Dimensions.Count} dimension(s), and {written.Count} subscript(s) are written.");

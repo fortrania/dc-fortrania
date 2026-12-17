@@ -149,9 +149,28 @@ internal sealed class ExpressionTyper
     {
         var intrinsic = Intrinsics.Find(reference.Identifier)!;
         var count = reference.Arguments.Count;
+
+        // MAXVAL and its like stand here only as the runtime takes them,
+        // every other form worked out before the statement; one given no
+        // array was not.
+        if (Intrinsics.IsOverArray(intrinsic.Name) && count != intrinsic.MinimumArguments)
+        {
+            throw at.Error($"{intrinsic.Name} is taken of an array, a section of one or an expression of arrays.");
+        }
+
         if (count < intrinsic.MinimumArguments || count > intrinsic.MaximumArguments)
         {
             throw at.Error($"{intrinsic.Name} is given {count} arguments, which it cannot take.");
+        }
+
+        // A function over arrays is worked out before the statement that
+        // has it, as the loops over its argument. One still standing here
+        // is given the type of what it gives, and refused where it is
+        // written: a unit of FORTRAN 77 may mean a procedure of its own by
+        // the name, which the translation then asks it to say.
+        if (Intrinsics.IsWorkedOutBefore(intrinsic.Name))
+        {
+            return intrinsic.Result ?? ResolveType(reference.Arguments[0] is Expression.NamedArgument named ? named.Value : reference.Arguments[0], at);
         }
 
         // What it gives is an array, which is taken only where a

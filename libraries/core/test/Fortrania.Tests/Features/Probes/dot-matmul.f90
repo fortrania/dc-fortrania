@@ -1,16 +1,12 @@
 !> feature: `DOT_PRODUCT`, `MATMUL` and `TRANSPOSE`
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: in part
 !> order: 940
+!> note: `DOT_PRODUCT`; not yet `MATMUL` or `TRANSPOSE`, which give an array.
 program main
-  real :: a(2,2), b(2,2), v(2), d
-  a(1,1) = 1.0
-  a(2,1) = 2.0
-  a(1,2) = 3.0
-  a(2,2) = 4.0
-  v = 1.0
-  d = dot_product(v, v)
-  b = matmul(a, a)
-  print '(5f6.1)', d, b
+  real :: v(3), w(3)
+  v = (/ 1.0, 2.0, 3.0 /)
+  w = (/ 4.0, -5.0, 6.0 /)
+  print '(f6.1)', dot_product(v, w)
 end program main

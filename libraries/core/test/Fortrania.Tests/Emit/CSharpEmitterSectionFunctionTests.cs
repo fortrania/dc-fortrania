@@ -59,12 +59,10 @@ public class CSharpEmitterSectionFunctionTests
     }
 
     [Theory]
-    [InlineData("      K = MAXLOC ( WORK ( 1:9 ) )", "MAXLOC with no dimension gives an array of places, which is not handled yet")]
-    [InlineData("      K = MAXLOC ( Q ( 1:4, 1:4 ), 2 )", "MAXLOC is taken over one dimension with nothing left out")]
-    [InlineData("      D = MAXVAL ( Q ( 1:4, 1:4 ) )", "MAXVAL over more than one dimension is not handled yet.")]
-    [InlineData("      D = MINVAL ( Q )", "MINVAL over more than one dimension is not handled yet.")]
-    [InlineData("      D = MAXVAL ( ABS ( WORK ( 1:9 ) ) )", "MAXVAL of an expression of arrays is not handled yet")]
-    [InlineData("      D = MAXVAL ( D )", "MAXVAL is taken of an array or a section of one.")]
+    [InlineData("      K = MAXLOC ( Q ( 1:4, 1:4 ), DIM = K )", "MAXLOC is taken along a dimension known only as the program runs, which is not handled yet.")]
+    [InlineData("      D = SUM ( WORK, KIND = 8 )", "SUM is given KIND=, which it does not take or which is not handled yet.")]
+    [InlineData("      D = MAXVAL ( Q, DIM = 3 )", "MAXVAL is taken along dimension 3 of what has 2.")]
+    [InlineData("      D = MAXVAL ( D )", "MAXVAL is taken of an array, a section of one or an expression of arrays.")]
     public void Emit_WhenAFunctionOverAnArrayIsOfAKindNotHandled_ShouldSayWhich(string statement, string expected)
     {
         // Act & Assert

@@ -37,11 +37,15 @@ internal static class Intrinsics
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
         "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR",
         "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
-        "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
+        "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
 
     // The functions that give one value from all of an array.
     private static readonly FrozenSet<string> OverArrays = new[] { "MAXLOC", "MINLOC", "MAXVAL", "MINVAL" }.ToFrozenSet(StringComparer.Ordinal);
+
+    // Those that are only ever worked out before the statement that has
+    // them, as the loops over their argument, and never typed as they stand.
+    private static readonly FrozenSet<string> WorkedOutBefore = new[] { "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL" }.ToFrozenSet(StringComparer.Ordinal);
 
     // Name, fewest and most arguments, the types the arguments may have, and
     // the result; a null result is the type of the arguments.
@@ -60,6 +64,15 @@ internal static class Intrinsics
         new("MINLOC", 3, 3, IRD, DataType.Integer),
         new("MAXVAL", 3, 3, IRD, null),
         new("MINVAL", 3, 3, IRD, null),
+
+        // Their like, which are worked out before the statement that has
+        // them and are never typed as they stand.
+        new("SUM", 1, 3, Numeric, null),
+        new("PRODUCT", 1, 3, Numeric, null),
+        new("DOT_PRODUCT", 2, 2, Numeric, null),
+        new("COUNT", 1, 2, [DataType.Logical], DataType.Integer),
+        new("ANY", 1, 2, [DataType.Logical], DataType.Logical),
+        new("ALL", 1, 2, [DataType.Logical], DataType.Logical),
 
         // The storage of one value read as another. It is written out
         // of every statement that has it before anything asks its type.
@@ -224,4 +237,8 @@ internal static class Intrinsics
     /// <summary>Tells whether a name is a function that gives one value from all of an array, <c>MAXLOC</c> and its like.</summary>
     /// <param name="name">The name, in upper case.</param>
     public static bool IsOverArray(string name) => OverArrays.Contains(name);
+
+    /// <summary>Tells whether a name is a function over arrays that is only ever worked out before the statement that has it, <c>SUM</c> and its like.</summary>
+    /// <param name="name">The name, in upper case.</param>
+    public static bool IsWorkedOutBefore(string name) => WorkedOutBefore.Contains(name);
 }

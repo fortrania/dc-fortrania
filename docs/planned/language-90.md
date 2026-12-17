@@ -62,8 +62,8 @@ What is still wanted:
 
 ## Arrays: what is still to build
 
-Statements over arrays, the functions that take the largest and the
-smallest of a section, array constructors, `TRANSFER` and temporary
+Statements over arrays, the functions that give one value from the
+elements of an array, array constructors, `TRANSFER` and temporary
 arrays are built: [*A statement over arrays is written as the loops it
 stands for, before anything else looks at the unit*][]. So are the
 descriptor and the allocatable array of a routine: [*An allocatable
@@ -74,9 +74,6 @@ name. What follows is the design for the rest, as discussions of
 
 ### The translator
 
-- **One value from all of an array** is loops written as `MAXVAL`'s
-  are: `SUM`, `PRODUCT`, `DOT_PRODUCT` and the rest of the functions
-  over arrays come the same way.
 - **A section passed to a routine of FORTRAN 77** is its address where
   its elements lie together, and is copied in and out through a
   temporary array where they do not.

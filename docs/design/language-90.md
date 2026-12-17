@@ -212,6 +212,32 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   unless all are. They are taken of an array or a section with one
   dimension that runs, `MAXLOC` and `MINLOC` with the dimension given,
   which makes the place a single number.
+- **Every other function that gives one value from the elements of an
+  array is worked out before the statement that has it**: `SUM`,
+  `PRODUCT`, `DOT_PRODUCT`, `COUNT`, `ANY`, `ALL`, and `MAXVAL` and its
+  like over more than one dimension, of an expression of arrays or with
+  a mask. It is the loops over its argument that FORTRAN 77 writes, into
+  a variable the statement then names, as a function of the program's
+  given an array worked out is called before its statement.
+  - The elements are taken in the order they lie, the first dimension
+    innermost, so that a sum adds them as the reference compiler's
+    program does and comes to the same bits.
+  - A mask is a condition at each turn. `DOT_PRODUCT` is the sum of the
+    products, the first taken as its conjugate where it is complex, and
+    for logicals whether any two that stand together both hold.
+  - With `DIM=`, along one dimension of an array of two, it gives an
+    array of one: worked out into a temporary array, of which the
+    statement reads a section, given back once the statement has run.
+    `MAXLOC` and `MINLOC` with no dimension give the subscripts of the
+    place, a temporary array of as many as the array has dimensions.
+  - What the runtime gives where nothing is taken holds here too: 0 for
+    a sum, 1 for a product, the least or the greatest number of the
+    type, the place none, and a value that is no number passed over
+    unless all are, the place then the first.
+  - One inside another is worked out first, `MAXVAL ( MAXVAL ( A,
+    DIM = 2 ), DIM = 1 )`. A logical `IF` whose statement has one
+    becomes a block, so that it is worked out only where the condition
+    holds.
 - **A section in a list that is read or written** is the implied `DO`
   over its elements that FORTRAN 77 writes. **An expression of arrays in
   a list that is written** is the implied `DO` over the shape of its
@@ -270,13 +296,15 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
 - **Not taken yet**, and refused by name: a section given to a
   function of the program's; an array as a subscript; text read from the array stored
   to; a whole array whose last dimension has no upper bound, which no
-  statement can mean; the functions above over more than one dimension,
-  of an expression of arrays, or with a mask; a function given an
-  array worked out in the condition of an `ELSE IF` or a `DO WHILE`,
-  worked out again at every turn, or one that gives text; a section given
+  statement can mean; a function over arrays, or one given an array
+  worked out, in the condition of an `ELSE IF` or a `DO WHILE`, worked
+  out again at every turn; a function given an array worked out that
+  gives text; a function over arrays in a list given what an implied
+  `DO` there varies, along a dimension known only as the program runs,
+  along one dimension of an array of more than two, of text, or given
+  `KIND=`; a section given
   to a procedure outside a statement over arrays; an array among the
-  values of an array constructor; `MAXLOC` and `MINLOC` with no
-  dimension given; `TRANSFER` with no size, of a single value, or of a
+  values of an array constructor; `TRANSFER` with no size, of a single value, or of a
   section whose elements do not lie together; and text in a temporary
   array, or stored to from another section of itself.
 
