@@ -197,7 +197,7 @@ written are two choices*][], has that step, which the checked ways of
 reaching memory need as well.
 
 Speed is taken up beside it, from what the functions over arrays have
-made worth it: first the kernel's standard tier, fast and with the
+made worth it: first the kernel's strict tier, fast and with the
 textbook's bits, begun with `MATMUL`; then the rest of
 [`docs/planned/optimization.md`](docs/planned/optimization.md), the fused
 tier and what can be seen of whole routines among them, by priority.

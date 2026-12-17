@@ -10,12 +10,12 @@ using System.Runtime.Intrinsics;
 namespace Fortrania.Runtime;
 
 /// <summary>
-/// The standard tier's arithmetic: the textbook's bits, every operation
+/// The strict tier's arithmetic: the textbook's bits, every operation
 /// rounded where the program writes it, so a product and a sum are two
 /// roundings and never one.
 /// </summary>
 /// <typeparam name="T">The type of an element.</typeparam>
-internal readonly struct StandardArithmetic<T> : IFortranArithmetic<T>
+internal readonly struct StrictArithmetic<T> : IFortranArithmetic<T>
     where T : unmanaged, INumber<T>
 {
     // The addend is the sum's first operand, as in the loops the lowering

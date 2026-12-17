@@ -19,7 +19,7 @@ namespace Fortrania.Runtime;
 /// the path says how the processor works them out, and is the platform's,
 /// by the vectors it has and uses. Every path gives a tier's bits, which
 /// the tests hold <see cref="Simd"/> to, against <see cref="Plain"/>.
-/// Only the standard tier is built: the textbook's bits, every operation
+/// Only the strict tier is built: the textbook's bits, every operation
 /// rounded where the program writes it and every sum taken in the
 /// definition's order. <c>docs/planned/optimization.md</c> has the tiers
 /// and how a program is to choose one. A routine takes addresses and
@@ -42,11 +42,11 @@ internal static unsafe partial class FortranKernel
     {
         if (Vector.IsHardwareAccelerated && Vector<T>.IsSupported)
         {
-            Simd.MultiplyMatrices<T, StandardArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            Simd.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
         }
         else
         {
-            Plain.MultiplyMatrices<T, StandardArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            Plain.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
         }
     }
 

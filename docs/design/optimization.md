@@ -12,7 +12,7 @@ kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
 The kernel is `FortranKernel`, internal to the runtime, and the generated
 code reaches its routines through `Fortran`, as it reaches the rest of the
-runtime. What is built of it is of the standard tier: every operation
+runtime. What is built of it is of the strict tier: every operation
 rounded where the program writes it, and every sum taken from nothing in the
 definition's order. So it works on many results at once and never on the
 terms of one result at once; a product and a sum are two instructions,
@@ -29,10 +29,10 @@ never one.
 - **The tier is a structure the routine is given as a type argument**,
   one of `IFortranArithmetic<T>`, which holds the operations whose
   rounding a tier decides, a product added to a sum among them, of one
-  value and of vectors of each width. `StandardArithmetic<T>` is the one
+  value and of vectors of each width. `StrictArithmetic<T>` is the one
   built. The platform's compiler builds a routine once for each structure
   and writes its operations in line, so the tier costs nothing: the
-  machine code of `MATMUL`'s tiles under the standard tier has the same
+  machine code of `MATMUL`'s tiles under the strict tier has the same
   instructions as when they were written with the operators, twelve
   products and twelve sums of vectors, and no call to the structure. The
   planned tier that may change bits is another structure, and the same
@@ -124,7 +124,7 @@ the mean of each:
 
 The translation's loops before the kernel took 6.2 s, in an earlier
 session. The library is free to take its sums in another order, which its
-results show it does, and the standard tier is not; the reference
+results show it does, and the strict tier is not; the reference
 compiler's loops written in line, with every option that makes them
 faster, are not blocked for the cache, and wait on memory. The reference
 compiler's times are of its `CPU_TIME`, which on Windows moves in steps of

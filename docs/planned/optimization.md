@@ -13,7 +13,7 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
 
 ## Two tiers, and the rule between them
 
-- **The standard tier is as fast as it can be made, and gives the
+- **The strict tier is as fast as it can be made, and gives the
   textbook's bits.** Every operation is rounded where the program writes
   it, a sum is taken from nothing in the order the definition has, and
   parentheses are kept. That is also what the reference compiler gives
@@ -32,29 +32,29 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
 - **It is to become the default**, as the platform uses the instructions
   a processor has without being asked, once its routines are built and
   measured. A program is then given the textbook's bits by choosing the
-  standard tier, and whatever is set against the reference compiler
+  strict tier, and whatever is set against the reference compiler
   chooses it: the comparisons of the libraries translated, the tests of
   the translator, and the programs tried against the reference
-  compiler's. Until then the standard tier is the default.
+  compiler's. Until then the strict tier is the default.
 - **Each tier is set against one thing, and the two make a chain.** The
   reference compiler's optimized build has no one answer to match: its
   digits are its processor's and its options'. So:
-  - **The standard tier is set against the reference compiler**, bit for
+  - **The strict tier is set against the reference compiler**, bit for
     bit, as everything here is, and [`VARIANCES.md`](../../VARIANCES.md)
     has every place it is not. Numbers are compared there by this tier.
-  - **The fused tier is set against the standard tier**, both measured
+  - **The fused tier is set against the strict tier**, both measured
     against the exact result by the exact referee the kernel's plan has.
     It is to come at least as near: its mean error over the tests no
     larger, its largest no larger, and its bound no larger where one is
-    known. Some elements may come out further than the standard tier's
+    known. Some elements may come out further than the strict tier's
     while the whole comes nearer; that is what nearer means for a sum.
   - **So a routine of the fused tier is no variance**: nearer than the
-    standard tier is nearer than the reference compiler without
+    strict tier is nearer than the reference compiler without
     optimization. What it does and how near it came is its design, in
     `docs/design/optimization.md` when it is built.
   - **The libraries translated judge it too, by their own tests.**
     Before the fused tier becomes the default, every test a library
-    translated passes with the standard tier passes with the fused one:
+    translated passes with the strict tier passes with the fused one:
     the toolkit's test families, each with the tolerance its authors
     chose, and the test programs of the linear algebra routines, each
     with its threshold on the ratio of a residual. There is no one
@@ -64,7 +64,7 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
     the libraries are, by hand, as they are today.
 - **What nearness does not settle is written down.** A value that is not
   a number, an infinity, the sign of a zero, and where a result
-  overflows or comes out too small for the type, are the standard
+  overflows or comes out too small for the type, are the strict
   tier's in the fused tier too. Where they cannot be, a product and a
   sum in one rounding that does not overflow where the product alone
   would, say, it is written in the routine's design; and it is a row of
@@ -112,10 +112,10 @@ how the processor works them out, its path. The tier is a guarantee, and
 the program's to choose; the path is speed alone, and the platform's.
 Compilers join the two in one option, as `-Ofast`, ifx's default and
 nvfortran's `-fast` do, which is where their surprises come from; and
-there is no level of optimization to choose here, since the standard
+there is no level of optimization to choose here, since the strict
 tier is always as fast as its bits allow.
 
-- **The standard tier guarantees the textbook's bits.** Every operation
+- **The strict tier guarantees the textbook's bits.** Every operation
   IEEE 754 defines, the four of arithmetic and the square root among
   them, is rounded once, where and in the order the program writes it,
   parentheses kept, and a sum is taken from nothing in the definition's
@@ -135,7 +135,7 @@ tier is always as fast as its bits allow.
   and a sum in one rounding; a sum taken in several parts; work joined
   across statements or routines where the joining changes an order.
   Joining that keeps every element's order, loops run as one, a product
-  used as it is made, changes no bit and is the standard tier's, with
+  used as it is made, changes no bit and is the strict tier's, with
   no switch. One switch is enough because a program chooses the
   guarantee and nothing below it: which kinds are fused is Fortrania's,
   written in each routine's design, and no switch for each kind is
@@ -147,7 +147,7 @@ tier is always as fast as its bits allow.
   `runtimeconfig.json`, which a project file writes with a
   `RuntimeHostConfigurationOption` item, and the environment variable
   where that is unset; `1` or `true` to fuse, `0` or `false` not to.
-  Unset, the standard tier, until the fused tier becomes the default and
+  Unset, the strict tier, until the fused tier becomes the default and
   `0` is the way back. The variable's name is spelled exactly, since
   Linux and FreeBSD tell its cases apart. It is declared a feature
   switch, `FeatureSwitchDefinition`, so that a trimmed or ahead-of-time
@@ -172,7 +172,7 @@ tier is always as fast as its bits allow.
   where it has no vectors. The platform's own settings choose:
   `DOTNET_PreferredVectorBitWidth` the width, and
   `DOTNET_EnableHWIntrinsic=0` no vectors at all, which runs the plain
-  routines and is how a result is diagnosed, since under the standard
+  routines and is how a result is diagnosed, since under the strict
   tier they give the same bits. Fortrania adds no setting of its own for
   the path: it changes speed and never a bit.
 - **The translation offers both tiers, and the process chooses.** Where
@@ -180,7 +180,7 @@ tier is always as fast as its bits allow.
   either: a helper of the runtime for one operation, which the
   platform's compiler writes in line, as measured above; and a loop
   whose order changes written twice, with one check before it. A
-  setting of the translation may write the standard tier's alone, which
+  setting of the translation may write the strict tier's alone, which
   is smaller.
 
 ### In the runtime: paths as classes, tiers as a type
@@ -188,31 +188,31 @@ tier is always as fast as its bits allow.
 Each routine of the kernel has one body for each path, and the tier is a
 type parameter, a structure the platform's compiler builds the body for
 once for each tier, so that one loop serves both. Built: the paths, the
-interface and the standard structure, and `MATMUL` in a file of its own,
+interface and the strict structure, and `MATMUL` in a file of its own,
 [`docs/design/optimization.md`](../design/optimization.md). Left: the
 fused structure, the switch the entry reads, and `Fortran.MultiplyAdd`.
 
 ```text
 Fortran.MultiplyMatrices                 public, what generated code calls
-FortranKernel.MultiplyMatrices<T>        reads the switch once: StandardArithmetic<T> or FusedArithmetic<T>
+FortranKernel.MultiplyMatrices<T>        reads the switch once: StrictArithmetic<T> or FusedArithmetic<T>
  |- Simd.MultiplyMatrices<T, TArithmetic>    512 bits, then Vector<T>, then single elements
  `- Plain.MultiplyMatrices<T, TArithmetic>   one element at a time: the definition
 IFortranArithmetic<T>                    a product and a sum, of one value, of Vector<T>, of Vector512<T>
- |- StandardArithmetic<T>                (a * b) + c
+ |- StrictArithmetic<T>                (a * b) + c
  `- FusedArithmetic<T>                   FusedMultiplyAdd for float and double; (a * b) + c otherwise
 Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the same two structures
 ```
 
 - **Measured on one loop with the tier as a type**: `double` under the
-  standard structure gave `vmulpd` and `vaddpd`, with `vmulsd` and
+  strict structure gave `vmulpd` and `vaddpd`, with `vmulsd` and
   `vaddsd` for the last elements; under the fused one `vfmadd213pd` and
   `vfmadd213sd`; and `int` under the fused one `vpmulld` and `vpaddd`.
   No call and no check is left. Integers have nothing to fuse, as their
-  products are exact, and take the standard tier's operation by
+  products are exact, and take the strict tier's operation by
   themselves. The platform's own routines over spans are built the same
   way, an operator as a structure given to one loop.
 - **Tests, for each tier**: the `Simd` path the `Plain` one's bytes;
-  `Plain` under the standard tier the textbook's, so the reference
+  `Plain` under the strict tier the textbook's, so the reference
   compiler's; and `Plain` under the fused tier judged by its error
   against the exact result. The theories the kernel has take the tier as
   a parameter already.
@@ -230,7 +230,15 @@ Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the
   the platform's routines over spans names the data and not the
   technique, and on a graphics processor names its units for products
   of matrices; not "accelerated", which elsewhere means a device beside
-  the processor.
+  the processor. `Plain` is a path and not a tier, since the fused tier
+  has a plain path too, its definition. The tier that keeps the textbook's
+  bits is strict, as Java's `strictfp` is, every operation rounded as IEEE
+  754 has it in the order written, and as the strict models of Intel's
+  and Microsoft's compilers are, which promise the flags of floating-point
+  exceptions and modes of rounding besides, as this does not. Not
+  "standard": here that is the standard of the language, which lets a
+  compiler take a sum in any order that is the same in mathematics, the
+  very freedom this tier refuses.
 
 ### A device beside the processor, far off
 
@@ -341,20 +349,20 @@ larger than it writes in line.
 ### Sums and their order
 
 - **A sum taken in several parts at once.** `-Ofast`, and ifx by
-  default, in a loop, in `SUM` and in `DOT_PRODUCT`. The standard tier
+  default, in a loop, in `SUM` and in `DOT_PRODUCT`. The strict tier
   keeps the order; the fused tier is to take a sum in a fixed number of
   parts, the same whatever the processor, so that it is the same bits
   on every machine, as the kernel's plan has it.
 - **A sum over the images of a coarray**, `CO_SUM` and the like, from
   Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
   by, leaves the order to the library, so a result may change with how
-  many processes there are. The standard tier is to add the images'
+  many processes there are. The strict tier is to add the images'
   values in the images' order, whatever carries them; the fused tier in
   a shape of Fortrania's choosing, a tree say, and the same shape on
   every transport. Otherwise a transport would change bits, which no
   path may. With the coarrays, in [`ROADMAP.md`](../../ROADMAP.md).
 - **Many elements at once, each worked out alone.** Both compilers at
-  `-O2` and above; it changes no bits, and the standard tier is to do
+  `-O2` and above; it changes no bits, and the strict tier is to do
   it wherever a measurement shows it pays.
 - **`MATMUL`.** The reference compiler's library takes several sums at
   once, in an order it picks for the processor as the program runs, and
@@ -363,7 +371,7 @@ larger than it writes in line.
   never writes in line: [`VARIANCES.md`, *Where a result is one of
   several*](../../VARIANCES.md#where-a-result-is-one-of-several). ifx has
   its own order, and `/Qopt-matmul` hands the product to a library of
-  linear algebra. Built: the standard routine of the kernel, blocked and
+  linear algebra. Built: the strict tier's routine of the kernel, blocked and
   over many elements at once with the definition's order kept in each,
   which the lowering calls for arrays whose rows lie together,
   [`docs/design/optimization.md`](../design/optimization.md). Planned:
@@ -383,7 +391,7 @@ larger than it writes in line.
   compilers do it at every setting, with as many bits as it takes and
   rounded once: `1.0000001 ** ( 2 ** 27 )` is 8,886,102, and the
   same power taken by squaring as the program runs is 8,850,397. The
-  translation takes it as the program runs. Planned, for the standard
+  translation takes it as the program runs. Planned, for the strict
   tier: a constant expression worked out as the reference compiler works
   it out, which is a fault mended and not a speed gained.
 - **A real to a whole power** is taken by squaring in both, and in the
@@ -411,7 +419,7 @@ larger than it writes in line.
   registers, and ifx at every setting but `/Od` and `/fp:strict`, then
   gives another result for a program that breaks the
   rule. The translation does what the program says in the order it says
-  it. A setting that lets the standard tier assume it, and work over
+  it. A setting that lets the strict tier assume it, and work over
   many elements at once where it could not otherwise, is a candidate;
   not planned yet.
 - **Local variables kept from one call to the next, or set to zero.**
@@ -437,23 +445,23 @@ larger than it writes in line.
 do not.** An element worked out alone is the same whichever others are
 worked out beside it, so whatever is element by element, whatever moves
 values and does not compute them, and whatever computes exactly, is the
-standard tier's. Only a sum or a product of reals over many elements,
+strict tier's. Only a sum or a product of reals over many elements,
 whose order is its rounding, is the fused tier's. The table is of what a
 translated program does over many elements, by that rule; none of it is
 built yet.
 
 | Pattern | Where it is met | Tier |
 |---|---|---|
-| Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | standard |
-| Values moved, not computed | a fill, a copy, a zeroing; the copy of a section given to a procedure and back; `TRANSPOSE`, in blocks for the cache; `RESHAPE`, `SPREAD`, `CSHIFT`, `EOSHIFT`, `PACK`, `UNPACK` | standard |
-| A mask | `WHERE`, `MERGE` | standard |
-| Exact over all elements | `MAXVAL`, `MINVAL`, `MAXLOC`, `MINLOC`, the first of equals kept; `COUNT`, `ANY`, `ALL`; `SUM` and `PRODUCT` of integers, which wrap the same in any order | standard |
-| Text | `INDEX`, `SCAN`, `VERIFY`; comparison with blanks after the shorter; `LEN_TRIM`, a search from the end; `ADJUSTL`, `ADJUSTR`; the platform's searches over spans already work on many characters at once | standard |
-| Elements apart | a section with a step, and an array as a subscript, by the processor's gathers and scatters, where a measurement shows they pay | standard |
-| Input and output | the bytes of a file of the other order turned; many numbers to and from text | standard |
-| Loops of the kind of the basic linear algebra routines, in the libraries translated | `Y = Y + A * X`, scaling, copying, swapping, rotating; the place of the largest; a product of a matrix and a vector, and a rank-one update, column by column; a triangular solve, column by column; each element in its own order | standard |
+| Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | strict |
+| Values moved, not computed | a fill, a copy, a zeroing; the copy of a section given to a procedure and back; `TRANSPOSE`, in blocks for the cache; `RESHAPE`, `SPREAD`, `CSHIFT`, `EOSHIFT`, `PACK`, `UNPACK` | strict |
+| A mask | `WHERE`, `MERGE` | strict |
+| Exact over all elements | `MAXVAL`, `MINVAL`, `MAXLOC`, `MINLOC`, the first of equals kept; `COUNT`, `ANY`, `ALL`; `SUM` and `PRODUCT` of integers, which wrap the same in any order | strict |
+| Text | `INDEX`, `SCAN`, `VERIFY`; comparison with blanks after the shorter; `LEN_TRIM`, a search from the end; `ADJUSTL`, `ADJUSTR`; the platform's searches over spans already work on many characters at once | strict |
+| Elements apart | a section with a step, and an array as a subscript, by the processor's gathers and scatters, where a measurement shows they pay | strict |
+| Input and output | the bytes of a file of the other order turned; many numbers to and from text | strict |
+| Loops of the kind of the basic linear algebra routines, in the libraries translated | `Y = Y + A * X`, scaling, copying, swapping, rotating; the place of the largest; a product of a matrix and a vector, and a rank-one update, column by column; a triangular solve, column by column; each element in its own order | strict |
 | The same, summing | a dot product, a norm, a sum of absolute values | fused |
-| A polynomial of each element | Horner's rule, element by element | standard; with a product and a sum in one rounding, fused |
+| A polynomial of each element | Horner's rule, element by element | strict; with a product and a sum in one rounding, fused |
 | A sum over all elements | `SUM`, `PRODUCT` and `DOT_PRODUCT` of reals; a running sum | fused |
 
 - **Not planned:** mathematical functions over many elements at once,

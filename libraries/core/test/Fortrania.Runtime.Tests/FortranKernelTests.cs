@@ -44,7 +44,7 @@ public unsafe class FortranKernelTests
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain<double, StandardArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsPlain<double, StrictArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
     }
 
     [Theory]
@@ -55,7 +55,7 @@ public unsafe class FortranKernelTests
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain<float, StandardArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+        AssertSameAsPlain<float, StrictArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
     }
 
     [Theory]
@@ -66,7 +66,7 @@ public unsafe class FortranKernelTests
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain<int, StandardArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
+        AssertSameAsPlain<int, StrictArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public unsafe class FortranKernelTests
         var random = new Random(7);
 
         // Act & Assert
-        AssertSameAsPlain<double, StandardArithmetic<double>>(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
+        AssertSameAsPlain<double, StrictArithmetic<double>>(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
     }
 
     [Fact]

@@ -242,7 +242,7 @@ speed that follows.
   it by that, and are gathered there when it is made.
 - **It has tiers, all of them ours.** The plain counterparts say what
   every result is, and are what the tiers are tested against; the tests
-  call them whatever was chosen. The standard tier is as fast as the
+  call them whatever was chosen. The strict tier is as fast as the
   rules above make it, with the plain counterparts' bits, the
   textbook's. The fused tier may change the last bits for speed and
   accuracy, a product and a sum in one rounding, a sum in several parts
@@ -290,7 +290,7 @@ speed that follows.
   - **Element by element**, sums, products, quotients, roots of single
     elements: the same bits.
   - **Over all elements**, a sum or a product of an array: the order of
-    the additions is kept in the standard tier, so the same bits, and
+    the additions is kept in the strict tier, so the same bits, and
     many elements are taken at once only where each is a sum of its
     own, as the elements of a product of matrices are. In the fused
     tier the order changes; usually nearer the exact result. The sum is
