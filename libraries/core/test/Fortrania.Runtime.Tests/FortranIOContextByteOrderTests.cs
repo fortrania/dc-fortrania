@@ -6,9 +6,8 @@ namespace Fortrania.Runtime.Tests;
 /// <summary>
 /// Unformatted files of the other byte order. The bytes expected here are
 /// the reference compiler's for the same statements with
-/// <c>CONVERT='BIG_ENDIAN'</c>, and the tests are written for a machine
-/// that puts the least significant byte first, as every machine they run
-/// on does.
+/// <c>CONVERT='BIG_ENDIAN'</c>. A test that means the machine's order, or
+/// the other one, says so, and holds on a machine of either.
 /// </summary>
 public unsafe class FortranIOContextByteOrderTests
 {
@@ -102,8 +101,11 @@ public unsafe class FortranIOContextByteOrderTests
     public void ReadUnformatted_WhenARecordByNumberIsOneItemOrSeveral_ShouldTurnEachRoundOnce()
     {
         // Arrange: what the reference compiler writes for a record of 16
-        // bytes, 42, 1.5 and 'ABC', with CONVERT='SWAP'.
-        byte[] record = [0, 0, 0, 0x2a, 0x3f, 0xf8, 0, 0, 0, 0, 0, 0, (byte)'A', (byte)'B', (byte)'C', 0];
+        // bytes, 42, 1.5 and 'ABC', with CONVERT='SWAP', on a machine that
+        // puts the least significant byte first, and turned round on one
+        // that does not.
+        byte[] mostFirst = [0, 0, 0, 0x2a, 0x3f, 0xf8, 0, 0, 0, 0, 0, 0, (byte)'A', (byte)'B', (byte)'C', 0];
+        var record = MachineBytes.IsBigEndian ? MachineBytes.Swapped(mostFirst, 4, 8, 1, 1, 1, 1) : mostFirst;
         using var stream = new MemoryStream();
         using var io = new FortranIOContext(TestFortran.CreateIO());
         io.Mount("memory", stream);
@@ -138,17 +140,17 @@ public unsafe class FortranIOContextByteOrderTests
     }
 
     [Theory]
-    [InlineData(FortranByteOrder.BigEndian, "LITTLE_ENDIAN", FortranByteOrder.LittleEndian, FortranByteOrder.LittleEndian, true)]
-    [InlineData(FortranByteOrder.LittleEndian, "BIG_ENDIAN", FortranByteOrder.BigEndian, FortranByteOrder.BigEndian, false)]
-    [InlineData(FortranByteOrder.Default, "BIG_ENDIAN", FortranByteOrder.LittleEndian, FortranByteOrder.LittleEndian, true)]
-    [InlineData(FortranByteOrder.Default, "SWAP", FortranByteOrder.LittleEndian, FortranByteOrder.LittleEndian, true)]
-    [InlineData(FortranByteOrder.Default, "NATIVE", FortranByteOrder.BigEndian, FortranByteOrder.BigEndian, false)]
-    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.BigEndian, FortranByteOrder.LittleEndian, true)]
-    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.LittleEndian, FortranByteOrder.BigEndian, false)]
-    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.Default, FortranByteOrder.BigEndian, true)]
-    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.Default, FortranByteOrder.Default, false)]
+    [InlineData(FortranByteOrder.BigEndian, "LITTLE_ENDIAN", FortranByteOrder.LittleEndian, FortranByteOrder.LittleEndian, "big")]
+    [InlineData(FortranByteOrder.LittleEndian, "BIG_ENDIAN", FortranByteOrder.BigEndian, FortranByteOrder.BigEndian, "little")]
+    [InlineData(FortranByteOrder.Default, "BIG_ENDIAN", FortranByteOrder.LittleEndian, FortranByteOrder.LittleEndian, "big")]
+    [InlineData(FortranByteOrder.Default, "SWAP", FortranByteOrder.LittleEndian, FortranByteOrder.LittleEndian, "other")]
+    [InlineData(FortranByteOrder.Default, "NATIVE", FortranByteOrder.BigEndian, FortranByteOrder.BigEndian, "machine")]
+    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.BigEndian, FortranByteOrder.LittleEndian, "big")]
+    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.LittleEndian, FortranByteOrder.BigEndian, "little")]
+    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.Default, FortranByteOrder.BigEndian, "big")]
+    [InlineData(FortranByteOrder.Default, "", FortranByteOrder.Default, FortranByteOrder.Default, "machine")]
     public void Open_WhenSeveralSayAByteOrder_ShouldTakeTheFilesThenTheStatementsThenTheContextsThenTheSharedOne(
-        FortranByteOrder ofFile, string convert, FortranByteOrder ofContext, FortranByteOrder ofShared, bool isBigEndian)
+        FortranByteOrder ofFile, string convert, FortranByteOrder ofContext, FortranByteOrder ofShared, string written)
     {
         // Arrange
         var provider = new OrderedFileProvider(ofFile);
@@ -162,11 +164,20 @@ public unsafe class FortranIOContextByteOrderTests
         io.EndWrite().ShouldBe(0);
 
         // Assert
-        provider.Stream.ToArray().ShouldBe(isBigEndian ? [0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 4] : [4, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0]);
+        var order = written switch
+        {
+            "big" => FortranByteOrder.BigEndian,
+            "little" => FortranByteOrder.LittleEndian,
+            "machine" => MachineBytes.Machine,
+            _ => MachineBytes.Other,
+        };
+        provider.Stream.ToArray().ShouldBe(order == FortranByteOrder.BigEndian ? [0, 0, 0, 4, 0, 0, 0, 1, 0, 0, 0, 4] : [4, 0, 0, 0, 1, 0, 0, 0, 4, 0, 0, 0]);
         provider.Asked.ShouldBe(convert switch
         {
-            "BIG_ENDIAN" or "SWAP" => FortranByteOrder.BigEndian,
-            "LITTLE_ENDIAN" or "NATIVE" => FortranByteOrder.LittleEndian,
+            "BIG_ENDIAN" => FortranByteOrder.BigEndian,
+            "LITTLE_ENDIAN" => FortranByteOrder.LittleEndian,
+            "SWAP" => MachineBytes.Other,
+            "NATIVE" => MachineBytes.Machine,
             _ => FortranByteOrder.Default,
         });
     }
@@ -213,8 +224,10 @@ public unsafe class FortranIOContextByteOrderTests
     [Fact]
     public void ReadUnformatted_WhenAFileOfTheOtherOrderIsReadAsTheMachines_ShouldSayTheFileIsCutShortAndFetchNothing()
     {
-        // Arrange: the first count reads as 587,202,560.
-        using var io = Open(new MemoryStream(Reference.ToArray()), convert: string.Empty);
+        // Arrange: the reference compiler's file in the order the machine
+        // does not put numbers in, whose first count reads as 587,202,560.
+        var other = MachineBytes.IsBigEndian ? MachineBytes.Swapped(Reference, 4, 4, 8, 8, 1, 1, 1, 2, 2, 4, 4, 4, 4, 4) : Reference;
+        using var io = Open(new MemoryStream(other.ToArray()), convert: string.Empty);
         int number = 7;
 
         // Act
@@ -232,7 +245,7 @@ public unsafe class FortranIOContextByteOrderTests
     {
         // Arrange
         using var stream = new MemoryStream();
-        using var io = Open(stream, convert: "BIG_ENDIAN");
+        using var io = Open(stream, convert: "SWAP");
         byte* parts = stackalloc byte[] { 1, 2, 3, 4, 5, 6 };
 
         // Act

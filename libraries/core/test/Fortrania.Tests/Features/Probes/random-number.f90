@@ -3,6 +3,7 @@
 !> area: Intrinsic procedures
 !> status: done
 !> order: 1350
+!> variances: random-seed-byte-order
 program main
   real :: x
   call random_number(x)

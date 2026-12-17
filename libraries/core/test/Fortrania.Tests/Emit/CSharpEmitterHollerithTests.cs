@@ -64,7 +64,12 @@ public class CSharpEmitterHollerithTests
         "ABCD XY   12345678 ZZ  ZZ  ZZ   HELLO   ",
         "REALIMAG",
         "WXYZ",
-        "WX     538990679",
+
+        // The characters WX and two blanks read as a number: one number on
+        // a machine that puts the least significant byte first, and
+        // another on one that puts the most first, as the reference
+        // compiler's programs read them on each.
+        BitConverter.IsLittleEndian ? "WX     538990679" : "WX    1465393184",
         "TOOL REAL DBL     ",
         " [ABC     ]",
         " [ABNORMAL RETURN FROM  QAG ]",

@@ -12,19 +12,9 @@ namespace Fortrania.Runtime.Tests;
 public unsafe class FortranIOContextSequentialTests
 {
     // What the reference compiler writes for WRITE (u) 42, D, 'HELLO' with
-    // D of 1.5, -2.25 and 3, then WRITE (u), then WRITE (u) 7.
-    private static readonly byte[] Reference =
-    [
-        0x21, 0, 0, 0,
-        0x2a, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0xf8, 0x3f,
-        0, 0, 0, 0, 0, 0, 0x02, 0xc0,
-        0, 0, 0, 0, 0, 0, 0x08, 0x40,
-        (byte)'H', (byte)'E', (byte)'L', (byte)'L', (byte)'O',
-        0x21, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0,
-        4, 0, 0, 0, 7, 0, 0, 0, 4, 0, 0, 0,
-    ];
+    // D of 1.5, -2.25 and 3, then WRITE (u), then WRITE (u) 7: each record
+    // between two counts of its bytes, every number in the machine's order.
+    private static readonly byte[] Reference = MachineBytes.Of(33, 42, 1.5, -2.25, 3.0, "HELLO", 33, 0, 0, 4, 7, 4);
 
     [Fact]
     public void WriteUnformatted_WhenRecordsAreWrittenInSequence_ShouldLayThemOutAsTheReferenceCompilerDoes()
@@ -136,7 +126,7 @@ public unsafe class FortranIOContextSequentialTests
         // Assert
         (written, afterWrite, backOverEnd, stillAtEnd).ShouldBe((0, -1, 0, -1));
         (reread, read).ShouldBe((0, 99));
-        stream.ToArray().ShouldBe([.. Reference.AsSpan(0, 41), 4, 0, 0, 0, 99, 0, 0, 0, 4, 0, 0, 0]);
+        stream.ToArray().ShouldBe([.. Reference.AsSpan(0, 41), .. MachineBytes.Of(4, 99, 4)]);
     }
 
     [Fact]
@@ -189,12 +179,13 @@ public unsafe class FortranIOContextSequentialTests
     }
 
     [Theory]
-    [InlineData(new byte[] { 8, 0, 0, 0, 1, 0, 0, 0 }, 5017)]
-    [InlineData(new byte[] { 4, 0 }, 5009)]
-    public void ReadUnformatted_WhenTheFileIsCutShort_ShouldSaySoAsTheReferenceCompilerDoes(byte[] file, int expected)
+    [InlineData(false, 5017)]
+    [InlineData(true, 5009)]
+    public void ReadUnformatted_WhenTheFileIsCutShort_ShouldSaySoAsTheReferenceCompilerDoes(bool inTheCount, int expected)
     {
-        // Arrange
-        using var io = Open(new MemoryStream(file));
+        // Arrange: a record of eight bytes of which four are there, or half
+        // of a count.
+        using var io = Open(new MemoryStream(inTheCount ? [4, 0] : MachineBytes.Of(8, 1)));
         long value = 0;
 
         // Act
@@ -214,8 +205,8 @@ public unsafe class FortranIOContextSequentialTests
     public void ReadUnformatted_WhenACountCannotBeOne_ShouldRefuseTheReadAndTheStepBack()
     {
         // Arrange
-        using var negative = Open(new MemoryStream([0xfc, 0xff, 0xff, 0xff, 1, 0, 0, 0, 0xfc, 0xff, 0xff, 0xff]));
-        using var wrongAfter = Open(new MemoryStream([4, 0, 0, 0, 5, 0, 0, 0, 9, 0, 0, 0]));
+        using var negative = Open(new MemoryStream(MachineBytes.Of(-4, 1, -4)));
+        using var wrongAfter = Open(new MemoryStream(MachineBytes.Of(4, 5, 9)));
         int value = 0;
 
         // Act

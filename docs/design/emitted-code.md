@@ -87,8 +87,11 @@ in [`docs/planned/product.md`](../planned/product.md).
   not the translation's.** A constant is read-only where the assembly is
   loaded from a file. One loaded from a stream, as the tests here load
   what they compile, is a copy in ordinary memory, and a store to a
-  constant there succeeds and is seen by every later use of it. A native
-  program is the same: its loader makes constants read-only, and a
+  constant there succeeds and is seen by every later use of it. So it is
+  under Mono, on any machine: it reads an assembly into ordinary memory
+  even from a file, and a constant there is not protected. Mono is the
+  runtime .NET has where its own has not been brought, s390x Linux among
+  them, and one a host may choose elsewhere. A native program is the same: its loader makes constants read-only, and a
   system without protection lets the store through.
 
 None of these is listed as a variance: each is a program the language
@@ -130,7 +133,11 @@ it:
 Being read-only is useful in itself: translated code that writes through
 the address of a constant, which FORTRAN forbids and faulty code does,
 stops at once and does not go on with a changed constant, as long as the
-assembly was loaded from a file: [*A store the language forbids does what
+assembly was loaded from a file by CoreCLR, .NET's runtime on x64 and Arm.
+Measured by reading the process's map of its memory, Mono's page of the
+constant was its heap, and writable, on x64 Linux under .NET 8.0.34 and on
+an emulated s390x Linux under .NET 10.0.16, where CoreCLR's was the file's
+own and read-only: [*A store the language forbids does what
 it does in a compiled
 program*](#a-store-the-language-forbids-does-what-it-does-in-a-compiled-program).
 

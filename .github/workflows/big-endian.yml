@@ -1,0 +1,86 @@
+# Runs the tests on a machine that keeps the most significant byte first,
+# which no runner is: an s390x Linux, emulated by QEMU in a container on an
+# x64 runner. It is slow, so it is started by hand and never by a change.
+# docs/rules/portability.md, "How big-endian is checked", has when to run it
+# and why each step is as it is.
+name: Big-endian
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The s390x image, the same release as the runner, from Amazon's copy
+  # of the official images and not Docker Hub, which refuses a runner's
+  # pulls at times.
+  IMAGE: public.ecr.aws/ubuntu/ubuntu:24.04
+  # A release whose QEMU has every instruction the tests ask for, from
+  # the same copy of the images.
+  QEMU_IMAGE: public.ecr.aws/ubuntu/ubuntu:26.10
+
+jobs:
+  # Built here and run there, each project in a job of its own: the
+  # runtime's, whose paths follow the machine's order, and the
+  # translator's and the command's, which translate programs, compile
+  # them and run them there, end to end. The build's tests are left out:
+  # they drive a whole SDK, and test the build and not what a program does.
+  tests:
+    name: Tests (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - Fortrania.Runtime.Tests
+          - Fortrania.Tests
+          - Fortrania.Cli.Tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - name: Build the tests
+        run: |
+          dotnet restore libraries/core/test/${{ matrix.project }} --locked-mode
+          dotnet build libraries/core/test/${{ matrix.project }} -c Release --no-restore
+      # QEMU of 11.0 or later, which has DIVIDE TO INTEGER: the instruction
+      # Mono takes for the remainder of two reals, which QEMU before it has
+      # not, so that a program that asks for one stops. The runner's own
+      # release has 8.2, so it is installed in a container of a release
+      # that has it, and registered from there with the flag that has the
+      # system keep the emulator open for every container after.
+      - name: Install QEMU
+        run: |
+          docker run --rm --privileged "$QEMU_IMAGE" sh -ec '
+            apt-get update -qq
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends qemu-user qemu-user-binfmt > /dev/null
+            qemu-s390x --version | head -n 1
+            [ -e /proc/sys/fs/binfmt_misc/register ] || mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc
+            [ ! -e /proc/sys/fs/binfmt_misc/qemu-s390x ] || echo -1 > /proc/sys/fs/binfmt_misc/qemu-s390x
+            conf=$(ls /usr/lib/binfmt.d/qemu-s390x*.conf | head -n 1)
+            line=$(grep -v "^#" "$conf" | grep . | head -n 1)
+            case "${line##*:}" in *F*) ;; *) line="${line}F" ;; esac
+            printf "%s" "$line" > /proc/sys/fs/binfmt_misc/register'
+          cat /proc/sys/fs/binfmt_misc/qemu-s390x
+          grep -q '^flags: .*F' /proc/sys/fs/binfmt_misc/qemu-s390x
+      - name: Start the s390x machine
+        run: docker run -d --name s390x --platform linux/s390x -v "$PWD:/repo" -w /repo "$IMAGE" sleep infinity
+      # .NET there is Ubuntu's build, on Mono's runtime, with the ASP.NET
+      # Core runtime beside it, since the test projects take that
+      # framework. The order is checked with od, since lscpu there
+      # reports the runner's own.
+      - name: Install .NET on it
+        run: |
+          docker exec s390x sh -c 'apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq dotnet-runtime-10.0 aspnetcore-runtime-10.0 > /dev/null'
+          docker exec s390x sh -c 'uname -m; dotnet --list-runtimes'
+          [ "$(docker exec s390x sh -c 'printf "\001\000" | od -An -tu2' | tr -d ' ')" = 256 ]
+      # Each test as it ends, so that a run that stops can be seen to
+      # stop, and where. As the runner's own user and not the machine's
+      # root, for whom a file that may only be read can be written too.
+      - name: Run the tests on it
+        timeout-minutes: 90
+        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/${{ matrix.project }}/bin/Release/net10.0 s390x dotnet ${{ matrix.project }}.dll --output Detailed
