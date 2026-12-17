@@ -248,6 +248,13 @@ internal sealed partial class UnitEmitter
             return One;
         }
 
+        // A named constant that is an array takes the length of its
+        // values, which is one for all of them.
+        if (length.IsAssumed && symbol.IsConstantArray)
+        {
+            return new TreeExpression.Integer(_evaluator.GetElements(symbol) is [Constant.Character first, ..] ? first.Value.Length : 0);
+        }
+
         if (length.IsAssumed)
         {
             // Of assumed length are a dummy argument and, inside a character

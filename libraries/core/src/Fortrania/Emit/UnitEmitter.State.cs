@@ -47,6 +47,23 @@ internal sealed partial class UnitEmitter
         LayOutOverlays();
         LayOutCommons();
 
+        // A named constant that is an array has the elements its PARAMETER
+        // gives, where the translation keeps its constants: nothing else
+        // gives it values, and no variable shares its storage.
+        foreach (var array in _table.Symbols.Where(symbol => symbol.IsConstantArray))
+        {
+            var at = new SourceLocation(array.Line, array.IncludeFile);
+            if (initialized.Contains(array.Name))
+            {
+                throw at.Error($"{array.Name} is given a value by DATA, and it is a named constant.");
+            }
+
+            if (_overlayOf.ContainsKey(array.Name))
+            {
+                throw at.Error($"{array.Name} shares its storage by EQUIVALENCE, and it is a named constant.");
+            }
+        }
+
         // A common block is given its values by a block data subprogram,
         // which nothing calls, and by no other unit; and such a unit gives
         // values to nothing else, having no statement that could use them.
@@ -83,7 +100,7 @@ internal sealed partial class UnitEmitter
 
         foreach (var symbol in _table.Symbols.Where(symbol => symbol is { Kind: SymbolKind.Variable, IsDummyArgument: false, IsEntryPoint: false }))
         {
-            if (_overlayOf.ContainsKey(symbol.Name) || IsInCommon(symbol))
+            if (_overlayOf.ContainsKey(symbol.Name) || IsInCommon(symbol) || symbol.IsConstantArray)
             {
                 continue;
             }

@@ -74,4 +74,16 @@ internal sealed record Symbol(
 
     /// <summary>Gets a value indicating whether the name is a named constant.</summary>
     public bool IsConstant => ConstantValue is not null;
+
+    /// <summary>
+    /// Gets the value <c>PARAMETER</c> gives a named constant that is an
+    /// array, or <see langword="null"/> for any other name. Such a name is
+    /// an array of the unit, of kind <see cref="SymbolKind.Variable"/>,
+    /// which the unit reads and never gives a value: its elements lie where
+    /// the translation keeps its constants, and not in the unit's memory.
+    /// </summary>
+    public Expression? ConstantArrayValue { get; init; }
+
+    /// <summary>Gets a value indicating whether the name is a named constant that is an array.</summary>
+    public bool IsConstantArray => ConstantArrayValue is not null;
 }

@@ -83,6 +83,11 @@ internal static class ModuleSummarizer
                 continue;
             }
 
+            if (symbol.IsConstantArray)
+            {
+                throw at.Error($"{symbol.Name} of the module {name} is a named constant that is an array, which a module does not hold yet.");
+            }
+
             if (symbol.Kind != SymbolKind.Constant)
             {
                 throw at.Error($"{symbol.Name} of the module {name} is no named constant; a variable of a module is not handled yet.");

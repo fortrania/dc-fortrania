@@ -84,6 +84,119 @@ internal sealed class ConstantEvaluator
         return converted;
     }
 
+    /// <summary>
+    /// Gives the elements of a named constant that is an array, in the
+    /// order they lie in memory, each converted to the array's type and
+    /// length.
+    /// </summary>
+    /// <param name="array">A symbol of the program unit that is a named constant and an array.</param>
+    /// <returns>As many values as the array has elements.</returns>
+    /// <exception cref="FortranAnalysisException">
+    /// A bound of the array is not a constant integer, or its value is not
+    /// constant, has a type the array cannot take, or gives another number
+    /// of elements than the array has.
+    /// </exception>
+    public IReadOnlyList<Constant> GetElements(Symbol array)
+    {
+        ArgumentNullException.ThrowIfNull(array);
+
+        if (array.ConstantArrayValue is not { } value || !ReferenceEquals(_table.Find(array.Name), array))
+        {
+            throw new ArgumentException("The symbol is not a named constant of this program unit that is an array.", nameof(array));
+        }
+
+        var at = new SourceLocation(array.Line, array.IncludeFile);
+        long count = 1;
+        foreach (var bound in array.Dimensions)
+        {
+            var upper = bound.Upper is { } given ? Evaluate(given, at) as Constant.Integer : null;
+            var lower = bound.Lower is { } first ? Evaluate(first, at) as Constant.Integer : new Constant.Integer(1);
+            if (upper is null || lower is null)
+            {
+                throw at.Error($"{array.Name} is a named constant, and a bound of it is not a constant integer.");
+            }
+
+            count *= Math.Max(0, upper.Value - lower.Value + 1);
+        }
+
+        // An array written out gives its elements one after another, an
+        // array written out inside it its own in their place; a single
+        // value is that of every element.
+        var elements = new List<Constant>();
+        void Add(Expression item)
+        {
+            if (item is Expression.ArrayConstructor inner)
+            {
+                foreach (var part in inner.Items)
+                {
+                    Add(part);
+                }
+
+                return;
+            }
+
+            var element = Evaluate(item, at)
+                ?? throw at.Error($"The value of {array.Name} is not a constant expression, or is one this translation cannot work out yet.");
+            elements.Add(Convert(element, array, at));
+        }
+
+        var extents = array.Dimensions.Select(bound =>
+            ((Constant.Integer)Evaluate(bound.Upper!, at)!).Value - (bound.Lower is { } first ? ((Constant.Integer)Evaluate(first, at)!).Value : 1) + 1).ToList();
+        switch (value)
+        {
+            // An array written out has one dimension, and is given as it is
+            // to an array of one.
+            case Expression.ArrayConstructor when extents.Count > 1:
+                throw at.Error($"{array.Name} has {extents.Count} dimensions, and its value is an array of one: RESHAPE gives it their shape.");
+
+            case Expression.ArrayConstructor:
+                Add(value);
+                break;
+
+            // RESHAPE lays the elements of an array written out over the
+            // shape it is given, in the order they lie in memory, and takes
+            // as many as the shape holds.
+            case Expression.Reference { Identifier: "RESHAPE" } reshape:
+                if (reshape.Arguments is not [Expression.ArrayConstructor source, Expression.ArrayConstructor shape])
+                {
+                    throw at.Error($"The value of {array.Name} is RESHAPE of something else than an array written out and its shape, which is not translated yet.");
+                }
+
+                var asked = shape.Items.Select(item => Evaluate(item, at) as Constant.Integer).ToList();
+                if (asked.Any(extent => extent is null) || !asked.Select(extent => extent!.Value).SequenceEqual(extents.Select(extent => Math.Max(0, extent))))
+                {
+                    throw at.Error($"The shape RESHAPE gives the value of {array.Name} is not the array's own.");
+                }
+
+                Add(source);
+                if (elements.Count < count)
+                {
+                    throw at.Error($"{array.Name} has {count} elements, and RESHAPE is given {elements.Count}.");
+                }
+
+                elements.RemoveRange((int)count, elements.Count - (int)count);
+                break;
+
+            default:
+                Add(value);
+                elements.AddRange(Enumerable.Repeat(elements[0], (int)Math.Max(0, count - 1)));
+                break;
+        }
+
+        if (elements.Count != count)
+        {
+            throw at.Error($"{array.Name} has {count} elements, and its value gives {elements.Count}.");
+        }
+
+        // A length taken from the value is the same for every element.
+        if (elements.OfType<Constant.Character>().Select(text => text.Value.Length).Distinct().Skip(1).Any())
+        {
+            throw at.Error($"The values of {array.Name} are of different lengths, and an array's elements are of one.");
+        }
+
+        return elements;
+    }
+
     private static Constant ParseLiteral(Expression.Literal literal, SourceLocation at)
     {
         var text = literal.Text;

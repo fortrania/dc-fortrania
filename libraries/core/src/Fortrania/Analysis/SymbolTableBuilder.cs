@@ -129,7 +129,7 @@ internal static partial class SymbolTableBuilder
             type,
             type is not null && DeclaredType is null,
             Dimensions,
-            ConstantValue,
+            Dimensions.Count > 0 ? null : ConstantValue,
             IsDummyArgument,
             IsEntryPoint,
             IsSaved,
@@ -142,6 +142,7 @@ internal static partial class SymbolTableBuilder
             CommonBlock = CommonBlock,
             Origin = Origin,
             IsAllocatable = IsAllocatable,
+            ConstantArrayValue = Dimensions.Count > 0 ? ConstantValue : null,
         };
     }
 
@@ -656,7 +657,11 @@ internal static partial class SymbolTableBuilder
 
             entry.ConstantValue = constant.Value;
             entry.Origin = constant.Origin;
-            Use(constant.Value, location);
+
+            // RESHAPE in the value of a constant array gives the shape its
+            // elements are laid over, which the constant's own evaluation
+            // takes; it is no function the unit refers to.
+            Use(constant.Value is Expression.Reference { Identifier: "RESHAPE" } reshape ? new Expression.ArrayConstructor(reshape.Arguments) : constant.Value, location);
             Check(entry, location);
         }
 
@@ -670,6 +675,13 @@ internal static partial class SymbolTableBuilder
             if (entry.Dimensions.Count > 0)
             {
                 throw location.Error($"{entry.Name} is given dimensions twice.");
+            }
+
+            // The value of a named constant is worked out for the shape it
+            // has when it is given, as the reference compiler does.
+            if (entry.ConstantValue is not null)
+            {
+                throw location.Error($"{entry.Name} is given dimensions after its value by PARAMETER.");
             }
 
             entry.Dimensions = dimensions;
@@ -731,9 +743,9 @@ internal static partial class SymbolTableBuilder
             {
                 conflict = "a named constant and a dummy argument";
             }
-            else if (isConstant && isArray)
+            else if (isConstant && entry.IsAllocatable)
             {
-                conflict = "a named constant and an array";
+                conflict = "a named constant and allocatable";
             }
             else if (isConstant && entry.IsSaved)
             {

@@ -122,13 +122,19 @@ it:
   with it; a translation is not to be used that way.
 - It is not extended to an ordinary `string` literal, which lives on the
   heap and stays put only by a detail of the implementation.
-- It is not extended to constant data wider than a byte. The image stores
-  such data little-endian, so on a big-endian machine it would have to be
-  converted. A number given as an argument is stored in a local of the
-  method and that local's address passed, and the values of `DATA`
-  statements are stored into a unit's block on its first call, which a
-  variable given a value by `DATA` needs in any case, being both writable
-  and the context's own.
+- It is extended to constant data wider than a byte only through a span
+  of constants the compiler gives, `ReadOnlySpan<double> X => [...]`,
+  never by reading the image's bytes as a wider type. The image stores
+  such data little-endian, and `RuntimeHelpers.CreateSpan`, which the
+  compiler calls for such a span, leaves the order to the runtime: a
+  named constant that is an array of numbers is given so, [*A named
+  constant that is an array lies where the translation keeps its
+  constants*](language-90.md#a-named-constant-that-is-an-array-lies-where-the-translation-keeps-its-constants).
+  A number given as an argument is stored in a local of the method and
+  that local's address passed, and the values of `DATA` statements are
+  stored into a unit's block on its first call, which a variable given a
+  value by `DATA` needs in any case, being both writable and the
+  context's own.
 
 Being read-only is useful in itself: translated code that writes through
 the address of a constant, which FORTRAN forbids and faulty code does,
@@ -528,6 +534,12 @@ number as a note: `_text + 310 /* "thu w" */`. The same method then takes
 - **The bytes are in the assembly**, as a literal's are, so nothing is
   made when a program starts, and a procedure that stores into a
   constant it was passed fails as it did.
+- **A named constant that is an array is one constant of the block**,
+  its elements end to end, and is reached by a name and not a number:
+  `_text + _MONTH_of_TIMESTAMP`. The block's file writes the name with
+  every element above it, each with its subscripts, so a reader finds
+  the values from any use, and a unit that names it is written the same
+  when a constant added elsewhere moves it.
 - **A setting writes them the old way**, `"textConstantPooling":
   "disabled"` under `emit`: each constant where it is used, as the FORTRAN has it, for a small program
   or for whoever reads the translation.

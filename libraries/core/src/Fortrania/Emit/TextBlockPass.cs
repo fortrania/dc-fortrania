@@ -48,8 +48,17 @@ internal static class TextBlockPass
             }
 
             found = true;
-            var offset = block.Add(constant.Text);
             var start = new TreeExpression.Local(Block);
+
+            // The elements of an array are reached by the name of where
+            // they begin, which the block's file writes them all above.
+            if (constant.Array is { } array)
+            {
+                block.Add(constant.Text, array);
+                return new TreeExpression.Sum([new(start), new(new TreeExpression.Local(array.Name))]);
+            }
+
+            var offset = block.Add(constant.Text);
 
             // The note is the text, and the name of the constant it is the
             // value of where it is one.

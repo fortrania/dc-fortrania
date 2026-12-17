@@ -79,7 +79,15 @@ internal abstract record TreeExpression
     /// constant they are the value of where they are one, which is written
     /// beside them as a note.
     /// </summary>
-    internal sealed record Utf8(string Text, string? ConstantName = null) : TreeExpression;
+    internal sealed record Utf8(string Text, string? ConstantName = null) : TreeExpression
+    {
+        /// <summary>
+        /// Gets what the text is the elements of, where it is those of a
+        /// named constant that is an array: a library that keeps its
+        /// character constants in one block reaches them by a name.
+        /// </summary>
+        public TextConstantArray? Array { get; init; }
+    }
 
     /// <summary>The address of a variable or of an element.</summary>
     internal sealed record AddressOf(TreeExpression Operand) : TreeExpression;
