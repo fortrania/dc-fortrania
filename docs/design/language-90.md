@@ -310,6 +310,54 @@ taken in fixed form as well.
   the plan has it among what the translator could write more
   simply.
 
+## A named constant that is an array lies where the translation keeps its constants
+
+`CHARACTER(LEN=9), PARAMETER :: MONTH(12) = (/ 'January  ', ... /)` is an
+array the unit reads and never writes, whose elements are known when it is
+translated. It is an array of the unit like any other, read by element,
+written whole, passed to a procedure, and a method that names it takes the
+address of its first element once, at its top. Only where the elements lie
+differs: in the assembly, as a character constant's bytes do, so that
+nothing is made when the unit is first called and nothing is kept for an
+instance.
+
+- **Its value** is an array written out, arrays written out inside it
+  giving theirs in their place; a single value, which every element
+  takes; or `RESHAPE` of an array written out to the array's own shape,
+  which an array of more than one dimension needs, as the reference
+  compiler has it. Each element is converted to the array's type and
+  length as a constant's value is, and an array of `CHARACTER(LEN=*)`
+  takes the length of its values, which is one for all of them.
+- **Text is one constant of the library's block**, its elements end to
+  end: *A library keeps its character constants in one block*. The
+  method reaches it by a name of the class for where it begins,
+  `_text + _MONTH_of_TIMESTAMP`, and the block's file writes every
+  element, with its subscripts, above that name, where an editor finds
+  them from any use. With `"textConstantPooling": "disabled"` the method
+  takes the address of a literal of the whole, as it does a constant's.
+- **Numbers are a span of constants the class gives**,
+  `private static ReadOnlySpan<double> _TAB_of_UNIT => [...]`, which the
+  compiler keeps in the image: two numbers for each complex element, the
+  integer a logical is stored as for each logical, a column to a line
+  for an array of more than one dimension. The runtime's `AddrOf` takes
+  its address. On a machine that keeps the most significant byte first
+  the runtime gives a copy in that order, made once and never moved:
+  [*Byte order*](../rules/portability.md#byte-order).
+- **It is read-only where the image is.** Code that writes through the
+  address of one, which FORTRAN forbids, stops as it does in the
+  reference compiler's program, under CoreCLR; under Mono it goes on
+  with a changed constant, as for any constant: [*A character constant's
+  address is taken as it
+  stands*](emitted-code.md#a-character-constants-address-is-taken-as-it-stands).
+- **What would give it a value is refused**, as the reference compiler
+  refuses it: an assignment to it or to an element, `DATA`, `EQUIVALENCE`
+  with another variable, dimensions given after its `PARAMETER`; and so
+  are an array written out for more than one dimension, a value of
+  another number of elements, and values of different lengths.
+- **Not taken yet**, and refused: an element of one in the value of
+  another constant, a `DO` implied in its array written out, one of a
+  module, and one that a procedure inside the unit names.
+
 ## A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in
 
 A module is a program unit that is never called: a place with a name that

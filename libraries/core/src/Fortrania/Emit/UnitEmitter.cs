@@ -182,7 +182,7 @@ internal sealed partial class UnitEmitter
             RuntimeClass,
             _usesAlias ? _options.RuntimeAlias : null,
             suppressed,
-            [.. ProgramUnitMembers(), .. StateMembers(), .. _forwarderMethods, .. methods],
+            [.. ProgramUnitMembers(), .. StateMembers(), .. _constantArrays.Values, .. _forwarderMethods, .. methods],
             trailing.Statements)
         {
             Variant = _variant?.Description,
@@ -488,6 +488,13 @@ internal sealed partial class UnitEmitter
 
         foreach (var symbol in _table.Symbols.Where(symbol => symbol is { Kind: SymbolKind.Variable, IsDummyArgument: false } && _named.Contains(symbol)))
         {
+            if (symbol.IsConstantArray)
+            {
+                _line = symbol.Line;
+                file.Add(new TreeStatement.Declare(symbol.Type!.Type.ToCSharpStorageType() + "*", symbol.Name.ToCSharpLocal(), GetConstantArrayAddress(symbol)));
+                continue;
+            }
+
             if (symbol.IsAllocatable)
             {
                 _line = symbol.Line;

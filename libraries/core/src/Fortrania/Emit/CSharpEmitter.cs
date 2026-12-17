@@ -1,3 +1,4 @@
+using System.Globalization;
 using Fortrania.Analysis;
 
 namespace Fortrania.Emit;
@@ -464,6 +465,21 @@ internal sealed class CSharpEmitter
         for (var index = 0; index < literals.Count; index++)
         {
             file.Line("    " + literals[index] + (index == literals.Count - 1 ? ");" : " +"));
+        }
+
+        // A named constant that is an array is reached by a name for where
+        // its elements begin, and not by a number with its value beside it:
+        // the elements are written out here instead, each with its
+        // subscripts, where an editor finds them from any use.
+        foreach (var (array, offset) in text.Arrays)
+        {
+            file.Blank();
+            foreach (var comment in array.Comments)
+            {
+                file.Line("// " + comment);
+            }
+
+            file.Line(string.Create(CultureInfo.InvariantCulture, $"private const int {array.Name} = {offset};"));
         }
 
         file.Close();

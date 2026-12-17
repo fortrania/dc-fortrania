@@ -79,6 +79,10 @@ internal static class CSharpFileWriter
                 text.Line($"private {field.Type} {field.Name};");
                 break;
 
+            case TreeConstantArray array:
+                Write(text, array);
+                break;
+
             case TreeMethod method:
                 Write(text, method);
                 break;
@@ -86,6 +90,32 @@ internal static class CSharpFileWriter
             default:
                 throw new ArgumentOutOfRangeException(nameof(member));
         }
+    }
+
+    // A span of constant numbers is one the compiler keeps in the
+    // assembly's image and gives without making an array, so a method can
+    // take its address as it does a character constant's. A column of an
+    // array of more than one dimension goes on a line of its own, and the
+    // numbers of one of a single dimension so many to a line.
+    private static void Write(CodeWriter text, TreeConstantArray array)
+    {
+        const int NumbersPerLine = 8;
+
+        foreach (var comment in array.Comments)
+        {
+            text.Line("// " + comment);
+        }
+
+        text.Line($"private static ReadOnlySpan<{array.ElementType}> {array.Name} =>");
+        text.Line("[");
+        var perLine = array.PerLine > 0 ? array.PerLine : NumbersPerLine;
+        var values = array.Values.Select(CSharpExpressionWriter.Write).ToList();
+        for (var start = 0; start < values.Count; start += perLine)
+        {
+            text.Line("    " + string.Join(", ", values.Skip(start).Take(perLine)) + ",");
+        }
+
+        text.Line("];");
     }
 
     // The class that holds them is written in parts, one with each, so

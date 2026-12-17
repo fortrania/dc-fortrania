@@ -30,6 +30,20 @@ internal static partial class SymbolTableBuilder
         // comes before what only a use can show.
         private SymbolKind Classify(Draft entry)
         {
+            // A named constant that is an array is an array the unit only
+            // reads: its elements are taken by subscripts, and nothing but
+            // its PARAMETER gives it a value.
+            if (entry.ConstantValue is not null && entry.Dimensions.Count > 0)
+            {
+                Reject(entry, entry.CalledAt, "called", SymbolKind.Variable);
+                if (entry.AssignedAt is { } given)
+                {
+                    throw given.Error($"{entry.Name} is assigned to, and it is a named constant.");
+                }
+
+                return SymbolKind.Variable;
+            }
+
             if (entry.ConstantValue is not null)
             {
                 Reject(entry, entry.CalledAt, "called", SymbolKind.Constant);

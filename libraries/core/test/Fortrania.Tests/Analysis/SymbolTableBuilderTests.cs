@@ -291,7 +291,7 @@ public class SymbolTableBuilderTests
     [InlineData(2, "      INTEGER I, I")]
     [InlineData(3, "      INTEGER A ( 3 )", "      DIMENSION A ( 4 )")]
     [InlineData(3, "      PARAMETER ( N = 1 )", "      PARAMETER ( N = 2 )")]
-    [InlineData(3, "      INTEGER A ( 3 )", "      PARAMETER ( A = 1 )")]
+    [InlineData(4, "      INTEGER A ( 3 )", "      PARAMETER ( A = 1 )", "      A ( 2 ) = 3")]
     [InlineData(3, "      PARAMETER ( N = 1 )", "      DIMENSION N ( 2 )")]
     [InlineData(2, "      PARAMETER ( ARG = 1 )")]
     [InlineData(3, "      PARAMETER ( N = 1 )", "      SAVE N")]

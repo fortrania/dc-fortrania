@@ -52,10 +52,19 @@ differ on a big-endian machine:
   only copied, compared for equality, or compared with a value whose bytes
   are all alike, as the runtime's text routines compare with blanks. A
   comparison for order, a shift or any other arithmetic is not.
-- Nothing wider than a byte is taken from the assembly's image, which
-  stores constant data little-endian. A character constant is bytes, and
-  its address is taken as it stands: [*A character constant's address is
-  taken as it
+- A number is taken from the assembly's image, which stores constant data
+  little-endian, only through a span of constants the compiler gives,
+  never by reading the image's bytes as a wider type. The compiler calls
+  `RuntimeHelpers.CreateSpan` for such a span, which leaves the order to
+  the runtime: on a big-endian machine Mono gives a copy in that order.
+  It makes the copy once, in the memory it keeps for the class and not on
+  the heap the collector moves, and writes its address into the code it
+  compiles, so the address never moves while the assembly is loaded
+  (dotnet/runtime, `src/mono/mono/metadata/class.c`,
+  `mono_field_get_rva`, and `src/mono/mono/mini/intrinsics.c`,
+  `CreateSpan`). The runtime's `FortranConstantArrayTests` check it on
+  the emulated machine. A character constant is bytes, and its address is
+  taken as it stands: [*A character constant's address is taken as it
   stands*](../design/emitted-code.md#a-character-constants-address-is-taken-as-it-stands).
 - A new file is written in the byte order of the machine writing it, as a
   program built by the reference compiler writes it.
