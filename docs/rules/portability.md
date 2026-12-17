@@ -103,6 +103,7 @@ and each has one answer:
 |---|---|
 | What the compiler's library does for the program: how a line of text ends, how the process exits, how a line reaches the screen | the runtime's, decided when the program runs: it reads either line ending and writes the line ending of the system its context is on, the machine's unless the context is told another |
 | What the language leaves to the compiler: whether a character's code can be negative | one answer everywhere: a character is an unsigned byte |
+| What the language leaves to the processor: its character set, which `CHAR`, `ICHAR` and the order of two values follow | one answer everywhere: ASCII, so `CHAR` is `ACHAR`, as on every machine .NET runs on; a program that counts on EBCDIC's codes or order behaves as on an ASCII machine. A setting for another set is an idea: [`IDEAS.md`](../../IDEAS.md#a-character-set-for-the-processor-a-program-was-written-on-ebcdic-among-them) |
 | What the program says of the platform itself: a name it reports, a limit it sets | a variant of the unit for each platform, which the library chooses between when it is made, from its context; [*A source may take a routine from another platform's copy, and its library chooses which runs*](../design/translation.md#a-source-may-take-a-routine-from-another-platforms-copy-and-its-library-chooses-which-runs). A step after the translation that rewrites the unit is the other way, for an answer no platform's copy gives |
 
 A unit that differs by platform is never translated as it stands and left
