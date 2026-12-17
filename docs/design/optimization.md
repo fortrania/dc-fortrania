@@ -28,7 +28,16 @@ never one.
   additions back to front fails them, which is what they are for.
 - **The vectors are the platform's own, of the width it chooses**,
   `Vector<T>`, which the platform's compiler turns into the processor's
-  instructions; a narrower one changes the speed and not a bit.
+  instructions; a narrower one or a wider one changes the speed and not a
+  bit.
+- **The width is the host's to widen, not the runtime's.** Where a
+  processor slows its clock for its widest vectors, as Intel's of the
+  Cascade Lake generation do, the platform holds `Vector<T>` to 256 bits.
+  A host that wants the 512 sets `DOTNET_PreferredVectorBitWidth=512` and
+  `DOTNET_MaxVectorTBitWidth=512` for its process; the first alone widens
+  the platform's own routines and not `Vector<T>`. It is the process's
+  choice, since the slower clock is every thread's, and the kernel takes
+  whatever width it is given. The tests pass at both.
 - **Each routine is compiled for speed at its first call**, with
   `MethodImplOptions.AggressiveOptimization`: a routine called once on a
   large product would otherwise run its long loops in code compiled for
@@ -60,15 +69,24 @@ other form is the loops the lowering writes, which give the same bits.
   256 by 64, 512 by 32 and 128 by 1,024: each was slower on the largest
   product, by up to half, and none clearly faster on the smaller ones,
   where runs of one shape differed from each other by a fifth.
+- **The first matrix is read where it lies, not copied together first.**
+  Copying each block into a buffer laid out as the inner loop reads it,
+  with tiles of two, three and four vectors, gave the same bits and was
+  slower on that machine, every shape tried: by five rounds taken in turn
+  on the largest product, the kernel as it is took 523 ms, and the best of
+  the copies 638 ms; with vectors of 512 bits, 226 ms against 323 ms. To
+  be tried again on other processors before it is given up.
 
-Measured on that machine, a product of two matrices of 1,024 by 1,024 in
-double precision:
+Measured on that machine, an Intel processor of the Cascade Lake
+generation, a product of two matrices of 1,024 by 1,024 in double
+precision:
 
 | Worked out by | Time |
 |---|---|
 | The translation's loops, before the kernel | 6.2 s |
 | The reference compiler's loops, in line at `-O2` | 1.3 s |
-| The kernel, called from a translated program, three runs | 0.38 to 0.52 s |
+| The kernel, called from a translated program, three runs | 0.38 to 0.55 s |
+| The same, with vectors of 512 bits, two runs | 0.27 to 0.30 s |
 | The reference compiler's library, without optimization | 0.06 s |
 
 The library is free to take its sums in another order, which its results
