@@ -51,6 +51,16 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
     standard tier is nearer than the reference compiler without
     optimization. What it does and how near it came is its design, in
     `docs/design/optimization.md` when it is built.
+  - **The libraries translated judge it too, by their own tests.**
+    Before the fused tier becomes the default, every test a library
+    translated passes with the standard tier passes with the fused one:
+    the toolkit's test families, each with the tolerance its authors
+    chose, and the test programs of the linear algebra routines, each
+    with its threshold on the ratio of a residual. There is no one
+    number of digits that makes a result as good as another; those
+    tests say what is good enough for what each library computes, and
+    catch what a mean over a routine's tests hides. They are run where
+    the libraries are, by hand, as they are today.
 - **What nearness does not settle is written down.** A value that is not
   a number, an infinity, the sign of a zero, and where a result
   overflows or comes out too small for the type, are the standard
