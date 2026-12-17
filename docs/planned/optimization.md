@@ -187,7 +187,10 @@ tier is always as fast as its bits allow.
 
 Each routine of the kernel has one body for each path, and the tier is a
 type parameter, a structure the platform's compiler builds the body for
-once for each tier, so that one loop serves both:
+once for each tier, so that one loop serves both. Built: the paths, the
+interface and the standard structure, and `MATMUL` in a file of its own,
+[`docs/design/optimization.md`](../design/optimization.md). Left: the
+fused structure, the switch the entry reads, and `Fortran.MultiplyAdd`.
 
 ```text
 Fortran.MultiplyMatrices                 public, what generated code calls
@@ -211,16 +214,15 @@ Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the
 - **Tests, for each tier**: the `Simd` path the `Plain` one's bytes;
   `Plain` under the standard tier the textbook's, so the reference
   compiler's; and `Plain` under the fused tier judged by its error
-  against the exact result. The theories the kernel has gain the tier as
-  a parameter.
+  against the exact result. The theories the kernel has take the tier as
+  a parameter already.
 - **A routine whose fused order differs in shape**, a sum taken in
   several parts, is more than one operation changed. The structure may
   carry a constant the compiler drops for each tier, or the routine have
   a body for each; settled with the first such routine.
 - **Each family of routines in a file of its own**, the paths and the
   definitions of `MATMUL` together, with the sizes it is tuned by, so
-  that a routine is tuned without touching another. The block sizes now
-  in `FortranKernel` move with `MATMUL`.
+  that a routine is tuned without touching another; built for `MATMUL`.
 - **The names.** `Simd` is what the processors' makers, the compilers
   and the platform's documents call work on many elements by one
   instruction. Not "vectorized", since in Fortran a vector is an array of

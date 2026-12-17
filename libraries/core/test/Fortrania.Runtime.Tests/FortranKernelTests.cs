@@ -5,10 +5,11 @@ using Shouldly;
 namespace Fortrania.Runtime.Tests;
 
 /// <summary>
-/// The kernel's routines against their plain counterparts, bit for bit: at
-/// every size around the width of the processor's vectors and around the
-/// kernel's blocks, with columns further apart than their rows need, and
-/// with values that are no number, infinite, or zeros of either sign.
+/// The kernel's path of vectors against its plain path, under each tier
+/// built, bit for bit: at every size around the width of the processor's
+/// vectors and around the kernel's blocks, with columns further apart than
+/// their rows need, and with values that are no number, infinite, or zeros
+/// of either sign. And what an entry gives where there is nothing to do.
 /// </summary>
 public unsafe class FortranKernelTests
 {
@@ -43,7 +44,7 @@ public unsafe class FortranKernelTests
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsPlain<double, StandardArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
     }
 
     [Theory]
@@ -54,7 +55,7 @@ public unsafe class FortranKernelTests
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+        AssertSameAsPlain<float, StandardArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
     }
 
     [Theory]
@@ -65,7 +66,7 @@ public unsafe class FortranKernelTests
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
+        AssertSameAsPlain<int, StandardArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public unsafe class FortranKernelTests
         var random = new Random(7);
 
         // Act & Assert
-        AssertSameAsPlain(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
+        AssertSameAsPlain<double, StandardArithmetic<double>>(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
     }
 
     [Fact]
@@ -98,10 +99,13 @@ public unsafe class FortranKernelTests
         product.ShouldAllBe(element => element == 0.0);
     }
 
-    // The kernel's product and its plain counterpart's, of two matrices
-    // filled by what is given, the bytes of the two compared.
-    private static void AssertSameAsPlain<T>(int rows, int columns, int shared, int leftGap, int rightGap, Func<T> next)
+    // The product of the path of vectors and the plain path's, under one
+    // tier, of two matrices filled by what is given, the bytes of the two
+    // compared. The path of vectors is called whether or not the platform
+    // has vectors, which then works them one element at a time.
+    private static void AssertSameAsPlain<T, TArithmetic>(int rows, int columns, int shared, int leftGap, int rightGap, Func<T> next)
         where T : unmanaged, INumber<T>
+        where TArithmetic : struct, IFortranArithmetic<T>
     {
         var leftColumnStride = rows + leftGap;
         var rightColumnStride = shared + rightGap;
@@ -121,8 +125,8 @@ public unsafe class FortranKernelTests
         var expected = new T[product.Length];
         fixed (T* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.MultiplyMatrices(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
-            FortranKernel.Plain.MultiplyMatrices(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
+            FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+            FortranKernel.Plain.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
         }
 
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
