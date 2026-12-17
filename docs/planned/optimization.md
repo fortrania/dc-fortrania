@@ -191,9 +191,10 @@ larger than it writes in line.
   over many elements at once with the definition's order kept in each,
   which the lowering calls for arrays whose rows lie together,
   [`docs/design/optimization.md`](../design/optimization.md). Planned:
-  the blocks copied together before they are worked on, and the widest
-  vectors a processor has, which the measurement there leaves room for;
-  and a fused routine beside it.
+  the blocks copied together before they are worked on, which was slower
+  on the one processor tried and is to be tried on others; and a fused
+  routine beside it. The widest vectors need nothing of the kernel: it
+  takes the width the host gives the process, the design says how.
 
 ### Functions of the language
 
