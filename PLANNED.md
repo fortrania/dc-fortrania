@@ -32,6 +32,7 @@ use.
 | [`language-90.md`](docs/planned/language-90.md) | The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need |
 | [`memory.md`](docs/planned/memory.md) | Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more |
 | [`runtime.md`](docs/planned/runtime.md) | A library and its context, a pool of contexts, a setting for each variance, settings by platform |
+| [`optimization.md`](docs/planned/optimization.md) | What compilers do for speed, measured against the translation, and what of it is to be done: a standard tier with the textbook's bits and a fused one that is chosen |
 | [`input-output.md`](docs/planned/input-output.md) | The input and output still to build, and numbers as text without a string for each |
 | [`files.md`](docs/planned/files.md) | What a `FortranIO` and its providers do not do yet |
 | [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, what a translation reports, the translator's own speed and shape |

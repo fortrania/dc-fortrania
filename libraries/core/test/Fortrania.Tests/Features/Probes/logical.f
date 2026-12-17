@@ -3,6 +3,7 @@ C> standard: FORTRAN 77
 C> area: Types
 C> status: done
 C> order: 100
+C> variances: logical-operand-not-evaluated
       PROGRAM MAIN
       LOGICAL A, B
       A = .TRUE.
