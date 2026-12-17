@@ -3,7 +3,9 @@
 Where translated code or the runtime knowingly behaves otherwise than the
 reference compiler does, for what the language leaves to a compiler.
 Everywhere else the aim is the same behaviour, and a difference not listed
-here is a fault.
+here is a fault. Numbers are compared by the standard tier of the runtime's
+kernel. Its fused tier, planned, is set against the standard tier and not
+here: [`docs/planned/optimization.md`][].
 
 The list is the whole of them. A change that makes another adds its row in
 the same change. The rows stand under the standard that has the feature

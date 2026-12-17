@@ -35,16 +35,37 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
   chooses it: the comparisons of the libraries translated, the tests of
   the translator, and the programs tried against the reference
   compiler's. Until then the standard tier is the default.
-- **It is held to the exact result, not to anyone's bits.** The
+- **Each tier is set against one thing, and the two make a chain.** The
   reference compiler's optimized build has no one answer to match: its
-  digits are its processor's and its options'. So a routine of the
-  fused tier is measured against the exact result, by the exact referee
-  the kernel's plan has, and is to come at least as near it as the
-  reference compiler's optimized build does. What each routine does and
-  how near it came is its design, in `docs/design/optimization.md` when
-  it is built. `VARIANCES.md` gets no row for it; when the tier becomes
-  the default, its opening says in a sentence that the fused tier is
-  held to the exact result, and points there.
+  digits are its processor's and its options'. So:
+  - **The standard tier is set against the reference compiler**, bit for
+    bit, as everything here is, and [`VARIANCES.md`](../../VARIANCES.md)
+    has every place it is not. Numbers are compared there by this tier.
+  - **The fused tier is set against the standard tier**, both measured
+    against the exact result by the exact referee the kernel's plan has.
+    It is to come at least as near: its mean error over the tests no
+    larger, its largest no larger, and its bound no larger where one is
+    known. Some elements may come out further than the standard tier's
+    while the whole comes nearer; that is what nearer means for a sum.
+  - **So a routine of the fused tier is no variance**: nearer than the
+    standard tier is nearer than the reference compiler without
+    optimization. What it does and how near it came is its design, in
+    `docs/design/optimization.md` when it is built.
+- **What nearness does not settle is written down.** A value that is not
+  a number, an infinity, the sign of a zero, and where a result
+  overflows or comes out too small for the type, are the standard
+  tier's in the fused tier too. Where they cannot be, a product and a
+  sum in one rounding that does not overflow where the product alone
+  would, say, it is written in the routine's design; and it is a row of
+  `VARIANCES.md` where a program could count on what the reference
+  compiler does there.
+- **A trade between speed and accuracy is written down too**: a routine
+  that gives up speed for accuracy, or for the same digits on every
+  machine as the fallback below does, or accuracy for speed, if one
+  ever should. Each is in the routine's
+  design, with what it gave up, measured; and where the reference
+  compiler makes the same trade, or the other, by which option, that is
+  set beside it, as this file sets its options beside what is planned.
 - **It falls back where the processor lacks an instruction**, as the
   platform's own routines do, asking whether the instruction is there
   and taking a plain path where it is not. What the path gives is the
