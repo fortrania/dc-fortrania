@@ -119,7 +119,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | `INTEGER`, `REAL` and `DOUBLE PRECISION`, with arithmetic that mixes them | done | `integer-real` |  |
 | `COMPLEX`, its constants, arithmetic and functions | done | `complex` |  |
-| `LOGICAL`, with `.AND.`, `.OR.`, `.NOT.`, `.EQV.` and `.NEQV.` | done | `logical` |  |
+| `LOGICAL`, with `.AND.`, `.OR.`, `.NOT.`, `.EQV.` and `.NEQV.` | done | `logical` | Differs in a corner: [`logical-operand-not-evaluated`](VARIANCES.md#logical-operand-not-evaluated). |
 | `CHARACTER` of a fixed length, with concatenation and substrings | done | `character` |  |
 | Character comparison, with `LGE`, `LGT`, `LLE`, `LLT`, `INDEX`, `ICHAR` and `CHAR` | done | `character-compare` |  |
 

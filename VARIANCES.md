@@ -94,6 +94,24 @@ program is met that needs it.
 - **Why:** a statement cut there means something else, and nothing else tells
   of it
 
+### FORTRAN 77: Types
+
+| Name | Where |
+|---|---|
+| [`logical-operand-not-evaluated`](#logical-operand-not-evaluated) | An operand of `.AND.` or `.OR.` whose value is not needed, a function with side effects say |
+
+#### `logical-operand-not-evaluated`
+
+- **Where:** An operand of `.AND.` or `.OR.` whose value is not needed, a
+  function with side effects say: `F(1) .AND. G(2)` where `F` gives false
+- **The reference compiler** evaluates both without optimization, and only the
+  first with it, from `-O1` up
+- **Here** evaluates only the first, as the platform's own `&&` and `||` do
+- **Why:** the language lets a compiler leave an operand unevaluated where the
+  value of the whole is known without it, so a program that counts on the
+  call is not portable; it is what the reference compiler does once it
+  optimizes. Measured, with Intel's: [`docs/planned/optimization.md`][]
+
 ### FORTRAN 77: Storage
 
 | Name | Where |
@@ -551,6 +569,7 @@ variance from the reference compiler*][], has what this is for.
 | `G`, the form it chooses | takes the limits FORTRAN 77 gives, powers of ten with nothing taken off, so that a number which rounds up to the next power is written with a digit more than asked, `100.` under `G10.2` for 99.95, where the reference compiler and the runtime write `0.10E+03` | neither |
 | `SYSTEM_CLOCK` of a default integer, on Windows | counts ten thousand to the second, and steps by the millisecond | here, in its steps |
 | `RANDOM_NUMBER` and `RANDOM_SEED` | draws from a generator of its own, whose seed is two integers, and gives the same numbers on every run where no seed is put | neither |
+| An operand of `.AND.` or `.OR.` whose value is not needed | evaluates it at every setting tried, as the reference compiler does without optimization | the reference compiler |
 
 The layout of a file is the same from both: the counts around an
 unformatted record in sequence, a record of text by number filled with
@@ -585,3 +604,4 @@ from the reference compiler*][], is where they are planned.
 [*How a file ends its lines is told from the file*]: docs/design/source.md#how-a-file-ends-its-lines-is-told-from-the-file
 [*A setting for each variance from the reference compiler*]: docs/planned/runtime.md#a-setting-for-each-variance-from-the-reference-compiler
 [*Common blocks: what is left*]: docs/planned/memory.md#common-blocks-what-is-left
+[`docs/planned/optimization.md`]: docs/planned/optimization.md

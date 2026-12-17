@@ -196,6 +196,12 @@ that. [*The language written and the safety of what is
 written are two choices*][], has that step, which the checked ways of
 reaching memory need as well.
 
+Speed is taken up beside it, from what the functions over arrays have
+made worth it: first the kernel's standard tier, beginning with `MATMUL`,
+fast and with the textbook's bits; then the rest of
+[`docs/planned/optimization.md`](docs/planned/optimization.md), the fused
+tier and what can be seen of whole routines among them, by priority.
+
 ## Fortran 2003 and after
 
 Not planned in any detail.
