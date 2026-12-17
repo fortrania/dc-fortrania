@@ -217,6 +217,6 @@ public unsafe class FortranTextTests
     }
 
     [Fact]
-    public void Index_WhenWhatIsSoughtHasNoLength_ShouldGiveZero() =>
-        Fortran.Index(Fortran.AddrOf("AB"u8), 2, Fortran.AddrOf("A"u8), 0).ShouldBe(0);
+    public void Index_WhenWhatIsSoughtHasNoLength_ShouldFindItAtTheFront() =>
+        Fortran.Index(Fortran.AddrOf("AB"u8), 2, Fortran.AddrOf("A"u8), 0).ShouldBe(1);
 }

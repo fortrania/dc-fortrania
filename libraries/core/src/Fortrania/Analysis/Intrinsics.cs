@@ -36,7 +36,7 @@ internal static class Intrinsics
         "DREAL", "DCMPLX", "CDABS", "ZABS", "DIMAG", "DCONJG", "ZSQRT", "CDSQRT", "ZEXP", "CDEXP", "ZLOG", "CDLOG",
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
         "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR",
-        "LEN_TRIM", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
+        "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
         "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
 
@@ -128,7 +128,7 @@ internal static class Intrinsics
 
         // Character.
         new("LEN", 1, 1, Text, DataType.Integer),
-        new("INDEX", 2, 2, Text, DataType.Integer),
+        new("INDEX", 2, 3, Text, DataType.Integer),
         new("LGE", 2, 2, Text, DataType.Logical),
         new("LGT", 2, 2, Text, DataType.Logical),
         new("LLE", 2, 2, Text, DataType.Logical),
@@ -195,6 +195,13 @@ internal static class Intrinsics
 
         // Of Fortran 90. Those that ask about a type are NumericInquiry's.
         new("LEN_TRIM", 1, 1, Text, DataType.Integer),
+        new("TRIM", 1, 1, Text, DataType.Character),
+        new("ADJUSTL", 1, 1, Text, DataType.Character),
+        new("ADJUSTR", 1, 1, Text, DataType.Character),
+        new("ACHAR", 1, 1, I, DataType.Character),
+        new("IACHAR", 1, 1, Text, DataType.Integer),
+        new("SCAN", 2, 3, Text, DataType.Integer),
+        new("VERIFY", 2, 3, Text, DataType.Integer),
         new("CEILING", 1, 1, RD, DataType.Integer),
         new("FLOOR", 1, 1, RD, DataType.Integer),
         new("EXPONENT", 1, 1, RD, DataType.Integer),

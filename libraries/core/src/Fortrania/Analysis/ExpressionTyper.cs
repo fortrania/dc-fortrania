@@ -182,6 +182,14 @@ internal sealed class ExpressionTyper
             return intrinsic.Result ?? first;
         }
 
+        // The third argument of a search through text says whether it
+        // goes from the back.
+        if (intrinsic.Name is "INDEX" or "SCAN" or "VERIFY" && count == 3)
+        {
+            Expect(reference.Arguments[2], DataType.Logical, $"Whether {intrinsic.Name} searches from the back", at);
+            count = 2;
+        }
+
         for (var index = 1; index < count; index++)
         {
             var next = ResolveType(reference.Arguments[index], at);

@@ -492,8 +492,12 @@ internal sealed partial class UnitEmitter
             return Joined(binary);
         }
 
-        var left = Value(binary.Left);
-        var right = Value(binary.Right);
+        // Two character values compared are taken as followed by blanks to
+        // the longer's length, so ADJUSTL of either moves nothing.
+        var isComparison = binary.Operator is BinaryOperator.Equal or BinaryOperator.NotEqual or BinaryOperator.LessThan
+            or BinaryOperator.LessOrEqual or BinaryOperator.GreaterThan or BinaryOperator.GreaterOrEqual;
+        var left = isComparison ? PaddedValue(binary.Left) : Value(binary.Left);
+        var right = isComparison ? PaddedValue(binary.Right) : Value(binary.Right);
 
         var (@operator, isLogical) = binary.Operator switch
         {
