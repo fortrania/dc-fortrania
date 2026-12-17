@@ -137,6 +137,33 @@ it. Left of what was decided:
   of blocks for each use, and the runtime asks a heap through
   `IFortranHeap`, [*A context's memory comes from one heap*][].
   Left: the options, and a heap that chooses by them.
+- **Where a heap's memory lives**, beside where it comes from: the
+  processor's memory, as every heap is today; a device's beside it; or
+  memory other images of a coarray reach. A direction, not planned yet;
+  each comes with what needs it.
+  - *A device's memory*, for a graphics processor that keeps a
+    program's arrays between calls, which is what makes one pay:
+    [`optimization.md`, *A device beside the
+    processor*](optimization.md#a-device-beside-the-processor-far-off).
+    The generated code reads memory by its address, so the simplest is
+    memory both sides reach by one address, which the device's driver
+    moves to where it is used, as CUDA's managed memory is; nvfortran,
+    with `-stdpar=gpu`, keeps a program's allocatable arrays so to run
+    its `DO CONCURRENT` loops on a graphics processor without the
+    program saying where any of it lies. The other is a copy on each
+    side and a record of which is current, faster where it is done well,
+    and a question of keeping the two the same that would be the heap's.
+  - *Memory other images reach*, for coarrays: a heap that lays out the
+    same coarray at the same place in every image, so that another
+    image's element is that image's base and an offset, with nothing
+    looked up, as the libraries of one-sided communication call a
+    symmetric heap. A heap's layout is fixed already, by the summaries;
+    [`ROADMAP.md`](../../ROADMAP.md) has the transports.
+  - *Memory that never moves is what both ask*: a network card writes
+    into memory only where it is pinned and registered with it, and a
+    device's managed memory is the system's own. Native memory, which
+    every heap here hands out, is that already; managed memory would
+    have to be copied or pinned for a context's whole life.
 - **Which is the default is measured** when there is more than one: a
   block taken and given back, and a context made, used and disposed, over
   each kind.

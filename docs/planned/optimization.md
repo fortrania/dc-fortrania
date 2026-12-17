@@ -243,10 +243,25 @@ they are. Not planned beyond what follows.
   precedent: one interface, and the reference routines, OpenBLAS, MKL and
   cuBLAS behind it.
 - **Each device a package of its own**, named for what it uses, `Cuda`
-  first if any, which an application takes in and registers; nothing of
-  it in the runtime. The kernel asks, as a routine is entered, whether
-  one is registered and the work is large enough to pay for copying to
-  it and back, with a size for each routine on each device.
+  first if any, which an application takes in and registers on a
+  context, as it gives a context its files and its heap; nothing of it
+  in the runtime. Generated code holds its context already, and gives it
+  to a routine of the kernel as one more argument. The tier is the
+  process's, a constant inside every loop; the device is the context's,
+  asked once for each call, so it can be an object, and two contexts
+  can have two devices, or none.
+- **The path is chosen call by call**: the device, where one is
+  registered, takes the routine, its type and its tier, the work is
+  large enough to pay for copying to it and back, with a size for each
+  routine on each device, and the device is well; else `Simd` where the
+  platform has vectors; else `Plain`. Every path gives a tier's bits, so
+  falling back changes only speed, a device out of memory or its driver
+  failing included; and so a device that cannot give a tier's bits for a
+  routine declines it, and never gives something near them.
+- **What makes a device pay is data kept on it** between calls, which
+  is a heap's whose memory lives on the device: [`memory.md`, *A
+  context's native memory comes from one
+  heap*](memory.md#a-contexts-native-memory-comes-from-one-heap).
 - **The textbook's bits are there to be had.** A thread for each element
   of a product, adding its products in order, is many results at once,
   which keeps the bits, and is what such a processor does best. What is
@@ -328,6 +343,14 @@ larger than it writes in line.
   keeps the order; the fused tier is to take a sum in a fixed number of
   parts, the same whatever the processor, so that it is the same bits
   on every machine, as the kernel's plan has it.
+- **A sum over the images of a coarray**, `CO_SUM` and the like, from
+  Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
+  by, leaves the order to the library, so a result may change with how
+  many processes there are. The standard tier is to add the images'
+  values in the images' order, whatever carries them; the fused tier in
+  a shape of Fortrania's choosing, a tree say, and the same shape on
+  every transport. Otherwise a transport would change bits, which no
+  path may. With the coarrays, in [`ROADMAP.md`](../../ROADMAP.md).
 - **Many elements at once, each worked out alone.** Both compilers at
   `-O2` and above; it changes no bits, and the standard tier is to do
   it wherever a measurement shows it pays.

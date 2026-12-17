@@ -215,7 +215,21 @@ Not planned in any detail.
   a copy of a program's state, so they are seen as a group of contexts,
   of a number fixed when it is made, that reach one another's memory,
   each on a thread of its own. *Fortran 90 and 95* is designed with that
-  group in mind, and it is built when something needs it.
+  group in mind, and it is built when something needs it. How one image
+  reaches another is to be one contract with transports behind it, as
+  PRIF, the Parallel Runtime Interface for Fortran that LLVM's flang
+  takes up, is one interface to a runtime of coarrays: threads of one
+  process first, by plain copies; then processes of one machine, by
+  memory they share; graphics processors, by their own one-sided
+  writes, as NVSHMEM has them; and a network, by remote direct memory
+  access through libfabric, UCX or MPI's one-sided calls. One image
+  writing into another's memory and waiting only at a `SYNC` is what
+  those transports do best. The memory each needs is in
+  [`docs/planned/memory.md`, *A context's native memory comes from one
+  heap*](docs/planned/memory.md#a-contexts-native-memory-comes-from-one-heap);
+  a sum over images keeps the order the tiers fix, in
+  [`docs/planned/optimization.md`, *Sums and their
+  order*](docs/planned/optimization.md#sums-and-their-order).
 
 It needs: *Fortran 90 and 95*.
 
