@@ -40,6 +40,10 @@ never one.
   nothing. The tests pass at either width, and take the routines of 512
   bits only on a machine that uses them, which a fault put into those
   routines on purpose showed.
+- **No vectors at all is the platform's to ask too**:
+  `DOTNET_EnableHWIntrinsic=0` runs the plain routines, which give the
+  same bits, and is how a result is diagnosed: a difference that stays
+  is not the kernel's. The kernel's tests pass so too.
 - **Each routine is compiled for speed at its first call**, with
   `MethodImplOptions.AggressiveOptimization`: a routine called once on a
   large product would otherwise run its long loops in code compiled for
