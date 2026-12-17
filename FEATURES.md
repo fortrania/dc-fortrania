@@ -80,7 +80,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 45 | 4 | 32 | 81 |
+| Fortran 90 | 46 | 4 | 31 | 81 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 1 | 7 | 8 |
@@ -283,8 +283,8 @@ standards are listed by their largest features only.
 | `SIZE`, `SHAPE`, `LBOUND` and `UBOUND` | done | `array-inquiry` |  |
 | `MAXVAL`, `MINVAL`, `MAXLOC` and `MINLOC` of an array of one dimension | done | `maxloc-maxval` |  |
 | `SUM` and `PRODUCT` | done | `sum-product` |  |
-| `DOT_PRODUCT`, `MATMUL` and `TRANSPOSE` | in part | `dot-matmul` | `DOT_PRODUCT`; not yet `MATMUL` or `TRANSPOSE`, which give an array. |
-| `RESHAPE` | not yet | `reshape` |  |
+| `DOT_PRODUCT`, `MATMUL` and `TRANSPOSE` | done | `dot-matmul` |  |
+| `RESHAPE` | in part | `reshape` | Without `PAD=` and `ORDER=`. |
 | `ANY`, `ALL` and `COUNT` | done | `any-all-count` |  |
 | `PACK`, `UNPACK`, `MERGE`, `SPREAD`, `CSHIFT` and `EOSHIFT` | not yet | `pack-merge` |  |
 | `TRANSFER`, storage read as another type | in part | `transfer` | With its size given, in an assignment over arrays and as an argument; not yet for one value. |

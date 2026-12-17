@@ -157,7 +157,10 @@ internal sealed class ConstantEvaluator
             // shape it is given, in the order they lie in memory, and takes
             // as many as the shape holds.
             case Expression.Reference { Identifier: "RESHAPE" } reshape:
-                if (reshape.Arguments is not [Expression.ArrayConstructor source, Expression.ArrayConstructor shape])
+                var arguments = IntrinsicArguments.Match(reshape, IntrinsicArguments.OfReshape, at);
+                if (arguments.Count != 2
+                    || arguments.GetValueOrDefault("SOURCE") is not Expression.ArrayConstructor source
+                    || arguments.GetValueOrDefault("SHAPE") is not Expression.ArrayConstructor shape)
                 {
                     throw at.Error($"The value of {array.Name} is RESHAPE of something else than an array written out and its shape, which is not translated yet.");
                 }

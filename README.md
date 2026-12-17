@@ -64,7 +64,7 @@ largest features only.
 | FORTRAN 66 and before | 2 of 4 | text kept in numbers; not a loop that always runs once, nor a jump back into a loop |
 | FORTRAN 77 | 43 of 45 | the language, but for a subroutine with alternate returns passed as an argument and complex arithmetic in a constant |
 | Extensions to FORTRAN 77 in wide use | 4 of 6 | sizes after a type, `DOUBLE COMPLEX`, `INCLUDE` and the procedures compilers add; not tab-form source, nor integers of other sizes |
-| Fortran 90 | 45 of 81 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, the functions that give one value from an array (`SUM`, `MAXVAL` and their like), allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
+| Fortran 90 | 46 of 81 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, the functions that give one value from an array (`SUM`, `MAXVAL` and their like) and those that give an array (`MATMUL`, `TRANSPOSE`, `RESHAPE`), allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
 | Fortran 95 | 4 of 9 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back, `MAXLOC` along a dimension; not `FORALL`, `PURE` or `ELEMENTAL` |
 | Fortran 2003 | 2 of 12 | the kinds of `ISO_FORTRAN_ENV`, `ERRMSG=` |
 | Fortran 2008 | 0 of 8 | nothing whole yet; arrays of up to fifteen dimensions |

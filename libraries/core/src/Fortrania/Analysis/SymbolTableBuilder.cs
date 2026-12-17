@@ -707,6 +707,32 @@ internal static partial class SymbolTableBuilder
                 return new DataGroup([target], [.. constructor.Items.Select(item => new DataValue(null, item))]);
             }
 
+            // RESHAPE of an array written out gives its values in the order
+            // the elements lie, which is the order DATA gives them in. That
+            // the shape is the array's own is the language's rule, which the
+            // reference compiler holds a program to; the values of the
+            // constants it is written with are not known yet, so only the
+            // number of dimensions is looked at here.
+            if (initial.Value is Expression.Reference { Identifier: "RESHAPE" } reshape)
+            {
+                var arguments = IntrinsicArguments.Match(reshape, IntrinsicArguments.OfReshape, location);
+                if (arguments.Keys.FirstOrDefault(keyword => keyword is "PAD" or "ORDER") is { } other)
+                {
+                    throw location.Error($"{initial.Name} is given its first value by RESHAPE with {other}=, which is not handled yet.");
+                }
+
+                if (arguments.Count != 2
+                    || arguments.GetValueOrDefault("SOURCE") is not Expression.ArrayConstructor source
+                    || arguments.GetValueOrDefault("SHAPE") is not Expression.ArrayConstructor shape)
+                {
+                    throw location.Error($"{initial.Name} is given its first value by RESHAPE of something else than an array written out and its shape, which is not handled yet.");
+                }
+
+                return shape.Items.Count == dimensions.Count
+                    ? new DataGroup([target], [.. source.Items.Select(item => new DataValue(null, item))])
+                    : throw location.Error($"{initial.Name} has {dimensions.Count} dimension(s), and RESHAPE gives its first value {shape.Items.Count}.");
+            }
+
             if (dimensions.Count == 0)
             {
                 return new DataGroup([target], [new DataValue(null, initial.Value)]);

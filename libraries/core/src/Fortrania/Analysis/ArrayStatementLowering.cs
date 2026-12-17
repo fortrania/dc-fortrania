@@ -305,7 +305,8 @@ internal sealed partial class ArrayStatementLowering
     // the function is called only where the condition holds; the
     // condition of an ELSE IF or a DO WHILE, worked out again and again,
     // is refused it for now. A function over arrays the language supplies,
-    // SUM and its like, is worked out before the construct the same way.
+    // SUM and its like, and one that gives an array, MATMUL and its like,
+    // are worked out before the construct the same way.
     private Construct HoistCalls(Construct construct, List<Construct> hoisted)
     {
         switch (construct)
@@ -341,10 +342,12 @@ internal sealed partial class ArrayStatementLowering
         }
     }
 
-    // A reference to a function of the program's given an array that is
-    // to be worked out.
+    // A reference to a function over arrays or one that gives an array,
+    // or to a function of the program's given an array that is to be
+    // worked out.
     private bool IsHoisted(Expression expression) =>
         IsReduction(expression)
+        || IsArrayFunction(expression)
         || (expression is Expression.Reference call
             && _table.Find(call.Identifier) is { Kind: SymbolKind.ExternalFunction }
             && call.Arguments.Any(IsWorkedOut));
@@ -372,23 +375,25 @@ internal sealed partial class ArrayStatementLowering
             _ => [],
         };
 
-        // Those over arrays first, each after those inside it, so that a
-        // function of the program's given one is given its value.
-        Expression? ReplaceReduction(Expression expression)
+        // Those over arrays and those that give one first, each after those
+        // inside it, so that a function of the program's given one is given
+        // its value.
+        Expression? ReplaceOverArrays(Expression expression)
         {
-            if (!IsReduction(expression))
+            var isArrayFunction = IsArrayFunction(expression);
+            if (!isArrayFunction && !IsReduction(expression))
             {
                 return null;
             }
 
-            var reduction = (Expression.Reference)expression;
-            if (NameWalker.NamesIn(reduction).FirstOrDefault(varying.Contains) is { } varied)
+            var call = (Expression.Reference)expression;
+            if (NameWalker.NamesIn(call).FirstOrDefault(varying.Contains) is { } varied)
             {
-                throw at.Error($"{reduction.Identifier} in a list is given {varied}, which an implied DO there varies; that is not handled yet.");
+                throw at.Error($"{call.Identifier} in a list is given {varied}, which an implied DO there varies; that is not handled yet.");
             }
 
-            reduction = reduction with { Arguments = [.. reduction.Arguments.Select(argument => SyntaxRewriter.Rewrite(argument, ReplaceReduction))] };
-            return HoistReduction(reduction, hoisted, at, plain);
+            call = call with { Arguments = [.. call.Arguments.Select(argument => SyntaxRewriter.Rewrite(argument, ReplaceOverArrays))] };
+            return isArrayFunction ? HoistArrayFunction(call, hoisted, at, plain) : HoistReduction(call, hoisted, at, plain);
         }
 
         Expression? Replace(Expression expression)
@@ -413,7 +418,7 @@ internal sealed partial class ArrayStatementLowering
             return value;
         }
 
-        var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, ReplaceReduction));
+        var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, ReplaceOverArrays));
         statement = SyntaxRewriter.Rewrite(statement, expression => SyntaxRewriter.Rewrite(expression, Replace));
         if (hoisted.Count == start)
         {
@@ -474,7 +479,7 @@ internal sealed partial class ArrayStatementLowering
         var value = ToElement(argument, context);
         temporaries.AddRange(context.Temporaries);
         var count = loops
-            .Select(Expression (loop) => Add(loop.IsCounted ? loop.To : Subtract(loop.To, loop.From), One))
+            .Select(GetExtent)
             .Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
         var copy = TakeTemporary(ResolveType(ToFirstElement(argument, at), at), Fold(count, at), prelude, temporaries, at);
         var place = new Expression.Name(MakeName("I", DataType.Integer));
@@ -521,6 +526,49 @@ internal sealed partial class ArrayStatementLowering
         before.Add(new Statement.TakeTemporary(name, count));
         var symbol = new Symbol(name, SymbolKind.Variable, new TypeSpecification(type, null), false, [new DimensionBound(null, null)], null, false, false, false, false, false, false, null, at.Line);
         return new ArrayOperand(symbol, [new Subscript(One, count, null, IsAxis: true)]);
+    }
+
+    // Memory taken for a temporary array of a type and a shape, each
+    // dimension from one to its extent, which the statement it was taken
+    // for reads as any array. It is declared of one dimension, and its
+    // elements are reached at the place they lie, worked out from the
+    // extents; so an extent that is no number known when translating is
+    // kept in a variable first, which nothing after can change.
+    private ArrayOperand TakeTemporary(DataType type, IReadOnlyList<Expression> extents, string function, List<Statement> before, List<string> temporaries, SourceLocation at)
+    {
+        var kept = KeepExtents(extents, function, before, at);
+        var total = kept.Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
+        return GiveShape(TakeTemporary(type, Fold(total, at), before, temporaries, at), kept);
+    }
+
+    // Each extent as a number where it is one when translating, and
+    // otherwise in a variable of its own, never below none.
+    private List<Expression> KeepExtents(IReadOnlyList<Expression> extents, string function, List<Statement> before, SourceLocation at)
+    {
+        var kept = new List<Expression>();
+        foreach (var extent in extents)
+        {
+            var count = ToNotBelowZero(Fold(extent, at), function, at);
+            if (count is not Expression.Literal)
+            {
+                var variable = new Expression.Name(MakeName("I", DataType.Integer));
+                before.Add(new Statement.Assignment(variable, count));
+                count = variable;
+            }
+
+            kept.Add(count);
+        }
+
+        return kept;
+    }
+
+    // A temporary array taken of one dimension, as the statement it was
+    // taken for reads it: of the extents kept.
+    private ArrayOperand GiveShape(ArrayOperand taken, IReadOnlyList<Expression> kept)
+    {
+        var symbol = taken.Symbol with { Dimensions = [.. kept.Select(extent => new DimensionBound(null, extent))] };
+        _madeArrays[symbol.Name] = symbol;
+        return new ArrayOperand(symbol, [.. kept.Select(extent => new Subscript(One, extent, null, IsAxis: true))]);
     }
 
     private static IEnumerable<Statement> Release(List<string> temporaries) =>
@@ -613,9 +661,12 @@ internal sealed partial class ArrayStatementLowering
         var at = new SourceLocation(parsed.Source.Line, null);
         var prelude = new List<Statement>();
         var temporaries = new List<string>();
+
+        // A whole array is written as it is, but a temporary array a
+        // function gave, which is declared without its shape.
         bool IsSection(IOItem item) => item switch
         {
-            IOItem.Value value => value.Expression is not Expression.Name && HasArray(value.Expression),
+            IOItem.Value value => (value.Expression is not Expression.Name name || _madeArrays.ContainsKey(name.Identifier)) && HasArray(value.Expression),
             IOItem.ImpliedDo loop => loop.Items.Any(IsSection),
             _ => false,
         };
@@ -684,7 +735,7 @@ internal sealed partial class ArrayStatementLowering
             }
         }
 
-        IOItem item = new IOItem.Value(new Expression.Reference(operand.Symbol.Name, subscripts));
+        IOItem item = new IOItem.Value(ToElementReference(operand.Symbol, subscripts));
         foreach (var (variable, axis) in loops)
         {
             item = new IOItem.ImpliedDo([item], variable, axis.First, axis.Last, axis.Step);
@@ -762,6 +813,13 @@ internal sealed partial class ArrayStatementLowering
             RequireIntrinsic(each, name, at);
             return new Expression.ArrayConstructor(
                 [.. Enumerable.Range(1, symbol.Dimensions.Count).Select(Expression (index) => new Expression.Reference(each, [array, ToNumber(index)]))]);
+        }
+
+        // What MATMUL and its like give has a shape of its own, which no
+        // array in their arguments has.
+        if (NameWalker.NamesIn(array).FirstOrDefault(named => ArrayFunctions.Contains(named) && IsIntrinsic(named)) is { } giving)
+        {
+            throw at.Error($"{name} is asked of what {giving} gives, which is not handled yet.");
         }
 
         var operand = FindOperand(array, at) ?? throw at.Error($"{name} is asked of an array, a section of one or an expression of arrays.");
@@ -1005,7 +1063,7 @@ internal sealed partial class ArrayStatementLowering
             var place = new Expression.Name(MakeName("I", DataType.Integer));
             var kept = new Expression.Reference(copy, [place]);
             var count = loops
-                .Select(Expression (loop) => Add(loop.IsCounted ? loop.To : Subtract(loop.To, loop.From), One))
+                .Select(GetExtent)
                 .Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
             var step = new Statement.Assignment(place, Add(place, One));
             lowered.Add(ToSimple(new Statement.TakeTemporary(copy, Fold(count, at))));
@@ -1063,22 +1121,29 @@ internal sealed partial class ArrayStatementLowering
                 continue;
             }
 
-            var variable = new Expression.Name(MakeName("I", DataType.Integer));
-            if (subscript.Step is null)
-            {
-                loops.Add(new LoopAxis(variable, subscript, subscript.First, subscript.Last));
-                subscripts.Add(variable);
-            }
-            else
-            {
-                var count = new Expression.Binary(BinaryOperator.Divide, Add(Subtract(subscript.Last, subscript.First), subscript.Step), subscript.Step);
-                loops.Add(new LoopAxis(variable, subscript, Zero, Subtract(count, One)) { IsCounted = true });
-                subscripts.Add(Add(subscript.First, new Expression.Binary(BinaryOperator.Multiply, variable, subscript.Step)));
-            }
+            var loop = ToLoop(subscript);
+            loops.Add(loop);
+            subscripts.Add(subscript.Step is null ? loop.Variable : Add(subscript.First, new Expression.Binary(BinaryOperator.Multiply, loop.Variable, subscript.Step)));
         }
 
         return (loops, subscripts);
     }
+
+    // The loop of one dimension that runs.
+    private LoopAxis ToLoop(Subscript subscript)
+    {
+        var variable = new Expression.Name(MakeName("I", DataType.Integer));
+        if (subscript.Step is null)
+        {
+            return new LoopAxis(variable, subscript, subscript.First, subscript.Last);
+        }
+
+        var count = new Expression.Binary(BinaryOperator.Divide, Add(Subtract(subscript.Last, subscript.First), subscript.Step), subscript.Step);
+        return new LoopAxis(variable, subscript, Zero, Subtract(count, One)) { IsCounted = true };
+    }
+
+    // How many turns a loop makes.
+    private static Expression GetExtent(LoopAxis loop) => Add(loop.IsCounted ? loop.To : Subtract(loop.To, loop.From), One);
 
     // An expression of arrays in a list that is written: the implied DO
     // over the shape of its first array, the first dimension innermost,
@@ -1173,7 +1238,29 @@ internal sealed partial class ArrayStatementLowering
             subscripts.Add(GetSubscript(subscript, loop, context.At));
         }
 
-        return new Expression.Reference(operand.Symbol.Name, subscripts);
+        return ToElementReference(operand.Symbol, subscripts);
+    }
+
+    // The element of an array at its subscripts. A temporary array of more
+    // than one dimension is declared of one, so its element is the one at
+    // the place it lies, counted from one, the first dimension innermost.
+    private Expression.Reference ToElementReference(Symbol symbol, List<Expression> subscripts)
+    {
+        if (!_madeArrays.TryGetValue(symbol.Name, out var made) || made.Dimensions.Count < 2)
+        {
+            return new Expression.Reference(symbol.Name, subscripts);
+        }
+
+        Expression place = Subtract(subscripts[^1], One);
+        for (var index = subscripts.Count - 2; index >= 0; index--)
+        {
+            var within = index == 0 ? subscripts[0] : Subtract(subscripts[index], One);
+            var extent = made.Dimensions[index].Upper
+                ?? throw new InvalidOperationException($"The temporary array {symbol.Name} has no extent in dimension {index + 1}, which every one of more than one dimension is given.");
+            place = Add(new Expression.Binary(BinaryOperator.Multiply, place, extent), within);
+        }
+
+        return new Expression.Reference(symbol.Name, [place]);
     }
 
     // The subscript of a dimension that runs, at a turn of its loop: its
@@ -1372,7 +1459,7 @@ internal sealed partial class ArrayStatementLowering
 
     private bool IsArray(Expression expression) => expression switch
     {
-        Expression.Name name => _table.Find(name.Identifier) is { IsArray: true, Kind: SymbolKind.Variable },
+        Expression.Name name => FindSymbol(name.Identifier) is { IsArray: true, Kind: SymbolKind.Variable },
         Expression.Substring { Target: Expression.Name name } => _table.Find(name.Identifier) is { IsArray: true },
         Expression.Reference reference => FindSymbol(reference.Identifier) is { IsArray: true } && reference.Arguments.Any(argument => argument is Expression.Range),
         _ => false,
