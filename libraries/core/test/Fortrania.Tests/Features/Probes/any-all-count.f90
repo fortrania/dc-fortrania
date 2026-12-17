@@ -1,7 +1,7 @@
 !> feature: `ANY`, `ALL` and `COUNT`
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 960
 program main
   integer :: a(4), n

@@ -24,6 +24,7 @@ public class EmitConventionTests
               END
               SUBROUTINE TALLY_2 ( A, TOTAL )
               INTEGER A, TOTAL, COUNT
+              EXTERNAL COUNT
               CALL ISPOS ( A )
               TOTAL = COUNT ( A, A ) + COUNT ( -A, A )
               END

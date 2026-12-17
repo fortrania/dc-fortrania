@@ -343,6 +343,13 @@ internal sealed partial class UnitEmitter
             return new Code(new TreeExpression.Number(answer), answer.Type);
         }
 
+        // A function over arrays is worked out before the statement that
+        // has it; one still here stands where that cannot be done.
+        if (Intrinsics.IsWorkedOutBefore(reference.Identifier))
+        {
+            throw Unsupported($"{reference.Identifier} where it is not worked out once before its statement: in a declaration, a statement function, or the condition of an ELSE IF or a DO WHILE");
+        }
+
         // What these do with text does not change with the blanks it ends
         // in, so ADJUSTL among their arguments moves nothing.
         Func<Expression, Code> evaluate = reference.Identifier is "TRIM" or "LEN_TRIM" or "LGE" or "LGT" or "LLE" or "LLT" ? PaddedValue : Value;

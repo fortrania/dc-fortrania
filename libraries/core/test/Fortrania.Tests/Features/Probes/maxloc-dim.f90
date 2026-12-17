@@ -1,7 +1,7 @@
 !> feature: `MAXLOC` and `MINLOC` along a dimension of an array of several, and with `MASK=`
 !> standard: Fortran 95
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 1380
 program main
   integer :: a(2,2), k(2)
