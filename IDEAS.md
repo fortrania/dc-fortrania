@@ -87,10 +87,15 @@ and a setting could give them their own answers.
   which is to be measured on the largest library before it is built; and
   an EBCDIC context compares through the table, where ASCII keeps its
   path.
-- **A table built is writable memory**, where the runtime's own is
-  read-only in the image: a program that stores through `CHAR`'s result
-  would change it for every later call. It can be put on a page of its own
-  and made read-only by the system.
+- **A table built is writable memory**, as Mono's constants are, where
+  the runtime's own is read-only in an image CoreCLR loads: a program that
+  stores through `CHAR`'s result would change it for every later call. A
+  program of the language never does, and the table is not protected: a
+  page of its own made read-only by the system would hold on some
+  platforms and not on others, WebAssembly having no such thing, and a
+  protection that cannot be promised everywhere is not offered. What a
+  program provably stores into a constant is for the translator to
+  refuse: [*Memory*][] of the plan for Fortran 90.
 - **Files are the other half**: a program from a mainframe comes with
   files in EBCDIC. That is an encoding of the connection, converted where
   the program reads and writes as `CONVERT=` turns the byte order, through
@@ -101,3 +106,4 @@ and a setting could give them their own answers.
 [*An extended-precision variant*]: docs/planned/product.md#an-extended-precision-variant
 [*The routines of extended precision the largest library can call*]: docs/planned/product.md#the-routines-of-extended-precision-the-largest-library-can-call
 [*Where a program differs by platform*]: docs/rules/portability.md#where-a-program-differs-by-platform
+[*Memory*]: docs/planned/language-90.md#memory
