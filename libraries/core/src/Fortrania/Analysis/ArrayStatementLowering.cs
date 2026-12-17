@@ -896,25 +896,29 @@ internal sealed partial class ArrayStatementLowering
 
         _hasLowered = true;
 
-        // What lies between one element of the section and the next: its
-        // step, times the elements of every dimension before the one
-        // that runs.
-        var running = operand.Subscripts.Single(subscript => subscript.IsAxis);
-        var stride = running.Step ?? One;
-        foreach (var (bound, subscript) in operand.Symbol.Dimensions.Zip(operand.Subscripts))
-        {
-            if (subscript.IsAxis)
-            {
-                break;
-            }
-
-            var extent = bound.Lower is null ? bound.Upper! : Add(Subtract(bound.Upper!, bound.Lower), One);
-            stride = new Expression.Binary(BinaryOperator.Multiply, stride, extent);
-        }
-
+        var dimension = operand.Subscripts.ToList().FindIndex(subscript => subscript.IsAxis);
+        var running = operand.Subscripts[dimension];
+        var stride = GetStride(operand, dimension);
         var count = GetCount(running, at);
         var first = new Expression.Reference(operand.Symbol.Name, [.. operand.Subscripts.Select(subscript => LowerFunctions(subscript.First, at))]);
         return call with { Arguments = [first, Fold(LowerFunctions(count, at), at), Fold(LowerFunctions(stride, at), at)] };
+    }
+
+    // What lies between one element of a dimension that runs and the next,
+    // in elements of the array: its step, times the elements of every
+    // dimension before it.
+    private static Expression GetStride(ArrayOperand operand, int dimension)
+    {
+        var stride = operand.Subscripts[dimension].Step ?? One;
+        foreach (var bound in operand.Symbol.Dimensions.Take(dimension))
+        {
+            var upper = bound.Upper
+                ?? throw new InvalidOperationException($"{operand.Symbol.Name} has no upper bound in a dimension before its last, which the language does not allow.");
+            var extent = bound.Lower is null ? upper : Add(Subtract(upper, bound.Lower), One);
+            stride = new Expression.Binary(BinaryOperator.Multiply, stride, extent);
+        }
+
+        return stride;
     }
 
     // A whole-number expression as the number it is, where it is one

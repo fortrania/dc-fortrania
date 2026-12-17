@@ -256,6 +256,10 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
     logicals it is whether any two that stand together both hold. An
     array of one dimension is a row where it comes first, and a column
     where second.
+    Where both are arrays or sections whose rows lie together, of one
+    type that is a real or an integer, the runtime's kernel works the
+    product out with the same bits, over many elements at once:
+    [`optimization.md`](optimization.md).
   - `RESHAPE` lays the elements of what it is given, in the order they
     lie, over the shape it is given, as many as that holds. The shape is
     an array written out, or an array of one dimension whose size is

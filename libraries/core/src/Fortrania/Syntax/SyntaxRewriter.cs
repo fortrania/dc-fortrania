@@ -97,6 +97,17 @@ internal static class SyntaxRewriter
                 Source = rewrite(transfer.Source),
                 SourceCount = rewrite(transfer.SourceCount),
             },
+            Statement.MultiplyMatrices product => product with
+            {
+                Left = rewrite(product.Left),
+                LeftColumnStride = rewrite(product.LeftColumnStride),
+                Right = rewrite(product.Right),
+                RightColumnStride = rewrite(product.RightColumnStride),
+                Product = rewrite(product.Product),
+                Rows = rewrite(product.Rows),
+                Columns = rewrite(product.Columns),
+                Shared = rewrite(product.Shared),
+            },
             Statement.Read read => read with { Controls = Controls(read.Controls), Items = Items(read.Items) },
             Statement.Write write => write with { Controls = Controls(write.Controls), Items = Items(write.Items) },
             Statement.Print print => print with { Format = Optional(print.Format), Items = Items(print.Items) },

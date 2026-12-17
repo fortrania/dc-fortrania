@@ -75,16 +75,39 @@ internal sealed partial class ArrayStatementLowering
             throw at.Error("MATMUL is given a MATRIX_A whose last dimension has another number of elements than the first of MATRIX_B.");
         }
 
-        var rows = first.Axes.Count == 2 ? ToLoop(first.Axes[0]) : null;
-        var shared = ToLoop(last);
-        var columns = second.Axes.Count == 2 ? ToLoop(second.Axes[1]) : null;
-        var elementOfFirst = ToElement(first, rows is null ? [shared] : [rows, shared], prelude, temporaries, at);
-        var elementOfSecond = ToElement(second, columns is null ? [shared] : [shared, columns], prelude, temporaries, at);
-
         var isLogical = ResolveType(ToFirstElement(left, at), at) == DataType.Logical;
         var type = isLogical ? DataType.Logical : ResolveType(ToFirstElement(new Expression.Binary(BinaryOperator.Multiply, left, right), at), at);
+        var rowsOfFirst = first.Axes.Count == 2 ? first.Axes[0] : null;
+        var columnsOfSecond = second.Axes.Count == 2 ? second.Axes[1] : null;
+        List<Subscript> outerAxes = [.. new[] { rowsOfFirst, columnsOfSecond }.OfType<Subscript>()];
+
+        // Where the kernel can take the two, its routine works the product
+        // out, with the same bits as the loops below.
+        if (GetKernelLayout(first, second, type, at) is { } layout)
+        {
+            var product = TakeTemporary(type, [.. outerAxes.Select(axis => GetCount(axis, at))], "MATMUL", prelude, temporaries, at);
+            hoisted.AddRange(prelude.Select(statement => ToSimple(statement, plain)));
+            hoisted.Add(ToSimple(
+                new Statement.MultiplyMatrices(
+                    layout.Left,
+                    layout.LeftColumnStride,
+                    layout.Right,
+                    layout.RightColumnStride,
+                    new Expression.Reference(product.Symbol.Name, [One]),
+                    rowsOfFirst is null ? One : product.Subscripts[0].Last,
+                    columnsOfSecond is null ? One : product.Subscripts[^1].Last,
+                    Fold(GetCount(last, at), at)),
+                plain));
+            return product;
+        }
+
+        var rows = rowsOfFirst is null ? null : ToLoop(rowsOfFirst);
+        var shared = ToLoop(last);
+        var columns = columnsOfSecond is null ? null : ToLoop(columnsOfSecond);
+        var elementOfFirst = ToElement(first, rows is null ? [shared] : [rows, shared], prelude, temporaries, at);
+        var elementOfSecond = ToElement(second, columns is null ? [shared] : [shared, columns], prelude, temporaries, at);
         List<LoopAxis> outer = [.. new[] { rows, columns }.OfType<LoopAxis>()];
-        var result = TakeTemporary(type, [.. outer.Select(loop => GetCount(loop.Stored, at))], "MATMUL", prelude, temporaries, at);
+        var result = TakeTemporary(type, [.. outerAxes.Select(axis => GetCount(axis, at))], "MATMUL", prelude, temporaries, at);
 
         // Every element of what it gives starts from nothing, and the
         // products are added into it along the dimension the two share in
@@ -105,6 +128,40 @@ internal sealed partial class ArrayStatementLowering
         hoisted.Add(Nest([new LoopAxis(place, all, One, all.Last)], [cleared], plain));
         hoisted.Add(Nest([.. new[] { rows, shared, columns }.OfType<LoopAxis>()], [add], plain));
         return result;
+    }
+
+    // The first elements of the two arguments of MATMUL and how far apart
+    // their columns lie, where the kernel can take them: numbers of a type
+    // it has, a real or an integer, the same for both and for what they
+    // give; each an array or a section and not an expression; and each
+    // with the rows of a column one after another. A vector given first is
+    // a row, whose elements may lie any distance apart.
+    private KernelLayout? GetKernelLayout(Shaped first, Shaped second, DataType type, SourceLocation at)
+    {
+        if (type is not (DataType.Real or DataType.DoublePrecision or DataType.Integer)
+            || !ReferenceEquals(first.Found, first.Argument)
+            || !ReferenceEquals(second.Found, second.Argument)
+            || ResolveType(ToFirstElement(first.Argument, at), at) != type
+            || ResolveType(ToFirstElement(second.Argument, at), at) != type)
+        {
+            return null;
+        }
+
+        static bool IsDownColumns(Shaped shaped) => shaped.Operand.Subscripts[0] is { IsAxis: true, Step: null };
+        static int GetDimension(Shaped shaped, int axis) =>
+            shaped.Operand.Subscripts.Select((subscript, index) => (subscript, index)).Where(pair => pair.subscript.IsAxis).ElementAt(axis).index;
+        Expression ToFirst(Shaped shaped) =>
+            ToElementReference(shaped.Operand.Symbol, [.. shaped.Operand.Subscripts.Select(subscript => subscript.First)]);
+
+        Expression? leftColumnStride = first.Axes.Count == 1
+            ? GetStride(first.Operand, GetDimension(first, 0))
+            : IsDownColumns(first) ? GetStride(first.Operand, GetDimension(first, 1)) : null;
+        Expression? rightColumnStride = !IsDownColumns(second)
+            ? null
+            : second.Axes.Count == 1 ? One : GetStride(second.Operand, GetDimension(second, 1));
+        return leftColumnStride is null || rightColumnStride is null
+            ? null
+            : new KernelLayout(ToFirst(first), Fold(leftColumnStride, at), ToFirst(second), Fold(rightColumnStride, at));
     }
 
     // The turn a loop is at, counted from one.
@@ -263,6 +320,8 @@ internal sealed partial class ArrayStatementLowering
     // An argument that is an array: what it is as written, the array that
     // gives its shape, where that stands in it, and that array worked out
     // where it is written out.
+    private sealed record KernelLayout(Expression Left, Expression LeftColumnStride, Expression Right, Expression RightColumnStride);
+
     private sealed record Shaped(Expression Argument, ArrayOperand Operand, Expression Found, ArrayOperand? Made)
     {
         public IReadOnlyList<Subscript> Axes { get; } = [.. Operand.Subscripts.Where(subscript => subscript.IsAxis)];

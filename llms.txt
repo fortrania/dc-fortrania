@@ -28,6 +28,7 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 - [docs/design/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/language-90.md): How each construct of Fortran 90 is written
 - [docs/design/memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/memory.md): What is kept between calls, common blocks, the working buffers of a call, the stack and the heap
 - [docs/design/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/runtime.md): Libraries and contexts, options, what is thrown, threads, what the context supplies
+- [docs/design/optimization.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/optimization.md): The runtime's kernel, which works over many elements at once with the textbook's bits: what of it is built
 - [docs/design/input-output.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/input-output.md): The statements of input and output, formats, numbers as text, records, the console
 - [docs/design/files.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/files.md): Providers and rules, connections, who else may have a file
 - [docs/design/files-in-memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/design/files-in-memory.md): Snapshots, what a program may do to a file on disk, copy on write, files a host mounts, streams

@@ -271,6 +271,14 @@ internal static class UnitSummarizer
                     Collect(transfer.Source, at);
                     Collect(transfer.SourceCount, at);
                     break;
+                case Statement.MultiplyMatrices product:
+                    CollectTarget(product.Product, at);
+                    foreach (var read in (Expression[])[product.Left, product.LeftColumnStride, product.Right, product.RightColumnStride, product.Rows, product.Columns, product.Shared])
+                    {
+                        Collect(read, at);
+                    }
+
+                    break;
                 case Statement.Read read:
                     Collect(read.Controls, statement, at);
                     Collect(read.Items, isInput: true, at);

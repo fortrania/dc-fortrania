@@ -97,6 +97,14 @@ internal static partial class SymbolTableBuilder
                     Use(transfer.Source, location);
                     Use(transfer.SourceCount, location);
                     break;
+                case Statement.MultiplyMatrices product:
+                    UseAsTarget(product.Product, location);
+                    foreach (var read in (Expression[])[product.Left, product.LeftColumnStride, product.Right, product.RightColumnStride, product.Rows, product.Columns, product.Shared])
+                    {
+                        Use(read, location);
+                    }
+
+                    break;
                 case Statement.Stop stop:
                     Use(stop.Code, location);
                     break;

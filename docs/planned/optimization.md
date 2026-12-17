@@ -2,9 +2,10 @@
 
 What compilers do to make a program faster, set against what the
 translation does, and what is to be done of each. One of the parts of what
-is planned, which [`PLANNED.md`](../../PLANNED.md) lists. Nothing of it is
-built yet beyond what the rows say the translation does; when a part is,
-its reasoning moves to `docs/design/optimization.md`.
+is planned, which [`PLANNED.md`](../../PLANNED.md) lists. What is built of it,
+the kernel's first routine, is in
+[`docs/design/optimization.md`](../design/optimization.md), where the
+reasoning of each part moves when it is built.
 
 The kernel these plans lean on, the part of the runtime written for
 several elements at once, is planned in [`language-90.md`, *Speed,
@@ -186,10 +187,13 @@ larger than it writes in line.
   never writes in line: [`VARIANCES.md`, *Where a result is one of
   several*](../../VARIANCES.md#where-a-result-is-one-of-several). ifx has
   its own order, and `/Qopt-matmul` hands the product to a library of
-  linear algebra. Planned: a standard routine of the kernel, blocked and
+  linear algebra. Built: the standard routine of the kernel, blocked and
   over many elements at once with the definition's order kept in each,
-  which the lowering calls for arrays that lie together; and a fused one
-  beside it.
+  which the lowering calls for arrays whose rows lie together,
+  [`docs/design/optimization.md`](../design/optimization.md). Planned:
+  the blocks copied together before they are worked on, and the widest
+  vectors a processor has, which the measurement there leaves room for;
+  and a fused routine beside it.
 
 ### Functions of the language
 
