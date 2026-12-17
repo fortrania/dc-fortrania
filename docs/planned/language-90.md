@@ -242,13 +242,15 @@ speed that follows.
   it by that, and are gathered there when it is made.
 - **It has tiers, all of them ours.** The plain counterparts say what
   every result is, and are what the tiers are tested against; the tests
-  call them whatever was chosen. The standard tier is what every program
-  gets: as fast as the rules above make it, with the plain counterparts'
-  bits, the textbook's. The fused tier is chosen and never given: it may
-  change the last bits for speed and accuracy, a product and a sum in one
-  rounding, a sum in several parts at once.
-  [`optimization.md`](optimization.md) has the rule between the two, and
-  what compilers were measured to do. A native one, which calls built
+  call them whatever was chosen. The standard tier is as fast as the
+  rules above make it, with the plain counterparts' bits, the
+  textbook's. The fused tier may change the last bits for speed and
+  accuracy, a product and a sum in one rounding, a sum in several parts
+  at once; it is to become the default once built and measured, and
+  falls back where the processor lacks an instruction without changing
+  its bits. [`optimization.md`](optimization.md) has the rule between
+  the two, the fallback, and what compilers were measured to do. A
+  native one, which calls built
   libraries of the platform, may come after: it leaves what Fortrania
   is for, code that is managed throughout, so it is an extra of our
   own making, kept out of what is published unless asked for, with its

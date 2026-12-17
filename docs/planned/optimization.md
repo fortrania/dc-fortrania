@@ -22,15 +22,41 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
   for the cache, many elements at once where each is worked out alone,
   loops taken in another order where every element still sees its
   operations in the same one.
-- **The fused tier is chosen, never given.** It may change the last bits
-  for speed and, where it can, for accuracy: a product and a sum in one
-  rounding, a sum taken in several parts at once. Measured on `MATMUL`,
-  the reference compiler's library, which does both, came nearer the
-  exact sum than the textbook's order, by a factor that grew with the
-  length summed, about four at a thousand.
-- **How a program chooses the fused tier** is settled with its first
-  routine. Two ways are at hand: a switch the process reads once, as
-  the kernel's plan has it; or a class of the runtime's that derives
+- **The fused tier may change the last bits** for speed and, where it
+  can, for accuracy: a product and a sum in one rounding, a sum taken in
+  several parts at once. Measured on `MATMUL`, the reference compiler's
+  library, which does both, came nearer the exact sum than the
+  textbook's order, by a factor that grew with the length summed, about
+  four at a thousand.
+- **It is to become the default**, as the platform uses the instructions
+  a processor has without being asked, once its routines are built and
+  measured. A program is then given the textbook's bits by choosing the
+  standard tier, and whatever is set against the reference compiler
+  chooses it: the comparisons of the libraries translated, the tests of
+  the translator, and the programs tried against the reference
+  compiler's. Each routine of the fused tier is a row of
+  [`VARIANCES.md`](../../VARIANCES.md), *Where a result is one of
+  several*, when it is built. Until then the standard tier is the
+  default.
+- **It falls back where the processor lacks an instruction**, as the
+  platform's own routines do, asking whether the instruction is there
+  and taking a plain path where it is not. What the path gives is the
+  question. A narrower register, or none, costs speed and changes no
+  bit, as every element keeps its order. A product and a sum without
+  the instruction are either taken in two roundings, the plain routine,
+  which then gives other bits on that machine than on the next; or in
+  one rounding all the same, which the platform's
+  `Math.FusedMultiplyAdd` does in software where the processor cannot,
+  slower and with the same bits. The second keeps a program's digits
+  the same on every machine, which is what the tier's sums in a fixed
+  number of parts are for, and is the one planned; the first is a
+  setting for those who want the speed instead. The processors without
+  the instruction are few: every one of 64-bit ARM, those of the x64
+  architecture made since 2013, and IBM's of the z family that the
+  platform runs on all have it.
+- **How a program chooses a tier** is settled with the fused tier's
+  first routine. Two ways are at hand: a switch the process reads once,
+  as the kernel's plan has it; or a class of the runtime's that derives
   from `Fortran` and hides some of its members, which a generated file
   takes in by a second `using static` line beside the first. The second
   was tried: C# then calls the derived class's member wherever both
