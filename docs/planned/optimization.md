@@ -34,10 +34,17 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
   standard tier, and whatever is set against the reference compiler
   chooses it: the comparisons of the libraries translated, the tests of
   the translator, and the programs tried against the reference
-  compiler's. Each routine of the fused tier is a row of
-  [`VARIANCES.md`](../../VARIANCES.md), *Where a result is one of
-  several*, when it is built. Until then the standard tier is the
-  default.
+  compiler's. Until then the standard tier is the default.
+- **It is held to the exact result, not to anyone's bits.** The
+  reference compiler's optimized build has no one answer to match: its
+  digits are its processor's and its options'. So a routine of the
+  fused tier is measured against the exact result, by the exact referee
+  the kernel's plan has, and is to come at least as near it as the
+  reference compiler's optimized build does. What each routine does and
+  how near it came is its design, in `docs/design/optimization.md` when
+  it is built. `VARIANCES.md` gets no row for it; when the tier becomes
+  the default, its opening says in a sentence that the fused tier is
+  held to the exact result, and points there.
 - **It falls back where the processor lacks an instruction**, as the
   platform's own routines do, asking whether the instruction is there
   and taking a plain path where it is not. What the path gives is the
