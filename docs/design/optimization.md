@@ -10,42 +10,43 @@ kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
 ## The kernel's routines give the textbook's bits, as fast as that allows
 
-The kernel is `FortranKernel`, internal to the runtime, and the generated
-code reaches its routines through `Fortran`, as it reaches the rest of the
-runtime. What is built of it is of the strict tier: every operation
+The kernel is `FortranKernel`, internal to the runtime: the routines that
+work over many elements at once, behind `Fortran`, the runtime's core,
+which is what generated code calls. Not a kernel of SPICE's, which is a
+file of data. What is built of it is of strict arithmetic: every operation
 rounded where the program writes it, and every sum taken from nothing in the
 definition's order. So it works on many results at once and never on the
 terms of one result at once; a product and a sum are two instructions,
 never one.
 
-- **Each routine has a path for each way of working, and takes its tier
-  as a type.** The paths are nested classes: `FortranKernel.Simd`, with
-  the platform's vectors, and `FortranKernel.Plain`, one element at a
+- **Each routine has a body for each backend, and takes its arithmetic
+  as a type.** The backends are nested classes: `FortranKernel.Simd`, with
+  the platform's vectors, and `FortranKernel.Scalar`, one element at a
   time, which says what a result is and which a processor without vectors
-  runs. A routine of `FortranKernel` itself is the entry, which chooses
-  the path and the tier and calls the routine of that path; each family
-  of routines has a file of its own, `FortranKernel.Matrices.cs` for
+  runs. A routine of `FortranKernel` itself dispatches: it chooses the
+  arithmetic and the backend and calls that backend's routine; each
+  family of routines has a file of its own, `FortranKernel.Matrices.cs` for
   `MATMUL`, with the sizes it is tuned by.
-- **The tier is a structure the routine is given as a type argument**,
-  one of `IFortranArithmetic<T>`, which holds the operations whose
-  rounding a tier decides, a product added to a sum among them, of one
+- **The arithmetic is a structure the routine is given as a type
+  argument**, one of `IFortranArithmetic<T>`, which holds the operations
+  whose rounding it decides, a product added to a sum among them, of one
   value and of vectors of each width. `StrictArithmetic<T>` is the one
   built. The platform's compiler builds a routine once for each structure
-  and writes its operations in line, so the tier costs nothing: the
-  machine code of `MATMUL`'s tiles under the strict tier has the same
+  and writes its operations in line, so the arithmetic costs nothing: the
+  machine code of `MATMUL`'s tiles under strict arithmetic has the same
   instructions as when they were written with the operators, twelve
-  products and twelve sums of vectors, and no call to the structure. The
-  planned tier that may change bits is another structure, and the same
-  loops: [`docs/planned/optimization.md`, *In the runtime: paths as
-  classes, tiers as a
-  type*](../planned/optimization.md#in-the-runtime-paths-as-classes-tiers-as-a-type).
-- **The tests hold `Simd` to `Plain`, under each tier built, byte for
-  byte**: at every size around the width of the processor's vectors and
+  products and twelve sums of vectors, and no call to the structure.
+  Fused arithmetic, planned, which may change bits, is another structure,
+  and the same loops: [`docs/planned/optimization.md`, *In the runtime:
+  backends as classes, arithmetic as a
+  type*](../planned/optimization.md#in-the-runtime-backends-as-classes-arithmetic-as-a-type).
+- **The tests hold `Simd` to `Scalar`, under each arithmetic built, byte
+  for byte**: at every size around the width of the processor's vectors and
   around the kernel's blocks, with columns further apart than their rows
   need, with values over sixty powers of two, and with values that are no
   number, infinite, or zeros of either sign. They call `Simd` whether or
   not the platform has vectors, which it then works one element at a
-  time, so its loops are held to `Plain` on any machine. Taking the order
+  time, so its loops are held to `Scalar` on any machine. Taking the order
   of one block's additions back to front fails them, which is what they
   are for.
 - **The vectors are the platform's own**, which the platform's compiler
@@ -63,7 +64,7 @@ never one.
   bits only on a machine that uses them, which a fault put into those
   routines on purpose showed.
 - **No vectors at all is the platform's to ask too**:
-  `DOTNET_EnableHWIntrinsic=0` has the entries take `Plain`, which gives
+  `DOTNET_EnableHWIntrinsic=0` has the dispatch take `Scalar`, which gives
   the same bits, and is how a result is diagnosed: a difference that
   stays is not the kernel's. The kernel's tests pass so too.
 - **Each routine is compiled for speed at its first call**, with
@@ -124,7 +125,7 @@ the mean of each:
 
 The translation's loops before the kernel took 6.2 s, in an earlier
 session. The library is free to take its sums in another order, which its
-results show it does, and the strict tier is not; the reference
+results show it does, and strict arithmetic is not; the reference
 compiler's loops written in line, with every option that makes them
 faster, are not blocked for the cache, and wait on memory. The reference
 compiler's times are of its `CPU_TIME`, which on Windows moves in steps of

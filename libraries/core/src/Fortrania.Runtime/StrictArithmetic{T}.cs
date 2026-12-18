@@ -10,7 +10,7 @@ using System.Runtime.Intrinsics;
 namespace Fortrania.Runtime;
 
 /// <summary>
-/// The strict tier's arithmetic: the textbook's bits, every operation
+/// Strict arithmetic: the textbook's bits, every operation
 /// rounded where the program writes it, so a product and a sum are two
 /// roundings and never one.
 /// </summary>

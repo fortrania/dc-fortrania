@@ -8,22 +8,25 @@ using System.Numerics;
 namespace Fortrania.Runtime;
 
 /// <summary>
-/// The kernel: the routines of the runtime that work over many elements at
-/// once. Each routine here is an entry, which chooses the tier and the path
-/// and calls the routine of that path; the paths are the nested classes,
-/// <see cref="Simd"/> and <see cref="Plain"/>, with a file for each family
-/// of routines, and the tier is a type argument of theirs.
+/// The runtime's kernel: its routines that work over many elements at
+/// once, behind <see cref="Fortran"/>, the core of the runtime that
+/// generated code calls. Each routine here dispatches: it chooses the
+/// arithmetic and the backend and calls that backend's routine; the
+/// backends are the nested classes, <see cref="Simd"/> and
+/// <see cref="Scalar"/>, with a file for each family of routines, and the
+/// arithmetic is a type argument of theirs. Not a kernel of SPICE's, which
+/// is a file of data.
 /// </summary>
 /// <remarks>
-/// The tier says which bits a routine gives, and is the program's to choose;
-/// the path says how the processor works them out, and is the platform's,
-/// by the vectors it has and uses. Every path gives a tier's bits, which
-/// the tests hold <see cref="Simd"/> to, against <see cref="Plain"/>.
-/// Only the strict tier is built: the textbook's bits, every operation
+/// The arithmetic says which bits a routine gives, and is the program's to
+/// choose; the backend says what works them out, and is the platform's, by
+/// the vectors it has and uses. Every backend gives an arithmetic's bits,
+/// which the tests hold <see cref="Simd"/> to, against <see cref="Scalar"/>.
+/// Only strict arithmetic is built: the textbook's bits, every operation
 /// rounded where the program writes it and every sum taken in the
-/// definition's order. <c>docs/planned/optimization.md</c> has the tiers
-/// and how a program is to choose one. A routine takes addresses and
-/// lengths, holds nothing, and knows no context.
+/// definition's order. <c>docs/planned/optimization.md</c> has both kinds
+/// of arithmetic and how a program is to choose one. A routine takes
+/// addresses and lengths, holds nothing, and knows no context.
 /// </remarks>
 internal static unsafe partial class FortranKernel
 {
@@ -46,28 +49,28 @@ internal static unsafe partial class FortranKernel
         }
         else
         {
-            Plain.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
         }
     }
 
     /// <summary>
-    /// The path of the platform's vectors: vectors of 512 bits where the
+    /// The backend of the platform's vectors: vectors of 512 bits where the
     /// platform uses them, then <see cref="Vector{T}"/> of the width it
     /// chooses, then single elements, each element of a result in the
-    /// order <see cref="Plain"/> gives it.
+    /// order <see cref="Scalar"/> gives it.
     /// </summary>
     /// <remarks>
     /// Taken where the platform has vectors. A routine here runs without
     /// them too, slowly, as the platform carries out its vectors' operations
     /// one element at a time, which is what lets the tests hold it to
-    /// <see cref="Plain"/> on any machine.
+    /// <see cref="Scalar"/> on any machine.
     /// </remarks>
     internal static partial class Simd;
 
     /// <summary>
-    /// The plain path: each result one element at a time, as the textbook
-    /// has it, and so the definition of what a tier gives. A processor
-    /// without vectors runs it, and the tests hold the other paths to it.
+    /// The scalar backend: each result one element at a time, as the textbook
+    /// has it, and so the definition of what an arithmetic gives. A processor
+    /// without vectors runs it, and the tests hold the other backends to it.
     /// </summary>
-    internal static partial class Plain;
+    internal static partial class Scalar;
 }

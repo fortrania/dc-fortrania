@@ -12,7 +12,7 @@ using System.Runtime.Intrinsics;
 namespace Fortrania.Runtime;
 
 /// <content>
-/// <c>MATMUL</c>: the product of two matrices, on each path.
+/// <c>MATMUL</c>: the product of two matrices, on each backend.
 /// </content>
 internal static unsafe partial class FortranKernel
 {
@@ -31,7 +31,7 @@ internal static unsafe partial class FortranKernel
 
         /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, with the vectors of the platform.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
-        /// <typeparam name="TArithmetic">The tier, whose arithmetic each product and sum is.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
         /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
         /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
         /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
@@ -348,11 +348,11 @@ internal static unsafe partial class FortranKernel
     /// <content>
     /// <c>MATMUL</c> one element at a time.
     /// </content>
-    internal static partial class Plain
+    internal static partial class Scalar
     {
         /// <summary>Gives the product of two matrices one element at a time, each the sum of the products along the shared dimension, from nothing, in order.</summary>
         /// <typeparam name="T">The type of an element.</typeparam>
-        /// <typeparam name="TArithmetic">The tier, whose arithmetic each product and sum is.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
         /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
         /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
         /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
