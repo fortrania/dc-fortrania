@@ -5,10 +5,12 @@ using Shouldly;
 namespace Fortrania.Runtime.Tests;
 
 /// <summary>
-/// The kernel's routines against their plain counterparts, bit for bit: at
-/// every size around the width of the processor's vectors and around the
-/// kernel's blocks, with columns further apart than their rows need, and
-/// with values that are no number, infinite, or zeros of either sign.
+/// The kernel's SIMD backend against its scalar backend, under each
+/// arithmetic built, bit for bit: at every size around the width of the
+/// processor's vectors and around the kernel's blocks, with columns further
+/// apart than their rows need, and with values that are no number,
+/// infinite, or zeros of either sign. And what a dispatch gives where there
+/// is nothing to do.
 /// </summary>
 public unsafe class FortranKernelTests
 {
@@ -36,47 +38,47 @@ public unsafe class FortranKernelTests
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenGivenRealsOfDoublePrecision_ShouldGiveThePlainProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenGivenRealsOfDoublePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
     {
         // Arrange: values over thirty powers of two either way, so that a
         // sum taken in any other order comes to other bits.
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsScalar<double, StrictArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenGivenRealsOfSinglePrecision_ShouldGiveThePlainProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenGivenRealsOfSinglePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
     {
         // Arrange
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+        AssertSameAsScalar<float, StrictArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenGivenIntegers_ShouldGiveThePlainProduct(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenGivenIntegers_ShouldGiveTheScalarProduct(int rows, int columns, int shared, int leftGap, int rightGap)
     {
         // Arrange: large enough that sums wrap past the type's range.
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsPlain(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
+        AssertSameAsScalar<int, StrictArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
     }
 
     [Fact]
-    public void MultiplyMatrices_WhenGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveThePlainProductsBits()
+    public void MultiplyMatrices_WhenGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheScalarProductsBits()
     {
         // Arrange
         double[] special = [double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0.0, -0.0, double.Epsilon, -double.MaxValue, 1.0, -1.0];
         var random = new Random(7);
 
         // Act & Assert
-        AssertSameAsPlain(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
+        AssertSameAsScalar<double, StrictArithmetic<double>>(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
     }
 
     [Fact]
@@ -98,10 +100,13 @@ public unsafe class FortranKernelTests
         product.ShouldAllBe(element => element == 0.0);
     }
 
-    // The kernel's product and its plain counterpart's, of two matrices
-    // filled by what is given, the bytes of the two compared.
-    private static void AssertSameAsPlain<T>(int rows, int columns, int shared, int leftGap, int rightGap, Func<T> next)
+    // The product of the SIMD backend and the scalar backend's, under one
+    // arithmetic, of two matrices filled by what is given, the bytes of the
+    // two compared. The SIMD backend is called whether or not the platform
+    // has vectors, which then works them one element at a time.
+    private static void AssertSameAsScalar<T, TArithmetic>(int rows, int columns, int shared, int leftGap, int rightGap, Func<T> next)
         where T : unmanaged, INumber<T>
+        where TArithmetic : struct, IFortranArithmetic<T>
     {
         var leftColumnStride = rows + leftGap;
         var rightColumnStride = shared + rightGap;
@@ -121,8 +126,8 @@ public unsafe class FortranKernelTests
         var expected = new T[product.Length];
         fixed (T* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.MultiplyMatrices(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
-            FortranKernel.Plain.MultiplyMatrices(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
+            FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+            FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
         }
 
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();

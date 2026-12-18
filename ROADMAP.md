@@ -197,10 +197,10 @@ written are two choices*][], has that step, which the checked ways of
 reaching memory need as well.
 
 Speed is taken up beside it, from what the functions over arrays have
-made worth it: first the kernel's standard tier, fast and with the
+made worth it: first the kernel's strict arithmetic, fast and with the
 textbook's bits, begun with `MATMUL`; then the rest of
-[`docs/planned/optimization.md`](docs/planned/optimization.md), the fused
-tier and what can be seen of whole routines among them, by priority.
+[`docs/planned/optimization.md`](docs/planned/optimization.md), fused
+arithmetic and what can be seen of whole routines among them, by priority.
 
 ## Fortran 2003 and after
 
@@ -227,7 +227,7 @@ Not planned in any detail.
   those transports do best. The memory each needs is in
   [`docs/planned/memory.md`, *A context's native memory comes from one
   heap*](docs/planned/memory.md#a-contexts-native-memory-comes-from-one-heap);
-  a sum over images keeps the order the tiers fix, in
+  a sum over images keeps the order each arithmetic fixes, in
   [`docs/planned/optimization.md`, *Sums and their
   order*](docs/planned/optimization.md#sums-and-their-order).
 

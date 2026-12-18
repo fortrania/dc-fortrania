@@ -232,25 +232,27 @@ speed that follows.
 - **The kernel is the part of the runtime written for the processor's
   instructions over several elements at once.** Each of its routines
   does one thing over arrays, add two into a third, sum one, and has a
-  plain counterpart that says what its result is.
+  scalar counterpart, one element at a time, that says what its result
+  is.
 - **Its rules.** A routine of it takes addresses and lengths, holds
-  nothing and knows no context. Each is tested against its plain
+  nothing and knows no context. Each is tested against its scalar
   counterpart, at every length around the width of a register, off its
   alignment, with values that are not numbers and with zeros of both
   signs. Nothing outside it uses the platform's hardware intrinsics.
   What compares text and what copies and fills short lengths belong in
   it by that, and are gathered there when it is made.
-- **It has tiers, all of them ours.** The plain counterparts say what
-  every result is, and are what the tiers are tested against; the tests
-  call them whatever was chosen. The standard tier is as fast as the
-  rules above make it, with the plain counterparts' bits, the
-  textbook's. The fused tier may change the last bits for speed and
+- **It has two kinds of arithmetic and its backends, all of them ours.**
+  The scalar counterparts say what every result is, under each
+  arithmetic, and are what the other backends are tested against; the
+  tests call them whatever was chosen. Strict arithmetic is as fast as
+  the rules above make it, with the scalar counterparts' bits, the
+  textbook's. Fused arithmetic may change the last bits for speed and
   accuracy, a product and a sum in one rounding, a sum in several parts
   at once; it is to become the default once built and measured, and
   falls back where the processor lacks an instruction without changing
   its bits. [`optimization.md`](optimization.md) has the rule between
   the two, the fallback, and what compilers were measured to do. A
-  native one, which calls built
+  native backend, which calls built
   libraries of the platform, may come after: it leaves what Fortrania
   is for, code that is managed throughout, so it is an extra of our
   own making, kept out of what is published unless asked for, with its
@@ -261,14 +263,14 @@ speed that follows.
   - **The choice may be a value that is read-only and static**, set once
     from the application's configuration before any translated code
     runs. The platform's compiler takes such a
-    value for a constant, drops the branch on it and the tiers not
+    value for a constant, drops the branch on it and the arithmetic not
     taken, and writes the one taken in place. Declared as a switch of
-    the platform's for features, the tiers not chosen are left out of
-    an application that is trimmed or compiled ahead of time.
+    the platform's for features, the arithmetic not chosen is left out
+    of an application that is trimmed or compiled ahead of time.
   - **So the choice is the process's and not a context's**: two
     contexts of one process have one kernel. The other way at hand,
     the using lines of a generated file, makes it the translation's;
-    which is taken is settled with the fused tier's first routine.
+    which is taken is settled with fused arithmetic's first routine.
   - **What native code is good for is whole routines**, a product of
     matrices, and not one sum. So the kernel has those among what it
     does, which `MATMUL` and `DOT_PRODUCT` come to directly, and a
@@ -290,10 +292,10 @@ speed that follows.
   - **Element by element**, sums, products, quotients, roots of single
     elements: the same bits.
   - **Over all elements**, a sum or a product of an array: the order of
-    the additions is kept in the standard tier, so the same bits, and
+    the additions is kept in strict arithmetic, so the same bits, and
     many elements are taken at once only where each is a sum of its
-    own, as the elements of a product of matrices are. In the fused
-    tier the order changes; usually nearer the exact result. The sum is
+    own, as the elements of a product of matrices are. In fused
+    arithmetic the order changes; usually nearer the exact result. The sum is
     then taken in a number of parts that is fixed, whatever the
     processor's registers hold, so that it is the same bits on every
     machine.
