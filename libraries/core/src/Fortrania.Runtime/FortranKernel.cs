@@ -22,11 +22,13 @@ namespace Fortrania.Runtime;
 /// choose; the backend says what works them out, and is the platform's, by
 /// the vectors it has and uses. Every backend gives an arithmetic's bits,
 /// which the tests hold <see cref="Simd"/> to, against <see cref="Scalar"/>.
-/// Only strict arithmetic is built: the textbook's bits, every operation
-/// rounded where the program writes it and every sum taken in the
-/// definition's order. <c>docs/planned/optimization.md</c> has both kinds
-/// of arithmetic and how a program is to choose one. A routine takes
-/// addresses and lengths, holds nothing, and knows no context.
+/// Strict arithmetic, the default, gives the textbook's bits, every
+/// operation rounded where the program writes it and every sum taken in
+/// the definition's order; fused arithmetic, which the process chooses by
+/// <see cref="FortranArithmetic"/>, rounds a product and its sum once.
+/// <c>docs/planned/optimization.md</c> has both kinds of arithmetic and
+/// the rule between them. A routine takes addresses and lengths, holds
+/// nothing, and knows no context.
 /// </remarks>
 internal static unsafe partial class FortranKernel
 {
@@ -43,13 +45,31 @@ internal static unsafe partial class FortranKernel
     public static void MultiplyMatrices<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
         where T : unmanaged, INumber<T>
     {
-        if (Vector.IsHardwareAccelerated && Vector<T>.IsSupported)
+        // Read once as the routine is entered, so its loops never see the
+        // switch; integers have nothing to fuse, and keep to the strict.
+        if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
-            Simd.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
         }
         else
         {
-            Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+        }
+    }
+
+    // The backend, chosen by the vectors the platform has, under the
+    // arithmetic chosen.
+    private static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+        where T : unmanaged, INumber<T>
+        where TArithmetic : struct, IFortranArithmetic<T>
+    {
+        if (Vector.IsHardwareAccelerated && Vector<T>.IsSupported)
+        {
+            Simd.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+        }
+        else
+        {
+            Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
         }
     }
 

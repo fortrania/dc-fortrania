@@ -611,9 +611,10 @@ what is planned of the kind is in [`PLANNED.md`](PLANNED.md).
 
 What of a program the runtime works out over many elements at once, and
 in which arithmetic. Strict arithmetic gives the textbook's bits, as the
-reference compiler without optimization does; fused arithmetic, planned,
-is Fortrania's choice of what is joined into one rounding and in what
-order, the same on every machine. Both, the rule between them, and what
+reference compiler without optimization does; fused arithmetic, which a
+process chooses by `FORTRANIA_EnableFusedArithmetic`, is Fortrania's
+choice of what is joined into one rounding and in what order, the same
+on every machine. Both, the rule between them, and what
 compilers were measured to do are in
 [`docs/planned/optimization.md`](docs/planned/optimization.md); what is
 built is in [`docs/design/optimization.md`](docs/design/optimization.md).
@@ -631,7 +632,7 @@ built is in [`docs/design/optimization.md`](docs/design/optimization.md).
 
 | Pattern | Where it is met | SIMD | Fused | Note |
 |---|---|---|---|---|
-| A product of matrices | `MATMUL` of arrays whose rows lie together | done | not yet | The kernel's: [*`MATMUL` of arrays whose rows lie together is the kernel's*](docs/design/optimization.md#matmul-of-arrays-whose-rows-lie-together-is-the-kernels) |
+| A product of matrices | `MATMUL` of arrays whose rows lie together | done | done | The kernel's: [*`MATMUL` of arrays whose rows lie together is the kernel's*](docs/design/optimization.md#matmul-of-arrays-whose-rows-lie-together-is-the-kernels); fused: [*Fused arithmetic rounds a product and its sum once, and takes a long sum in parts*](docs/design/optimization.md#fused-arithmetic-rounds-a-product-and-its-sum-once-and-takes-a-long-sum-in-parts) |
 | A sum over all elements | `SUM`, `PRODUCT` and `DOT_PRODUCT` of reals; a running sum | not yet | not yet | |
 | A sum, in the loops of the basic linear algebra routines in the libraries translated | a dot product, a norm, a sum of absolute values | not yet | not yet | |
 | Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | not yet | not yet | Fused only for a product and a sum in one rounding; not applicable to the rest |

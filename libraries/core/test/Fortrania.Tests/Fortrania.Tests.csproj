@@ -18,4 +18,9 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Results here are set against the reference compiler's: strict arithmetic, whatever the default becomes. -->
+    <RuntimeHostConfigurationOption Include="Fortrania.EnableFusedArithmetic" Value="false" />
+  </ItemGroup>
+
 </Project>

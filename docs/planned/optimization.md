@@ -193,9 +193,9 @@ Each routine of the kernel has one body for each backend, and the
 arithmetic is a type parameter, a structure the platform's compiler
 builds the body for once for each arithmetic, so that one loop serves
 both. Built: the backends, the
-interface and the strict structure, and `MATMUL` in a file of its own,
-[`docs/design/optimization.md`](../design/optimization.md). Left: the
-fused structure, the switch the dispatch reads, and `Fortran.MultiplyAdd`.
+interface, both structures, the switch the dispatch reads, and `MATMUL`
+in a file of its own, [`docs/design/optimization.md`](../design/optimization.md).
+Left: `Fortran.MultiplyAdd`, for generated code.
 
 ```text
 Fortran.MultiplyMatrices                 public, what generated code calls
@@ -222,9 +222,10 @@ Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the
   against the exact result. The theories the kernel has take the
   arithmetic as a parameter already.
 - **A routine whose fused order differs in shape**, a sum taken in
-  several parts, is more than one operation changed. The structure may
-  carry a constant the compiler drops for each arithmetic, or the routine have
-  a body for each; settled with the first such routine.
+  several parts, is more than one operation changed. Settled with
+  `MATMUL`: the structure carries a constant the compiler drops for each
+  arithmetic, `HasPartialSums`, and the routine's loops ask it where a
+  part begins and ends.
 - **Each family of routines in a file of its own**, the backends and the
   definitions of `MATMUL` together, with the sizes it is tuned by, so
   that a routine is tuned without touching another; built for `MATMUL`.
@@ -342,8 +343,8 @@ larger than it writes in line.
 - **A product and a sum in one rounding.** Both compilers do it only
   where they target a processor that has the instruction, and never
   without optimization. The translation never does, and the platform's
-  compiler does not on its own. Planned for fused arithmetic, where it
-  makes a result nearer the exact one and faster.
+  compiler does not on its own. Fused arithmetic does it, for `MATMUL`
+  so far, and faster; nearer only with the sum in parts besides.
 - **Division by a value that does not change, as a product by its
   reciprocal.** `-Ofast`, and ifx by default. Not the same bits, and
   not nearer: not planned.
@@ -364,9 +365,11 @@ larger than it writes in line.
 
 - **A sum taken in several parts at once.** `-Ofast`, and ifx by
   default, in a loop, in `SUM` and in `DOT_PRODUCT`. Strict arithmetic
-  keeps the order; fused arithmetic is to take a sum in a fixed number of
-  parts, the same whatever the processor, so that it is the same bits
-  on every machine, as the kernel's plan has it.
+  keeps the order; fused arithmetic takes a sum in parts of a fixed
+  length, the same whatever the processor, so that it is the same bits
+  on every machine. Built for `MATMUL`, in parts of 64, where it came
+  two to nine times nearer the exact result over a thousand products;
+  fusing alone came no nearer.
 - **A sum over the images of a coarray**, `CO_SUM` and the like, from
   Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
   by, leaves the order to the library, so a result may change with how

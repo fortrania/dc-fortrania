@@ -3,9 +3,9 @@
 Where translated code or the runtime knowingly behaves otherwise than the
 reference compiler does, for what the language leaves to a compiler.
 Everywhere else the aim is the same behaviour, and a difference not listed
-here is a fault. Numbers are compared in the strict arithmetic of the runtime's
-kernel. Its fused arithmetic, planned, is set against the strict and not
-here: [`docs/planned/optimization.md`][].
+here is a fault. Numbers are compared in the strict arithmetic of the
+runtime's kernel. Its fused arithmetic, which a process chooses, is set
+against the strict and not here: [`docs/planned/optimization.md`][].
 
 The list is the whole of them. A change that makes another adds its row in
 the same change. The rows stand under the standard that has the feature
