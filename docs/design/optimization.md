@@ -82,8 +82,13 @@ array worked out before, and not an expression; and each with the rows of a
 column one after another, which a vector given first need not have. Every
 other form is the loops the lowering writes, which give the same bits.
 
+- **Two paths, by size.** A product large enough is packed and taken by
+  micro-kernels: [*A large product is packed and taken by
+  micro-kernels*](#a-large-product-is-packed-and-taken-by-micro-kernels).
+  A smaller one is taken by tiles that read the matrices where they lie,
+  as follows, faster while what they read fits the caches.
 - **Blocks for the cache, tiles for the registers.** The shared dimension
-  is taken 64 at a time, and the rows 512 at a time, so that the part of
+  is taken 128 at a time, and the rows 512 at a time, so that the part of
   the first matrix being worked on stays in the processor's caches while the
   columns of the product go by. Within a block, a tile of the product two
   vectors tall and four columns wide is kept in registers, eight sums under
@@ -93,21 +98,21 @@ other form is the loops the lowering writes, which give the same bits.
 - **The product starts from zeros**, as the loops' sums start from nothing,
   so an element whose products are none is zero, and the first product is
   added to a zero, as the textbook has it.
-- **The sizes were measured**, on a machine of the x64 architecture whose
+- **The sizes of these tiles were measured**, with blocks of 64 products
+  then, on a machine of the x64 architecture whose
   vectors take four doubles, against the other shapes tried, 128 by 256,
   256 by 64, 512 by 32 and 128 by 1,024: each was slower on the largest
   product, by up to half, and none clearly faster on the smaller ones,
   where runs of one shape differed from each other by a fifth.
-- **The first matrix is read where it lies, not copied together first.**
-  Copying each block into a buffer laid out as the inner loop reads it,
-  with tiles of two, three and four vectors, gave the same bits and was
-  slower on that machine, every shape tried: by five rounds taken in turn
-  on the largest product, the kernel as it is took 523 ms, and the best of
-  the copies 638 ms; with vectors of 512 bits, 226 ms against 323 ms. The
-  reference compiler's library on that machine has no function that keeps
-  a block of that size on its stack, which says nothing of one it takes
-  from the heap. To be tried again on other processors before it is given
-  up.
+- **These tiles read the first matrix where it lies.** Copying each block
+  into a buffer laid out as their inner loop reads it, with tiles of two,
+  three and four vectors, gave the same bits and was slower on that
+  machine, every shape tried: by five rounds taken in turn on the largest
+  product, 523 ms against the best of the copies' 638 ms; with vectors of
+  512 bits, 226 ms against 323 ms. A tile of eight sums waits on its
+  arithmetic, which copying does not shorten; a tile of 24 waits on
+  memory, and copying both matrices is what makes it fast, in the next
+  section.
 
 Measured on that machine, an Intel processor of the Cascade Lake
 generation, a product of two matrices of 1,024 by 1,024 in double
@@ -134,6 +139,86 @@ no more than loops: at two by two and three by three a call took about as
 long as the loops it stands for, and at eight by eight a tenth of their
 time.
 
+## A large product is packed and taken by micro-kernels
+
+`FortranKernel.Simd.MultiplyPacked`, taken where a product is large enough
+to pay for packing: from 192 by 192 by 192 products in vectors of 512
+bits, and from 352 by 352 by 352 in `Vector<T>`. Its loops are BLIS's,
+around micro-kernels the runtime's generator writes:
+[`docs/planned/optimization.md`, *The
+planner*](../planned/optimization.md#the-planner).
+
+- **The loops.** The product's columns 4,096 at a time, the shared
+  dimension 128 at a time and the rows 512 at a time. Each block of the
+  second matrix is copied, once for each block of the shared dimension,
+  into panels as wide as a tile, each step its columns' values one after
+  another; each block of the first into panels as tall as a tile, each
+  step its rows one after another; and the micro-kernel is then run over
+  each tile of the product. The buffers are taken for each call and given
+  back; a buffer for each thread comes with threads.
+- **A micro-kernel calls nothing.** The platform's compiler gives a
+  routine that calls nothing every register the processor has; in one
+  that makes a call, values kept through a loop stay in the registers a
+  call preserves, ten on Windows, and the rest go to the stack. Each
+  micro-kernel keeps every sum in a variable of its own and calls
+  nothing: in its machine code the 4 by 6 tile of 512 bits takes its 24
+  fused operations in registers up to the 32nd, and the 3 by 4 tile of
+  256 bits its 12, and neither loop touches the stack.
+- **Their shapes are the runtime's list, `MicroKernelShape.Tiles`**: 4
+  vectors of rows by 6 columns in vectors of 512 bits, 24 sums, which came
+  nearest the processor's peak; 3 by 4 in `Vector<T>`, 12 sums, as fast as
+  larger tiles in vectors of 256 bits and within the 16 registers of a
+  processor that has no more. Each tile has three more: one vector by as
+  many columns, for the rows the tiles leave; as many vectors by one
+  column, for the columns; and one by one, for what both leave. Rows past
+  the last whole vector are taken one element at a time.
+- **They are written by a tool, not by hand**: `tools/microkernels`
+  writes them from the list into `FortranKernel.MicroKernels.g.cs`, with
+  the routines that choose among them by the kind of vector, and its
+  tests hold the file in the tree to what it writes. A tile of 24 sums is
+  some 90 lines that differ only in their numbers.
+- **Strict arithmetic keeps its bits**: packing moves values, the blocks
+  and tiles divide the product by its elements, and a micro-kernel adds
+  each block's products to an element's sum so far, in order. Under fused
+  arithmetic each block of 128 products is a part, summed from nothing
+  and then added.
+- **Tested as the rest of the kernel**: on each path, the tiles and the
+  packed micro-kernels of either kind of vector whatever the platform
+  has, at every shape the tests take and around the blocks and tiles,
+  under both arithmetics and for every type, against the scalar backend's
+  bytes, with vectors of 512 bits, of the platform's width and none. A
+  fault put into a tile on purpose failed 28 of them.
+- **Where packing starts was measured** in one process, the tiles and
+  the packed micro-kernels taken in turn at each size: in vectors of 512
+  bits the packed came even at about 192 by 192 by 192 and took half the
+  time from 512; in vectors of 256 bits it came even at about 320 and
+  took half the time at 768. Below, it costs up to five times as much, as
+  what the tiles read fits the caches and copying it gains nothing.
+
+Measured as before, a product of 1,024 by 1,024 in double precision, the
+programs run in turn, six rounds in one session, each the best of five
+products after three; the median and the fastest of the six:
+
+| Worked out by | Vectors | Median | Fastest |
+|---|---|---|---|
+| The kernel, fused, packed | 512 bits | 73 ms | 52 ms |
+| The kernel, strict, packed | 512 bits | 128 ms | 80 ms |
+| The kernel, fused, packed | 256 bits | 138 ms | 108 ms |
+| The kernel before packing, strict | 512 bits | 172 ms | 159 ms |
+| The reference compiler's library | its own choice | 190 ms | 150 ms |
+| The kernel before packing, fused | 512 bits | 197 ms | 129 ms |
+| The kernel before packing, fused | 256 bits | 251 ms | 171 ms |
+| The kernel, strict, packed | 256 bits | 276 ms | 150 ms |
+| The kernel before packing, strict | 256 bits | 362 ms | 282 ms |
+
+The reference compiler's library was slower in that session than in
+others, where its median came to 105 and 144 ms; in each of those, timed
+against the same structure built for the experiment, the fused packed
+kernel of 512 bits was the faster, 84 ms against 105 and 117 against 144.
+Strict, packed, gives the textbook's bits about eleven times as fast as
+the reference compiler's loops in line at `-O2`, 1.47 s in the table
+above, which give the same bits.
+
 ## Fused arithmetic rounds a product and its sum once, and takes a long sum in parts
 
 `FusedArithmetic<T>`, which a process chooses, as
@@ -148,8 +233,8 @@ products are exact, keep to strict arithmetic whatever is chosen.
   the platform rounds once all the same, in software and slower; the
   kernel's tests pass with no vectors at all, where it does so, and give
   the same bytes as with them.
-- **A long sum is taken in parts**: each 64 products of the shared
-  dimension summed from nothing, and each part's sum then added to the
+- **A long sum is taken in parts**: each block of the shared dimension,
+  128 products, summed from nothing, and each part's sum then added to the
   sum of the parts before it. Fusing alone came no nearer the exact
   result: a dot product's error is the rounding of its running sum, once
   a step in either arithmetic, and the rounding of each product it saves
@@ -189,7 +274,9 @@ products are exact, keep to strict arithmetic whatever is chosen.
   over sums of a thousand products less than half of them. Taking the
   parts away fails the last.
 
-How near, in the error of every element of products of 20 to 200 rows
+How near, measured when the parts were of 64 products, before the blocks
+were of 128; with parts of 128 the same tests pass. In the error of
+every element of products of 20 to 200 rows
 and 20 to 100 columns, against the sum of its products' sizes; values
 from 0 to 1, from -0.5 to 0.5, and over sixty powers of two:
 

@@ -57,8 +57,8 @@ where the code leans on it. Why something is as it is belongs in
 | Backend | What works out a routine of the kernel: `Scalar`, one element at a time, which says what a result is; `Simd`, the platform's vectors, by default; a device beside the processor, far off. The platform's to choose, and never a change of bits. |
 | Topology | What the machine has, found once: its vector instructions, cores and threads of each core, sizes of its caches; later its nodes of memory and devices. The word is hwloc's. Planned. |
 | Planner | What chooses a plan for a routine of the kernel and its sizes from the topology: the micro-kernel, the sizes of the blocks, packing, threads, and later a device. The word is FFTW's. Planned. |
-| Micro-kernel | The innermost routine of the kernel: a tile of the product held in registers, a few shapes made in advance, each calling nothing. The word is BLIS's. Planned. |
-| Packing | Copying a block of a matrix into panels laid out as a micro-kernel reads them, so that it reads memory in order. Planned. |
+| Micro-kernel | The innermost routine of the kernel: a tile of the product held in registers, a few shapes made in advance, each calling nothing. The word is BLIS's. |
+| Packing | Copying a block of a matrix into panels laid out as a micro-kernel reads them, so that it reads memory in order. |
 | Descriptor | What an array that brings its shape with it is reached by, `FortranArrayDescriptor<T>`: the address of its data, the size of an element and the rank, and for each dimension a lower bound, an extent and a stride in bytes. The data is not in it. An array of FORTRAN 77 has none and is a bare address. |
 | Allocatable array | An array of Fortran 90 declared with a colon for each dimension, which has its bounds and its memory from `ALLOCATE` until `DEALLOCATE`, or until the routine it is of is left. |
 | Rank | How many dimensions an array has. A single value has none. |
