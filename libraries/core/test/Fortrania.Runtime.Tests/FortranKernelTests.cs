@@ -6,117 +6,150 @@ namespace Fortrania.Runtime.Tests;
 
 /// <summary>
 /// The kernel's SIMD backend against its scalar backend, under each
-/// arithmetic built, bit for bit: at every size around the width of the
-/// processor's vectors and around the kernel's blocks, with columns further
-/// apart than their rows need, and with values that are no number,
-/// infinite, or zeros of either sign. And what a dispatch gives where there
-/// is nothing to do.
+/// arithmetic built, bit for bit: on each of its paths, the tiles reading
+/// the matrices where they lie and the micro-kernels over packed panels of
+/// either kind of vector, whatever the platform has; at every size around
+/// the width of the processor's vectors, around the kernel's blocks and
+/// around its tiles, with columns further apart than their rows need, and
+/// with values that are no number, infinite, or zeros of either sign. And
+/// what a dispatch gives where there is nothing to do.
 /// </summary>
 public unsafe class FortranKernelTests
 {
-    public static TheoryData<int, int, int, int, int> Shapes => new()
+    // Each way the SIMD backend can take a product: as its entry chooses,
+    // by tiles over the matrices where they lie, or by micro-kernels over
+    // packed panels, of each kind of vector.
+    private static readonly string[] Paths = ["entry", "tiled", "packed-wide", "packed-natural"];
+
+    // Rows, columns, shared, and how much further apart than they need the
+    // columns of the first matrix and of the second lie.
+    private static readonly int[][] ShapeList =
+    [
+        [0, 3, 4, 0, 0],
+        [3, 0, 4, 0, 0],
+        [3, 4, 0, 0, 0],
+        [1, 1, 1, 0, 0],
+        [7, 5, 3, 0, 0],
+        [8, 4, 16, 0, 0],
+        [9, 9, 9, 2, 1],
+        [17, 6, 33, 0, 0],
+        [31, 7, 130, 5, 3],
+        [33, 7, 300, 0, 0],
+        [48, 6, 128, 0, 0],
+        [64, 4, 128, 0, 0],
+        [65, 5, 129, 0, 0],
+        [67, 13, 129, 1, 2],
+        [100, 17, 200, 0, 0],
+        [257, 9, 7, 1, 0],
+        [300, 13, 260, 0, 4],
+        [1, 40, 50, 6, 0],
+        [40, 1, 50, 0, 0],
+        [520, 3, 70, 1, 0],
+        [9, 4100, 3, 0, 0],
+    ];
+
+    public static TheoryData<int, int, int, int, int, string> Shapes
     {
-        // Rows, columns, shared, and how much further apart than they need
-        // the columns of the first matrix and of the second lie.
-        { 0, 3, 4, 0, 0 },
-        { 3, 0, 4, 0, 0 },
-        { 3, 4, 0, 0, 0 },
-        { 1, 1, 1, 0, 0 },
-        { 7, 5, 3, 0, 0 },
-        { 8, 4, 16, 0, 0 },
-        { 9, 9, 9, 2, 1 },
-        { 17, 6, 33, 0, 0 },
-        { 31, 7, 130, 5, 3 },
-        { 64, 4, 128, 0, 0 },
-        { 65, 5, 129, 0, 0 },
-        { 257, 9, 7, 1, 0 },
-        { 300, 13, 260, 0, 4 },
-        { 1, 40, 50, 6, 0 },
-        { 40, 1, 50, 0, 0 },
-        { 520, 3, 70, 1, 0 },
-    };
+        get
+        {
+            var data = new TheoryData<int, int, int, int, int, string>();
+            foreach (var shape in ShapeList)
+            {
+                foreach (var path in Paths)
+                {
+                    data.Add(shape[0], shape[1], shape[2], shape[3], shape[4], path);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    public static TheoryData<string> EachPath => new(Paths);
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenGivenRealsOfDoublePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenGivenRealsOfDoublePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap, string path)
     {
         // Arrange: values over thirty powers of two either way, so that a
         // sum taken in any other order comes to other bits.
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsScalar<double, StrictArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsScalar<double, StrictArithmetic<double>>(rows, columns, shared, leftGap, rightGap, path, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenGivenRealsOfSinglePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenGivenRealsOfSinglePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap, string path)
     {
         // Arrange
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsScalar<float, StrictArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+        AssertSameAsScalar<float, StrictArithmetic<float>>(rows, columns, shared, leftGap, rightGap, path, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenGivenIntegers_ShouldGiveTheScalarProduct(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenGivenIntegers_ShouldGiveTheScalarProduct(int rows, int columns, int shared, int leftGap, int rightGap, string path)
     {
         // Arrange: large enough that sums wrap past the type's range.
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsScalar<int, StrictArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
+        AssertSameAsScalar<int, StrictArithmetic<int>>(rows, columns, shared, leftGap, rightGap, path, () => random.Next(-100_000, 100_000));
     }
 
-    [Fact]
-    public void MultiplyMatrices_WhenGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheScalarProductsBits()
+    [Theory]
+    [MemberData(nameof(EachPath))]
+    public void MultiplyMatrices_WhenGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheScalarProductsBits(string path)
     {
         // Arrange
         double[] special = [double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0.0, -0.0, double.Epsilon, -double.MaxValue, 1.0, -1.0];
         var random = new Random(7);
 
         // Act & Assert
-        AssertSameAsScalar<double, StrictArithmetic<double>>(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
+        AssertSameAsScalar<double, StrictArithmetic<double>>(53, 7, 150, 1, 1, path, () => special[random.Next(special.Length)]);
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenFusedGivenRealsOfDoublePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenFusedGivenRealsOfDoublePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap, string path)
     {
         // Arrange
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsScalar<double, FusedArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsScalar<double, FusedArithmetic<double>>(rows, columns, shared, leftGap, rightGap, path, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenFusedGivenRealsOfSinglePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenFusedGivenRealsOfSinglePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap, string path)
     {
         // Arrange
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsScalar<float, FusedArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+        AssertSameAsScalar<float, FusedArithmetic<float>>(rows, columns, shared, leftGap, rightGap, path, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
     }
 
     [Theory]
     [MemberData(nameof(Shapes))]
-    public void MultiplyMatrices_WhenFusedGivenIntegers_ShouldGiveTheScalarProduct(int rows, int columns, int shared, int leftGap, int rightGap)
+    public void MultiplyMatrices_WhenFusedGivenIntegers_ShouldGiveTheScalarProduct(int rows, int columns, int shared, int leftGap, int rightGap, string path)
     {
         // Arrange: the kernel takes integers by strict arithmetic whatever
         // the process chose, and fused arithmetic of them is the same.
         var random = new Random(rows + (31 * columns) + (961 * shared));
 
         // Act & Assert
-        AssertSameAsScalar<int, FusedArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
+        AssertSameAsScalar<int, FusedArithmetic<int>>(rows, columns, shared, leftGap, rightGap, path, () => random.Next(-100_000, 100_000));
     }
 
-    [Fact]
-    public void MultiplyMatrices_WhenFusedGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheScalarProductsBits()
+    [Theory]
+    [MemberData(nameof(EachPath))]
+    public void MultiplyMatrices_WhenFusedGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheScalarProductsBits(string path)
     {
         // Arrange: a shared dimension of several parts, so that the parts'
         // sums meet values of every kind too.
@@ -124,7 +157,7 @@ public unsafe class FortranKernelTests
         var random = new Random(7);
 
         // Act & Assert
-        AssertSameAsScalar<double, FusedArithmetic<double>>(23, 6, 150, 1, 1, () => special[random.Next(special.Length)]);
+        AssertSameAsScalar<double, FusedArithmetic<double>>(53, 7, 300, 1, 1, path, () => special[random.Next(special.Length)]);
     }
 
     [Fact]
@@ -178,11 +211,12 @@ public unsafe class FortranKernelTests
         product.ShouldAllBe(element => element == 0.0);
     }
 
-    // The product of the SIMD backend and the scalar backend's, under one
-    // arithmetic, of two matrices filled by what is given, the bytes of the
-    // two compared. The SIMD backend is called whether or not the platform
-    // has vectors, which then works them one element at a time.
-    private static void AssertSameAsScalar<T, TArithmetic>(int rows, int columns, int shared, int leftGap, int rightGap, Func<T> next)
+    // The product of the SIMD backend, by the path given, and the scalar
+    // backend's, under one arithmetic, of two matrices filled by what is
+    // given, the bytes of the two compared. The SIMD backend is called
+    // whether or not the platform has vectors, which then works them one
+    // element at a time.
+    private static void AssertSameAsScalar<T, TArithmetic>(int rows, int columns, int shared, int leftGap, int rightGap, string path, Func<T> next)
         where T : unmanaged, INumber<T>
         where TArithmetic : struct, IFortranArithmetic<T>
     {
@@ -204,7 +238,22 @@ public unsafe class FortranKernelTests
         var expected = new T[product.Length];
         fixed (T* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+            switch (path)
+            {
+                case "entry":
+                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+                    break;
+                case "tiled":
+                    FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+                    break;
+                case "packed-wide":
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Wide);
+                    break;
+                default:
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Natural);
+                    break;
+            }
+
             FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
         }
 

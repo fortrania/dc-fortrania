@@ -426,7 +426,14 @@ slowest, so that letting the part follow the cache gained nothing there.
 The design that follows, for the routines bound by arithmetic first:
 `MATMUL`, and the routines of the third level of BLAS in the libraries
 translated, which are where a translation of LAPACK spends its time.
-Not built.
+Built for `MATMUL`: BLIS's loops with blocks of fixed sizes, packing of
+both matrices, and micro-kernels written by `tools/microkernels` from the
+runtime's list of shapes, taken above a size fixed for each kind of
+vector, [`docs/design/optimization.md`, *A large product is packed and
+taken by
+micro-kernels*](../design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).
+Left: the topology, plans worked out from it, threads, buffers each
+thread keeps, shapes for other processors, and the routines of BLAS.
 
 | Routines | Bound by | What they take |
 |---|---|---|
@@ -661,10 +668,9 @@ changes as each is built.
   the libraries before it replaces or joins `-O2`.
 - **The same tests on Linux and FreeBSD**, where the compilers target
   other processors by default and the systems' libraries differ.
-- **The rest of the gap to the reference compiler's library**: its best
-  rounds took 65 ms and the packed tile's 83. To try: the second matrix
-  packed too, as BLIS packs both; the sizes of the blocks; a tile of 6
-  vectors of rows by 4 columns against 4 by 6.
+- **The sizes of the blocks for other processors**: 128, 512 and 4,096
+  were measured on one; the planner is to work them out from the caches.
+  Where packing starts, by kind of vector, likewise.
 - **The registers on Linux**, where a call keeps no register of
   vectors, so that a value kept through a call would always go to the
   stack.

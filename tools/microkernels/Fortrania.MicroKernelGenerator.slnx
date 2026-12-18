@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Fortrania.MicroKernelGenerator/Fortrania.MicroKernelGenerator.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Fortrania.MicroKernelGenerator.Tests/Fortrania.MicroKernelGenerator.Tests.csproj" />
+  </Folder>
+</Solution>
