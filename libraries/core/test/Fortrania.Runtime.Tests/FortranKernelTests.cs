@@ -81,6 +81,84 @@ public unsafe class FortranKernelTests
         AssertSameAsScalar<double, StrictArithmetic<double>>(23, 6, 21, 1, 1, () => special[random.Next(special.Length)]);
     }
 
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void MultiplyMatrices_WhenFusedGivenRealsOfDoublePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    {
+        // Arrange
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<double, FusedArithmetic<double>>(rows, columns, shared, leftGap, rightGap, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void MultiplyMatrices_WhenFusedGivenRealsOfSinglePrecision_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap)
+    {
+        // Arrange
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<float, FusedArithmetic<float>>(rows, columns, shared, leftGap, rightGap, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+    }
+
+    [Theory]
+    [MemberData(nameof(Shapes))]
+    public void MultiplyMatrices_WhenFusedGivenIntegers_ShouldGiveTheScalarProduct(int rows, int columns, int shared, int leftGap, int rightGap)
+    {
+        // Arrange: the kernel takes integers by strict arithmetic whatever
+        // the process chose, and fused arithmetic of them is the same.
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<int, FusedArithmetic<int>>(rows, columns, shared, leftGap, rightGap, () => random.Next(-100_000, 100_000));
+    }
+
+    [Fact]
+    public void MultiplyMatrices_WhenFusedGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheScalarProductsBits()
+    {
+        // Arrange: a shared dimension of several parts, so that the parts'
+        // sums meet values of every kind too.
+        double[] special = [double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0.0, -0.0, double.Epsilon, -double.MaxValue, 1.0, -1.0];
+        var random = new Random(7);
+
+        // Act & Assert
+        AssertSameAsScalar<double, FusedArithmetic<double>>(23, 6, 150, 1, 1, () => special[random.Next(special.Length)]);
+    }
+
+    [Fact]
+    public void MultiplyMatrices_WhenFused_ShouldRoundAProductAndItsSumOnce()
+    {
+        // Arrange: each element is 1 * -1 + a * b, where a * b is one less
+        // 2^-60, which rounds to one alone, so that two roundings give zero
+        // and one gives -2^-60. Twenty rows take vectors and single
+        // elements both.
+        const int Rows = 20;
+        var a = 1 + Math.Pow(2, -30);
+        var b = 1 - Math.Pow(2, -30);
+        var left = new double[Rows * 2];
+        Array.Fill(left, 1.0, 0, Rows);
+        Array.Fill(left, a, Rows, Rows);
+        double[] right = [-1.0, b];
+        var strict = new double[Rows];
+        var fused = new double[Rows];
+        var fusedScalar = new double[Rows];
+
+        // Act
+        fixed (double* l = left, r = right, s = strict, f = fused, g = fusedScalar)
+        {
+            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2);
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2);
+            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, g, Rows, 1, 2);
+        }
+
+        // Assert
+        strict.ShouldAllBe(element => element == 0.0);
+        fused.ShouldAllBe(element => element == -Math.Pow(2, -60));
+        fusedScalar.ShouldAllBe(element => element == -Math.Pow(2, -60));
+    }
+
     [Fact]
     public void MultiplyMatrices_WhenNothingIsShared_ShouldGiveZeros()
     {

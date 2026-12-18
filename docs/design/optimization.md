@@ -8,16 +8,16 @@ compilers were measured to do, and the kernel's plan in
 [`docs/planned/language-90.md`, *Speed, afterwards: the
 kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
-## The kernel's routines give the textbook's bits, as fast as that allows
+## The kernel's routines give the textbook's bits by default, as fast as that allows
 
 The kernel is `FortranKernel`, internal to the runtime: the routines that
 work over many elements at once, behind `Fortran`, the runtime's core,
 which is what generated code calls. Not a kernel of SPICE's, which is a
-file of data. What is built of it is of strict arithmetic: every operation
-rounded where the program writes it, and every sum taken from nothing in the
-definition's order. So it works on many results at once and never on the
-terms of one result at once; a product and a sum are two instructions,
-never one.
+file of data. Its routines take strict arithmetic unless the process
+chooses fused, below: every operation rounded where the program writes
+it, and every sum taken from nothing in the definition's order. So under
+it they work on many results at once and never on the terms of one
+result at once; a product and a sum are two instructions, never one.
 
 - **Each routine has a body for each backend, and takes its arithmetic
   as a type.** The backends are nested classes: `FortranKernel.Simd`, with
@@ -36,10 +36,10 @@ never one.
   machine code of `MATMUL`'s tiles under strict arithmetic has the same
   instructions as when they were written with the operators, twelve
   products and twelve sums of vectors, and no call to the structure.
-  Fused arithmetic, planned, which may change bits, is another structure,
-  and the same loops: [`docs/planned/optimization.md`, *In the runtime:
-  backends as classes, arithmetic as a
-  type*](../planned/optimization.md#in-the-runtime-backends-as-classes-arithmetic-as-a-type).
+  Fused arithmetic, which changes bits, is another structure, and the
+  same loops: [*Fused arithmetic rounds a product and its sum once, and
+  takes a long sum in
+  parts*](#fused-arithmetic-rounds-a-product-and-its-sum-once-and-takes-a-long-sum-in-parts).
 - **The tests hold `Simd` to `Scalar`, under each arithmetic built, byte
   for byte**: at every size around the width of the processor's vectors and
   around the kernel's blocks, with columns further apart than their rows
@@ -133,3 +133,101 @@ compiler's times are of its `CPU_TIME`, which on Windows moves in steps of
 no more than loops: at two by two and three by three a call took about as
 long as the loops it stands for, and at eight by eight a tenth of their
 time.
+
+## Fused arithmetic rounds a product and its sum once, and takes a long sum in parts
+
+`FusedArithmetic<T>`, which a process chooses, as
+[`docs/planned/optimization.md`, *Choosing the arithmetic, and what runs
+it*](../planned/optimization.md#choosing-the-arithmetic-and-what-runs-it)
+has it. Built for `MATMUL` of reals of either precision; integers, whose
+products are exact, keep to strict arithmetic whatever is chosen.
+
+- **A product and its sum are one operation**, rounded once: the
+  platform's `FusedMultiplyAdd`, of one value and of vectors of each
+  width, one instruction where the processor has it. Where it has none
+  the platform rounds once all the same, in software and slower; the
+  kernel's tests pass with no vectors at all, where it does so, and give
+  the same bytes as with them.
+- **A long sum is taken in parts**: each 64 products of the shared
+  dimension summed from nothing, and each part's sum then added to the
+  sum of the parts before it. Fusing alone came no nearer the exact
+  result: a dot product's error is the rounding of its running sum, once
+  a step in either arithmetic, and the rounding of each product it saves
+  is small beside it. Measured, fused without parts was within one part
+  in a hundred of strict, sometimes nearer and sometimes not; with parts,
+  the error of a sum grows with the length of a part and the number of
+  parts, and not with the whole length. The parts are the blocks the
+  SIMD backend takes the shared dimension in for the cache,
+  `FortranKernel.BlockDepth`, and the scalar backend takes the same, so
+  as built they never follow the width of a vector: the same bits on
+  every machine and every backend, which the tests hold. That is what is
+  built and not a promise: fused arithmetic promises nearness and no
+  bits, and its plan may follow the machine, [`docs/planned/optimization.md`,
+  *Choosing the arithmetic, and what runs
+  it*](../planned/optimization.md#choosing-the-arithmetic-and-what-runs-it).
+  The arithmetic says it has them,
+  `IFortranArithmetic<T>.HasPartialSums`, a constant the platform's
+  compiler drops for each arithmetic.
+- **The switch is read once, as the routine is entered**:
+  `FortranArithmetic.IsFused`, from the application's setting
+  `Fortrania.EnableFusedArithmetic` and else the environment variable
+  `FORTRANIA_EnableFusedArithmetic`, declared a feature switch of the
+  platform's. The routine then calls the backend's routine built for the
+  arithmetic, whose loops never see the switch.
+- **What is set against the reference compiler says strict**, so that
+  fused arithmetic becoming the default changes none of it: the runtime's
+  tests and the translator's, by their projects' settings, a test holding
+  that the setting wins over the environment; and the programs the
+  conformance tool translates, by the project it writes for each.
+- **Tested**: under fused arithmetic as under strict, the SIMD backend
+  gives the scalar backend's bytes, at every shape the kernel's tests
+  take and over values of every kind, with vectors of either width and
+  with none; a product and a sum whose two roundings give zero give the
+  one rounding's -2^-60; and against an exact referee, which works the
+  sums of products out in whole numbers of any size, fused arithmetic's
+  mean error and largest over the tests are no larger than strict's, and
+  over sums of a thousand products less than half of them. Taking the
+  parts away fails the last.
+
+How near, in the error of every element of products of 20 to 200 rows
+and 20 to 100 columns, against the sum of its products' sizes; values
+from 0 to 1, from -0.5 to 0.5, and over sixty powers of two:
+
+| Values, products summed | Strict: mean, largest | Fused: mean, largest |
+|---|---|---|
+| from 0 to 1, 1,000 | 6.5e-16, 3.4e-15 | 9.4e-17, 3.7e-16 |
+| either sign, 1,000 | 3.2e-17, 2.3e-16 | 9.6e-18, 4.8e-17 |
+| over sixty powers of two, 1,000 | 2.9e-16, 1.8e-15 | 1.0e-16, 5.6e-16 |
+| either sign, 5,000 | 3.3e-17, 1.8e-16 | 6.2e-18, 3.9e-17 |
+| either sign, 200 | 3.1e-17, 2.5e-16 | 2.0e-17, 1.2e-16 |
+| either sign, 64 | 3.3e-17, 3.1e-16 | 3.1e-17, 3.3e-16 |
+| either sign, 10 | 3.8e-17, 3.1e-16 | 3.3e-17, 3.1e-16 |
+
+A sum of one part is fusing alone: its mean came no further, and its
+largest at times a little further, by up to a sixteenth at 64 products;
+over the tests, as the rule asks, neither is further.
+
+How fast, on the machine of the table above, a product of 1,024 by 1,024
+in double precision, the programs run in turn, five rounds in one
+session, each the best of five products after three:
+
+| Worked out by | Time |
+|---|---|
+| The reference compiler's library | 123 ms, from 67 to 160 |
+| The kernel, fused, with vectors of 512 bits | 155 ms |
+| The kernel, strict, with vectors of 512 bits | 237 ms |
+| The kernel, fused | 294 ms |
+| The kernel, strict | 488 ms |
+
+The reference compiler's library is timed here by its own clock of the
+finest steps, after products to warm it, as the kernel is; in the table
+above it is one product, from cold. Fused arithmetic gives one bit
+pattern at either width, which a sum of the product's bytes showed.
+
+- **What nearness does not settle.** A value that is not a number, and
+  an infinity met as an operand, come out as under strict arithmetic. A
+  product too large for the type, whose sum is not, overflows under
+  strict arithmetic and not under fused, which never rounds the product
+  alone; a product too small is kept where strict rounds it; and a sum
+  taken in parts may overflow, or not, at another step than the running
+  sum would. Fused arithmetic is chosen, and these are its own.

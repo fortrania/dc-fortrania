@@ -16,16 +16,18 @@ namespace Fortrania.Runtime;
 /// </content>
 internal static unsafe partial class FortranKernel
 {
+    // The part of the shared dimension a block of the SIMD backend takes:
+    // what of the first matrix stays in the processor's caches while the
+    // columns of the product are worked through. Under an arithmetic that
+    // has partial sums it is also the length of each part, on every
+    // backend, so the bits of fused arithmetic follow it.
+    private const long BlockDepth = 64;
+
     /// <content>
     /// <c>MATMUL</c> blocked for the cache and tiled for the registers.
     /// </content>
     internal static partial class Simd
     {
-        // The part of the shared dimension a block takes: what of the first
-        // matrix stays in the processor's caches while the columns of the
-        // product are worked through.
-        private const long BlockDepth = 64;
-
         // The rows of the first matrix a block takes.
         private const long BlockHeight = 512;
 
@@ -99,14 +101,14 @@ internal static unsafe partial class FortranKernel
                 : 0;
             for (; row + (2 * width) <= height; row += 2 * width)
             {
-                var c00 = Vector.Load(product + row);
-                var c10 = Vector.Load(product + row + width);
-                var c01 = Vector.Load(product1 + row);
-                var c11 = Vector.Load(product1 + row + width);
-                var c02 = Vector.Load(product2 + row);
-                var c12 = Vector.Load(product2 + row + width);
-                var c03 = Vector.Load(product3 + row);
-                var c13 = Vector.Load(product3 + row + width);
+                var c00 = BeginSum<T, TArithmetic>(product + row);
+                var c10 = BeginSum<T, TArithmetic>(product + row + width);
+                var c01 = BeginSum<T, TArithmetic>(product1 + row);
+                var c11 = BeginSum<T, TArithmetic>(product1 + row + width);
+                var c02 = BeginSum<T, TArithmetic>(product2 + row);
+                var c12 = BeginSum<T, TArithmetic>(product2 + row + width);
+                var c03 = BeginSum<T, TArithmetic>(product3 + row);
+                var c13 = BeginSum<T, TArithmetic>(product3 + row + width);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
@@ -126,22 +128,22 @@ internal static unsafe partial class FortranKernel
                     c13 = TArithmetic.MultiplyAdd(a1, b3, c13);
                 }
 
-                c00.Store(product + row);
-                c10.Store(product + row + width);
-                c01.Store(product1 + row);
-                c11.Store(product1 + row + width);
-                c02.Store(product2 + row);
-                c12.Store(product2 + row + width);
-                c03.Store(product3 + row);
-                c13.Store(product3 + row + width);
+                EndSum<T, TArithmetic>(c00, product + row);
+                EndSum<T, TArithmetic>(c10, product + row + width);
+                EndSum<T, TArithmetic>(c01, product1 + row);
+                EndSum<T, TArithmetic>(c11, product1 + row + width);
+                EndSum<T, TArithmetic>(c02, product2 + row);
+                EndSum<T, TArithmetic>(c12, product2 + row + width);
+                EndSum<T, TArithmetic>(c03, product3 + row);
+                EndSum<T, TArithmetic>(c13, product3 + row + width);
             }
 
             for (; row + width <= height; row += width)
             {
-                var c0 = Vector.Load(product + row);
-                var c1 = Vector.Load(product1 + row);
-                var c2 = Vector.Load(product2 + row);
-                var c3 = Vector.Load(product3 + row);
+                var c0 = BeginSum<T, TArithmetic>(product + row);
+                var c1 = BeginSum<T, TArithmetic>(product1 + row);
+                var c2 = BeginSum<T, TArithmetic>(product2 + row);
+                var c3 = BeginSum<T, TArithmetic>(product3 + row);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
@@ -152,10 +154,10 @@ internal static unsafe partial class FortranKernel
                     c3 = TArithmetic.MultiplyAdd(a0, new Vector<T>(right3[step]), c3);
                 }
 
-                c0.Store(product + row);
-                c1.Store(product1 + row);
-                c2.Store(product2 + row);
-                c3.Store(product3 + row);
+                EndSum<T, TArithmetic>(c0, product + row);
+                EndSum<T, TArithmetic>(c1, product1 + row);
+                EndSum<T, TArithmetic>(c2, product2 + row);
+                EndSum<T, TArithmetic>(c3, product3 + row);
             }
 
             for (; row < height; row++)
@@ -179,8 +181,8 @@ internal static unsafe partial class FortranKernel
                 : 0;
             for (; row + (2 * width) <= height; row += 2 * width)
             {
-                var c0 = Vector.Load(product + row);
-                var c1 = Vector.Load(product + row + width);
+                var c0 = BeginSum<T, TArithmetic>(product + row);
+                var c1 = BeginSum<T, TArithmetic>(product + row + width);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
@@ -189,20 +191,20 @@ internal static unsafe partial class FortranKernel
                     c1 = TArithmetic.MultiplyAdd(Vector.Load(a + width), b, c1);
                 }
 
-                c0.Store(product + row);
-                c1.Store(product + row + width);
+                EndSum<T, TArithmetic>(c0, product + row);
+                EndSum<T, TArithmetic>(c1, product + row + width);
             }
 
             for (; row + width <= height; row += width)
             {
-                var c0 = Vector.Load(product + row);
+                var c0 = BeginSum<T, TArithmetic>(product + row);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
                     c0 = TArithmetic.MultiplyAdd(Vector.Load(a), new Vector<T>(right[step]), c0);
                 }
 
-                c0.Store(product + row);
+                EndSum<T, TArithmetic>(c0, product + row);
             }
 
             for (; row < height; row++)
@@ -229,14 +231,14 @@ internal static unsafe partial class FortranKernel
             long row = 0;
             for (; row + (2 * width) <= height; row += 2 * width)
             {
-                var c00 = Vector512.Load(product + row);
-                var c10 = Vector512.Load(product + row + width);
-                var c01 = Vector512.Load(product1 + row);
-                var c11 = Vector512.Load(product1 + row + width);
-                var c02 = Vector512.Load(product2 + row);
-                var c12 = Vector512.Load(product2 + row + width);
-                var c03 = Vector512.Load(product3 + row);
-                var c13 = Vector512.Load(product3 + row + width);
+                var c00 = BeginWideSum<T, TArithmetic>(product + row);
+                var c10 = BeginWideSum<T, TArithmetic>(product + row + width);
+                var c01 = BeginWideSum<T, TArithmetic>(product1 + row);
+                var c11 = BeginWideSum<T, TArithmetic>(product1 + row + width);
+                var c02 = BeginWideSum<T, TArithmetic>(product2 + row);
+                var c12 = BeginWideSum<T, TArithmetic>(product2 + row + width);
+                var c03 = BeginWideSum<T, TArithmetic>(product3 + row);
+                var c13 = BeginWideSum<T, TArithmetic>(product3 + row + width);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
@@ -256,22 +258,22 @@ internal static unsafe partial class FortranKernel
                     c13 = TArithmetic.MultiplyAdd(a1, b3, c13);
                 }
 
-                c00.Store(product + row);
-                c10.Store(product + row + width);
-                c01.Store(product1 + row);
-                c11.Store(product1 + row + width);
-                c02.Store(product2 + row);
-                c12.Store(product2 + row + width);
-                c03.Store(product3 + row);
-                c13.Store(product3 + row + width);
+                EndSum<T, TArithmetic>(c00, product + row);
+                EndSum<T, TArithmetic>(c10, product + row + width);
+                EndSum<T, TArithmetic>(c01, product1 + row);
+                EndSum<T, TArithmetic>(c11, product1 + row + width);
+                EndSum<T, TArithmetic>(c02, product2 + row);
+                EndSum<T, TArithmetic>(c12, product2 + row + width);
+                EndSum<T, TArithmetic>(c03, product3 + row);
+                EndSum<T, TArithmetic>(c13, product3 + row + width);
             }
 
             for (; row + width <= height; row += width)
             {
-                var c0 = Vector512.Load(product + row);
-                var c1 = Vector512.Load(product1 + row);
-                var c2 = Vector512.Load(product2 + row);
-                var c3 = Vector512.Load(product3 + row);
+                var c0 = BeginWideSum<T, TArithmetic>(product + row);
+                var c1 = BeginWideSum<T, TArithmetic>(product1 + row);
+                var c2 = BeginWideSum<T, TArithmetic>(product2 + row);
+                var c3 = BeginWideSum<T, TArithmetic>(product3 + row);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
@@ -282,10 +284,10 @@ internal static unsafe partial class FortranKernel
                     c3 = TArithmetic.MultiplyAdd(a0, Vector512.Create(right3[step]), c3);
                 }
 
-                c0.Store(product + row);
-                c1.Store(product1 + row);
-                c2.Store(product2 + row);
-                c3.Store(product3 + row);
+                EndSum<T, TArithmetic>(c0, product + row);
+                EndSum<T, TArithmetic>(c1, product1 + row);
+                EndSum<T, TArithmetic>(c2, product2 + row);
+                EndSum<T, TArithmetic>(c3, product3 + row);
             }
 
             return row;
@@ -301,8 +303,8 @@ internal static unsafe partial class FortranKernel
             long row = 0;
             for (; row + (2 * width) <= height; row += 2 * width)
             {
-                var c0 = Vector512.Load(product + row);
-                var c1 = Vector512.Load(product + row + width);
+                var c0 = BeginWideSum<T, TArithmetic>(product + row);
+                var c1 = BeginWideSum<T, TArithmetic>(product + row + width);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
@@ -311,20 +313,20 @@ internal static unsafe partial class FortranKernel
                     c1 = TArithmetic.MultiplyAdd(Vector512.Load(a + width), b, c1);
                 }
 
-                c0.Store(product + row);
-                c1.Store(product + row + width);
+                EndSum<T, TArithmetic>(c0, product + row);
+                EndSum<T, TArithmetic>(c1, product + row + width);
             }
 
             for (; row + width <= height; row += width)
             {
-                var c0 = Vector512.Load(product + row);
+                var c0 = BeginWideSum<T, TArithmetic>(product + row);
                 var a = left + row;
                 for (long step = 0; step < depth; step++, a += leftColumnStride)
                 {
                     c0 = TArithmetic.MultiplyAdd(Vector512.Load(a), Vector512.Create(right[step]), c0);
                 }
 
-                c0.Store(product + row);
+                EndSum<T, TArithmetic>(c0, product + row);
             }
 
             return row;
@@ -335,14 +337,47 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var sum = *product;
+            var sum = TArithmetic.HasPartialSums ? T.Zero : *product;
             for (long step = 0; step < depth; step++)
             {
                 sum = TArithmetic.MultiplyAdd(left[step * leftColumnStride], right[step], sum);
             }
 
-            *product = sum;
+            *product = TArithmetic.HasPartialSums ? *product + sum : sum;
         }
+
+        // The sums a tile starts a block with: the product's so far, where
+        // the block's products are added on to them, or nothing, where the
+        // arithmetic sums a block apart and adds it to the product at the
+        // end, with EndSum.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static Vector<T> BeginSum<T, TArithmetic>(T* product)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T> =>
+            TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(product);
+
+        // The same, of vectors of 512 bits.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static Vector512<T> BeginWideSum<T, TArithmetic>(T* product)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T> =>
+            TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(product);
+
+        // Puts a tile's sums for a block into the product: as they are, or
+        // added to the product's so far, the product first, as the scalar
+        // backend adds them.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void EndSum<T, TArithmetic>(Vector<T> sum, T* product)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T> =>
+            (TArithmetic.HasPartialSums ? Vector.Load(product) + sum : sum).Store(product);
+
+        // The same, of vectors of 512 bits.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void EndSum<T, TArithmetic>(Vector512<T> sum, T* product)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T> =>
+            (TArithmetic.HasPartialSums ? Vector512.Load(product) + sum : sum).Store(product);
     }
 
     /// <content>
@@ -365,14 +400,24 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
+            // Under an arithmetic with partial sums, each part of the shared
+            // dimension the SIMD backend takes as a block is summed from
+            // nothing and added to the sum of the parts before it.
+            var part = TArithmetic.HasPartialSums ? BlockDepth : Math.Max(shared, 1);
             for (long column = 0; column < columns; column++)
             {
                 for (long row = 0; row < rows; row++)
                 {
                     var sum = T.Zero;
-                    for (long step = 0; step < shared; step++)
+                    for (long first = 0; first < shared; first += part)
                     {
-                        sum = TArithmetic.MultiplyAdd(left[row + (step * leftColumnStride)], right[step + (column * rightColumnStride)], sum);
+                        var partSum = T.Zero;
+                        for (long step = first; step < Math.Min(first + part, shared); step++)
+                        {
+                            partSum = TArithmetic.MultiplyAdd(left[row + (step * leftColumnStride)], right[step + (column * rightColumnStride)], partSum);
+                        }
+
+                        sum = TArithmetic.HasPartialSums ? sum + partSum : partSum;
                     }
 
                     product[row + (column * rows)] = sum;

@@ -133,6 +133,10 @@ internal static class SuiteRunner
               <ItemGroup>
                 <Reference Include="Fortrania.Runtime" HintPath="{runtime}" />
               </ItemGroup>
+              <ItemGroup>
+                <!-- Set against the reference compiler: strict arithmetic, whatever the default becomes. -->
+                <RuntimeHostConfigurationOption Include="Fortrania.EnableFusedArithmetic" Value="false" />
+              </ItemGroup>
             </Project>
             """,
             cancellationToken).ConfigureAwait(false);
