@@ -73,25 +73,21 @@ afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
   compiler does there.
 - **A trade between speed and accuracy is written down too**: a routine
   that gives up speed for accuracy, or for the same digits on every
-  machine as the fallback below does, or accuracy for speed, if one
-  ever should. Each is in the routine's
+  machine, or accuracy for speed, if one ever should. Each is in the
+  routine's
   design, with what it gave up, measured; and where the reference
   compiler makes the same trade, or the other, by which option, that is
   set beside it, as this file sets its options beside what is planned.
 - **It falls back where the processor lacks an instruction**, as the
   platform's own routines do, asking whether the instruction is there
-  and taking the scalar backend where it is not. What that gives is the
-  question. A narrower register, or none, costs speed and changes no
-  bit, as every element keeps its order. A product and a sum without
-  the instruction are either taken in two roundings, as strict
-  arithmetic takes them, which then gives other bits on that machine
-  than on the next; or in
-  one rounding all the same, which the platform's
-  `Math.FusedMultiplyAdd` does in software where the processor cannot,
-  slower and with the same bits. The second keeps a program's digits
-  the same on every machine, which is what fused arithmetic's sums in a fixed
-  number of parts are for, and is the one planned; the first is a
-  setting for those who want the speed instead. The processors without
+  and taking the scalar backend where it is not. A narrower register,
+  or none, costs speed. A product and a sum without the instruction are
+  taken in one rounding all the same, as built: the platform's
+  `Math.FusedMultiplyAdd` does it in software where the processor
+  cannot, slower and as near. Since fused arithmetic promises no bits,
+  two roundings there, faster and a little further, are allowed as
+  well; which is taken is settled by measurement when such a machine is
+  met. The processors without
   the instruction are few: every one of 64-bit ARM, those of the x64
   architecture made since 2013, and IBM's of the z family that the
   platform runs on all have it.
@@ -127,13 +123,17 @@ arithmetic is always as fast as its bits allow.
   does the mathematical functions, the reference compiler's result is
   the one set against, and [`VARIANCES.md`](../../VARIANCES.md) has
   where it is not met.
-- **Fused arithmetic guarantees Fortrania's choice, the same everywhere.**
-  Fortrania chooses what is fused and in what order, routine by
-  routine, under the rule above of coming at least as near the exact
-  result, and fixes it: the same bits on every machine and every
-  backend. So a fused order never follows the width of the processor's
-  vectors, and the scalar backend fuses too, in software where the
-  processor has no instruction, as the fallback above has it.
+- **Fused arithmetic guarantees no bits.** Fortrania chooses what is
+  fused and in what order, routine by routine, and the choice may
+  follow the machine: the width of its vectors, the sizes of its
+  caches, the number of its cores. What it is held to is nearness: at
+  least as near the exact result as strict arithmetic, by the rule
+  above, and within a range of what the reference compiler and other
+  compilers give, both measured against the exact referee. That is
+  parity in a range, where strict arithmetic's is parity in bits. What
+  is aimed at, and not promised: the same bits on one machine under one
+  configuration, run after run, so that no sum is split between
+  threads.
 - **Fused takes in every kind of joining that changes bits**: a product
   and a sum in one rounding; a sum taken in several parts; work joined
   across statements or routines where the joining changes an order.
@@ -220,7 +220,10 @@ Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the
   `Scalar` under strict arithmetic the textbook's, so the reference
   compiler's; and `Scalar` under fused arithmetic judged by its error
   against the exact result. The theories the kernel has take the
-  arithmetic as a parameter already.
+  arithmetic as a parameter already. Where fused arithmetic's order
+  follows the machine, each configuration it can take, a length of
+  part or a number of sums under way, has a scalar definition of its
+  own order, which the tests hold that configuration's bytes to.
 - **A routine whose fused order differs in shape**, a sum taken in
   several parts, is more than one operation changed. Settled with
   `MATMUL`: the structure carries a constant the compiler drops for each
@@ -278,11 +281,12 @@ kinds of arithmetic as they are. Not planned beyond what follows.
   registered, takes the routine, its type and its arithmetic, the work is
   large enough to pay for copying to it and back, with a size for each
   routine on each device, and the device is well; else `Simd` where the
-  platform has vectors; else `Scalar`. Every backend gives an
-  arithmetic's bits, so falling back changes only speed, a device out of
-  memory or its driver failing included; and so a device that cannot give
-  an arithmetic's bits for a routine declines it, and never gives
-  something near them.
+  platform has vectors; else `Scalar`. Under strict arithmetic every
+  backend gives its bits, so falling back changes only speed, a device
+  out of memory or its driver failing included, and a device that
+  cannot give them for a routine declines it, and never gives something
+  near them. Under fused arithmetic a device takes an order of its own,
+  held to the same nearness as the processor's.
 - **What makes a device pay is data kept on it** between calls, which
   is a heap's whose memory lives on the device: [`memory.md`, *A
   context's native memory comes from one
@@ -336,6 +340,162 @@ and at `/fp:consistent` works out a power of named constants otherwise.
 The product of matrices is the library's in both gfortran columns, being
 larger than it writes in line.
 
+## Closing the gap to the reference compiler's library
+
+Measured after fused `MATMUL` was built, on the machine of
+[`docs/design/optimization.md`](../design/optimization.md): one core of
+an Intel processor of the Cascade Lake generation, a product of 1,024 by
+1,024 in double precision, vectors of 512 bits, the programs run in
+turn, five rounds.
+
+- **What the reference compiler's library does, from its source**, read
+  for the facts and not copied: its `MATMUL` is a translation into C of
+  a blocked product of matrices published on netlib, "Superscalar
+  GEMM-based level 3 BLAS". It takes the product's columns 512 at a
+  time, the shared dimension 256 at a time and the rows 256 at a time;
+  copies each block of the first matrix, 256 rows by 256, into a buffer
+  taken from the heap before working on it; and keeps a tile of 4 by 4
+  elements of the product in sixteen sums. It is compiled with
+  `-ffast-math`, which lets its compiler take those sums in another
+  order, and once for each of several kinds of processor, plain, AVX,
+  AVX2 with fused operations, AVX-512 and two of AMD's, of which it
+  takes the first the processor has when the program first calls it.
+  So its order is its compiler's and its processor's, and its fast
+  arithmetic promises nothing of a not-a-number, an infinity or the sign
+  of a zero.
+- **Its order, found by its results**: on this machine each element's
+  products are taken in parts of 256; each part in eight sums under way
+  at once, the k-th product into the sum k modulo 8, a product and a sum
+  in one rounding; the eight then added by halves; and each part's sum
+  added to those before it. That order gave its bits for 200 elements of
+  200, and with two roundings for 46. Eight is what a vector of 512 bits
+  holds, so another processor's would likely differ.
+- **What its compiler does with the program's own loops**, measured: at
+  `-O2` it takes loops of one element at a time many at once, in
+  vectors of 128 bits for a processor of no particular kind; with
+  `-march=native` on this processor in vectors of 256 bits, not 512,
+  which it prefers on Intel's processors unless told otherwise; and it
+  takes a sum in its order, its products many at once and its additions
+  one after another, unless `-ffast-math` lets it do otherwise, and then
+  the order follows the width of the vectors.
+- **The platform's compiler gives a routine all 32 registers of
+  AVX-512 only if the routine calls nothing.** In a method that makes
+  any call, values kept through a loop were held in the ten registers a
+  call must keep on Windows, `zmm6` to `zmm15`, and the rest on the
+  stack, loaded and stored at every turn; in one that calls nothing, 28
+  sums stayed in registers and none went to the stack. So the
+  innermost routines call nothing. Linux, where a call keeps no
+  register of vectors, is to be measured.
+- **One core's fused operations of 512 bits came to about 52 GFLOP/s
+  with 24 sums under way or more**, and to about 24 with 8 to 20. Their
+  latency and the two units that do them would have eight enough; this
+  processor wanted 24. The reference compiler's library comes to about a
+  third of it, and the built fused kernel to about a quarter.
+- **A tile of 24 sums is slower alone, and faster packed.** Four vectors
+  of rows by six columns, read where the first matrix lies, took 220 to
+  244 ms: each step of the shared dimension reads it 8 kilobytes further
+  on, a page of memory almost every time. With each block of it copied
+  first into panels of 32 rows, each step reading the next 32 values,
+  the same tile took 106 ms over five rounds, against 112 ms for the
+  reference compiler's library, whose rounds went from 65 to 165, and
+  157 ms for the built fused kernel.
+- **The length of the parts**, against the reference compiler's order,
+  by the exact referee: the mean error of every element of products of
+  20 rows and 10 columns, values from 0 to 1, by how many products each
+  element sums:
+
+| Products summed | Strict | The library's order | Fused, parts of 64 | Fused, parts of 16 in blocks of 256 |
+|---|---|---|---|---|
+| 30 | 1.2e-16 | 5.6e-17 | 1.2e-16 | 7.2e-17 |
+| 64 | 1.7e-16 | 5.7e-17 | 1.7e-16 | 7.1e-17 |
+| 1,000 | 6.7e-16 | 6.6e-17 | 8.8e-17 | 7.1e-17 |
+| 3,000 | 1.3e-15 | 9.0e-17 | 1.7e-16 | 8.5e-17 |
+
+Values of both signs gave the same picture, parts of 16 in blocks of 256
+nearer than the library's order from 1,000 products on. The library's
+eight sums under way make it nearer on short sums, which parts of 64
+cannot help, being one part. In time, over five rounds, the kernel's
+structure unchanged: parts of 64, 184 ms; of 32, 188; of 32 in blocks of
+256, 196; of 16 in blocks of 256, 204, with a pass over the product for
+each block as tried; of 16 alone, 234; of 256 alone, 251; strict, 221;
+the library, 124. A part as long as a larger block for the cache was the
+slowest, so that letting the part follow the cache gained nothing there.
+
+## The planner
+
+The design that follows, for the routines bound by arithmetic first:
+`MATMUL`, and the routines of the third level of BLAS in the libraries
+translated, which are where a translation of LAPACK spends its time.
+Not built.
+
+| Routines | Bound by | What they take |
+|---|---|---|
+| `MATMUL`; products of matrices, triangular solves and updates of rank k in the libraries translated | arithmetic: n³ operations over n² values | micro-kernels, packing, blocks for the caches, threads |
+| `SUM`, `DOT_PRODUCT`, norms, each element by itself, the first and second levels of BLAS | memory: n operations over n values | routines that call nothing; enough sums under way, under fused arithmetic, for one sum; threads, for more of memory's speed; packing gains nothing |
+| `TRANSPOSE`, sections with a step, `PACK`, `RESHAPE` | how memory is read | blocks for the cache, gathers and scatters; no arithmetic |
+
+- **The topology is what the machine has, found once**: the vector
+  instructions and widths the platform reports; the cores and the
+  threads of each core; the sizes of the caches, which the platform does
+  not report and the operating system does,
+  `GetLogicalProcessorInformationEx` on Windows, `/sys/devices/system/cpu`
+  on Linux, `sysctl` on macOS, with sizes of its own where none is
+  given; later the nodes of memory of a machine of several processors,
+  and devices beside the processor. The word is that of hwloc, Portable
+  Hardware Locality.
+- **The planner chooses a plan for a routine and its sizes**, from the
+  topology, as FFTW's planner does for a transform: the micro-kernel,
+  the sizes of the blocks, whether to pack, how many threads, and later
+  the processor or a device. A plan is worked out, not timed: BLIS
+  showed that sizes of blocks worked out from the caches' come to what a
+  search finds, "Analytical modeling is enough for high-performance
+  BLIS" (Low and others, 2016). An environment variable may set any of
+  it, for an experiment.
+- **The loops are BLIS's**: the product's columns in blocks for the
+  largest cache, the shared dimension in blocks for the next, the rows
+  in blocks for the first; a block of each matrix packed into panels;
+  and the micro-kernel over a tile of the product held in registers, 4
+  vectors of rows by 6 columns on this machine.
+- **Micro-kernels are code, a few shapes made in advance**, each a
+  routine that calls nothing, chosen as the plan is made by a type
+  argument, as the arithmetic is; the platform's compiler builds each
+  for the processor it runs on, which is what the reference compiler's
+  copies for each kind of processor are for. Sizes of blocks and the
+  number of threads are numbers, read once and kept `readonly`.
+- **Strict arithmetic keeps its bits under all of it**: packing moves
+  values, blocks and threads divide the product by its elements, and
+  its micro-kernel adds each block's products to the element's sum so
+  far, in order. Fused arithmetic sums a block from nothing and adds it,
+  in parts of a length the plan chooses.
+- **Threads are the process's to say: `FORTRANIA_KernelThreadCount`**, or
+  `Fortrania.KernelThreadCount` in the application's settings, read
+  once: 0, the default, for every core, any other number for that many;
+  taken by a product large enough to pay for them. They divide the
+  product's columns or rows and never a sum's terms, so one
+  configuration gives the same bits run after run. Whether the threads
+  of one core count as one is settled when they are built; a host that
+  runs many contexts at once may want 1. A test of another setting than
+  its project's runs in a process of its own.
+- **Packing buffers are each thread's**, kept from one call to the next;
+  the kernel keeps no other state, so that several contexts may call it
+  at once.
+- **The translator says what, and the runtime how.** Its part is idiom
+  recognition, as LLVM's recognition of loops that are a copy or a
+  fill: a loop or an array statement that is a dot product,
+  `Y = Y + A * X`, or a product of matrices, becomes a call of the
+  kernel's routine, and the code it writes holds nothing of the
+  hardware. That the loop is the pattern, and that what it reads and
+  what it writes do not overlap, the translator proves; strict
+  arithmetic limits what it may take, elements one by one and never a
+  sum reordered. A loop it knows to be short stays a loop, and a routine
+  of the kernel takes its scalar backend below a size, so that SPICE's
+  products of three by three pay for no call.
+- **Tested as now**: under strict arithmetic, each backend against the
+  scalar backend's bytes; under fused, each configuration a plan can
+  choose against a scalar definition of its own order, byte for byte,
+  and each routine against the exact referee and the reference
+  compiler's error, within a range.
+
 ## The plans, by what is changed
 
 ### Arithmetic
@@ -365,11 +525,13 @@ larger than it writes in line.
 
 - **A sum taken in several parts at once.** `-Ofast`, and ifx by
   default, in a loop, in `SUM` and in `DOT_PRODUCT`. Strict arithmetic
-  keeps the order; fused arithmetic takes a sum in parts of a fixed
-  length, the same whatever the processor, so that it is the same bits
-  on every machine. Built for `MATMUL`, in parts of 64, where it came
-  two to nine times nearer the exact result over a thousand products;
-  fusing alone came no nearer.
+  keeps the order; fused arithmetic takes a sum in parts, of a length it
+  may choose for the machine. Built for `MATMUL`, in parts of 64, where
+  it came two to nine times nearer the exact result over a thousand
+  products; fusing alone came no nearer. Parts of 16 gathered in blocks
+  of 256 came as near as the reference compiler's library at every
+  length tried: [*Closing the gap to the reference compiler's
+  library*](#closing-the-gap-to-the-reference-compilers-library).
 - **A sum over the images of a coarray**, `CO_SUM` and the like, from
   Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
   by, leaves the order to the library, so a result may change with how
@@ -499,3 +661,12 @@ changes as each is built.
   the libraries before it replaces or joins `-O2`.
 - **The same tests on Linux and FreeBSD**, where the compilers target
   other processors by default and the systems' libraries differ.
+- **The rest of the gap to the reference compiler's library**: its best
+  rounds took 65 ms and the packed tile's 83. To try: the second matrix
+  packed too, as BLIS packs both; the sizes of the blocks; a tile of 6
+  vectors of rows by 4 columns against 4 by 6.
+- **The registers on Linux**, where a call keeps no register of
+  vectors, so that a value kept through a call would always go to the
+  stack.
+- **Parts of 16 in blocks of 256 done in the micro-kernel**, and not by a
+  pass over the product for each block, as they were tried.

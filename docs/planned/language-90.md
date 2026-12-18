@@ -295,10 +295,9 @@ speed that follows.
     the additions is kept in strict arithmetic, so the same bits, and
     many elements are taken at once only where each is a sum of its
     own, as the elements of a product of matrices are. In fused
-    arithmetic the order changes; usually nearer the exact result. The sum is
-    then taken in a number of parts that is fixed, whatever the
-    processor's registers hold, so that it is the same bits on every
-    machine.
+    arithmetic the order changes, in as many parts as the processor
+    needs to keep its units busy: usually nearer the exact result, and
+    not the same bits from one machine to the next.
   - **Exponentials, logarithms and the like** are worked out one element
     at a time by the functions used for single numbers, and so are the
     same bits. Routines for several at once are much work and may

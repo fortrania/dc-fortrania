@@ -159,8 +159,13 @@ products are exact, keep to strict arithmetic whatever is chosen.
   parts, and not with the whole length. The parts are the blocks the
   SIMD backend takes the shared dimension in for the cache,
   `FortranKernel.BlockDepth`, and the scalar backend takes the same, so
-  they never follow the width of a vector: the same bits on every
-  machine and every backend. The arithmetic says it has them,
+  as built they never follow the width of a vector: the same bits on
+  every machine and every backend, which the tests hold. That is what is
+  built and not a promise: fused arithmetic promises nearness and no
+  bits, and its plan may follow the machine, [`docs/planned/optimization.md`,
+  *Choosing the arithmetic, and what runs
+  it*](../planned/optimization.md#choosing-the-arithmetic-and-what-runs-it).
+  The arithmetic says it has them,
   `IFortranArithmetic<T>.HasPartialSums`, a constant the platform's
   compiler drops for each arithmetic.
 - **The switch is read once, as the routine is entered**:

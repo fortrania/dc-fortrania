@@ -17,10 +17,12 @@ namespace Fortrania.Runtime;
 /// </summary>
 /// <typeparam name="T">The type of an element.</typeparam>
 /// <remarks>
-/// The same bits on every machine and at every width: where the processor
-/// has no instruction for it, the platform rounds once all the same, in
-/// software and slower, and never twice. <c>docs/design/optimization.md</c>
-/// has how near it comes against strict arithmetic.
+/// As built, the same bits on every machine and at every width: where the
+/// processor has no instruction for it, the platform rounds once all the
+/// same, in software and slower. That is what is built and not a promise:
+/// fused arithmetic is held to nearness, not to bits.
+/// <c>docs/design/optimization.md</c> has how near it comes against
+/// strict arithmetic.
 /// </remarks>
 internal readonly struct FusedArithmetic<T> : IFortranArithmetic<T>
     where T : unmanaged, INumber<T>
