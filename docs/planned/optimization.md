@@ -460,23 +460,12 @@ do not.** An element worked out alone is the same whichever others are
 worked out beside it, so whatever is element by element, whatever moves
 values and does not compute them, and whatever computes exactly, is
 strict arithmetic's. Only a sum or a product of reals over many elements,
-whose order is its rounding, is fused arithmetic's. The table is of what a
-translated program does over many elements, by that rule; none of it is
-built yet.
-
-| Pattern | Where it is met | Arithmetic |
-|---|---|---|
-| Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | strict |
-| Values moved, not computed | a fill, a copy, a zeroing; the copy of a section given to a procedure and back; `TRANSPOSE`, in blocks for the cache; `RESHAPE`, `SPREAD`, `CSHIFT`, `EOSHIFT`, `PACK`, `UNPACK` | strict |
-| A mask | `WHERE`, `MERGE` | strict |
-| Exact over all elements | `MAXVAL`, `MINVAL`, `MAXLOC`, `MINLOC`, the first of equals kept; `COUNT`, `ANY`, `ALL`; `SUM` and `PRODUCT` of integers, which wrap the same in any order | strict |
-| Text | `INDEX`, `SCAN`, `VERIFY`; comparison with blanks after the shorter; `LEN_TRIM`, a search from the end; `ADJUSTL`, `ADJUSTR`; the platform's searches over spans already work on many characters at once | strict |
-| Elements apart | a section with a step, and an array as a subscript, by the processor's gathers and scatters, where a measurement shows they pay | strict |
-| Input and output | the bytes of a file of the other order turned; many numbers to and from text | strict |
-| Loops of the kind of the basic linear algebra routines, in the libraries translated | `Y = Y + A * X`, scaling, copying, swapping, rotating; the place of the largest; a product of a matrix and a vector, and a rank-one update, column by column; a triangular solve, column by column; each element in its own order | strict |
-| The same, summing | a dot product, a norm, a sum of absolute values | fused |
-| A polynomial of each element | Horner's rule, element by element | strict; with a product and a sum in one rounding, fused |
-| A sum over all elements | `SUM`, `PRODUCT` and `DOT_PRODUCT` of reals; a running sum | fused |
+whose order is its rounding, is fused arithmetic's; and an element's
+product and sum, which fused arithmetic may join into one rounding. What
+a translated program does over many elements, pattern by pattern, with
+what each arithmetic takes of it and what is built, is a table of
+[`FEATURES.md`, *Optimization*](../../FEATURES.md#optimization), which
+changes as each is built.
 
 - **Not planned:** mathematical functions over many elements at once,
   which would keep the bits only were the single ones ours too, and

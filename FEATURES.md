@@ -3,7 +3,9 @@
 What of the language Fortrania translates, standard by standard. A row is
 one feature as its standard has it, and says whether a program that uses
 it is translated. What Fortrania gives besides, that no standard asks
-for, is at the end, under *Beside the language*.
+for, is at the end, under *Beside the language*; and what of a program
+is worked out over many elements at once, and in which arithmetic, under
+*Optimization*.
 
 ## Contents
 
@@ -19,6 +21,7 @@ for, is at the end, under *Beside the language*.
 - [Fortran 2018](#fortran-2018)
 - [Fortran 2023](#fortran-2023)
 - [Beside the language](#beside-the-language)
+- [Optimization](#optimization)
 
 ## How a row is checked
 
@@ -603,3 +606,45 @@ what is planned of the kind is in [`PLANNED.md`](PLANNED.md).
 | The reference compiler's digits | Numbers are written, read and laid out as the reference compiler's library does, so a translated program prints what the compiled one prints | [*List-directed output is laid out as the reference compiler lays it out.*](docs/design/input-output.md#list-directed-output-is-laid-out-as-the-reference-compiler-lays-it-out) |
 | A validation suite of the language | A tool sets a translation of a suite of programs against the reference compiler's builds of them | [*`tools/conformance` sets a translation against the reference compiler.*](docs/design/tooling.md#toolsconformance-sets-a-translation-against-the-reference-compiler) |
 | Timings before a change for speed | A tool measures the runtime and the forms the translator could write | `tools/benchmarks`, and the measurements beside each choice |
+
+## Optimization
+
+What of a program the runtime works out over many elements at once, and
+in which arithmetic. Strict arithmetic gives the textbook's bits, as the
+reference compiler without optimization does; fused arithmetic, planned,
+is Fortrania's choice of what is joined into one rounding and in what
+order, the same on every machine. Both, the rule between them, and what
+compilers were measured to do are in
+[`docs/planned/optimization.md`](docs/planned/optimization.md); what is
+built is in [`docs/design/optimization.md`](docs/design/optimization.md).
+
+- **SIMD**: whether the pattern is worked out with the processor's
+  vectors, under strict arithmetic, by the runtime's kernel or by the
+  platform's own routines over spans; elsewhere it is loops of one
+  element at a time, with the same bits.
+- **Fused**: whether fused arithmetic has its own routine for it; not
+  applicable where nothing is rounded twice or summed, so fusing has
+  nothing to change.
+- Each cell is **done**, **in part**, **not yet** or **not applicable**.
+  This table is written by hand, and changed in the pull request that
+  builds what it says.
+
+| Pattern | Where it is met | SIMD | Fused | Note |
+|---|---|---|---|---|
+| A product of matrices | `MATMUL` of arrays whose rows lie together | done | not yet | The kernel's: [*`MATMUL` of arrays whose rows lie together is the kernel's*](docs/design/optimization.md#matmul-of-arrays-whose-rows-lie-together-is-the-kernels) |
+| A sum over all elements | `SUM`, `PRODUCT` and `DOT_PRODUCT` of reals; a running sum | not yet | not yet | |
+| A sum, in the loops of the basic linear algebra routines in the libraries translated | a dot product, a norm, a sum of absolute values | not yet | not yet | |
+| Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | not yet | not yet | Fused only for a product and a sum in one rounding; not applicable to the rest |
+| A polynomial of each element | Horner's rule, element by element | not yet | not yet | |
+| The loops of the basic linear algebra routines in the libraries translated | `Y = Y + A * X`, scaling, copying, swapping, rotating; the place of the largest; a product of a matrix and a vector, and a rank-one update, column by column; a triangular solve, column by column | not yet | not yet | Fused only for a product and a sum in one rounding; not applicable to the rest |
+| Values moved, not computed | a fill, a copy, a zeroing; the copy of a section given to a procedure and back; `TRANSPOSE`, in blocks for the cache; `RESHAPE`, `SPREAD`, `CSHIFT`, `EOSHIFT`, `PACK`, `UNPACK` | in part | not applicable | A fill and a copy of a run of elements that lie together, by the platform's, where the setting for loops over arrays done at once has it: [*What is translated is set out in settings files, and the project is its own*](docs/design/translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own) |
+| A mask | `WHERE`, `MERGE` | not yet | not applicable | |
+| Exact over all elements | `MAXVAL`, `MINVAL`, `MAXLOC`, `MINLOC`, the first of equals kept; `COUNT`, `ANY`, `ALL`; `SUM` and `PRODUCT` of integers, which wrap the same in any order | not yet | not applicable | `MAXVAL` given a not-a-number is to be settled when it is built |
+| Elements apart | a section with a step, and an array as a subscript, by the processor's gathers and scatters | not yet | not applicable | Where a measurement shows they pay |
+| Text | `INDEX`, `SCAN`, `VERIFY`; comparison with blanks after the shorter; `LEN_TRIM`, a search from the end; `ADJUSTL`, `ADJUSTR` | done | not applicable | By the platform's searches over spans |
+| Input and output | the bytes of a file of the other byte order turned; many numbers to and from text | in part | not applicable | The bytes turned by the platform's, over a whole record; numbers one at a time |
+
+Not planned: the mathematical functions over many elements at once,
+which would keep the bits only were the single ones the runtime's too,
+and they are the system's, as the reference compiler's are; and
+`RANDOM_NUMBER`, whose generator is one stream, a value after another.
