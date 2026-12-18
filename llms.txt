@@ -10,7 +10,7 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 ## Start here
 
 - [README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/README.md): What Fortrania is, how much of each standard of the language it translates, and what has been translated and checked
-- [FEATURES.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/FEATURES.md): Every feature of the language, standard by standard, with whether it is translated; and what Fortrania gives beside the language
+- [FEATURES.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/FEATURES.md): Every feature of the language, standard by standard, with whether it is translated; what Fortrania gives beside the language; and what is worked out over many elements at once, in which arithmetic
 - [VARIANCES.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/VARIANCES.md): Where translated code knowingly behaves otherwise than the reference compiler, each under a name
 - [GLOSSARY.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/GLOSSARY.md): What the words used in the code and the documents mean here
 - [ROADMAP.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/ROADMAP.md): The stages ahead, in the order they are to be reached
