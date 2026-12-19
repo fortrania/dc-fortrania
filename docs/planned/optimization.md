@@ -834,6 +834,37 @@ and the routines of BLAS.
 | Floored | A level's nearness, and no bits | One that reorders as it likes, for threads say, and is tested to the floor |
 | Unrated | Nothing | Another library, taken as it is |
 
+- **A context's plan is to be saved to a file, and taken from one.**
+  Booked, and not built. For a result that is to be the same wherever
+  it is worked out: on another machine, or in every process and on
+  every machine that share one piece of work, each given the file one
+  of them wrote.
+  - **The file holds what was decided, and never the setting it was
+    decided from.** A context set to `Normal` writes the orders
+    `Normal` came to there, by their codes, and for which lengths of
+    sum; the arithmetic; and whatever else of the plan changes a bit.
+    A level's name is not in it: a later version may give a level
+    another order, and an order's code is the same bits in every
+    version.
+  - **A context made from the file does what the file says, however
+    slowly**: speed is not its concern, and what changes speed alone,
+    the width of a vector, the tile, the threads, is the machine's as
+    ever and is not in the file.
+  - **What cannot be done is refused as the context is made**, and
+    nothing is put in its place: a code this version does not know, or
+    a plan from a kernel that promises less than an order and names
+    what this machine lacks. An ordered plan can be carried out on any
+    machine, since the scalar backend takes every order.
+  - **The file carries a check of itself**: a small product and the
+    bits the machine that wrote it got, worked out again where the
+    file is read and compared. A platform whose arithmetic differs in
+    a way no plan names is then found as the context is made, and not
+    in a result long after.
+  - **Other libraries pin by a setting**: MKL holds its routines to one
+    set of instructions for a whole process, so that machines having
+    that set agree. The file of plans FFTW writes is to save the time
+    of planning, and not to make results agree.
+
 - **The translator says what, and the runtime how.** Its part is idiom
   recognition, as LLVM's recognition of loops that are a copy or a
   fill: a loop or an array statement that is a dot product,
