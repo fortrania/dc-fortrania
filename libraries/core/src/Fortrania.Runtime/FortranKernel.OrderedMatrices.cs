@@ -64,7 +64,11 @@ internal static unsafe partial class FortranKernel
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             var plan = PlanOrdered<T>(rows, columns, shared, order);
-            if (plan.Routine == MatrixProductRoutine.OrderedSmall)
+            if (plan.Routine == MatrixProductRoutine.OrderedCompensated)
+            {
+                MultiplyOrderedCompensated<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, workspace);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedSmall)
             {
                 MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
             }
@@ -89,6 +93,15 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
         {
             var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            if (order.IsCompensatedOver(shared) && rows > 0 && columns > 0)
+            {
+                // The sums of a block, the errors, and what the routine that
+                // takes a block wants, which is most for a whole block.
+                var matrix = Align(rows * columns * sizeof(T));
+                var block = PlanOrdered<T>(rows, columns, order.BlockDepth, order with { CompensationBlockCount = 0 });
+                return new(MatrixProductRoutine.OrderedCompensated, order, vectors, (2 * matrix) + block.WorkspaceBytes);
+            }
+
             if (rows * columns * shared <= OrderedSmallVolume && IsPartsInTurn(order, shared))
             {
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, 0);
@@ -144,6 +157,96 @@ internal static unsafe partial class FortranKernel
                 Align((long)tall * wide * sizeof(T)));
         }
 
+        /// <summary>Gives the product of two matrices in an order whose blocks are added with their rounding errors kept: each block's sums taken by the routine that would take them alone, then added to the product by Knuth's TwoSum, the errors gathered beside it and added at the end.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">An order that is compensated over a sum of this length.</param>
+        /// <param name="workspace">Memory of the bytes <see cref="PlanOrdered{T}"/> asks for these sizes and this order, on a line of the cache.</param>
+        /// <remarks>
+        /// The adding is here and not in the micro-kernels, which would
+        /// read and write the product and its errors once where this does
+        /// so twice: simpler by far, every path serving unchanged, and to
+        /// be moved there if the cost, measured, asks for it.
+        /// </remarks>
+        internal static void MultiplyOrderedCompensated<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, byte* workspace)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            RequireBuilt(order);
+            if (rows <= 0 || columns <= 0)
+            {
+                return;
+            }
+
+            var count = rows * columns;
+            var matrix = Align(count * sizeof(T));
+            var sums = (T*)workspace;
+            var errors = (T*)(workspace + matrix);
+            var ofBlocks = workspace + (2 * matrix);
+            var plain = order with { CompensationBlockCount = 0 };
+            for (long first = 0; first < shared; first += order.BlockDepth)
+            {
+                // The first block's sums are the product so far, with no
+                // error; each later block's are taken apart and added.
+                var depth = Math.Min(order.BlockDepth, shared - first);
+                MultiplyMatrices<T, TArithmetic>(left + (first * leftColumnStride), leftColumnStride, right + first, rightColumnStride, first == 0 ? product : sums, rows, columns, depth, plain, ofBlocks);
+                if (first == 0)
+                {
+                    NativeMemory.Clear(errors, (nuint)(count * sizeof(T)));
+                }
+                else
+                {
+                    AddWithErrors(product, sums, errors, count);
+                }
+            }
+
+            // An infinity or a not-a-number is given as it is: its error is
+            // not a number, and would make a not-a-number of an infinity.
+            for (long index = 0; index < count; index++)
+            {
+                if (T.IsFinite(product[index]))
+                {
+                    product[index] += errors[index];
+                }
+            }
+        }
+
+        // Adds a block's sums to the product, each addition's own rounding
+        // error worked out and added to the errors so far: element by
+        // element, so a vector of them gives each the scalar's bits.
+        private static void AddWithErrors<T>(T* product, T* sums, T* errors, long count)
+            where T : unmanaged, INumber<T>
+        {
+            long index = 0;
+            for (; index + Vector<T>.Count <= count; index += Vector<T>.Count)
+            {
+                var before = Vector.Load(product + index);
+                var ofBlock = Vector.Load(sums + index);
+                var after = before + ofBlock;
+                var added = after - before;
+                (Vector.Load(errors + index) + ((before - (after - added)) + (ofBlock - added))).Store(errors + index);
+                after.Store(product + index);
+            }
+
+            for (; index < count; index++)
+            {
+                var before = product[index];
+                var ofBlock = sums[index];
+                var after = before + ofBlock;
+                var added = after - before;
+                errors[index] += (before - (after - added)) + (ofBlock - added);
+                product[index] = after;
+            }
+        }
+
         /// <summary>Says whether a sum of this length in this order is its parts added one after another, and nothing more: one block, and within it one group of tiers, or the three parts at most that a cascade folds in that order.</summary>
         /// <param name="order">The order.</param>
         /// <param name="shared">How many products the sum has.</param>
@@ -181,7 +284,7 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            RequireBuilt(order);
+            RequireBlocksInTurn(order, shared);
             var part = order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1);
             var lanes = Vector<T>.Count;
             long column = 0;
@@ -319,7 +422,7 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            RequireBuilt(order);
+            RequireBlocksInTurn(order, shared);
             if (rows <= 0 || columns <= 0)
             {
                 return;
@@ -439,7 +542,7 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            RequireBuilt(order);
+            RequireBlocksInTurn(order, shared);
             if (rows <= 0 || columns <= 0)
             {
                 return;
@@ -683,14 +786,32 @@ internal static unsafe partial class FortranKernel
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             var deepest = order.BlockDepth > 0 ? order.BlockDepth : Math.Max(length, 1);
+            var isCompensated = order.IsCompensatedOver(length);
             var total = T.Zero;
+            var error = T.Zero;
             for (long first = 0; first < length; first += deepest)
             {
                 var ofBlock = SumBlock<T, TArithmetic>(left + (first * leftStride), leftStride, right + first, Math.Min(deepest, length - first), order, held);
-                total = first == 0 ? ofBlock : total + ofBlock;
+                if (first == 0)
+                {
+                    total = ofBlock;
+                }
+                else if (isCompensated)
+                {
+                    // The addition's own rounding error, Knuth's TwoSum.
+                    var after = total + ofBlock;
+                    var added = after - total;
+                    error += (total - (after - added)) + (ofBlock - added);
+                    total = after;
+                }
+                else
+                {
+                    total += ofBlock;
+                }
             }
 
-            return total;
+            // An infinity or a not-a-number is given as it is.
+            return isCompensated && T.IsFinite(total) ? total + error : total;
         }
 
         /// <summary>Gives the sum of one block of an element's products, taken from nothing in the order's way.</summary>
@@ -787,14 +908,25 @@ internal static unsafe partial class FortranKernel
     }
 
     // The orders built: parts, tiers and cascades, their blocks added one
-    // after another. Compensation, and the order that keeps every error,
-    // come next; a caller that has one of them is told, and not given
-    // another order's bits in silence.
+    // after another or with the additions' errors kept. The order that
+    // keeps every error comes next; a caller that has it is told, and not
+    // given another order's bits in silence.
     private static void RequireBuilt(SummationOrder order)
     {
-        if (order.Kind == SummationKind.Compensated || order.CompensationBlockCount > 0)
+        if (order.Kind == SummationKind.Compensated)
         {
-            throw new NotSupportedException($"The order {order} is not built yet: compensation is to come.");
+            throw new NotSupportedException($"The order {order} is not built yet.");
+        }
+    }
+
+    // The routines that add blocks one after another take no order that
+    // asks for more over this length: that is MultiplyOrderedCompensated's.
+    private static void RequireBlocksInTurn(SummationOrder order, long shared)
+    {
+        RequireBuilt(order);
+        if (order.IsCompensatedOver(shared))
+        {
+            throw new ArgumentException($"The order {order} is compensated over {shared} products, which this routine does not do.", nameof(order));
         }
     }
 }

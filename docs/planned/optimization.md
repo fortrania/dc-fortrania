@@ -553,8 +553,8 @@ Fused arithmetic promises nearness, and a program may ask for more of
 it. Decided: the levels, their names, and that a level is a floor. What
 each level runs is a draft from the measurements above, to be settled as
 it is built. Built: the setting, the order as a value, and the product of
-matrices in the orders of parts, tiers and a cascade, without
-compensation yet, [`docs/design/optimization.md`, *A fused product takes
+matrices in the orders of parts, tiers and a cascade, with their
+compensation; not yet the order that keeps every error, [`docs/design/optimization.md`, *A fused product takes
 each sum in the order its level
 names*](../design/optimization.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 

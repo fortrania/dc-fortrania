@@ -21,6 +21,9 @@ public unsafe class FortranKernelOrderedTests
     [
         "P128.k256", "P8.k256", "T16-64.k256", "C8.k256",
         "P0", "P5", "P7.k17", "T3-12.k30", "T4-8", "C3.k20", "C1", "C8",
+
+        // Compensated from few blocks, so that sums of these tests are.
+        "P7.k17.c3", "T3-12.k30.c2", "C3.k20.c2", "C8.k256.c2", "P128.k256.c8",
     ];
 
     // Each way the SIMD backend can take a product in an order: by
@@ -192,9 +195,72 @@ public unsafe class FortranKernelOrderedTests
     }
 
     [Theory]
+    [InlineData("Wide")]
+    [InlineData("InPlaceWide")]
+    [InlineData("Small")]
+    public void MultiplyOrdered_WhenTheSumIsCompensated_ShouldRefuseWhatOnlyTheEntryDoes(string path)
+    {
+        // Arrange: three blocks of four, compensated from two.
+        var order = SummationOrder.Parse("P4.k4.c2");
+        var values = new double[64];
+        var workspace = stackalloc byte[4096];
+
+        // Act & Assert
+        fixed (double* v = values)
+        {
+            var at = v;
+            var room = workspace;
+            Should.Throw<ArgumentException>(() =>
+            {
+                switch (path)
+                {
+                    case "Wide":
+                        FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Wide, room);
+                        break;
+                    case "InPlaceWide":
+                        FortranKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Wide);
+                        break;
+                    default:
+                        FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order);
+                        break;
+                }
+            });
+        }
+    }
+
+    [Fact]
+    public void MultiplyMatrices_WhenACompensatedSumIsInfinite_ShouldGiveTheInfinityAndNoNotANumber()
+    {
+        // Arrange: each block of two sums to the largest number, so the
+        // second addition overflows, and its rounding error is no number.
+        const int Shared = 6;
+        var order = SummationOrder.Parse("P2.k2.c2");
+        var left = new double[Shared];
+        var right = new double[Shared];
+        Array.Fill(left, double.MaxValue);
+        Array.Fill(right, 0.5);
+        var product = new double[1];
+        var expected = new double[1];
+        var bytes = FortranKernel.Simd.PlanOrdered<double>(1, 1, Shared, order).WorkspaceBytes;
+        var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
+
+        // Act
+        fixed (double* l = left, r = right, p = product, e = expected)
+        {
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, p, 1, 1, Shared, order, workspace);
+            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, e, 1, 1, Shared, order);
+        }
+
+        NativeMemory.AlignedFree(workspace);
+
+        // Assert
+        product[0].ShouldBe(double.PositiveInfinity);
+        expected[0].ShouldBe(double.PositiveInfinity);
+    }
+
+    [Theory]
     [InlineData("D2")]
-    [InlineData("P128.k256.c8")]
-    public void MultiplyMatrices_WhenTheOrderIsCompensated_ShouldSayItIsNotBuilt(string order)
+    public void MultiplyMatrices_WhenTheOrderKeepsEveryError_ShouldSayItIsNotBuilt(string order)
     {
         // Arrange
         var values = new double[4];
@@ -293,6 +359,14 @@ public unsafe class FortranKernelOrderedTests
         var expected = new T[product.Length];
         fixed (T* l = left, r = right, p = product, e = expected)
         {
+            // A sum that is compensated is the entry's to take: the routines
+            // of one path each add blocks one after another, and refuse it.
+            if (vectors != "Entry" && order.IsCompensatedOver(shared))
+            {
+                NativeMemory.AlignedFree(workspace);
+                return;
+            }
+
             switch (vectors)
             {
                 case "Small":
