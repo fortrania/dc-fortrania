@@ -47,7 +47,7 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 - [docs/planned/input-output.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/input-output.md): The input and output still to build, and numbers as text without a string for each
 - [docs/planned/files.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/files.md): What a `FortranIO` and its providers do not do yet
 - [docs/planned/translation.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/translation.md): What the settings do not do yet, what a translation reports, the translator's own speed and shape
-- [docs/planned/tooling.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/tooling.md): What the command does not do yet, translating as a step of the build, conformance
+- [docs/planned/tooling.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/tooling.md): What the command does not do yet, translating as a step of the build, FORTRAN written beside C# and called from it, conformance
 - [docs/planned/product.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/product.md): What comes with publishing and after: variants of a library, messages in other languages, other back ends, a managed layer
 
 ## Working in the repository
