@@ -45,5 +45,19 @@ internal interface IFortranArithmetic<T>
     /// <param name="right">The second factors.</param>
     /// <param name="addend">What the products are added to.</param>
     /// <returns>The sums, each rounded as the arithmetic rounds it.</returns>
+    static abstract Vector128<T> MultiplyAdd(Vector128<T> left, Vector128<T> right, Vector128<T> addend);
+
+    /// <summary>Gives the sum of the addend and the product of the other two, element by element.</summary>
+    /// <param name="left">The first factors.</param>
+    /// <param name="right">The second factors.</param>
+    /// <param name="addend">What the products are added to.</param>
+    /// <returns>The sums, each rounded as the arithmetic rounds it.</returns>
+    static abstract Vector256<T> MultiplyAdd(Vector256<T> left, Vector256<T> right, Vector256<T> addend);
+
+    /// <summary>Gives the sum of the addend and the product of the other two, element by element.</summary>
+    /// <param name="left">The first factors.</param>
+    /// <param name="right">The second factors.</param>
+    /// <param name="addend">What the products are added to.</param>
+    /// <returns>The sums, each rounded as the arithmetic rounds it.</returns>
     static abstract Vector512<T> MultiplyAdd(Vector512<T> left, Vector512<T> right, Vector512<T> addend);
 }

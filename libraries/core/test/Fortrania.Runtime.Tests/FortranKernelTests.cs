@@ -19,7 +19,7 @@ public unsafe class FortranKernelTests
     // Each way the SIMD backend can take a product: as its entry chooses,
     // by tiles over the matrices where they lie, or by micro-kernels over
     // packed panels, of each kind of vector.
-    private static readonly string[] Paths = ["entry", "tiled", "packed-wide", "packed-natural"];
+    private static readonly string[] Paths = ["entry", "tiled", "packed-512", "packed-256", "packed-128"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -251,11 +251,11 @@ public unsafe class FortranKernelTests
                 case "tiled":
                     FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
                     break;
-                case "packed-wide":
-                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Wide, workspace);
+                case "packed-512":
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
                     break;
                 default:
-                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Natural, workspace);
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "packed-256" ? MicroKernelShape.VectorKind.Bits256 : MicroKernelShape.VectorKind.Bits128, workspace);
                     break;
             }
 

@@ -96,7 +96,7 @@ internal static unsafe partial class FortranKernel
         internal static MatrixProductPlan PlanOrdered<T>(long rows, long columns, long shared, SummationOrder order)
             where T : unmanaged, INumber<T>
         {
-            var vectors = FortranKernelVectors.HasWide<T>() ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            var vectors = FortranKernelVectors.ChooseKind<T>();
             if (order.Kind == SummationKind.Compensated)
             {
                 return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
@@ -151,7 +151,7 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
         {
             var tile = GetTile(MicroKernelShape.OrderedTiles, vectors);
-            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
             var tall = tile.Rows * lanes;
             var wide = tile.Columns;
             var deepest = checked((int)Math.Min(order.BlockDepth > 0 ? order.BlockDepth : shared, shared));
@@ -443,7 +443,7 @@ internal static unsafe partial class FortranKernel
             }
 
             var tile = GetTile(MicroKernelShape.OrderedInPlaceTiles, vectors);
-            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
             var tall = tile.Rows * lanes;
             var wide = tile.Columns;
             var deepest = checked((int)Math.Min(order.BlockDepth > 0 ? order.BlockDepth : shared, shared));
@@ -563,7 +563,7 @@ internal static unsafe partial class FortranKernel
             }
 
             var tile = GetTile(MicroKernelShape.OrderedTiles, vectors);
-            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
             var tall = tile.Rows * lanes;
             var wide = tile.Columns;
 

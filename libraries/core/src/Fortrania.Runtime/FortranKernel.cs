@@ -104,10 +104,11 @@ internal static unsafe partial class FortranKernel
     }
 
     /// <summary>
-    /// The backend of the platform's vectors: vectors of 512 bits where the
-    /// platform uses them, then <see cref="Vector{T}"/> of the width it
-    /// chooses, then single elements, each element of a result in the
-    /// order <see cref="Scalar"/> gives it.
+    /// The backend of the processor's vectors: micro-kernels in vectors of
+    /// 512, 256 or 128 bits, the widest it has, around them loops in
+    /// vectors of 512 bits or of the width the platform chooses, then
+    /// single elements, each element of a result in the order
+    /// <see cref="Scalar"/> gives it.
     /// </summary>
     /// <remarks>
     /// Taken where the platform has vectors. A routine here runs without

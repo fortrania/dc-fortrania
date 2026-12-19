@@ -44,7 +44,7 @@ internal static unsafe partial class FortranKernel
         // of 512 bits and at about 320 in vectors of 256, and is taken a
         // little after.
         private const long PackingVolumeWide = 192L * 192 * 192;
-        private const long PackingVolumeNatural = 352L * 352 * 352;
+        private const long PackingVolumeNarrower = 352L * 352 * 352;
 
         /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, with the vectors of the platform.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
@@ -82,10 +82,10 @@ internal static unsafe partial class FortranKernel
         internal static MatrixProductPlan PlanStrict<T>(long rows, long columns, long shared)
             where T : unmanaged, INumber<T>
         {
-            var vectors = FortranKernelVectors.HasWide<T>() ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            var vectors = FortranKernelVectors.ChooseKind<T>();
             var tile = GetTile(vectors);
-            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
-            var volume = vectors == MicroKernelShape.VectorKind.Wide ? PackingVolumeWide : PackingVolumeNatural;
+            var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
+            var volume = vectors == MicroKernelShape.VectorKind.Bits512 ? PackingVolumeWide : PackingVolumeNarrower;
             return rows >= tile.Rows * lanes && columns >= tile.Columns && rows * columns * shared >= volume
                 ? new(MatrixProductRoutine.Packed, default, vectors, GetPackedWorkspaceBytes<T>(rows, columns, shared))
                 : new(MatrixProductRoutine.Tiled, default, vectors, 0);
@@ -130,7 +130,7 @@ internal static unsafe partial class FortranKernel
             }
 
             var tile = GetTile(vectors);
-            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
             var tall = tile.Rows * lanes;
             var wide = tile.Columns;
 

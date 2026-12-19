@@ -106,7 +106,7 @@ internal static class MicroKernelSource
     // a time, and the sums put back.
     private static void WriteKernel(Source source, MicroKernelShape shape)
     {
-        var vector = shape.Vectors == MicroKernelShape.VectorKind.Wide ? new VectorSpelling("Vector512<T>", "Vector512.Load", "Vector512.Create") : new VectorSpelling("Vector<T>", "Vector.Load", "new Vector<T>");
+        var vector = VectorSpelling.Of(shape.Vectors);
         var rows = shape.Rows;
         var columns = shape.Columns;
         source.Line($"        /// <summary>Adds the products of one block to a tile of {Count(rows, "vector")} of rows by {Count(columns, "column")} at a time, in <c>{Escape(vector.Type)}</c>: <c>{shape.Name}</c>.</summary>");
@@ -179,10 +179,6 @@ internal static class MicroKernelSource
         count.ToString(CultureInfo.InvariantCulture) + " " + noun + (count == 1 ? string.Empty : "s");
 
     private static string Escape(string text) => text.Replace("<", "&lt;", StringComparison.Ordinal).Replace(">", "&gt;", StringComparison.Ordinal);
-
-    // How one kind of vector is spelled: its type, its load, and what
-    // makes one of a single value.
-    private readonly record struct VectorSpelling(string Type, string Load, string Create);
 
     // Lines ended by line feeds, whatever the system's ending.
     private sealed class Source

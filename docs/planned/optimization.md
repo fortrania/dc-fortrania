@@ -834,6 +834,67 @@ and the routines of BLAS.
 | Floored | A level's nearness, and no bits | One that reorders as it likes, for threads say, and is tested to the floor |
 | Unrated | Nothing | Another library, taken as it is |
 
+- **A level promises its floor, and a plan promises bits.** Decided,
+  and to replace the rungs above for the built kernel as the plan
+  becomes a thing a context holds: an ordered kernel is then one that
+  works to a plan, and the plan says which bits.
+  - **A plan is a table of orders**: for an arithmetic, which order a
+    sum takes by its length, and by the product's rows and columns
+    where the table says so. Whoever works to one plan gets one result,
+    on any machine and in any version.
+  - **The plan a level comes to is built in, and is the same on every
+    machine** within one version: its choices are by constants, a
+    number of rows below which a sum is taken another way, and never by
+    what the machine has. A later version may give a level another
+    plan, and that breaks no promise; who wants one result across
+    versions keeps the plan in a file, below.
+  - **Choosing by the rows and columns as well as the length** lets a
+    product of few elements take its sums in several at once, as the
+    libraries it is set beside do, where one after another waits on the
+    arithmetic. A product then need not give the bits its parts give
+    worked out apart, across such a constant. A plan that chooses by
+    the length alone is to be had by asking, for whoever divides a
+    product among machines and joins the parts.
+  - **A plan tuned to the machine is asked for, for now**: the depth of
+    a block by its caches, say. It is to become what a context takes
+    unless told otherwise, as it is in other libraries, once plans can
+    be saved and given to every machine that is to agree.
+  - **The way of taking a sum that the built plans use is tuned to its
+    limit all the same**, so that whoever keeps to a plan that chooses
+    by length alone pays as little as that can cost.
+  - **The tests keep a plan in a file as what they hold results to**,
+    and the pipeline can then run other plans beside it.
+- **A context's plan is to be saved to a file, and taken from one.**
+  Booked, and not built. For a result that is to be the same wherever
+  it is worked out: on another machine, or in every process and on
+  every machine that share one piece of work, each given the file one
+  of them wrote.
+  - **The file holds what was decided, and never the setting it was
+    decided from.** A context set to `Normal` writes the orders
+    `Normal` came to there, by their codes, and for which lengths of
+    sum; the arithmetic; and whatever else of the plan changes a bit.
+    A level's name is not in it: a later version may give a level
+    another order, and an order's code is the same bits in every
+    version.
+  - **A context made from the file does what the file says, however
+    slowly**: speed is not its concern, and what changes speed alone,
+    the width of a vector, the tile, the threads, is the machine's as
+    ever and is not in the file.
+  - **What cannot be done is refused as the context is made**, and
+    nothing is put in its place: a code this version does not know, or
+    a plan from a kernel that promises less than an order and names
+    what this machine lacks. An ordered plan can be carried out on any
+    machine, since the scalar backend takes every order.
+  - **The file carries a check of itself**: a small product and the
+    bits the machine that wrote it got, worked out again where the
+    file is read and compared. A platform whose arithmetic differs in
+    a way no plan names is then found as the context is made, and not
+    in a result long after.
+  - **Other libraries pin by a setting**: MKL holds its routines to one
+    set of instructions for a whole process, so that machines having
+    that set agree. The file of plans FFTW writes is to save the time
+    of planning, and not to make results agree.
+
 - **The translator says what, and the runtime how.** Its part is idiom
   recognition, as LLVM's recognition of loops that are a copy or a
   fill: a loop or an array statement that is a dot product,
@@ -1070,3 +1131,38 @@ changes as each is built.
   neither measured since the tile changed.
 - **The levels on other processors**, and whether one level gives one
   result on all of them, as aimed at.
+- **The tile of 128 bits on a processor of Arm64**, which has 32
+  registers where one of x64 without vectors of 512 bits has 16: the
+  tile there is the one measured for 256 bits, and may want to be
+  larger.
+- **Vectors of 256 bits against a library held to them.** The race so
+  far sets the kernel held to 256 bits beside libraries that take 512,
+  which says nothing of a processor that has no more than 256.
+- **OpenBLAS on the smallest products.** Built for the processor
+  measured on, it took a product of 3 by 3 in about the reference
+  compiler's time, where every other library took 3 to 120 times that
+  and the kernel twice; at 8 by 8 by 8 it took a quarter, the kernel 0.3
+  to 0.45; at 64 by 56 by 64 a quarter, beside MKL's 0.3. It has
+  routines for small matrices on that processor, taken up to a hundred
+  cubed products, which its source shows to do three things the
+  kernel's small paths do not:
+  - **Rows that fill no vector are read and stored under a mask**, the
+    processor leaving the other elements alone, where the kernel pads
+    them to a vector in memory of its own or takes them one at a time.
+    A row's sum is its own, so this changes no bit, and is the first to
+    try: the platform has the masked reads and stores of 512 and of 256
+    bits.
+  - **Tiles of up to four vectors of rows by four or six columns** over
+    the matrices where they lie, where the kernel's are of two by four.
+  - **Where the rows are few it runs its vectors along the shared
+    dimension**, eight sums of one element under way, as libgfortran
+    does. That is another order of the sum, so for the kernel it would
+    be an order of its own, and not a way to run one it has.
+- **The loops that are no micro-kernel, by width**: those of a small
+  product, of the strict tiles and of `Highest` are in the platform's
+  own vectors below 512 bits, and are to be written for each width as
+  the micro-kernels are.
+- **Vectors of 64 bits**, an idea kept for the pleasure of it: Arm has
+  them, as the first processors of x86 with vectors did, and they hold
+  one value of double precision, which is no vector, or two of single.
+  Nothing is expected of it.

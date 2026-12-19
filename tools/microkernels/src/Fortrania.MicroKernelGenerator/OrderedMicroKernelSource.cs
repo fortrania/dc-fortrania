@@ -390,16 +390,10 @@ internal static class OrderedMicroKernelSource
         return "at" + down + across;
     }
 
-    private static VectorSpelling GetSpelling(MicroKernelShape shape) => shape.Vectors == MicroKernelShape.VectorKind.Wide
-        ? new VectorSpelling("Vector512<T>", "Vector512.Load", "Vector512.Create")
-        : new VectorSpelling("Vector<T>", "Vector.Load", "new Vector<T>");
+    private static VectorSpelling GetSpelling(MicroKernelShape shape) => VectorSpelling.Of(shape.Vectors);
 
     private static string Count(int count, string noun) =>
         count.ToString(CultureInfo.InvariantCulture) + " " + noun + (count == 1 ? string.Empty : "s");
 
     private static string Escape(string text) => text.Replace("<", "&lt;", StringComparison.Ordinal).Replace(">", "&gt;", StringComparison.Ordinal);
-
-    // How one kind of vector is spelled: its type, its load, and what
-    // makes one of a single value.
-    private readonly record struct VectorSpelling(string Type, string Load, string Create);
 }

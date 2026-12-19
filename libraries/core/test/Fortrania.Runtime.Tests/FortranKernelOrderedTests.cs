@@ -34,7 +34,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Wide", "Natural", "InPlaceWide", "InPlaceNatural", "Small", "Dot2Wide", "Dot2Natural", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "Small", "Dot2Bits512", "Dot2Bits256", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -177,8 +177,9 @@ public unsafe class FortranKernelOrderedTests
     }
 
     [Theory]
-    [InlineData("Wide")]
-    [InlineData("Natural")]
+    [InlineData("Bits512")]
+    [InlineData("Bits256")]
+    [InlineData("Bits128")]
     public void MultiplyOrdered_WhenNothingIsShared_ShouldGiveZeros(string vectors)
     {
         // Arrange
@@ -198,10 +199,10 @@ public unsafe class FortranKernelOrderedTests
     }
 
     [Theory]
-    [InlineData("Wide")]
-    [InlineData("InPlaceWide")]
+    [InlineData("Bits512")]
+    [InlineData("InPlaceBits512")]
     [InlineData("Small")]
-    [InlineData("Wide", "D2")]
+    [InlineData("Bits512", "D2")]
     public void MultiplyOrdered_WhenTheSumIsCompensated_ShouldRefuseWhatOnlyTheEntryDoes(string path, string code = "P4.k4.c2")
     {
         // Arrange: three blocks of four, compensated from two; or the
@@ -219,11 +220,11 @@ public unsafe class FortranKernelOrderedTests
             {
                 switch (path)
                 {
-                    case "Wide":
-                        FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Wide, room);
+                    case "Bits512":
+                        FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512, room);
                         break;
-                    case "InPlaceWide":
-                        FortranKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Wide);
+                    case "InPlaceBits512":
+                        FortranKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
                         break;
                     default:
                         FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order);
@@ -340,9 +341,7 @@ public unsafe class FortranKernelOrderedTests
         // filled with what no product holds, since it keeps nothing of it.
         var bytes = Math.Max(
             FortranKernel.Simd.PlanOrdered<T>(rows, columns, shared, order).WorkspaceBytes,
-            Math.Max(
-                FortranKernel.Simd.GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, MicroKernelShape.VectorKind.Wide),
-                FortranKernel.Simd.GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, MicroKernelShape.VectorKind.Natural)));
+            MicroKernelShape.OrderedTiles.Max(tile => FortranKernel.Simd.GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, tile.Vectors)));
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         new Span<byte>(workspace, (int)bytes).Fill(0xA5);
         var product = new T[Math.Max(1, rows * columns)];
@@ -352,10 +351,10 @@ public unsafe class FortranKernelOrderedTests
         {
             // A sum that is compensated is the entry's to take: the routines
             // of one path each add blocks one after another, and refuse it.
-            if (vectors is "Dot2Wide" or "Dot2Natural")
+            if (vectors.StartsWith("Dot2", StringComparison.Ordinal))
             {
                 // The routine of the order that keeps every error, in rows
-                // of either width, for that order alone.
+                // of 512 bits and in the platform's own, for that order alone.
                 if (order.Kind != SummationKind.Compensated)
                 {
                     NativeMemory.AlignedFree(workspace);
@@ -390,7 +389,7 @@ public unsafe class FortranKernelOrderedTests
                 case "Entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
                     break;
-                case "InPlaceWide" or "InPlaceNatural":
+                case var inPlace when inPlace.StartsWith("InPlace", StringComparison.Ordinal):
                     FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["InPlace".Length..]));
                     break;
                 default:
