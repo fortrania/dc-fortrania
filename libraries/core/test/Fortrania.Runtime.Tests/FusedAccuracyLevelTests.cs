@@ -19,7 +19,7 @@ public unsafe class FusedAccuracyLevelTests
         get
         {
             var data = new TheoryData<string, string>();
-            foreach (var level in new[] { nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.High), nameof(FusedArithmeticAccuracy.Higher) })
+            foreach (var level in new[] { nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.High), nameof(FusedArithmeticAccuracy.Higher), nameof(FusedArithmeticAccuracy.Highest) })
             {
                 foreach (var kind in new[] { "uniform", "signed", "wide" })
                 {
@@ -96,6 +96,24 @@ public unsafe class FusedAccuracyLevelTests
 
         // Assert: measured at about a half to six tenths; held to three quarters.
         compensated.Average().ShouldBeLessThanOrEqualTo(plain.Average() * 0.75);
+    }
+
+    [Theory]
+    [InlineData("uniform", 1000, 0.8)]
+    [InlineData("signed", 1000, 0.5)]
+    [InlineData("signed", 40, 0.5)]
+    [InlineData("wide", 1000, 0.5)]
+    public void MultiplyMatrices_WhenTheLevelIsHighest_ShouldComeNearerThanHigher(string kind, int shared, double within)
+    {
+        // Arrange & Act
+        var higher = GetErrors(kind, shared, nameof(FusedArithmeticAccuracy.Higher));
+        var highest = GetErrors(kind, shared, nameof(FusedArithmeticAccuracy.Highest));
+
+        // Assert: with every error kept what is left is the last rounding,
+        // two thirds of the cascade's error on values of one sign and a
+        // quarter and less where they cancel.
+        highest.Average().ShouldBeLessThanOrEqualTo(higher.Average() * within);
+        highest.Max().ShouldBeLessThanOrEqualTo(higher.Max());
     }
 
     // The error of each element of a product of twenty rows and ten

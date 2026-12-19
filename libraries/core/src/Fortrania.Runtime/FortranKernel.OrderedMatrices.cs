@@ -64,7 +64,11 @@ internal static unsafe partial class FortranKernel
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             var plan = PlanOrdered<T>(rows, columns, shared, order);
-            if (plan.Routine == MatrixProductRoutine.OrderedCompensated)
+            if (plan.Routine == MatrixProductRoutine.Dot2)
+            {
+                MultiplyDot2<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedCompensated)
             {
                 MultiplyOrderedCompensated<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, workspace);
             }
@@ -93,6 +97,11 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
         {
             var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            if (order.Kind == SummationKind.Compensated)
+            {
+                return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
+            }
+
             if (order.IsCompensatedOver(shared) && rows > 0 && columns > 0)
             {
                 // The sums of a block, the errors, and what the routine that
@@ -180,7 +189,6 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            RequireBuilt(order);
             if (rows <= 0 || columns <= 0)
             {
                 return;
@@ -764,8 +772,6 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            RequireBuilt(order);
-
             // What a cascade holds of the parts so far: a sum for every
             // level a count of 64 bits can carry to.
             var held = stackalloc T[64];
@@ -785,6 +791,11 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
+            if (order.Kind == SummationKind.Compensated)
+            {
+                return SumDot2<T, TArithmetic>(left, leftStride, right, length);
+            }
+
             var deepest = order.BlockDepth > 0 ? order.BlockDepth : Math.Max(length, 1);
             var isCompensated = order.IsCompensatedOver(length);
             var total = T.Zero;
@@ -907,26 +918,14 @@ internal static unsafe partial class FortranKernel
         }
     }
 
-    // The orders built: parts, tiers and cascades, their blocks added one
-    // after another or with the additions' errors kept. The order that
-    // keeps every error comes next; a caller that has it is told, and not
-    // given another order's bits in silence.
-    private static void RequireBuilt(SummationOrder order)
-    {
-        if (order.Kind == SummationKind.Compensated)
-        {
-            throw new NotSupportedException($"The order {order} is not built yet.");
-        }
-    }
-
     // The routines that add blocks one after another take no order that
-    // asks for more over this length: that is MultiplyOrderedCompensated's.
+    // asks for more over this length: that is MultiplyOrderedCompensated's,
+    // or MultiplyDot2's.
     private static void RequireBlocksInTurn(SummationOrder order, long shared)
     {
-        RequireBuilt(order);
-        if (order.IsCompensatedOver(shared))
+        if (order.Kind == SummationKind.Compensated || order.IsCompensatedOver(shared))
         {
-            throw new ArgumentException($"The order {order} is compensated over {shared} products, which this routine does not do.", nameof(order));
+            throw new ArgumentException($"The order {order} keeps errors over {shared} products, which this routine does not do.", nameof(order));
         }
     }
 }

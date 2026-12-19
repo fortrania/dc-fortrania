@@ -34,4 +34,7 @@ internal enum MatrixProductRoutine
 
     /// <summary>A block at a time by one of the three above, the blocks added with their rounding errors kept.</summary>
     OrderedCompensated,
+
+    /// <summary>Every product's and every addition's rounding error kept and added at the end: Ogita, Rump and Oishi's Dot2.</summary>
+    Dot2,
 }
