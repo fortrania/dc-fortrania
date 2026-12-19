@@ -23,6 +23,9 @@ internal enum MatrixProductRoutine
     /// <summary>One element at a time, each sum in an order: where the platform has no vectors.</summary>
     OrderedScalar,
 
+    /// <summary>Plain loops over a very small product, whose sums are short enough that their order is their parts added one after another.</summary>
+    OrderedSmall,
+
     /// <summary>Small tiles over the matrices where they lie, each sum in an order.</summary>
     OrderedInPlace,
 

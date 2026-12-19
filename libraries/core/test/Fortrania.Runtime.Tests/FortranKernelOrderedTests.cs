@@ -25,14 +25,22 @@ public unsafe class FortranKernelOrderedTests
 
     // Each way the SIMD backend can take a product in an order: by
     // micro-kernels over packed panels or by small tiles over the matrices
-    // where they lie, of each kind of vector, or as its entry chooses.
-    private static readonly string[] Vectors = ["Wide", "Natural", "InPlaceWide", "InPlaceNatural", "Entry"];
+    // where they lie, of each kind of vector; by plain loops, where the
+    // sum is short enough for its order to allow them; or as its entry
+    // chooses.
+    private static readonly string[] Vectors = ["Wide", "Natural", "InPlaceWide", "InPlaceNatural", "Small", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
     private static readonly int[][] ShapeList =
     [
         [1, 1, 1, 0, 0],
+        [3, 3, 3, 0, 0],
+        [4, 4, 4, 1, 1],
+        [8, 8, 8, 0, 0],
+        [5, 7, 20, 0, 0],
+        [20, 20, 20, 0, 0],
+        [13, 9, 24, 2, 0],
         [7, 5, 3, 0, 0],
         [9, 9, 9, 2, 1],
         [16, 14, 8, 0, 0],
@@ -121,6 +129,25 @@ public unsafe class FortranKernelOrderedTests
 
         // Act & Assert
         AssertSameAsScalar<double, FusedArithmetic<double>>(53, 17, 600, 1, 1, order, vectors, () => special[random.Next(special.Length)]);
+    }
+
+    [Theory]
+    [InlineData("P128.k256", 256, true)]
+    [InlineData("P128.k256", 257, false)]
+    [InlineData("P8", 1000, true)]
+    [InlineData("T16-64.k256", 64, true)]
+    [InlineData("T16-64.k256", 65, false)]
+    [InlineData("C8.k256", 24, true)]
+    [InlineData("C8.k256", 25, false)]
+    [InlineData("C8", 24, true)]
+    [InlineData("C4.k8", 9, false)]
+    public void IsPartsInTurn_WhenGivenAnOrderAndALength_ShouldSayWhetherTheOrderIsItsPartsOneAfterAnother(string order, int shared, bool expected)
+    {
+        // Act
+        var isPartsInTurn = FortranKernel.Simd.IsPartsInTurn(SummationOrder.Parse(order), shared);
+
+        // Assert: one block, one group of tiers, three parts of a cascade.
+        isPartsInTurn.ShouldBe(expected);
     }
 
     [Theory]
@@ -268,6 +295,16 @@ public unsafe class FortranKernelOrderedTests
         {
             switch (vectors)
             {
+                case "Small":
+                    // Only where the order allows it; the entry asks the same.
+                    if (!FortranKernel.Simd.IsPartsInTurn(order, shared))
+                    {
+                        NativeMemory.AlignedFree(workspace);
+                        return;
+                    }
+
+                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order);
+                    break;
                 case "Entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
                     break;

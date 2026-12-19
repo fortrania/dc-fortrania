@@ -83,6 +83,9 @@ internal static unsafe partial class FortranKernel
             case MatrixProductRoutine.OrderedScalar:
                 Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
                 break;
+            case MatrixProductRoutine.OrderedSmall:
+                Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
+                break;
             case MatrixProductRoutine.OrderedInPlace:
                 Simd.MultiplyOrderedInPlace<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
                 break;

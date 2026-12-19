@@ -38,6 +38,11 @@ internal static unsafe partial class FortranKernel
         // the matrices where they lie.
         private const long OrderedPackingVolume = 128L * 128 * 128;
 
+        // How many products a product of matrices takes at most to be taken
+        // by plain loops, where its order allows: below it the tiles cost
+        // more to set up than they gain.
+        private const long OrderedSmallVolume = 24L * 24 * 24;
+
         // How many elements of padded rows the small tiles keep on the stack.
         private const int PaddedLimit = 4096;
 
@@ -59,7 +64,11 @@ internal static unsafe partial class FortranKernel
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             var plan = PlanOrdered<T>(rows, columns, shared, order);
-            if (plan.Routine == MatrixProductRoutine.OrderedPacked)
+            if (plan.Routine == MatrixProductRoutine.OrderedSmall)
+            {
+                MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedPacked)
             {
                 MultiplyOrdered<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, workspace);
             }
@@ -80,6 +89,11 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
         {
             var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            if (rows * columns * shared <= OrderedSmallVolume && IsPartsInTurn(order, shared))
+            {
+                return new(MatrixProductRoutine.OrderedSmall, order, vectors, 0);
+            }
+
             return rows * columns * shared >= OrderedPackingVolume
                 ? new(MatrixProductRoutine.OrderedPacked, order, vectors, GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, vectors))
                 : new(MatrixProductRoutine.OrderedInPlace, order, vectors, 0);
@@ -128,6 +142,161 @@ internal static unsafe partial class FortranKernel
                 Align(panels * wide * deepest * sizeof(T)),
                 Align((long)levels * tile.Rows * wide * lanes * sizeof(T)),
                 Align((long)tall * wide * sizeof(T)));
+        }
+
+        /// <summary>Says whether a sum of this length in this order is its parts added one after another, and nothing more: one block, and within it one group of tiers, or the three parts at most that a cascade folds in that order.</summary>
+        /// <param name="order">The order.</param>
+        /// <param name="shared">How many products the sum has.</param>
+        /// <returns>Whether <see cref="MultiplyOrderedSmall{T, TArithmetic}"/> gives the order's bits for such a sum.</returns>
+        internal static bool IsPartsInTurn(SummationOrder order, long shared)
+        {
+            if (order.BlockDepth > 0 && shared > order.BlockDepth)
+            {
+                return false;
+            }
+
+            return order.Kind switch
+            {
+                SummationKind.Parts => true,
+                SummationKind.Tiers => shared <= order.GroupLength,
+                SummationKind.Cascade => shared <= 3L * order.PartLength,
+                _ => false,
+            };
+        }
+
+        /// <summary>Gives a very small product of two matrices in the order given, where the order is its parts added one after another: plain loops, a vector of rows at a time, with no tile, no scratch and nothing to set up, which were most of such a product's time.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">An order that <see cref="IsPartsInTurn"/> holds of for this length.</param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            RequireBuilt(order);
+            var part = order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1);
+            var lanes = Vector<T>.Count;
+            long column = 0;
+
+            // Four columns at a time where there are four: four sums under
+            // way, since one alone waits out each operation before the next.
+            for (; column + 4 <= columns; column += 4)
+            {
+                var b0 = right + (column * rightColumnStride);
+                var b1 = b0 + rightColumnStride;
+                var b2 = b1 + rightColumnStride;
+                var b3 = b2 + rightColumnStride;
+                var at = product + (column * rows);
+                long row = 0;
+                for (; row + lanes <= rows; row += lanes)
+                {
+                    Vector<T> total0 = default, total1 = default, total2 = default, total3 = default;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        Vector<T> sum0 = default, sum1 = default, sum2 = default, sum3 = default;
+                        var a = left + row + (first * leftColumnStride);
+                        for (var step = first; step < last; step++, a += leftColumnStride)
+                        {
+                            var rowsOfLeft = Vector.Load(a);
+                            sum0 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b0[step]), sum0);
+                            sum1 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b1[step]), sum1);
+                            sum2 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b2[step]), sum2);
+                            sum3 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b3[step]), sum3);
+                        }
+
+                        total0 = first == 0 ? sum0 : total0 + sum0;
+                        total1 = first == 0 ? sum1 : total1 + sum1;
+                        total2 = first == 0 ? sum2 : total2 + sum2;
+                        total3 = first == 0 ? sum3 : total3 + sum3;
+                    }
+
+                    total0.Store(at + row);
+                    total1.Store(at + rows + row);
+                    total2.Store(at + (2 * rows) + row);
+                    total3.Store(at + (3 * rows) + row);
+                }
+
+                for (; row < rows; row++)
+                {
+                    T total0 = T.Zero, total1 = T.Zero, total2 = T.Zero, total3 = T.Zero;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        T sum0 = T.Zero, sum1 = T.Zero, sum2 = T.Zero, sum3 = T.Zero;
+                        var a = left + row + (first * leftColumnStride);
+                        for (var step = first; step < last; step++, a += leftColumnStride)
+                        {
+                            sum0 = TArithmetic.MultiplyAdd(*a, b0[step], sum0);
+                            sum1 = TArithmetic.MultiplyAdd(*a, b1[step], sum1);
+                            sum2 = TArithmetic.MultiplyAdd(*a, b2[step], sum2);
+                            sum3 = TArithmetic.MultiplyAdd(*a, b3[step], sum3);
+                        }
+
+                        total0 = first == 0 ? sum0 : total0 + sum0;
+                        total1 = first == 0 ? sum1 : total1 + sum1;
+                        total2 = first == 0 ? sum2 : total2 + sum2;
+                        total3 = first == 0 ? sum3 : total3 + sum3;
+                    }
+
+                    at[row] = total0;
+                    at[rows + row] = total1;
+                    at[(2 * rows) + row] = total2;
+                    at[(3 * rows) + row] = total3;
+                }
+            }
+
+            for (; column < columns; column++)
+            {
+                var b = right + (column * rightColumnStride);
+                var at = product + (column * rows);
+                long row = 0;
+                for (; row + lanes <= rows; row += lanes)
+                {
+                    var total = Vector<T>.Zero;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        var sum = Vector<T>.Zero;
+                        var a = left + row + (first * leftColumnStride);
+                        for (var step = first; step < last; step++, a += leftColumnStride)
+                        {
+                            sum = TArithmetic.MultiplyAdd(Vector.Load(a), new Vector<T>(b[step]), sum);
+                        }
+
+                        total = first == 0 ? sum : total + sum;
+                    }
+
+                    total.Store(at + row);
+                }
+
+                for (; row < rows; row++)
+                {
+                    var total = T.Zero;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        var sum = T.Zero;
+                        var a = left + row + (first * leftColumnStride);
+                        for (var step = first; step < last; step++, a += leftColumnStride)
+                        {
+                            sum = TArithmetic.MultiplyAdd(*a, b[step], sum);
+                        }
+
+                        total = first == 0 ? sum : total + sum;
+                    }
+
+                    at[row] = total;
+                }
+            }
         }
 
         /// <summary>Gives the product of two matrices in the order given, by small tiles that read both matrices where they lie.</summary>
