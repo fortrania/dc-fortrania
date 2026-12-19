@@ -16,7 +16,7 @@ public class FortranKernelVectorsTests
     [Theory]
     [InlineData(null, null, int.MaxValue)]
     [InlineData(null, "", int.MaxValue)]
-    [InlineData(null, "0", int.MaxValue)]
+    [InlineData(null, "0", 0)]
     [InlineData(null, "512", 512)]
     [InlineData(null, "1024", 1024)]
     [InlineData(null, "256", 256)]
@@ -25,7 +25,7 @@ public class FortranKernelVectorsTests
     [InlineData(null, "1", 1)]
     [InlineData("256", "512", 256)]
     [InlineData("", "256", 256)]
-    [InlineData("0", "256", int.MaxValue)]
+    [InlineData("0", "256", 0)]
     public void ChooseMaxBitWidth_WhenTheSettingAndTheVariableSay_ShouldTakeTheSettingFirstAndEveryWidthWhereNothingIsSaid(string? configured, string? environment, int expected)
     {
         // Act: on a platform whose own vectors are of 256 bits.

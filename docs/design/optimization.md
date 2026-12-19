@@ -599,16 +599,17 @@ to do.
 - **A host may say the most bits a vector is to have**: the
   application's setting `Fortrania.KernelMaxVectorBitWidth`, and else
   the environment variable `FORTRANIA_KernelMaxVectorBitWidth`, read
-  once. Unset, empty or zero is every width the processor has, and is
-  kept as the largest number there is, so that whoever asks compares
-  one number and never asks whether one was given.
+  once. Unset or empty is every width the processor has, and is kept
+  as the largest number there is, so that whoever asks compares one
+  number and never asks whether one was given. Zero is a number as any
+  other: no bits, and so no vector.
   - **512 or more**: vectors of 512 bits where the processor has them.
   - **The width of the platform's own vectors, 256 here, up to 512**:
     those, which is what the platform's preference gave before.
-  - **Less than 128**: no vector at all, the scalar backend, one
-    element at a time: every arithmetic's definition, for finding where
-    a result comes from, without turning off the platform's own use of
-    the processor for the whole process.
+  - **Less than 128, zero among them**: no vector at all, the scalar
+    backend, one element at a time: every arithmetic's definition, for
+    finding where a result comes from, without turning off the
+    platform's own use of the processor for the whole process.
   - **128 or more, but below the platform's own width**: refused, with
     the reason, since the kernel's narrower routines are written in the
     platform's vectors, whose width is not the kernel's to choose.

@@ -67,8 +67,9 @@ internal static class FortranKernelVectors
     /// <returns>
     /// What the one that says gives, the setting first, as a whole number
     /// of bits; every width, as the largest number there is, where neither
-    /// says or the one that says gives nothing or zero, so that whoever
-    /// asks compares one number and never asks whether one was given.
+    /// says or the one that says gives nothing, so that whoever asks
+    /// compares one number and never asks whether one was given. Zero is
+    /// a number as any other: no bits, and so no vector.
     /// </returns>
     /// <exception cref="InvalidOperationException">
     /// The one that says gives no whole number of bits; or gives a width
@@ -87,11 +88,6 @@ internal static class FortranKernelVectors
         if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var bits))
         {
             throw new InvalidOperationException($"{source} is '{text}', which is no whole number of bits.");
-        }
-
-        if (bits == 0)
-        {
-            return int.MaxValue;
         }
 
         if (bits >= NarrowestVector && bits < platformBitWidth)
