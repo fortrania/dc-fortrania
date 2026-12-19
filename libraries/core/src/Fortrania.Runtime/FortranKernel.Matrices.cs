@@ -82,7 +82,7 @@ internal static unsafe partial class FortranKernel
         internal static MatrixProductPlan PlanStrict<T>(long rows, long columns, long shared)
             where T : unmanaged, INumber<T>
         {
-            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            var vectors = FortranKernelVectors.HasWide<T>() ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
             var tile = GetTile(vectors);
             var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
             var volume = vectors == MicroKernelShape.VectorKind.Wide ? PackingVolumeWide : PackingVolumeNatural;
@@ -255,7 +255,7 @@ internal static unsafe partial class FortranKernel
             var product1 = product + productColumnStride;
             var product2 = product1 + productColumnStride;
             var product3 = product2 + productColumnStride;
-            var row = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported
+            var row = FortranKernelVectors.HasWide<T>()
                 ? AddFourColumnsWide<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, productColumnStride, height, depth)
                 : 0;
             for (; row + (2 * width) <= height; row += 2 * width)
@@ -335,7 +335,7 @@ internal static unsafe partial class FortranKernel
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             var width = Vector<T>.Count;
-            var row = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported
+            var row = FortranKernelVectors.HasWide<T>()
                 ? AddOneColumnWide<T, TArithmetic>(left, leftColumnStride, right, product, height, depth)
                 : 0;
             for (; row + (2 * width) <= height; row += 2 * width)

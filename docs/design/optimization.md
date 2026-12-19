@@ -580,3 +580,54 @@ How fast: 8 to 11 times `Normal`'s time with vectors of 512 bits, 6 to
 10 with those the platform chooses; 3 to 4 at 8 by 8 by 8. A tile packed
 as the other levels' are came to 4 to 7 when it was tried, and is left
 to do.
+
+## The kernel takes vectors of 512 bits where the processor has them
+
+- **The platform's preference is not the processor's ability.** On
+  processors that slow their clock a little under vectors of 512 bits
+  the platform prefers 256, and `Vector512.IsHardwareAccelerated` says
+  no; `Avx512F.IsSupported` says yes, and code that asks for vectors of
+  512 bits is compiled to them all the same: the micro-kernel came out
+  as 28 fused operations on registers of 512 bits with no setting made.
+- **The kernel asks the processor**, `FortranKernelVectors.HasWide`: the
+  reference compiler's library and the libraries of linear algebra take
+  512 bits there unasked, and a product of matrices is no scattered use
+  of a vector. Through the whole pipeline, the same source translated
+  and compiled, a large fused product took 1.7 times the reference
+  compiler's time by the platform's preference and 0.7 by the
+  processor's.
+- **A host may say the most bits a vector is to have**: the
+  application's setting `Fortrania.KernelMaxVectorBitWidth`, and else
+  the environment variable `FORTRANIA_KernelMaxVectorBitWidth`, read
+  once. Unset or empty is every width the processor has, and is kept
+  as the largest number there is, so that whoever asks compares one
+  number and never asks whether one was given. Zero is a number as any
+  other: no bits, and so no vector.
+  - **512 or more**: vectors of 512 bits where the processor has them.
+  - **The width of the platform's own vectors, 256 here, up to 512**:
+    those, which is what the platform's preference gave before.
+  - **Less than 128, zero among them**: no vector at all, the scalar
+    backend, one element at a time: every arithmetic's definition, for
+    finding where a result comes from, without turning off the
+    platform's own use of the processor for the whole process.
+  - **128 or more, but below the platform's own width**: refused, with
+    the reason, since the kernel's narrower routines are written in the
+    platform's vectors, whose width is not the kernel's to choose.
+    Routines of 256 and of 128 bits written as such are planned, and
+    with them the routines a processor of ARM takes can be tried here.
+  - **What is no whole number of bits** is refused where it was said.
+
+  It changes speed and never a bit. It is to become a context's, with
+  the kernel's other settings, [`docs/planned/optimization.md`, *The
+  planner*](../planned/optimization.md#the-planner); the libraries it is
+  set beside can be held to narrower vectors only for a whole process,
+  by a variable read as they start.
+- **Measured by the race of the benchmarks tool**, the build before
+  against the build after, no setting made, as a ratio of time: from
+  0.42 to 0.58 for every arithmetic at 64 by 56 by 64 and at 256 by 252
+  by 256; the same at 8 by 8 by 8, which takes no vector so wide, but
+  for `Highest`, 0.77.
+- **Tested**: how the setting and the variable are read, what is
+  refused, and what a platform of vectors of 128 bits takes; that with
+  nothing set the kernel follows the processor. Every routine's bytes
+  are held in vectors of either width whatever the machine, as before.

@@ -44,7 +44,7 @@ internal static unsafe partial class FortranKernel
     {
         // The switch is read here and nowhere after, so no loop sees it;
         // integers have nothing to fuse, and keep to the strict.
-        var hasVectors = Vector.IsHardwareAccelerated && Vector<T>.IsSupported;
+        var hasVectors = FortranKernelVectors.HasAny<T>();
         if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
             var order = SummationOrder.Choose(FortranArithmetic.Accuracy, (int)Math.Min(shared, int.MaxValue));
