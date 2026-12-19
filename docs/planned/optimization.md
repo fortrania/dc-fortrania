@@ -586,14 +586,17 @@ it is built.
 | Code | The order |
 |---|---|
 | `P128` | Parts of 128 products, each one sum, added one after another |
-| `T16-64` | Two levels: parts of 16 added one after another into a group of 64, and the groups likewise |
+| `T16-64` | Tiers: parts of 16 added one after another into a group of 64, and the groups likewise; a third length would gather the groups |
 | `C8` | A cascade: parts of 8 folded in pairs as a counter in binary carries, so that a block's parts make a tree |
 | `D2` | Every product and every addition with its error kept and added at the end, Ogita, Rump and Oishi's Dot2 |
 | `S8` | Eight sums under way along the sum, folded by halves: the reference compiler's library's on this machine, kept for comparison |
 
 After the kind come the depth of a block and the compensation:
-`T16-64.k256.c8` is two levels in blocks of 256, compensated from
-eight blocks. BLIS above is `P256.k256`, and MKL `P384` divided
+`T16-64.k256.c8` is tiers of 16 and 64 in blocks of 256, compensated
+from eight blocks; the block is a tier above them, so that a third
+length has room only in deeper blocks. The tiers' sums are kept in
+memory and not in registers, so their number is not the processor's
+to limit; the cascade is where a tier for every doubling leads. BLIS above is `P256.k256`, and MKL `P384` divided
 evenly. What only speed follows is written after an `@`:
 `T16-64.k256.c8 @ 2x14`, the tile in vectors of rows by columns. The
 depth is what BLIS calls KC, and the tile its MR by NR.
@@ -616,7 +619,7 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 | `Highest` | `D2` | 4 to 7 | Every digit, on sums that cancel too |
 
 Every level but `Highest` was faster than the reference compiler's
-library. Two levels of 8 and 64 came within a twentieth to a tenth of
+library. Tiers of 8 and 64 came within a twentieth to a tenth of
 the cascade's error at 1.2 to 1.3 times Normal's time, and nearer with
 compensation; it may yet take `Higher`'s place. A cascade of parts of
 4 matched the reference compiler's library at 32 products and cost a
@@ -815,7 +818,25 @@ and the routines of BLAS.
   so far, and faster; nearer only with the sum in parts besides.
 - **Division by a value that does not change, as a product by its
   reciprocal.** `-Ofast`, and ifx by default. Not the same bits, and
-  not nearer: not planned.
+  not nearer: the reciprocal is rounded as it is kept, however many
+  digits it was worked out with, and the product is rounded again. Not
+  planned as it stands, in either arithmetic.
+- **The same with the remainder put back, a candidate for fused
+  arithmetic.** The quotient from the reciprocal; its remainder, the
+  dividend less the quotient times the divisor, which a product and a
+  sum in one rounding gives exactly; and the remainder times the
+  reciprocal added: Markstein's division, three operations of the kind
+  of a product for one division, which this processor does some thirty
+  times more slowly. It gives the rounded quotient nearly always, and
+  not provably always, so it is never strict arithmetic's. Only for a
+  divisor well within the type's range, asked once before the loop: the
+  reciprocal of a very small one overflows, and of a very large one
+  loses its digits. Written as the fused product and sum are, a helper
+  of the runtime that the process's switch chooses in, the translator
+  proving only that the divisor does not change. To be measured against
+  the exact referee, how often it differs from the division and by how
+  much, where loops of divisions are met: the triangular solves first,
+  whose libraries divide by a reciprocal of the diagonal uncorrected.
 - **Numbers too small for the type, flushed to zero.** `-Ofast`, and ifx
   by default at `/O2`. A program that meets them is told something
   false: never done.
