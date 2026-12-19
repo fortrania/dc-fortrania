@@ -130,7 +130,7 @@ internal static class MicroKernelSource
         {
             for (var vectorRow = 0; vectorRow < rows; vectorRow++)
             {
-                source.Line($"                var s{vectorRow}x{column} = TArithmetic.HasPartialSums ? {vector.Type}.Zero : {vector.Load}({Place(vectorRow, column)});");
+                source.Line($"                var s{vectorRow}x{column} = {vector.Load}({Place(vectorRow, column)});");
             }
         }
 
@@ -159,7 +159,7 @@ internal static class MicroKernelSource
             for (var vectorRow = 0; vectorRow < rows; vectorRow++)
             {
                 var place = Place(vectorRow, column);
-                source.Line($"                (TArithmetic.HasPartialSums ? {vector.Load}({place}) + s{vectorRow}x{column} : s{vectorRow}x{column}).Store({place});");
+                source.Line($"                s{vectorRow}x{column}.Store({place});");
             }
         }
 

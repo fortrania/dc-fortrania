@@ -233,15 +233,14 @@ products are exact, keep to strict arithmetic whatever is chosen.
   the platform rounds once all the same, in software and slower; the
   kernel's tests pass with no vectors at all, where it does so, and give
   the same bytes as with them.
-- **As first built, and what the routines given no order still do.** A
-  product the kernel dispatches now takes its level's order, [*A fused
-  product takes each sum in the order its level
-  names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names);
-  what follows is the one order there was before, which the measurements
-  below were made with.
-- **A long sum is taken in parts**: each block of the shared dimension,
-  128 products, summed from nothing, and each part's sum then added to the
-  sum of the parts before it. Fusing alone came no nearer the exact
+- **A long sum was first taken in parts of one length**, and is now
+  taken in the order its level names, [*A fused product takes each sum
+  in the order its level
+  names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
+  That first order is gone from the code; it is kept here for what it
+  showed, and the measurements below were made with it. Each block of
+  the shared dimension, 128 products, was summed from nothing, and each
+  part's sum then added to the sum of the parts before it. Fusing alone came no nearer the exact
   result: a dot product's error is the rounding of its running sum, once
   a step in either arithmetic, and the rounding of each product it saves
   is small beside it. Measured, fused without parts was within one part
@@ -256,9 +255,6 @@ products are exact, keep to strict arithmetic whatever is chosen.
   bits, and its plan may follow the machine, [`docs/planned/optimization.md`,
   *Choosing the arithmetic, and what runs
   it*](../planned/optimization.md#choosing-the-arithmetic-and-what-runs-it).
-  The arithmetic says it has them,
-  `IFortranArithmetic<T>.HasPartialSums`, a constant the platform's
-  compiler drops for each arithmetic.
 - **The switch is read once, as the routine is entered**:
   `FortranArithmetic.IsFused`, from the application's setting
   `Fortrania.EnableFusedArithmetic` and else the environment variable

@@ -112,30 +112,30 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at);
-                var s1x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes));
-                var s2x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes));
-                var s3x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes));
-                var s0x1 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * productStride));
-                var s1x1 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes) + (1 * productStride));
-                var s2x1 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes) + (1 * productStride));
-                var s3x1 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes) + (1 * productStride));
-                var s0x2 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * productStride));
-                var s1x2 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes) + (2 * productStride));
-                var s2x2 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes) + (2 * productStride));
-                var s3x2 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes) + (2 * productStride));
-                var s0x3 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * productStride));
-                var s1x3 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes) + (3 * productStride));
-                var s2x3 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes) + (3 * productStride));
-                var s3x3 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes) + (3 * productStride));
-                var s0x4 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (4 * productStride));
-                var s1x4 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes) + (4 * productStride));
-                var s2x4 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes) + (4 * productStride));
-                var s3x4 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes) + (4 * productStride));
-                var s0x5 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (5 * productStride));
-                var s1x5 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes) + (5 * productStride));
-                var s2x5 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes) + (5 * productStride));
-                var s3x5 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes) + (5 * productStride));
+                var s0x0 = Vector512.Load(at);
+                var s1x0 = Vector512.Load(at + (1 * lanes));
+                var s2x0 = Vector512.Load(at + (2 * lanes));
+                var s3x0 = Vector512.Load(at + (3 * lanes));
+                var s0x1 = Vector512.Load(at + (1 * productStride));
+                var s1x1 = Vector512.Load(at + (1 * lanes) + (1 * productStride));
+                var s2x1 = Vector512.Load(at + (2 * lanes) + (1 * productStride));
+                var s3x1 = Vector512.Load(at + (3 * lanes) + (1 * productStride));
+                var s0x2 = Vector512.Load(at + (2 * productStride));
+                var s1x2 = Vector512.Load(at + (1 * lanes) + (2 * productStride));
+                var s2x2 = Vector512.Load(at + (2 * lanes) + (2 * productStride));
+                var s3x2 = Vector512.Load(at + (3 * lanes) + (2 * productStride));
+                var s0x3 = Vector512.Load(at + (3 * productStride));
+                var s1x3 = Vector512.Load(at + (1 * lanes) + (3 * productStride));
+                var s2x3 = Vector512.Load(at + (2 * lanes) + (3 * productStride));
+                var s3x3 = Vector512.Load(at + (3 * lanes) + (3 * productStride));
+                var s0x4 = Vector512.Load(at + (4 * productStride));
+                var s1x4 = Vector512.Load(at + (1 * lanes) + (4 * productStride));
+                var s2x4 = Vector512.Load(at + (2 * lanes) + (4 * productStride));
+                var s3x4 = Vector512.Load(at + (3 * lanes) + (4 * productStride));
+                var s0x5 = Vector512.Load(at + (5 * productStride));
+                var s1x5 = Vector512.Load(at + (1 * lanes) + (5 * productStride));
+                var s2x5 = Vector512.Load(at + (2 * lanes) + (5 * productStride));
+                var s3x5 = Vector512.Load(at + (3 * lanes) + (5 * productStride));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 6)
@@ -176,30 +176,30 @@ internal static unsafe partial class FortranKernel
                     s3x5 = TArithmetic.MultiplyAdd(a3, b5, s3x5);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector512.Load(at) + s0x0 : s0x0).Store(at);
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes)) + s1x0 : s1x0).Store(at + (1 * lanes));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes)) + s2x0 : s2x0).Store(at + (2 * lanes));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes)) + s3x0 : s3x0).Store(at + (3 * lanes));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * productStride)) + s0x1 : s0x1).Store(at + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes) + (1 * productStride)) + s1x1 : s1x1).Store(at + (1 * lanes) + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes) + (1 * productStride)) + s2x1 : s2x1).Store(at + (2 * lanes) + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes) + (1 * productStride)) + s3x1 : s3x1).Store(at + (3 * lanes) + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * productStride)) + s0x2 : s0x2).Store(at + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes) + (2 * productStride)) + s1x2 : s1x2).Store(at + (1 * lanes) + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes) + (2 * productStride)) + s2x2 : s2x2).Store(at + (2 * lanes) + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes) + (2 * productStride)) + s3x2 : s3x2).Store(at + (3 * lanes) + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * productStride)) + s0x3 : s0x3).Store(at + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes) + (3 * productStride)) + s1x3 : s1x3).Store(at + (1 * lanes) + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes) + (3 * productStride)) + s2x3 : s2x3).Store(at + (2 * lanes) + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes) + (3 * productStride)) + s3x3 : s3x3).Store(at + (3 * lanes) + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (4 * productStride)) + s0x4 : s0x4).Store(at + (4 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes) + (4 * productStride)) + s1x4 : s1x4).Store(at + (1 * lanes) + (4 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes) + (4 * productStride)) + s2x4 : s2x4).Store(at + (2 * lanes) + (4 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes) + (4 * productStride)) + s3x4 : s3x4).Store(at + (3 * lanes) + (4 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (5 * productStride)) + s0x5 : s0x5).Store(at + (5 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes) + (5 * productStride)) + s1x5 : s1x5).Store(at + (1 * lanes) + (5 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes) + (5 * productStride)) + s2x5 : s2x5).Store(at + (2 * lanes) + (5 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes) + (5 * productStride)) + s3x5 : s3x5).Store(at + (3 * lanes) + (5 * productStride));
+                s0x0.Store(at);
+                s1x0.Store(at + (1 * lanes));
+                s2x0.Store(at + (2 * lanes));
+                s3x0.Store(at + (3 * lanes));
+                s0x1.Store(at + (1 * productStride));
+                s1x1.Store(at + (1 * lanes) + (1 * productStride));
+                s2x1.Store(at + (2 * lanes) + (1 * productStride));
+                s3x1.Store(at + (3 * lanes) + (1 * productStride));
+                s0x2.Store(at + (2 * productStride));
+                s1x2.Store(at + (1 * lanes) + (2 * productStride));
+                s2x2.Store(at + (2 * lanes) + (2 * productStride));
+                s3x2.Store(at + (3 * lanes) + (2 * productStride));
+                s0x3.Store(at + (3 * productStride));
+                s1x3.Store(at + (1 * lanes) + (3 * productStride));
+                s2x3.Store(at + (2 * lanes) + (3 * productStride));
+                s3x3.Store(at + (3 * lanes) + (3 * productStride));
+                s0x4.Store(at + (4 * productStride));
+                s1x4.Store(at + (1 * lanes) + (4 * productStride));
+                s2x4.Store(at + (2 * lanes) + (4 * productStride));
+                s3x4.Store(at + (3 * lanes) + (4 * productStride));
+                s0x5.Store(at + (5 * productStride));
+                s1x5.Store(at + (1 * lanes) + (5 * productStride));
+                s2x5.Store(at + (2 * lanes) + (5 * productStride));
+                s3x5.Store(at + (3 * lanes) + (5 * productStride));
             }
         }
 
@@ -220,12 +220,12 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at);
-                var s0x1 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * productStride));
-                var s0x2 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * productStride));
-                var s0x3 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * productStride));
-                var s0x4 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (4 * productStride));
-                var s0x5 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (5 * productStride));
+                var s0x0 = Vector512.Load(at);
+                var s0x1 = Vector512.Load(at + (1 * productStride));
+                var s0x2 = Vector512.Load(at + (2 * productStride));
+                var s0x3 = Vector512.Load(at + (3 * productStride));
+                var s0x4 = Vector512.Load(at + (4 * productStride));
+                var s0x5 = Vector512.Load(at + (5 * productStride));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 6)
@@ -245,12 +245,12 @@ internal static unsafe partial class FortranKernel
                     s0x5 = TArithmetic.MultiplyAdd(a0, b5, s0x5);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector512.Load(at) + s0x0 : s0x0).Store(at);
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * productStride)) + s0x1 : s0x1).Store(at + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * productStride)) + s0x2 : s0x2).Store(at + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * productStride)) + s0x3 : s0x3).Store(at + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (4 * productStride)) + s0x4 : s0x4).Store(at + (4 * productStride));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (5 * productStride)) + s0x5 : s0x5).Store(at + (5 * productStride));
+                s0x0.Store(at);
+                s0x1.Store(at + (1 * productStride));
+                s0x2.Store(at + (2 * productStride));
+                s0x3.Store(at + (3 * productStride));
+                s0x4.Store(at + (4 * productStride));
+                s0x5.Store(at + (5 * productStride));
             }
         }
 
@@ -271,10 +271,10 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at);
-                var s1x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (1 * lanes));
-                var s2x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (2 * lanes));
-                var s3x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at + (3 * lanes));
+                var s0x0 = Vector512.Load(at);
+                var s1x0 = Vector512.Load(at + (1 * lanes));
+                var s2x0 = Vector512.Load(at + (2 * lanes));
+                var s3x0 = Vector512.Load(at + (3 * lanes));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 1)
@@ -290,10 +290,10 @@ internal static unsafe partial class FortranKernel
                     s3x0 = TArithmetic.MultiplyAdd(a3, b0, s3x0);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector512.Load(at) + s0x0 : s0x0).Store(at);
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (1 * lanes)) + s1x0 : s1x0).Store(at + (1 * lanes));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (2 * lanes)) + s2x0 : s2x0).Store(at + (2 * lanes));
-                (TArithmetic.HasPartialSums ? Vector512.Load(at + (3 * lanes)) + s3x0 : s3x0).Store(at + (3 * lanes));
+                s0x0.Store(at);
+                s1x0.Store(at + (1 * lanes));
+                s2x0.Store(at + (2 * lanes));
+                s3x0.Store(at + (3 * lanes));
             }
         }
 
@@ -314,7 +314,7 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(at);
+                var s0x0 = Vector512.Load(at);
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 1)
@@ -324,7 +324,7 @@ internal static unsafe partial class FortranKernel
                     s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector512.Load(at) + s0x0 : s0x0).Store(at);
+                s0x0.Store(at);
             }
         }
 
@@ -345,18 +345,18 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at);
-                var s1x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * lanes));
-                var s2x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * lanes));
-                var s0x1 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * productStride));
-                var s1x1 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * lanes) + (1 * productStride));
-                var s2x1 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * lanes) + (1 * productStride));
-                var s0x2 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * productStride));
-                var s1x2 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * lanes) + (2 * productStride));
-                var s2x2 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * lanes) + (2 * productStride));
-                var s0x3 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (3 * productStride));
-                var s1x3 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * lanes) + (3 * productStride));
-                var s2x3 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * lanes) + (3 * productStride));
+                var s0x0 = Vector.Load(at);
+                var s1x0 = Vector.Load(at + (1 * lanes));
+                var s2x0 = Vector.Load(at + (2 * lanes));
+                var s0x1 = Vector.Load(at + (1 * productStride));
+                var s1x1 = Vector.Load(at + (1 * lanes) + (1 * productStride));
+                var s2x1 = Vector.Load(at + (2 * lanes) + (1 * productStride));
+                var s0x2 = Vector.Load(at + (2 * productStride));
+                var s1x2 = Vector.Load(at + (1 * lanes) + (2 * productStride));
+                var s2x2 = Vector.Load(at + (2 * lanes) + (2 * productStride));
+                var s0x3 = Vector.Load(at + (3 * productStride));
+                var s1x3 = Vector.Load(at + (1 * lanes) + (3 * productStride));
+                var s2x3 = Vector.Load(at + (2 * lanes) + (3 * productStride));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 4)
@@ -382,18 +382,18 @@ internal static unsafe partial class FortranKernel
                     s2x3 = TArithmetic.MultiplyAdd(a2, b3, s2x3);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector.Load(at) + s0x0 : s0x0).Store(at);
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * lanes)) + s1x0 : s1x0).Store(at + (1 * lanes));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * lanes)) + s2x0 : s2x0).Store(at + (2 * lanes));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * productStride)) + s0x1 : s0x1).Store(at + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * lanes) + (1 * productStride)) + s1x1 : s1x1).Store(at + (1 * lanes) + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * lanes) + (1 * productStride)) + s2x1 : s2x1).Store(at + (2 * lanes) + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * productStride)) + s0x2 : s0x2).Store(at + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * lanes) + (2 * productStride)) + s1x2 : s1x2).Store(at + (1 * lanes) + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * lanes) + (2 * productStride)) + s2x2 : s2x2).Store(at + (2 * lanes) + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (3 * productStride)) + s0x3 : s0x3).Store(at + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * lanes) + (3 * productStride)) + s1x3 : s1x3).Store(at + (1 * lanes) + (3 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * lanes) + (3 * productStride)) + s2x3 : s2x3).Store(at + (2 * lanes) + (3 * productStride));
+                s0x0.Store(at);
+                s1x0.Store(at + (1 * lanes));
+                s2x0.Store(at + (2 * lanes));
+                s0x1.Store(at + (1 * productStride));
+                s1x1.Store(at + (1 * lanes) + (1 * productStride));
+                s2x1.Store(at + (2 * lanes) + (1 * productStride));
+                s0x2.Store(at + (2 * productStride));
+                s1x2.Store(at + (1 * lanes) + (2 * productStride));
+                s2x2.Store(at + (2 * lanes) + (2 * productStride));
+                s0x3.Store(at + (3 * productStride));
+                s1x3.Store(at + (1 * lanes) + (3 * productStride));
+                s2x3.Store(at + (2 * lanes) + (3 * productStride));
             }
         }
 
@@ -414,10 +414,10 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at);
-                var s0x1 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * productStride));
-                var s0x2 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * productStride));
-                var s0x3 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (3 * productStride));
+                var s0x0 = Vector.Load(at);
+                var s0x1 = Vector.Load(at + (1 * productStride));
+                var s0x2 = Vector.Load(at + (2 * productStride));
+                var s0x3 = Vector.Load(at + (3 * productStride));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 4)
@@ -433,10 +433,10 @@ internal static unsafe partial class FortranKernel
                     s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector.Load(at) + s0x0 : s0x0).Store(at);
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * productStride)) + s0x1 : s0x1).Store(at + (1 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * productStride)) + s0x2 : s0x2).Store(at + (2 * productStride));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (3 * productStride)) + s0x3 : s0x3).Store(at + (3 * productStride));
+                s0x0.Store(at);
+                s0x1.Store(at + (1 * productStride));
+                s0x2.Store(at + (2 * productStride));
+                s0x3.Store(at + (3 * productStride));
             }
         }
 
@@ -457,9 +457,9 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at);
-                var s1x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (1 * lanes));
-                var s2x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at + (2 * lanes));
+                var s0x0 = Vector.Load(at);
+                var s1x0 = Vector.Load(at + (1 * lanes));
+                var s2x0 = Vector.Load(at + (2 * lanes));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 1)
@@ -473,9 +473,9 @@ internal static unsafe partial class FortranKernel
                     s2x0 = TArithmetic.MultiplyAdd(a2, b0, s2x0);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector.Load(at) + s0x0 : s0x0).Store(at);
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (1 * lanes)) + s1x0 : s1x0).Store(at + (1 * lanes));
-                (TArithmetic.HasPartialSums ? Vector.Load(at + (2 * lanes)) + s2x0 : s2x0).Store(at + (2 * lanes));
+                s0x0.Store(at);
+                s1x0.Store(at + (1 * lanes));
+                s2x0.Store(at + (2 * lanes));
             }
         }
 
@@ -496,7 +496,7 @@ internal static unsafe partial class FortranKernel
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(at);
+                var s0x0 = Vector.Load(at);
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 1)
@@ -506,7 +506,7 @@ internal static unsafe partial class FortranKernel
                     s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
                 }
 
-                (TArithmetic.HasPartialSums ? Vector.Load(at) + s0x0 : s0x0).Store(at);
+                s0x0.Store(at);
             }
         }
     }

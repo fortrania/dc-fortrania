@@ -18,9 +18,6 @@ namespace Fortrania.Runtime;
 internal readonly struct StrictArithmetic<T> : IFortranArithmetic<T>
     where T : unmanaged, INumber<T>
 {
-    /// <inheritdoc/>
-    public static bool HasPartialSums => false;
-
     // The addend is the sum's first operand, as in the loops the lowering
     // writes: an addition gives the same value either way, but where both
     // operands are not a number, which of the two comes out may follow
