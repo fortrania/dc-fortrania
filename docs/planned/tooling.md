@@ -84,23 +84,35 @@ and no kind of project of its own: a project stays a C# project, which
 every tool opens.
 
 - **A method a caller of C# would write, beside the one the FORTRAN
-  has.** The translated method takes addresses, as the FORTRAN did, and
-  is reached through a context. Beside it the translator is to write
-  one that takes a value for a scalar the procedure only reads, a span
-  for an array, and gives a function's result as its own, on a class
-  that wants no context made: so that `planck(nu, t)` of a file of
-  FORTRAN is `Formulae.Planck(nu, t)`. What a procedure reads and what
-  it writes, the `INTENT` of Fortran 90 says, and where it does not the
-  analysis does.
-  - **First for procedures that keep nothing**, whose arguments are
-    scalars and arrays with their intent said. What falls outside keeps
-    the method of addresses alone.
-  - **The class has a context of its own for each thread**, since a
-    context serves one thread; for a procedure that keeps nothing it is
-    made once and costs nothing after.
+  has.** The translated method takes addresses, as the FORTRAN did. A
+  plugin of the translator is to write, for a library, a class of
+  extension methods on it, `FormulaeExtensions` for `Formulae`, each a
+  wrapper of one method of addresses: a value for a scalar the
+  procedure only reads, a span for an array, a function's result as its
+  own. So `planck(nu, t)` of a file of FORTRAN is
+  `formulae.Planck(nu, t)`. What a procedure reads and what it writes,
+  the `INTENT` of Fortran 90 says, and where it does not the analysis
+  does.
+  - **The caller still makes its context and takes the library from
+    it**, and calls the method on the library: whose memory, files and
+    clock a call uses stays the caller's to say, and nothing is shared
+    behind its back.
+  - **A procedure passed as an argument stays an address of a method**,
+    as the translated method takes it, unless a way to take a delegate
+    is found that costs a call nothing.
+  - **First for procedures whose arguments are scalars and arrays with
+    their intent said.** What falls outside keeps the method of
+    addresses alone.
   - **The fuller layer**, for a library with conventions of its own, is
     [`product.md`, *A managed layer made from a
     description*](product.md#a-managed-layer-made-from-a-description).
+- **A class that wants no context made comes later, and with the
+  library handed to other languages.** Methods that are called with no
+  object, on a context the class keeps for each thread, are what a
+  caller of C or C++ expects of a library put in place of the FORTRAN
+  one, and are planned with that. A caller of C# has objects and is
+  given them. What is handed out as objects of the system, COM's, may
+  be objects there too.
 - **No settings file for the common case.** Every `.f` and `.f90` of
   the project's folder is the project's FORTRAN, one library named for
   the project, in its namespace; a settings file says otherwise where
@@ -138,10 +150,11 @@ every tool opens.
   own instructions in place of C#, which is planned for other reasons:
   [`product.md`](product.md).
 
-In this order, each of use without the next: the method a caller would
-write; files with no settings, seen by an editor on a save; the
-debugger's lines and the errors' places; procedures of C# that FORTRAN
-declares.
+In this order, each of use without the next: the extension methods a
+caller would write; files with no settings, seen by an editor on a save;
+the debugger's lines and the errors' places; procedures of C# that
+FORTRAN declares. The class that wants no context is not of this order:
+it comes with the library handed to other languages.
 
 ## Conformance against a reference compiler: what is left
 
