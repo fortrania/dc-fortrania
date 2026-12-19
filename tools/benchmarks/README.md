@@ -50,6 +50,35 @@ seconds a benchmark.
 It is no part of `dotnet test` and of no pipeline: a shared runner's
 timings mean nothing.
 
+## The race of the kernel
+
+The kernel's product of matrices, as generated code calls it, of the
+runtime in the tree against a build of it saved earlier: both loaded into
+one process and called in turn, in pairs, for strict arithmetic and for
+each level of fused, each in a process of its own since the arithmetic is
+the process's. With it, how near each build came to the exact product.
+
+After `dotnet run -c Release --project src/Fortrania.Benchmarks --`:
+
+    race --save <folder>
+    race --against <folder>
+    race --against <folder> --full
+    race
+
+- **`--save`** copies the runtime as built to a folder, before a change
+  is made: any folder, kept out of the repository.
+- **`--against`** races the runtime as built now against the one saved
+  there. A ratio below one is the tree's build the faster; *same* where
+  the pairs disagree by more than the two differ.
+- **With neither**, the build races itself: the ratios are then the
+  noise, which is what a real difference has to exceed.
+- **`--full`** takes seven shapes, a large product and products of few
+  terms and of many among them, for a milestone; without it three, and
+  a minute or two, to see that a change left things on a par.
+
+A build saved before the context had a product of matrices cannot be
+raced, and the race says so.
+
 ## Reading the figures
 
 The paired run prints a row for each candidate:
