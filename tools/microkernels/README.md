@@ -20,9 +20,11 @@ shapes and the leftovers of each. So they are written from a model:
 `MicroKernelShape` in the runtime lists the tiles, and this tool writes
 each tile, the three that take what it leaves, and the routines that
 choose among them, as C#, into
-`libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs`.
+`libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs`;
+and, from its other lists, the micro-kernels that take a sum in an
+order, into `FortranKernel.OrderedMicroKernels.g.cs` beside it.
 
-The file is kept in the tree, read and reviewed as any other, and the
+Each file is kept in the tree, read and reviewed as any other, and the
 runtime builds it as it builds the rest: nothing runs this tool as a
 build runs. Its tests hold the file to what the tool writes, so that it
 is never edited by hand nor left behind a change to the tool or to the
@@ -35,9 +37,9 @@ has why the runtime takes the product this way and why these shapes.
     dotnet test  Fortrania.MicroKernelGenerator.slnx
 
 After a change to `MicroKernelShape` or to the tool, from the repository
-root, write the file again:
+root, write the files again:
 
-    dotnet run --project tools/microkernels/src/Fortrania.MicroKernelGenerator -- libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs
+    dotnet run --project tools/microkernels/src/Fortrania.MicroKernelGenerator
 
 ## Configuration
 

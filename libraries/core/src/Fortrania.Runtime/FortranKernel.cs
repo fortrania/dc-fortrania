@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using System;
 using System.Numerics;
 
 namespace Fortrania.Runtime;
@@ -49,7 +50,7 @@ internal static unsafe partial class FortranKernel
         // switch; integers have nothing to fuse, and keep to the strict.
         if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
-            MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, ChooseBuiltOrder(shared));
         }
         else
         {
@@ -71,6 +72,34 @@ internal static unsafe partial class FortranKernel
         {
             Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
         }
+    }
+
+    // The backend for a sum taken in an order: the platform's vectors
+    // where it has them; one element at a time otherwise, by the order's
+    // definition, which gives the same bits.
+    private static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+        where T : unmanaged, INumber<T>
+        where TArithmetic : struct, IFortranArithmetic<T>
+    {
+        if (Vector.IsHardwareAccelerated && Vector<T>.IsSupported)
+        {
+            Simd.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+        }
+        else
+        {
+            Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+        }
+    }
+
+    // The order the process's level takes a sum of this length in, as far
+    // as it is built: compensation is to come, so the blocks are added
+    // one after another at every level, and the level that keeps every
+    // error takes the order of the one below it.
+    private static SummationOrder ChooseBuiltOrder(long shared)
+    {
+        var length = (int)Math.Min(shared, int.MaxValue);
+        var accuracy = FortranArithmetic.Accuracy == FusedArithmeticAccuracy.Highest ? FusedArithmeticAccuracy.Higher : FortranArithmetic.Accuracy;
+        return SummationOrder.Choose(accuracy, length) with { CompensationBlockCount = 0 };
     }
 
     /// <summary>

@@ -18,8 +18,11 @@ namespace Fortrania.MicroKernelGenerator;
 /// </remarks>
 internal static class MicroKernelSource
 {
-    /// <summary>The command that writes the file again, as its heading says.</summary>
-    internal const string Command = "dotnet run --project tools/microkernels/src/Fortrania.MicroKernelGenerator -- libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs";
+    /// <summary>The file the micro-kernels are written to, from the repository's root.</summary>
+    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs";
+
+    /// <summary>The command that writes the files again, as their headings say.</summary>
+    internal const string Command = OrderedMicroKernelSource.Command;
 
     /// <summary>Writes the file of micro-kernels for the tiles given.</summary>
     /// <param name="tiles">The shapes of the tiles, each with the shapes of what it leaves written after it.</param>

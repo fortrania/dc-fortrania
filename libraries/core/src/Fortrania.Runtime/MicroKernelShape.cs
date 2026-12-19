@@ -50,6 +50,41 @@ internal readonly record struct MicroKernelShape(MicroKernelShape.VectorKind Vec
         new(VectorKind.Natural, 3, 4),
     ];
 
+    /// <summary>
+    /// Gets the shapes a product is taken in where its sums follow a
+    /// <c>SummationOrder</c>: for each kind of vector, the tile.
+    /// </summary>
+    /// <remarks>
+    /// Measured on a processor that has vectors of 512 bits, against two
+    /// libraries of linear algebra: 2 by 14, 28 sums under way, reads half
+    /// as much of the first matrix for each operation as 4 by 6 and was the
+    /// faster by a quarter, with blocks of 256 of the shared dimension.
+    /// The narrower vectors keep the tile above until they are measured.
+    /// </remarks>
+    internal static IReadOnlyList<MicroKernelShape> OrderedTiles { get; } =
+    [
+        new(VectorKind.Wide, 2, 14),
+        new(VectorKind.Natural, 3, 4),
+    ];
+
+    /// <summary>
+    /// Gets the shapes a small product is taken in where its sums follow a
+    /// <c>SummationOrder</c>, both matrices read where they lie: for each
+    /// kind of vector, the tile, which leaves rows and columns to the
+    /// three shapes below.
+    /// </summary>
+    /// <remarks>
+    /// Four columns, since each is read by an address of its own and a
+    /// routine has few registers for addresses; two vectors of rows, eight
+    /// sums under way, as the tiles that take a small product in strict
+    /// arithmetic.
+    /// </remarks>
+    internal static IReadOnlyList<MicroKernelShape> OrderedInPlaceTiles { get; } =
+    [
+        new(VectorKind.Wide, 2, 4),
+        new(VectorKind.Natural, 2, 4),
+    ];
+
     /// <summary>Gets the shape that takes the rows a tile of this shape leaves: one vector tall, as wide.</summary>
     internal MicroKernelShape LeftoverRows => this with { Rows = 1 };
 

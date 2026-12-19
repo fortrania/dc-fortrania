@@ -1,0 +1,278 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Shouldly;
+
+namespace Fortrania.Runtime.Tests;
+
+/// <summary>
+/// The kernel's product of matrices with each element's sum taken in an
+/// order: the SIMD backend, by micro-kernels of either kind of vector,
+/// against the scalar backend, which is the order's definition, bit for
+/// bit; for the orders the levels take and for ragged ones, at sizes
+/// around the tiles, the parts, the groups and the blocks, with columns
+/// further apart than their rows need, and with values that are no
+/// number, infinite, or zeros of either sign.
+/// </summary>
+public unsafe class FortranKernelOrderedTests
+{
+    // The orders the levels take, without the compensation that is to
+    // come, and others whose lengths divide nothing evenly.
+    private static readonly string[] Orders =
+    [
+        "P128.k256", "P8.k256", "T16-64.k256", "C8.k256",
+        "P0", "P5", "P7.k17", "T3-12.k30", "T4-8", "C3.k20", "C1", "C8",
+    ];
+
+    // Each way the SIMD backend can take a product in an order: by
+    // micro-kernels over packed panels or by small tiles over the matrices
+    // where they lie, of each kind of vector, or as its entry chooses.
+    private static readonly string[] Vectors = ["Wide", "Natural", "InPlaceWide", "InPlaceNatural", "Entry"];
+
+    // Rows, columns, shared, and how much further apart than they need the
+    // columns of the first matrix and of the second lie.
+    private static readonly int[][] ShapeList =
+    [
+        [1, 1, 1, 0, 0],
+        [7, 5, 3, 0, 0],
+        [9, 9, 9, 2, 1],
+        [16, 14, 8, 0, 0],
+        [17, 15, 33, 0, 0],
+        [31, 13, 130, 5, 3],
+        [32, 28, 256, 0, 0],
+        [33, 29, 257, 0, 0],
+        [48, 6, 128, 0, 0],
+        [65, 5, 129, 0, 0],
+        [100, 17, 600, 1, 2],
+        [270, 9, 70, 1, 0],
+        [1, 40, 50, 6, 0],
+        [130, 131, 140, 0, 0],
+        [40, 1, 520, 0, 0],
+        [9, 4100, 3, 0, 0],
+    ];
+
+    public static TheoryData<int, int, int, int, int, string, string> Cases
+    {
+        get
+        {
+            var data = new TheoryData<int, int, int, int, int, string, string>();
+            foreach (var shape in ShapeList)
+            {
+                foreach (var order in Orders)
+                {
+                    foreach (var vectors in Vectors)
+                    {
+                        data.Add(shape[0], shape[1], shape[2], shape[3], shape[4], order, vectors);
+                    }
+                }
+            }
+
+            return data;
+        }
+    }
+
+    public static TheoryData<string, string> OrdersAndVectors
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var order in Orders)
+            {
+                foreach (var vectors in Vectors)
+                {
+                    data.Add(order, vectors);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void MultiplyOrdered_WhenFusedGivenRealsOfDoublePrecision_ShouldGiveTheOrdersBits(int rows, int columns, int shared, int leftGap, int rightGap, string order, string vectors)
+    {
+        // Arrange: values over thirty powers of two either way, so that a
+        // sum taken in any other order comes to other bits.
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<double, FusedArithmetic<double>>(rows, columns, shared, leftGap, rightGap, order, vectors, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void MultiplyOrdered_WhenFusedGivenRealsOfSinglePrecision_ShouldGiveTheOrdersBits(int rows, int columns, int shared, int leftGap, int rightGap, string order, string vectors)
+    {
+        // Arrange
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<float, FusedArithmetic<float>>(rows, columns, shared, leftGap, rightGap, order, vectors, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+    }
+
+    [Theory]
+    [MemberData(nameof(OrdersAndVectors))]
+    public void MultiplyOrdered_WhenGivenValuesThatAreNoNumberInfiniteOrZero_ShouldGiveTheOrdersBits(string order, string vectors)
+    {
+        // Arrange: a shared dimension of several blocks, so that parts,
+        // groups and blocks all meet values of every kind.
+        double[] special = [double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0.0, -0.0, double.Epsilon, -double.MaxValue, 1.0, -1.0];
+        var random = new Random(7);
+
+        // Act & Assert
+        AssertSameAsScalar<double, FusedArithmetic<double>>(53, 17, 600, 1, 1, order, vectors, () => special[random.Next(special.Length)]);
+    }
+
+    [Theory]
+    [InlineData(0, 3, 4)]
+    [InlineData(3, 0, 4)]
+    public void MultiplyOrdered_WhenTheProductHasNoElement_ShouldWriteNothing(int rows, int columns, int shared)
+    {
+        // Arrange
+        var product = new double[] { 99.0 };
+        var left = new double[16];
+        var right = new double[16];
+
+        // Act
+        fixed (double* l = left, r = right, p = product)
+        {
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Math.Max(rows, 1), r, shared, p, rows, columns, shared, SummationOrder.Parse("C8.k256"));
+        }
+
+        // Assert
+        product[0].ShouldBe(99.0);
+    }
+
+    [Theory]
+    [InlineData("Wide")]
+    [InlineData("Natural")]
+    public void MultiplyOrdered_WhenNothingIsShared_ShouldGiveZeros(string vectors)
+    {
+        // Arrange
+        var product = new double[6];
+        Array.Fill(product, 99.0);
+        var left = new double[1];
+        var right = new double[1];
+
+        // Act
+        fixed (double* l = left, r = right, p = product)
+        {
+            FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 2, r, 0, p, 2, 3, 0, SummationOrder.Parse("T16-64.k256"), Enum.Parse<MicroKernelShape.VectorKind>(vectors));
+        }
+
+        // Assert
+        product.ShouldAllBe(element => element == 0.0);
+    }
+
+    [Theory]
+    [InlineData("D2")]
+    [InlineData("P128.k256.c8")]
+    public void MultiplyMatrices_WhenTheOrderIsCompensated_ShouldSayItIsNotBuilt(string order)
+    {
+        // Arrange
+        var values = new double[4];
+
+        // Act & Assert: told, and not given another order's bits in silence.
+        fixed (double* v = values)
+        {
+            var at = v;
+            Should.Throw<NotSupportedException>(() => FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(at, 2, at, 2, at, 1, 1, 1, SummationOrder.Parse(order)));
+            Should.Throw<NotSupportedException>(() => FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(at, 2, at, 2, at, 1, 1, 1, SummationOrder.Parse(order)));
+        }
+    }
+
+    [Fact]
+    public void MultiplyMatrices_WhenTheOrderIsOneSum_ShouldBeTheSumTakenFromEndToEnd()
+    {
+        // Arrange: the order nobody set, one sum for each element, which is
+        // what fusing alone gives.
+        const int Rows = 5;
+        const int Columns = 3;
+        const int Shared = 40;
+        var random = new Random(3);
+        var left = new double[Rows * Shared];
+        var right = new double[Shared * Columns];
+        for (var index = 0; index < left.Length; index++)
+        {
+            left[index] = random.NextDouble() - 0.5;
+        }
+
+        for (var index = 0; index < right.Length; index++)
+        {
+            right[index] = random.NextDouble() - 0.5;
+        }
+
+        var product = new double[Rows * Columns];
+
+        // Act
+        fixed (double* l = left, r = right, p = product)
+        {
+            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, Shared, p, Rows, Columns, Shared, default);
+        }
+
+        // Assert
+        for (var column = 0; column < Columns; column++)
+        {
+            for (var row = 0; row < Rows; row++)
+            {
+                var sum = 0.0;
+                for (var step = 0; step < Shared; step++)
+                {
+                    sum = Math.FusedMultiplyAdd(left[row + (step * Rows)], right[step + (column * Shared)], sum);
+                }
+
+                product[row + (column * Rows)].ShouldBe(sum);
+            }
+        }
+    }
+
+    // The product of the SIMD backend in an order, by micro-kernels of the
+    // kind of vector given, and the scalar backend's in the same order,
+    // of two matrices filled by what is given, the bytes of the two
+    // compared. The SIMD backend is called whether or not the platform
+    // has such vectors, which then works them one element at a time.
+    private static void AssertSameAsScalar<T, TArithmetic>(int rows, int columns, int shared, int leftGap, int rightGap, string code, string vectors, Func<T> next)
+        where T : unmanaged, INumber<T>
+        where TArithmetic : struct, IFortranArithmetic<T>
+    {
+        var order = SummationOrder.Parse(code);
+        var leftColumnStride = rows + leftGap;
+        var rightColumnStride = shared + rightGap;
+        var left = new T[Math.Max(1, leftColumnStride * shared)];
+        var right = new T[Math.Max(1, rightColumnStride * columns)];
+        for (var index = 0; index < left.Length; index++)
+        {
+            left[index] = next();
+        }
+
+        for (var index = 0; index < right.Length; index++)
+        {
+            right[index] = next();
+        }
+
+        // Filled beforehand with what no product is: the first block is
+        // stored, and nothing of what was there may be left or added to.
+        var product = new T[Math.Max(1, rows * columns)];
+        Array.Fill(product, T.CreateChecked(77));
+        var expected = new T[product.Length];
+        fixed (T* l = left, r = right, p = product, e = expected)
+        {
+            switch (vectors)
+            {
+                case "Entry":
+                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order);
+                    break;
+                case "InPlaceWide" or "InPlaceNatural":
+                    FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["InPlace".Length..]));
+                    break;
+                default:
+                    FortranKernel.Simd.MultiplyOrdered<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors));
+                    break;
+            }
+
+            FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared, order);
+        }
+
+        MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
+    }
+}
