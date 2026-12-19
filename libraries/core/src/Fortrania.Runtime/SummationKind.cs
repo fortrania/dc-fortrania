@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: Apache-2.0
+// Part of the Fortrania runtime, which code translated from FORTRAN 77 calls.
+
+#nullable enable
+
+namespace Fortrania.Runtime;
+
+/// <summary>
+/// The kinds of order fused arithmetic takes a sum of products in, each
+/// with the letter that opens its code in <see cref="SummationOrder"/>.
+/// </summary>
+internal enum SummationKind
+{
+    /// <summary><c>P</c>: parts, each one sum, added one after another.</summary>
+    Parts,
+
+    /// <summary><c>T</c>: tiers, parts added one after another into groups, and the groups likewise.</summary>
+    Tiers,
+
+    /// <summary><c>C</c>: a cascade, parts folded in pairs as a counter in binary carries, so that they make a tree.</summary>
+    Cascade,
+
+    /// <summary><c>D</c>: every product and every addition with its error kept and added at the end.</summary>
+    Compensated,
+}

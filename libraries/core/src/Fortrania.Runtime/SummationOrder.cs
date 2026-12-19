@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: Apache-2.0
+// Part of the Fortrania runtime, which code translated from FORTRAN 77 calls.
+
+#nullable enable
+
+using System;
+using System.Globalization;
+
+namespace Fortrania.Runtime;
+
+/// <summary>
+/// The order fused arithmetic takes one sum of products in: the one part
+/// of a plan that changes a result's bits, and the only one. It follows
+/// the level asked for and the length of the sum, and nothing of the
+/// machine.
+/// </summary>
+/// <param name="Kind">How the parts of a block are gathered.</param>
+/// <param name="PartLength">How many products one part sums, or 0 for a block in one part.</param>
+/// <param name="GroupLength">For tiers, how many products a group of parts holds; 0 otherwise.</param>
+/// <param name="BlockDepth">How many products a block holds, each block's sum being added to the product, or 0 for the whole sum in one block.</param>
+/// <param name="CompensationBlockCount">From how many blocks the adding of blocks keeps its rounding errors, or 0 for never.</param>
+/// <remarks>
+/// Written as a short code, which <see cref="ToString"/> gives and
+/// <see cref="Parse"/> reads: the kind's letter and its lengths, then the
+/// block's depth after <c>.k</c> and the compensation after <c>.c</c>, as
+/// <c>T16-64.k256.c8</c>. The depth is what libraries of linear algebra
+/// call KC. A value nobody set is one sum from end to end, <c>P0</c>.
+/// <c>docs/planned/optimization.md</c> has the orders, what each costs and
+/// how near it comes.
+/// </remarks>
+internal readonly record struct SummationOrder(
+    SummationKind Kind,
+    int PartLength,
+    int GroupLength,
+    int BlockDepth,
+    int CompensationBlockCount)
+{
+    // A block of the second matrix this deep, a tile of fourteen columns
+    // wide, fills most of a first cache of 32 kilobytes, and compensating
+    // per block of this depth cost a tenth where blocks of 128 cost four.
+    private const int Depth = 256;
+
+    // Below this many blocks their additions are too few to matter.
+    private const int CompensatedFrom = 8;
+
+    /// <summary>Chooses the order a level takes a sum of a given length in.</summary>
+    /// <param name="accuracy">The level asked for.</param>
+    /// <param name="length">How many products the sum has.</param>
+    /// <returns>The order: the same for the same level and length on every machine.</returns>
+    internal static SummationOrder Choose(FusedArithmeticAccuracy accuracy, int length) => accuracy switch
+    {
+        FusedArithmeticAccuracy.Normal => new(SummationKind.Parts, 128, 0, Depth, CompensatedFrom),
+
+        // The best part is as long as the square root of what it divides:
+        // 16 in groups of 64, and 8 where the sum is shorter than a group.
+        FusedArithmeticAccuracy.High => length <= 64
+            ? new(SummationKind.Parts, 8, 0, Depth, CompensatedFrom)
+            : new(SummationKind.Tiers, 16, 64, Depth, CompensatedFrom),
+        FusedArithmeticAccuracy.Higher => new(SummationKind.Cascade, 8, 0, Depth, CompensatedFrom),
+        FusedArithmeticAccuracy.Highest => new(SummationKind.Compensated, 0, 0, 0, 0),
+        _ => throw new ArgumentOutOfRangeException(nameof(accuracy), accuracy, null),
+    };
+
+    /// <summary>Reads an order from its code.</summary>
+    /// <param name="code">The code, as <see cref="ToString"/> writes it.</param>
+    /// <returns>The order.</returns>
+    /// <exception cref="FormatException">The text is not the code of an order.</exception>
+    internal static SummationOrder Parse(string code) =>
+        TryParse(code, out var order) ? order : throw new FormatException($"'{code}' is not the code of a summation order, such as T16-64.k256.c8.");
+
+    /// <summary>Reads an order from its code, where the text is one.</summary>
+    /// <param name="code">The text.</param>
+    /// <param name="order">The order, where the text is the code of one.</param>
+    /// <returns>Whether the text is the code of an order.</returns>
+    internal static bool TryParse(string? code, out SummationOrder order)
+    {
+        order = default;
+        if (string.IsNullOrEmpty(code))
+        {
+            return false;
+        }
+
+        var pieces = code.Split('.');
+        if (pieces[0].Length == 0)
+        {
+            return false;
+        }
+
+        var lengths = pieces[0].AsSpan(1);
+        int part = 0, group = 0, depth = 0, compensated = 0;
+        SummationKind kind;
+        switch (pieces[0][0])
+        {
+            case 'P' when TryParseLength(lengths, out part):
+                kind = SummationKind.Parts;
+                break;
+            case 'C' when TryParseLength(lengths, out part) && part > 0:
+                kind = SummationKind.Cascade;
+                break;
+            case 'T' when lengths.IndexOf('-') is var dash and > 0
+                && TryParseLength(lengths[..dash], out part) && TryParseLength(lengths[(dash + 1)..], out group)
+                && part > 0 && group > part && group % part == 0:
+                kind = SummationKind.Tiers;
+                break;
+
+            // The 2 is the method's own: Dot2, twice the working precision.
+            case 'D' when lengths is "2" && pieces.Length == 1:
+                kind = SummationKind.Compensated;
+                break;
+            default:
+                return false;
+        }
+
+        foreach (var piece in pieces.AsSpan(1))
+        {
+            // Each suffix once, the depth before the compensation, as written.
+            if (piece.StartsWith('k') && depth == 0 && compensated == 0 && TryParseLength(piece.AsSpan(1), out depth) && depth > 0)
+            {
+                continue;
+            }
+
+            if (piece.StartsWith('c') && compensated == 0 && TryParseLength(piece.AsSpan(1), out compensated) && compensated > 0)
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        order = new(kind, part, group, depth, compensated);
+        return true;
+    }
+
+    /// <summary>Writes the order as its code.</summary>
+    /// <returns>The code, which <see cref="Parse"/> reads back to the same order.</returns>
+    public override string ToString()
+    {
+        var code = Kind switch
+        {
+            SummationKind.Parts => string.Create(CultureInfo.InvariantCulture, $"P{PartLength}"),
+            SummationKind.Tiers => string.Create(CultureInfo.InvariantCulture, $"T{PartLength}-{GroupLength}"),
+            SummationKind.Cascade => string.Create(CultureInfo.InvariantCulture, $"C{PartLength}"),
+            SummationKind.Compensated => "D2",
+            _ => throw new InvalidOperationException($"No code is defined for the kind {Kind}."),
+        };
+
+        if (BlockDepth > 0)
+        {
+            code += string.Create(CultureInfo.InvariantCulture, $".k{BlockDepth}");
+        }
+
+        if (CompensationBlockCount > 0)
+        {
+            code += string.Create(CultureInfo.InvariantCulture, $".c{CompensationBlockCount}");
+        }
+
+        return code;
+    }
+
+    // A length is digits alone: no sign, no space, whatever the culture.
+    private static bool TryParseLength(ReadOnlySpan<char> text, out int length) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out length);
+}
