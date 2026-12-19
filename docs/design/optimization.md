@@ -113,6 +113,36 @@ other form is the loops the lowering writes, which give the same bits.
   arithmetic, which copying does not shorten; a tile of 24 waits on
   memory, and copying both matrices is what makes it fast, in the next
   section.
+- **The product is worked out in the array it is stored to** where the
+  statement stores nothing else and storing as it goes changes nothing:
+  [`language-90.md`](language-90.md) has when. Before, every product
+  went into a temporary array that a loop of single elements then
+  copied, and a temporary array too large for the arena's shared block
+  was taken from the heap at each call. One source, `C = MATMUL ( A, B )`
+  in double precision, translated and compiled, against the reference
+  compiler's program of the same source, each pair of runs taken in
+  turn in one process, with vectors of 512 bits; the kernel's time over
+  the reference compiler's:
+
+  | Rows by shared by columns | Strict, before | Strict | `Normal`, before | `Normal` |
+  |---|---|---|---|---|
+  | 8 by 8 by 8 | 0.54 | 0.35 | 0.57 | 0.41 |
+  | 64 by 56 by 64 | 0.72 | 0.54 | 0.50 | 0.40 |
+  | 256 by 252 by 256 | 1.00 | 0.92 | 0.68 | 0.61 |
+  | 1,024 by 1,020 by 32 | 1.22 | 0.45 | 1.58 | 0.37 |
+  | 1,024 by 1,020 by 1,024 | 1.01 | 1.00 | 0.67 | 0.58 |
+  | 512 by 510 by 8,192 | 0.99 | 0.99 | 0.70 | 0.69 |
+
+  The copy cost most where the sums are short, a product of 32 along
+  the shared dimension coming to a quarter of its time, and nothing
+  where they are long. In the same race BLIS took 0.75, 0.55, 0.28,
+  0.53 and 0.58 from the third row down, and MKL 0.30, 0.52, 0.20, 0.50
+  and 0.53: `Normal` is within a tenth of BLIS on the large square
+  products and ahead of it on the small one, a third behind on the
+  shallow one, and a fifth behind on the deepest, where it compensates
+  the adding of 32 blocks and BLIS does not. At 3 by 3 by 3 the call
+  still takes twice the reference compiler's time, which writes so
+  small a product in line.
 
 Measured on that machine, an Intel processor of the Cascade Lake
 generation, a product of two matrices of 1,024 by 1,024 in double
@@ -577,9 +607,12 @@ levels.
   and a largest error no larger.
 
 How fast: 8 to 11 times `Normal`'s time with vectors of 512 bits, 6 to
-10 with those the platform chooses; 3 to 4 at 8 by 8 by 8. A tile packed
-as the other levels' are came to 4 to 7 when it was tried, and is left
-to do.
+10 with those the platform chooses; 3 to 4 at 8 by 8 by 8. That is what
+the arithmetic costs, and no tile will change it much: a vector of
+products takes eleven operations here to keep its errors, where
+`Normal` takes one. A tile packed as the other levels' are came to 4 to
+7 when it was tried, but against a `Normal` slower than the one built
+since.
 
 ## The kernel takes vectors of 512 bits where the processor has them
 

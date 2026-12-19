@@ -260,6 +260,18 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
     type that is a real or an integer, the runtime's kernel works the
     product out with the same bits, over many elements at once:
     [`optimization.md`](optimization.md).
+  - Where such a product is all a statement stores, to the whole of an
+    array, the kernel works it out in that array, and no temporary
+    array is taken: `C = MATMUL ( A, B )`. That holds only where no
+    element could be stored before every one read has been, and the
+    values are stored as they are: the product reads the array nowhere,
+    the array shares storage with no other by `EQUIVALENCE`, and it has
+    the product's type. An allocatable array is first allocated with
+    the product's shape, as any assignment to one does. Any other
+    array is stored to over its own shape, so that nothing is written
+    past it; where its shape and the product's are both known when
+    translating and differ, the translation says so. Every other
+    statement goes by the temporary array.
   - `RESHAPE` lays the elements of what it is given, in the order they
     lie, over the shape it is given, as many as that holds. The shape is
     an array written out, or an array of one dimension whose size is

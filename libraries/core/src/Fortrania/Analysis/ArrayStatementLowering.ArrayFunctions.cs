@@ -10,7 +10,9 @@ namespace Fortrania.Analysis;
 /// gives; the statement names that array whole, as any other, and it is
 /// given back after the statement has run. What the statement stores to
 /// may then be what the function was given, <c>A = TRANSPOSE ( A )</c>,
-/// as the language allows.
+/// as the language allows. A product of matrices that is all a statement
+/// stores, to the whole of an array it does not read, is worked out in
+/// that array, with no temporary array between.
 /// </content>
 /// <remarks>
 /// <c>MATMUL</c> adds the products along the dimension the two share in
@@ -33,13 +35,13 @@ internal sealed partial class ArrayStatementLowering
     // Such a function worked out before the statement that has it, into a
     // temporary array the statement then names; the temporary arrays it
     // took are given back after the statement, the last taken first.
-    private Expression.Name HoistArrayFunction(Expression.Reference call, List<Construct> hoisted, SourceLocation at, SourceStatement plain)
+    private Expression.Name HoistArrayFunction(Expression.Reference call, List<Construct> hoisted, SourceLocation at, SourceStatement plain, ArrayOperand? stored = null)
     {
         _hasLowered = true;
         var temporaries = new List<string>();
         var result = call.Identifier switch
         {
-            "MATMUL" => HoistMatrixProduct(call, hoisted, temporaries, at, plain),
+            "MATMUL" => HoistMatrixProduct(call, hoisted, temporaries, at, plain, stored),
             "TRANSPOSE" => HoistTranspose(call, hoisted, temporaries, at, plain),
             _ => HoistReshape(call, hoisted, temporaries, at, plain),
         };
@@ -52,8 +54,10 @@ internal sealed partial class ArrayStatementLowering
     // of the products of their elements along the dimension the two share,
     // or of logicals whether any two that stand together both hold. An
     // array of one dimension is a row given first, and a column given
-    // second.
-    private ArrayOperand HoistMatrixProduct(Expression.Reference call, List<Construct> hoisted, List<string> temporaries, SourceLocation at, SourceStatement plain)
+    // second. Where the statement stores the product to an array it may
+    // be worked out into, and the kernel works it out, that array is what
+    // this gives, and no temporary array is taken.
+    private ArrayOperand HoistMatrixProduct(Expression.Reference call, List<Construct> hoisted, List<string> temporaries, SourceLocation at, SourceStatement plain, ArrayOperand? stored)
     {
         var arguments = IntrinsicArguments.Match(call, ["MATRIX_A", "MATRIX_B"], at);
         var left = arguments.GetValueOrDefault("MATRIX_A") ?? throw at.Error("MATMUL is given no MATRIX_A.");
@@ -85,7 +89,10 @@ internal sealed partial class ArrayStatementLowering
         // out, with the same bits as the loops below.
         if (GetKernelLayout(first, second, type, at) is { } layout)
         {
-            var product = TakeTemporary(type, [.. outerAxes.Select(axis => GetCount(axis, at))], "MATMUL", prelude, temporaries, at);
+            List<Expression> given = [.. outerAxes.Select(axis => GetCount(axis, at))];
+            var isDirect = stored is not null && stored.Symbol.Type?.Type == type && stored.Subscripts.Count == given.Count;
+            var product = isDirect ? stored! : TakeTemporary(type, given, "MATMUL", prelude, temporaries, at);
+            var extents = isDirect ? GetStoredExtents(product, given, prelude, at) : [.. product.Subscripts.Select(subscript => subscript.Last)];
             hoisted.AddRange(prelude.Select(statement => ToSimple(statement, plain)));
             hoisted.Add(ToSimple(
                 new Statement.MultiplyMatrices(
@@ -93,9 +100,9 @@ internal sealed partial class ArrayStatementLowering
                     layout.LeftColumnStride,
                     layout.Right,
                     layout.RightColumnStride,
-                    new Expression.Reference(product.Symbol.Name, [One]),
-                    rowsOfFirst is null ? One : product.Subscripts[0].Last,
-                    columnsOfSecond is null ? One : product.Subscripts[^1].Last,
+                    ToElementReference(product.Symbol, [.. product.Subscripts.Select(subscript => subscript.First)]),
+                    rowsOfFirst is null ? One : extents[0],
+                    columnsOfSecond is null ? One : extents[^1],
                     Fold(GetCount(last, at), at)),
                 plain));
             return product;
@@ -128,6 +135,33 @@ internal sealed partial class ArrayStatementLowering
         hoisted.Add(Nest([new LoopAxis(place, all, One, all.Last)], [cleared], plain));
         hoisted.Add(Nest([.. new[] { rows, shared, columns }.OfType<LoopAxis>()], [add], plain));
         return result;
+    }
+
+    // How many elements the kernel stores in each dimension of an array a
+    // product is worked out into. An allocatable array is first allocated
+    // with what the product gives, as an assignment does, and takes those.
+    // Any other takes its own, which are the product's where the program
+    // is right, and nothing is stored past the array where it is not;
+    // where both are known when translating and differ, that is said.
+    private List<Expression> GetStoredExtents(ArrayOperand stored, List<Expression> given, List<Statement> prelude, SourceLocation at)
+    {
+        if (stored.Symbol.IsAllocatable)
+        {
+            var kept = KeepExtents(given, "MATMUL", prelude, at);
+            prelude.AddRange(Reallocate(stored.Symbol, [.. kept.Select(extent => new DimensionBound(null, extent))], at));
+            return kept;
+        }
+
+        List<Expression> own = [.. stored.Subscripts.Select(subscript => Fold(GetCount(subscript, at), at))];
+        foreach (var (extent, dimension) in own.Select((extent, index) => (extent, index + 1)))
+        {
+            if (ToLinear(extent, at) is { IsConstant: true } has && ToLinear(given[dimension - 1], at) is { IsConstant: true } gives && has.Constant != gives.Constant)
+            {
+                throw at.Error($"{stored.Symbol.Name} has {has.Constant} element(s) where MATMUL gives {gives.Constant}, in dimension {dimension} of the statement: the shapes do not agree.");
+            }
+        }
+
+        return own;
     }
 
     // The first elements of the two arguments of MATMUL and how far apart

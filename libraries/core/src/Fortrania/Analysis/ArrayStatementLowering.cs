@@ -364,6 +364,7 @@ internal sealed partial class ArrayStatementLowering
         var at = new SourceLocation(parsed.Source.Line, null);
         var plain = ToPlain(parsed.Source);
         var start = hoisted.Count;
+        var stored = FindProductTarget(parsed.Statement, at);
 
         // A function over arrays in a list given what an implied DO there
         // varies would be another value at each turn.
@@ -393,7 +394,9 @@ internal sealed partial class ArrayStatementLowering
             }
 
             call = call with { Arguments = [.. call.Arguments.Select(argument => SyntaxRewriter.Rewrite(argument, ReplaceOverArrays))] };
-            return isArrayFunction ? HoistArrayFunction(call, hoisted, at, plain) : HoistReduction(call, hoisted, at, plain);
+            return isArrayFunction
+                ? HoistArrayFunction(call, hoisted, at, plain, parsed.Statement is Statement.Assignment whole && ReferenceEquals(expression, whole.Value) ? stored : null)
+                : HoistReduction(call, hoisted, at, plain);
         }
 
         Expression? Replace(Expression expression)
@@ -420,6 +423,15 @@ internal sealed partial class ArrayStatementLowering
 
         var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, ReplaceOverArrays));
         statement = SyntaxRewriter.Rewrite(statement, expression => SyntaxRewriter.Rewrite(expression, Replace));
+
+        // The array stored to stood nowhere on the right, so it is the
+        // whole of the right only where the product was worked out into
+        // it; nothing is left to store then.
+        if (stored is not null && statement is Statement.Assignment { Value: Expression.Name given } && given.Identifier == stored.Symbol.Name)
+        {
+            statement = new Statement.Continue();
+        }
+
         if (hoisted.Count == start)
         {
             return parsed;
@@ -428,6 +440,20 @@ internal sealed partial class ArrayStatementLowering
         hoisted[start] = ToFirst(hoisted[start], parsed.Source);
         return parsed with { Statement = statement, Source = plain };
     }
+
+    // The array a product of matrices may be worked out into, with no
+    // temporary array between: the whole of an array the statement stores
+    // MATMUL to and nothing else, which the product reads nowhere and
+    // which shares storage with no other, so that no element is stored
+    // before every one that is read has been.
+    private ArrayOperand? FindProductTarget(Statement statement, SourceLocation at) =>
+        statement is Statement.Assignment { Target: Expression.Name whole, Value: Expression.Reference { Identifier: "MATMUL" } call }
+        && IsArrayFunction(call)
+        && IsArray(whole)
+        && !_equivalenced.Contains(whole.Identifier)
+        && !NameWalker.NamesIn(call).Contains(whole.Identifier)
+            ? GetOperand(whole, at)
+            : null;
 
     // A construct with the label and the comments of the statement it
     // was written for, on its first statement.
@@ -998,11 +1024,15 @@ internal sealed partial class ArrayStatementLowering
         }
 
         var bounds = GetBoundsGiven(shaping, target, at);
-        if (bounds.Count != target.Dimensions.Count)
-        {
-            throw at.Error($"{target.Name} has {target.Dimensions.Count} dimension(s), and what is assigned to it has {bounds.Count}.");
-        }
+        return bounds.Count == target.Dimensions.Count
+            ? Reallocate(target, bounds, at)
+            : throw at.Error($"{target.Name} has {target.Dimensions.Count} dimension(s), and what is assigned to it has {bounds.Count}.");
+    }
 
+    // The same for bounds already known: the array allocated with them
+    // where it is not allocated or has another shape.
+    private List<Statement> Reallocate(Symbol target, IReadOnlyList<DimensionBound> bounds, SourceLocation at)
+    {
         RequireIntrinsic("ALLOCATED", "An assignment that allocates", at);
         RequireIntrinsic("SIZE", "An assignment that allocates", at);
         var name = new Expression.Name(target.Name);
