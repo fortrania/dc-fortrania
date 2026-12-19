@@ -208,10 +208,11 @@ internal sealed partial class UnitEmitter
                     ])));
                 break;
 
-            // The runtime's kernel, given where the matrices lie.
+            // The runtime's kernel, given where the matrices lie, by way of the
+            // context, whose heap the kernel's workspace comes from.
             case Statement.MultiplyMatrices product:
                 _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(
-                    "MultiplyMatrices",
+                    "_context.MultiplyMatrices",
                     [
                         new TreeExpression.AddressOf(Value(product.Left).Node),
                         Value(product.LeftColumnStride).Node,

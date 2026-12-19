@@ -202,8 +202,9 @@ in a file of its own, [`docs/design/optimization.md`](../design/optimization.md)
 Left: `Fortran.MultiplyAdd`, for generated code.
 
 ```text
-Fortran.MultiplyMatrices                 public, what generated code calls
-FortranKernel.MultiplyMatrices<T>        dispatches: reads the switch once, StrictArithmetic<T> or FusedArithmetic<T>
+FortranContext.MultiplyMatrices         public, what generated code calls: plans, brings the workspace, carries out
+FortranKernel.PlanMultiplyMatrices<T>   reads the switch once: the arithmetic, the routine, the workspace it wants
+FortranKernel.MultiplyMatrices<T>       carries the plan out, in the workspace given
  |- Simd.MultiplyMatrices<T, TArithmetic>     512 bits, then Vector<T>, then single elements
  `- Scalar.MultiplyMatrices<T, TArithmetic>   one element at a time: the definition
 IFortranArithmetic<T>                    a product and a sum, of one value, of Vector<T>, of Vector512<T>
@@ -778,9 +779,17 @@ and the routines of BLAS.
   of one core count as one is settled when they are built; a host that
   runs many contexts at once may want 1. A test of another setting than
   its project's runs in a process of its own.
-- **Packing buffers are each thread's**, kept from one call to the next;
-  the kernel keeps no other state, so that several contexts may call it
-  at once.
+- **The kernel takes no memory of its own: its workspace is the
+  caller's to bring**, as a routine of LAPACK is asked how much it wants
+  and then given it. Built for the product of matrices, a context taking
+  the workspace from its heap and keeping it, [`docs/design/optimization.md`,
+  *The kernel's workspace is the caller's, and a context takes it from
+  its heap*](../design/optimization.md#the-kernels-workspace-is-the-callers-and-a-context-takes-it-from-its-heap).
+  With threads, an area of it for each. To be looked at: a heap that
+  pools blocks, which the heap does not offer yet; a workspace small
+  enough taken from the arena of a call's buffers; and a library asking
+  for its arena's first block large enough to hold it, where the sizes
+  are known as it is translated.
 - **The translator says what, and the runtime how.** Its part is idiom
   recognition, as LLVM's recognition of loops that are a copy or a
   fill: a loop or an array statement that is a dot product,

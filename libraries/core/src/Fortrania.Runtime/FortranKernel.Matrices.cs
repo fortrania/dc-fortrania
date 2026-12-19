@@ -57,23 +57,49 @@ internal static unsafe partial class FortranKernel
         /// <param name="rows">How many rows the first matrix and the product have.</param>
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
-        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+        /// <param name="workspace">Memory of as many bytes as <see cref="PlanStrict{T}"/> asks for these sizes, on a line of the cache; nothing where it asks for none.</param>
+        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
-            var tile = GetTile(vectors);
-            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
-            var volume = vectors == MicroKernelShape.VectorKind.Wide ? PackingVolumeWide : PackingVolumeNatural;
-            if (rows >= tile.Rows * lanes && columns >= tile.Columns && rows * columns * shared >= volume)
+            var plan = PlanStrict<T>(rows, columns, shared);
+            if (plan.Routine == MatrixProductRoutine.Packed)
             {
-                MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, vectors);
+                MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
             else
             {
                 MultiplyTiled<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
             }
         }
+
+        /// <summary>Plans a product of matrices in the textbook's order: the tiles over the matrices where they lie, or packing, for one large enough to pay for it.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <returns>The plan, with the bytes of workspace its routine wants.</returns>
+        internal static MatrixProductPlan PlanStrict<T>(long rows, long columns, long shared)
+            where T : unmanaged, INumber<T>
+        {
+            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            var tile = GetTile(vectors);
+            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var volume = vectors == MicroKernelShape.VectorKind.Wide ? PackingVolumeWide : PackingVolumeNatural;
+            return rows >= tile.Rows * lanes && columns >= tile.Columns && rows * columns * shared >= volume
+                ? new(MatrixProductRoutine.Packed, default, vectors, GetPackedWorkspaceBytes<T>(rows, columns, shared))
+                : new(MatrixProductRoutine.Tiled, default, vectors, 0);
+        }
+
+        /// <summary>Gives how many bytes of workspace <see cref="MultiplyPacked{T, TArithmetic}"/> wants for a product of these sizes: a block of each matrix, packed.</summary>
+        /// <typeparam name="T">The type of an element.</typeparam>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <returns>The bytes, a whole number of lines of the cache.</returns>
+        internal static long GetPackedWorkspaceBytes<T>(long rows, long columns, long shared)
+            where T : unmanaged =>
+            shared <= 0 ? 0 : Align(Math.Min(BlockHeight, rows) * Math.Min(BlockDepth, shared) * sizeof(T)) + Align(Math.Min(BlockWidth, columns) * Math.Min(BlockDepth, shared) * sizeof(T));
 
         /// <summary>Gives the product of two matrices with blocks of each packed into panels, and micro-kernels over them.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
@@ -87,7 +113,8 @@ internal static unsafe partial class FortranKernel
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
-        internal static void MultiplyPacked<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, MicroKernelShape.VectorKind vectors)
+        /// <param name="workspace">Memory of <see cref="GetPackedWorkspaceBytes{T}"/> bytes, on a line of the cache: the caller's, so that whoever calls says where memory comes from, and may keep it from one call to the next.</param>
+        internal static void MultiplyPacked<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -107,68 +134,59 @@ internal static unsafe partial class FortranKernel
             var tall = tile.Rows * lanes;
             var wide = tile.Columns;
 
-            // Taken for each call and given back: a buffer each thread keeps
-            // comes with threads, which need it.
-            var packedLeft = (T*)NativeMemory.AlignedAlloc((nuint)(Math.Min(BlockHeight, rows) * Math.Min(BlockDepth, shared) * sizeof(T)), 64);
-            var packedRight = (T*)NativeMemory.AlignedAlloc((nuint)(Math.Min(BlockWidth, columns) * Math.Min(BlockDepth, shared) * sizeof(T)), 64);
-            try
+            var packedLeft = (T*)workspace;
+            var packedRight = (T*)(workspace + Align(Math.Min(BlockHeight, rows) * Math.Min(BlockDepth, shared) * sizeof(T)));
+
+            // Each element of the product has the products along the
+            // shared dimension added in order, block after block, as the
+            // tiled routine adds them: packing moves values, and the
+            // blocks divide the product by its elements.
+            for (long across = 0; across < columns; across += BlockWidth)
             {
-                // Each element of the product has the products along the
-                // shared dimension added in order, block after block, as the
-                // tiled routine adds them: packing moves values, and the
-                // blocks divide the product by its elements.
-                for (long across = 0; across < columns; across += BlockWidth)
+                var width = Math.Min(BlockWidth, columns - across);
+                var whole = width / wide * wide;
+                for (long first = 0; first < shared; first += BlockDepth)
                 {
-                    var width = Math.Min(BlockWidth, columns - across);
-                    var whole = width / wide * wide;
-                    for (long first = 0; first < shared; first += BlockDepth)
+                    var depth = (int)Math.Min(BlockDepth, shared - first);
+                    for (long group = 0; group < whole; group += wide)
                     {
-                        var depth = (int)Math.Min(BlockDepth, shared - first);
+                        PackRight(right + first + ((across + group) * rightColumnStride), rightColumnStride, packedRight + (group * depth), wide, depth);
+                    }
+
+                    for (long top = 0; top < rows; top += BlockHeight)
+                    {
+                        var height = (int)Math.Min(BlockHeight, rows - top);
+                        var tiled = height / tall * tall;
+                        var vectored = height / lanes * lanes;
+                        var block = left + top + (first * leftColumnStride);
+                        PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
+                        PackLeft(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), vectored - tiled, lanes, depth);
                         for (long group = 0; group < whole; group += wide)
                         {
-                            PackRight(right + first + ((across + group) * rightColumnStride), rightColumnStride, packedRight + (group * depth), wide, depth);
+                            var at = product + top + ((across + group) * rows);
+                            AddTile<T, TArithmetic>(vectors, packedLeft, packedRight + (group * depth), at, rows, tiled, depth);
+                            AddLeftoverRows<T, TArithmetic>(vectors, packedLeft + ((long)tiled * depth), packedRight + (group * depth), at + tiled, rows, vectored - tiled, depth);
                         }
 
-                        for (long top = 0; top < rows; top += BlockHeight)
+                        // A column of the second matrix lies as a panel
+                        // one column wide is packed.
+                        for (var column = across + whole; column < across + width; column++)
                         {
-                            var height = (int)Math.Min(BlockHeight, rows - top);
-                            var tiled = height / tall * tall;
-                            var vectored = height / lanes * lanes;
-                            var block = left + top + (first * leftColumnStride);
-                            PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
-                            PackLeft(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), vectored - tiled, lanes, depth);
-                            for (long group = 0; group < whole; group += wide)
-                            {
-                                var at = product + top + ((across + group) * rows);
-                                AddTile<T, TArithmetic>(vectors, packedLeft, packedRight + (group * depth), at, rows, tiled, depth);
-                                AddLeftoverRows<T, TArithmetic>(vectors, packedLeft + ((long)tiled * depth), packedRight + (group * depth), at + tiled, rows, vectored - tiled, depth);
-                            }
+                            var one = right + first + (column * rightColumnStride);
+                            var at = product + top + (column * rows);
+                            AddLeftoverColumns<T, TArithmetic>(vectors, packedLeft, one, at, rows, tiled, depth);
+                            AddLeftoverCorner<T, TArithmetic>(vectors, packedLeft + ((long)tiled * depth), one, at + tiled, rows, vectored - tiled, depth);
+                        }
 
-                            // A column of the second matrix lies as a panel
-                            // one column wide is packed.
-                            for (var column = across + whole; column < across + width; column++)
+                        for (var row = vectored; row < height; row++)
+                        {
+                            for (var column = across; column < across + width; column++)
                             {
-                                var one = right + first + (column * rightColumnStride);
-                                var at = product + top + (column * rows);
-                                AddLeftoverColumns<T, TArithmetic>(vectors, packedLeft, one, at, rows, tiled, depth);
-                                AddLeftoverCorner<T, TArithmetic>(vectors, packedLeft + ((long)tiled * depth), one, at + tiled, rows, vectored - tiled, depth);
-                            }
-
-                            for (var row = vectored; row < height; row++)
-                            {
-                                for (var column = across; column < across + width; column++)
-                                {
-                                    AddOneElement<T, TArithmetic>(block + row, leftColumnStride, right + first + (column * rightColumnStride), product + top + row + (column * rows), depth);
-                                }
+                                AddOneElement<T, TArithmetic>(block + row, leftColumnStride, right + first + (column * rightColumnStride), product + top + row + (column * rows), depth);
                             }
                         }
                     }
                 }
-            }
-            finally
-            {
-                NativeMemory.AlignedFree(packedRight);
-                NativeMemory.AlignedFree(packedLeft);
             }
         }
 

@@ -398,7 +398,9 @@ not built refuses it, and gives no other order's bits in its place.
   second matrix by an address of its own, and the three shapes that take
   what it leaves. Rows that fill no vector are padded with zeros to one,
   on the stack, and taken as an edge is.
-- **The packed areas are one buffer, rented from the platform's pool.**
+- **The packed areas are one workspace, the caller's to bring**, [*The
+  kernel's workspace is the caller's, and a context takes it from its
+  heap*](#the-kernels-workspace-is-the-callers-and-a-context-takes-it-from-its-heap).
   Taken anew for each call, memory of half a megabyte and more was asked
   of the system every time, which made a product of 256 by 256 half as
   slow again.
@@ -434,3 +436,35 @@ less being faster; vectors of 512 bits:
 - **The speed the plan measured is not here yet**: its faster packing
   of the second matrix is still to be built, and the sizes are those of
   one processor.
+
+## The kernel's workspace is the caller's, and a context takes it from its heap
+
+- **A product is planned before it is worked out**:
+  `FortranKernel.PlanMultiplyMatrices` reads the process's arithmetic and
+  level, chooses the routine from the sizes, and says how many bytes of
+  workspace that routine wants, a `MatrixProductPlan`;
+  `FortranKernel.MultiplyMatrices` carries the plan out in the workspace
+  it is given. It is LAPACK's way, whose routines are first asked how
+  much workspace they want. The kernel itself takes no memory for a
+  product and rents none: small products want none, their few sums being
+  on the stack.
+- **Generated code calls the context**, `_context.MultiplyMatrices`,
+  which has the kernel plan, brings the workspace, and has it carried
+  out. The static routine generated code called before is gone: with no
+  context, it had nowhere to ask for memory but the system.
+- **The workspace is one block of the context's heap, kept**: taken when
+  a product first wants one, counted as `FortranHeapUsage.KernelWorkspace`,
+  replaced by a larger when a larger is wanted, the smaller given back,
+  and given back with the rest when the context is disposed. So a host
+  that gives a context a heap of its own, or watches what it holds, sees
+  this memory as any other; and no block is asked of the system for each
+  product, which cost a product of 256 by 256 half its time again when
+  it was tried. It is a megabyte or so: a block of each matrix as the
+  caches are sized, not as the matrices are.
+- **Nothing of it is kept from one product to the next but the block.**
+  Every routine writes what it reads of its workspace; the tests fill it
+  beforehand with what no product holds.
+- **Tested**: a small product takes none; a large one's is the bytes its
+  plan asks, counted as the kernel's, and serves the next product
+  without the heap being asked again; a larger product replaces it by a
+  larger, which a smaller one then uses.

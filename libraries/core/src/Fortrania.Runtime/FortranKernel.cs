@@ -33,8 +33,30 @@ namespace Fortrania.Runtime;
 /// </remarks>
 internal static unsafe partial class FortranKernel
 {
-    /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does: each element the sum of the products along the dimension the two share, from nothing, in order.</summary>
+    /// <summary>Plans a product of two matrices from its sizes: the arithmetic the process chose, the backend the platform has, the routine, and the workspace it wants.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="rows">How many rows the first matrix and the product have.</param>
+    /// <param name="columns">How many columns the second matrix and the product have.</param>
+    /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+    /// <returns>The plan, which <see cref="MultiplyMatrices{T}"/> carries out given its workspace.</returns>
+    public static MatrixProductPlan PlanMultiplyMatrices<T>(long rows, long columns, long shared)
+        where T : unmanaged, INumber<T>
+    {
+        // The switch is read here and nowhere after, so no loop sees it;
+        // integers have nothing to fuse, and keep to the strict.
+        var hasVectors = Vector.IsHardwareAccelerated && Vector<T>.IsSupported;
+        if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
+        {
+            var order = ChooseBuiltOrder(shared);
+            return hasVectors ? Simd.PlanOrdered<T>(rows, columns, shared, order) : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
+        }
+
+        return hasVectors ? Simd.PlanStrict<T>(rows, columns, shared) : new(MatrixProductRoutine.Scalar, default, default, 0);
+    }
+
+    /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, as planned: each element the sum of the products along the dimension the two share.</summary>
+    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="plan">The plan <see cref="PlanMultiplyMatrices{T}"/> made for these sizes.</param>
     /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
     /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
     /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
@@ -43,51 +65,32 @@ internal static unsafe partial class FortranKernel
     /// <param name="rows">How many rows the first matrix and the product have.</param>
     /// <param name="columns">How many columns the second matrix and the product have.</param>
     /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
-    public static void MultiplyMatrices<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+    /// <param name="workspace">Memory of the bytes the plan asks for, on a line of the cache, which holds nothing the routine needs and nothing to keep; nothing where the plan asks for none.</param>
+    public static void MultiplyMatrices<T>(MatrixProductPlan plan, T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, byte* workspace)
         where T : unmanaged, INumber<T>
     {
-        // Read once as the routine is entered, so its loops never see the
-        // switch; integers have nothing to fuse, and keep to the strict.
-        if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
+        switch (plan.Routine)
         {
-            MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, ChooseBuiltOrder(shared));
-        }
-        else
-        {
-            MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
-        }
-    }
-
-    // The backend, chosen by the vectors the platform has, under the
-    // arithmetic chosen.
-    private static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
-        where T : unmanaged, INumber<T>
-        where TArithmetic : struct, IFortranArithmetic<T>
-    {
-        if (Vector.IsHardwareAccelerated && Vector<T>.IsSupported)
-        {
-            Simd.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
-        }
-        else
-        {
-            Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
-        }
-    }
-
-    // The backend for a sum taken in an order: the platform's vectors
-    // where it has them; one element at a time otherwise, by the order's
-    // definition, which gives the same bits.
-    private static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
-        where T : unmanaged, INumber<T>
-        where TArithmetic : struct, IFortranArithmetic<T>
-    {
-        if (Vector.IsHardwareAccelerated && Vector<T>.IsSupported)
-        {
-            Simd.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
-        }
-        else
-        {
-            Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+            case MatrixProductRoutine.Scalar:
+                Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                break;
+            case MatrixProductRoutine.Tiled:
+                Simd.MultiplyTiled<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                break;
+            case MatrixProductRoutine.Packed:
+                Simd.MultiplyPacked<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
+                break;
+            case MatrixProductRoutine.OrderedScalar:
+                Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
+                break;
+            case MatrixProductRoutine.OrderedInPlace:
+                Simd.MultiplyOrderedInPlace<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
+                break;
+            case MatrixProductRoutine.OrderedPacked:
+                Simd.MultiplyOrdered<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(plan), plan.Routine, null);
         }
     }
 

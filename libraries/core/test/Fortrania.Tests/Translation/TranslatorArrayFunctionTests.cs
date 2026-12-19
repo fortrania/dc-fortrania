@@ -186,7 +186,7 @@ public sealed class TranslatorArrayFunctionTests : IDisposable
         // their columns are, and the assignment reads the product at the
         // place each element lies.
         var unit = ToUnindented(File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "ARRAYS.g.cs")));
-        unit.ShouldContain("MultiplyMatrices(&a[0], 3, &b[0], 4, &t_3[0], 3, 2, 4);");
+        unit.ShouldContain("_context.MultiplyMatrices(&a[0], 3, &b[0], 4, &t_3[0], 3, 2, 4);");
         unit.ShouldContain("c[i_4 + i_5 * 3 - 4] = t_3[(i_5 - 1) * 3 + i_4 - 1];");
     }
 

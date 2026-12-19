@@ -34,4 +34,7 @@ enum FortranHeapUsage
 
     /// <summary>What a program takes as it runs: the elements of its allocatable arrays.</summary>
     Allocated,
+
+    /// <summary>What the kernel packs a large product of matrices into: one block a context keeps, a few megabytes at most.</summary>
+    KernelWorkspace,
 }

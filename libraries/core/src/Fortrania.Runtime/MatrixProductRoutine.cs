@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
+// Part of the Fortrania runtime, which code translated from FORTRAN 77 calls.
+
+#nullable enable
+
+namespace Fortrania.Runtime;
+
+/// <summary>
+/// The routines of the kernel that take a product of matrices, of which a
+/// <see cref="MatrixProductPlan"/> names one.
+/// </summary>
+internal enum MatrixProductRoutine
+{
+    /// <summary>One element at a time, in the textbook's order: where the platform has no vectors.</summary>
+    Scalar,
+
+    /// <summary>Tiles over the matrices where they lie, in the textbook's order.</summary>
+    Tiled,
+
+    /// <summary>Micro-kernels over packed panels, in the textbook's order.</summary>
+    Packed,
+
+    /// <summary>One element at a time, each sum in an order: where the platform has no vectors.</summary>
+    OrderedScalar,
+
+    /// <summary>Small tiles over the matrices where they lie, each sum in an order.</summary>
+    OrderedInPlace,
+
+    /// <summary>Micro-kernels over packed panels, each sum in an order.</summary>
+    OrderedPacked,
+}

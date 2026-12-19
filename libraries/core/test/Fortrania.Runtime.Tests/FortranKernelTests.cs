@@ -181,8 +181,8 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, s = strict, f = fused, g = fusedScalar)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2);
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2);
+            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, null);
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, null);
             FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, g, Rows, 1, 2);
         }
 
@@ -204,7 +204,7 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.MultiplyMatrices(l, 2, r, 0, p, 2, 3, 0);
+            FortranKernel.MultiplyMatrices(FortranKernel.PlanMultiplyMatrices<double>(2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
         }
 
         // Assert
@@ -234,6 +234,11 @@ public unsafe class FortranKernelTests
             right[index] = next();
         }
 
+        // The workspace the packed routines want, the caller's to bring;
+        // filled with what no product holds, since they keep nothing of it.
+        var bytes = Math.Max(FortranKernel.Simd.PlanStrict<T>(rows, columns, shared).WorkspaceBytes, FortranKernel.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
+        var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
+        new Span<byte>(workspace, (int)bytes).Fill(0xA5);
         var product = new T[Math.Max(1, rows * columns)];
         var expected = new T[product.Length];
         fixed (T* l = left, r = right, p = product, e = expected)
@@ -241,21 +246,23 @@ public unsafe class FortranKernelTests
             switch (path)
             {
                 case "entry":
-                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, workspace);
                     break;
                 case "tiled":
                     FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
                     break;
                 case "packed-wide":
-                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Wide);
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Wide, workspace);
                     break;
                 default:
-                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Natural);
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Natural, workspace);
                     break;
             }
 
             FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
         }
+
+        NativeMemory.AlignedFree(workspace);
 
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
     }
