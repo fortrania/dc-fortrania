@@ -428,14 +428,16 @@ slowest, so that letting the part follow the cache gained nothing there.
 ## Set against two libraries of linear algebra
 
 Measured for the levels of the next part, on the same machine and one
-core: Intel's MKL, set to one thread, and BLIS, built from its source for
-this kind of processor without threads, its `skx` configuration. MKL was
+core: Intel's MKL, set to one thread; BLIS, built from its source for
+this kind of processor without threads, its `skx` configuration; and
+libgfortran, the library of gfortran, the reference compiler, whose
+`MATMUL` the part above describes. MKL was
 measured by its results and its time alone, and not read.
 
 - **Every routine was called from one process, in turn.** The machine's
   speed changed up to twofold from one minute to the next, and the same
   code run as two programs came out forty parts in a hundred apart. So
-  the libraries, the reference compiler's among them, were loaded into
+  the libraries, libgfortran among them, were loaded into
   the process of a prototype of the kernel; each round called every one
   once, in an order that turned; and what is given is the middle of the
   rounds' ratios to one routine, over fifteen rounds. Ratios so measured
@@ -468,7 +470,7 @@ measured by its results and its time alone, and not read.
   how many products each element sums. The levels are those of the next
   part, with compensation from eight blocks on, so in the last two rows:
 
-| Products summed | Strict | MKL | BLIS | The reference compiler's library | Normal | High | Higher | Highest |
+| Products summed | Strict | MKL | BLIS | libgfortran | Normal | High | Higher | Highest |
 |---|---|---|---|---|---|---|---|---|
 | 32 | 1.2e-16 | 1.2e-16 | 1.2e-16 | 6.1e-17 | 1.2e-16 | 7.7e-17 | 6.3e-17 | 4.1e-17 |
 | 256 | 3.3e-16 | 3.3e-16 | 3.3e-16 | 7.5e-17 | 1.7e-16 | 6.9e-17 | 6.4e-17 | 4.2e-17 |
@@ -480,12 +482,12 @@ Without compensation the three levels came to 9.2e-17, 8.6e-17 and
 8.4e-17 at 4,096 products, and Normal and Higher to 1.6e-16 at 16,384:
 the blocks added one after another are then what is left of the
 error. Values of both signs gave the same order of the columns, but
-that the reference compiler's library came nearer than Normal at every
+that libgfortran came nearer than Normal at every
 length, and Highest four to ten times nearer than any other. On sums
 that cancel to a thousand-millionth of their size, only Highest kept
 its digits.
 
-- **The reference compiler's library is nearest of the others on short
+- **libgfortran is nearest of the others on short
   sums, by its vectors**: its eight sums under way are the eight values
   of a vector, so that a sum of 32 products is four steps long and
   folded in three. The kernel's vectors hold eight elements of the
@@ -502,7 +504,7 @@ its digits.
 | The kernel, Normal | 1 | 1 | 1 | 1 | 1 |
 | The kernel, High | 1.13 | 1.13 | 1.10 | 1.13 | 1.12 |
 | The kernel, Higher | 1.27 | 1.27 | 1.29 | 1.55 | 1.55 |
-| The reference compiler's library | 1.80 | 1.64 | 1.72 | 4.05 | 2.03 |
+| libgfortran | 1.80 | 1.64 | 1.72 | 4.05 | 2.03 |
 
 Compensation, where a sum has the eight blocks that turn it on, cost a
 tenth more. Highest was measured earlier and apart, at four to seven
@@ -589,7 +591,7 @@ it is built.
 | `T16-64` | Tiers: parts of 16 added one after another into a group of 64, and the groups likewise; a third length would gather the groups |
 | `C8` | A cascade: parts of 8 folded in pairs as a counter in binary carries, so that a block's parts make a tree |
 | `D2` | Every product and every addition with its error kept and added at the end, Ogita, Rump and Oishi's Dot2 |
-| `S8` | Eight sums under way along the sum, folded by halves: the reference compiler's library's on this machine, kept for comparison |
+| `S8` | Eight sums under way along the sum, folded by halves: libgfortran's on this machine, kept for comparison |
 
 After the kind come the depth of a block and the compensation:
 `T16-64.k256.c8` is tiers of 16 and 64 in blocks of 256, compensated
@@ -614,15 +616,15 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 | Level | Order | Time against Normal | How near |
 |---|---|---|---|
 | `Normal` | `P128.k256.c8`, and `P16` where it costs nothing | 1 | Nearer than both libraries of linear algebra, by up to three times |
-| `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About the reference compiler's library, and nearer from 128 products on |
-| `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than the reference compiler's library, but for a tie at sums of 32 to 48 |
+| `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About libgfortran, and nearer from 128 products on |
+| `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than libgfortran, but for a tie at sums of 32 to 48 |
 | `Highest` | `D2` | 4 to 7 | Every digit, on sums that cancel too |
 
-Every level but `Highest` was faster than the reference compiler's
-library. Tiers of 8 and 64 came within a twentieth to a tenth of
+Every level but `Highest` was faster than libgfortran. Tiers of 8 and 64
+came within a twentieth to a tenth of
 the cascade's error at 1.2 to 1.3 times Normal's time, and nearer with
 compensation; it may yet take `Higher`'s place. A cascade of parts of
-4 matched the reference compiler's library at 32 products and cost a
+4 matched libgfortran at 32 products and cost a
 seventh more than parts of 8 for a twenty-fifth less error: left out.
 
 - **The best part is as long as the square root of what it divides**: a
@@ -1000,8 +1002,8 @@ changes as each is built.
 - **The registers on Linux**, where a call keeps no register of
   vectors, so that a value kept through a call would always go to the
   stack.
-- **Sums of 32 to 48 products**, where the reference compiler's library
-  is as near as any order of the kernel's short of `D2`, or nearer:
+- **Sums of 32 to 48 products**, where libgfortran is as near as any
+  order of the kernel's short of `D2`, or nearer:
   6.1e-17 at 32 against the cascade's 6.3e-17. Its eight sums under way
   cost it nothing there, and a part of four steps costs the kernel a
   seventh of its time. A challenge left open.
