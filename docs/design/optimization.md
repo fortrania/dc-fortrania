@@ -596,12 +596,28 @@ to do.
   and compiled, a large fused product took 1.7 times the reference
   compiler's time by the platform's preference and 0.7 by the
   processor's.
-- **A host may keep to the preference**: the application's setting
-  `Fortrania.KernelVectors`, and else the environment variable
-  `FORTRANIA_KernelVectors`, `Widest`, the default, or `Preferred`,
-  read once; anything else is refused where it was said. It changes
-  speed and never a bit. It is to become a context's, with the kernel's
-  other settings, [`docs/planned/optimization.md`, *The
+- **A host may say the most bits a vector is to have**: the
+  application's setting `Fortrania.KernelMaxVectorBitWidth`, and else
+  the environment variable `FORTRANIA_KernelMaxVectorBitWidth`, read
+  once. Unset, empty or zero is every width the processor has, and is
+  kept as the largest number there is, so that whoever asks compares
+  one number and never asks whether one was given.
+  - **512 or more**: vectors of 512 bits where the processor has them.
+  - **The width of the platform's own vectors, 256 here, up to 512**:
+    those, which is what the platform's preference gave before.
+  - **Less than 128**: no vector at all, the scalar backend, one
+    element at a time: every arithmetic's definition, for finding where
+    a result comes from, without turning off the platform's own use of
+    the processor for the whole process.
+  - **128 or more, but below the platform's own width**: refused, with
+    the reason, since the kernel's narrower routines are written in the
+    platform's vectors, whose width is not the kernel's to choose.
+    Routines of 256 and of 128 bits written as such are planned, and
+    with them the routines a processor of ARM takes can be tried here.
+  - **What is no whole number of bits** is refused where it was said.
+
+  It changes speed and never a bit. It is to become a context's, with
+  the kernel's other settings, [`docs/planned/optimization.md`, *The
   planner*](../planned/optimization.md#the-planner); the libraries it is
   set beside can be held to narrower vectors only for a whole process,
   by a variable read as they start.
@@ -610,6 +626,7 @@ to do.
   0.42 to 0.58 for every arithmetic at 64 by 56 by 64 and at 256 by 252
   by 256; the same at 8 by 8 by 8, which takes no vector so wide, but
   for `Highest`, 0.77.
-- **Tested**: how the setting and the variable are read; that with
+- **Tested**: how the setting and the variable are read, what is
+  refused, and what a platform of vectors of 128 bits takes; that with
   nothing set the kernel follows the processor. Every routine's bytes
   are held in vectors of either width whatever the machine, as before.
