@@ -367,10 +367,12 @@ names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
 `MATMUL` of reals under fused arithmetic. The order is
 `SummationOrder.Choose` of the process's level and the sum's length, as
-the section above has it, with two things still to come: the blocks are
-added one after another at every level, compensation not being built,
-and `Highest` takes `Higher`'s order. A routine handed an order that is
-not built refuses it, and gives no other order's bits in its place.
+the section above has it, with one thing still to come: `Highest` takes
+`Higher`'s order, the order that keeps every error not being built. A
+routine handed an order that is not built refuses it, and gives no other
+order's bits in its place. The blocks' additions are compensated as the
+levels ask, [*The adding of blocks is compensated in a long
+sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
 
 - **The scalar backend is each order's definition**: an element's
   products block after block, the first block's sum kept and each later
@@ -509,3 +511,40 @@ A ratio at these sizes holds to a fifth or so: a product of 3 by 3 is a
 tenth of a microsecond. With vectors of 512 bits the rows are still
 taken 256 bits at a time here, where what was there took them 512 at a
 time; left as it is until such products are met.
+
+## The adding of blocks is compensated in a long sum
+
+Every level but `Highest` asks it from eight blocks on, 2,048 products:
+`.c8` in its order's code.
+
+- **Each addition of a block to the product keeps its own rounding
+  error**, Knuth's TwoSum, in a matrix beside the product, and the
+  errors are added at the end. So the error of a long sum no longer
+  grows with its blocks: at 4,096 products, values from 0 to 1, a mean
+  error of half to six tenths of what the same order leaves without.
+- **A sum that is an infinity or not a number is given as it is**, and
+  its errors are left out: the error of an addition that overflows is
+  not a number, and would make a not-a-number of an infinity.
+- **It is done around the routines, and not in the micro-kernels**:
+  each block's sums are taken, by the routine that would take a product
+  of that depth alone, into a matrix of their own, and one pass adds
+  them. That reads and writes the product and its errors twice where
+  the micro-kernels would once; it costs a tenth to a sixth of a long
+  product's time, which is what compensating within them cost when it
+  was tried, so it stays, every path serving unchanged.
+- **The workspace grows by two matrices of the product's size**, the
+  block's sums and the errors, which the plan asks for and the context
+  brings.
+- **The routines that take a product by one path refuse a sum that is
+  to be compensated**: that is the entry's to arrange, and a caller that
+  went round it would be given blocks added one after another in
+  silence.
+- **Tested**: orders compensated from two and three blocks, and
+  `Normal`'s own, against the scalar backend's bytes, with every kind of
+  value; a sum that overflows gives the infinity, which fails with the
+  check taken out; and each level's mean error at 4,096 products within
+  three quarters of what it is without.
+
+How much it costs, as a ratio of time to the same order without,
+vectors of 512 bits: 1.11 to 1.16 for `Normal`, 1.05 to 1.3 for `High`,
+1.01 to 1.1 for `Higher`, at 2,048 to 8,192 products summed.

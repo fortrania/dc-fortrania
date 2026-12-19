@@ -83,12 +83,27 @@ public unsafe class FusedAccuracyLevelTests
         higher.Average().ShouldBeLessThanOrEqualTo(high.Average() * 1.1);
     }
 
+    [Theory]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal))]
+    [InlineData(nameof(FusedArithmeticAccuracy.High))]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher))]
+    public void MultiplyMatrices_WhenASumIsOfManyBlocks_ShouldComeNearerForKeepingTheBlocksErrors(string level)
+    {
+        // Arrange & Act: sixteen blocks, where the blocks added one after
+        // another are most of what is left of the error.
+        var plain = GetErrors("uniform", 4096, level, isCompensated: false);
+        var compensated = GetErrors("uniform", 4096, level);
+
+        // Assert: measured at about a half to six tenths; held to three quarters.
+        compensated.Average().ShouldBeLessThanOrEqualTo(plain.Average() * 0.75);
+    }
+
     // The error of each element of a product of twenty rows and ten
     // columns against the sum of its products' sizes: by strict arithmetic
     // where no level is named, and otherwise by the order the level takes
-    // a sum of this length in, without the compensation that is to come,
+    // a sum of this length in, with its compensation or without,
     // worked out by the scalar backend, whose bytes the SIMD backend gives.
-    private static List<double> GetErrors(string kind, int shared, string? level)
+    private static List<double> GetErrors(string kind, int shared, string? level, bool isCompensated = true)
     {
         const int Rows = 20;
         const int Columns = 10;
@@ -114,7 +129,12 @@ public unsafe class FusedAccuracyLevelTests
             }
             else
             {
-                var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(level), shared) with { CompensationBlockCount = 0 };
+                var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(level), shared);
+                if (!isCompensated)
+                {
+                    order = order with { CompensationBlockCount = 0 };
+                }
+
                 FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, shared, p, Rows, Columns, shared, order);
             }
         }

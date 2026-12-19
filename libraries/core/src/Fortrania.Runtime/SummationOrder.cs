@@ -61,6 +61,12 @@ internal readonly record struct SummationOrder(
         _ => throw new ArgumentOutOfRangeException(nameof(accuracy), accuracy, null),
     };
 
+    /// <summary>Says whether a sum of a given length has its blocks' additions compensated in this order: where it has blocks, and as many as the order compensates from.</summary>
+    /// <param name="length">How many products the sum has.</param>
+    /// <returns>Whether each addition of a block keeps its rounding error.</returns>
+    internal bool IsCompensatedOver(long length) =>
+        CompensationBlockCount > 0 && BlockDepth > 0 && (length + BlockDepth - 1) / BlockDepth >= CompensationBlockCount;
+
     /// <summary>Reads an order from its code.</summary>
     /// <param name="code">The code, as <see cref="ToString"/> writes it.</param>
     /// <returns>The order.</returns>

@@ -31,4 +31,7 @@ internal enum MatrixProductRoutine
 
     /// <summary>Micro-kernels over packed panels, each sum in an order.</summary>
     OrderedPacked,
+
+    /// <summary>A block at a time by one of the three above, the blocks added with their rounding errors kept.</summary>
+    OrderedCompensated,
 }

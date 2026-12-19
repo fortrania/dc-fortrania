@@ -83,6 +83,9 @@ internal static unsafe partial class FortranKernel
             case MatrixProductRoutine.OrderedScalar:
                 Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
                 break;
+            case MatrixProductRoutine.OrderedCompensated:
+                Simd.MultiplyOrderedCompensated<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, workspace);
+                break;
             case MatrixProductRoutine.OrderedSmall:
                 Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
                 break;
@@ -98,14 +101,13 @@ internal static unsafe partial class FortranKernel
     }
 
     // The order the process's level takes a sum of this length in, as far
-    // as it is built: compensation is to come, so the blocks are added
-    // one after another at every level, and the level that keeps every
-    // error takes the order of the one below it.
+    // as it is built: the level that keeps every error takes the order of
+    // the one below it until its own is.
     private static SummationOrder ChooseBuiltOrder(long shared)
     {
         var length = (int)Math.Min(shared, int.MaxValue);
         var accuracy = FortranArithmetic.Accuracy == FusedArithmeticAccuracy.Highest ? FusedArithmeticAccuracy.Higher : FortranArithmetic.Accuracy;
-        return SummationOrder.Choose(accuracy, length) with { CompensationBlockCount = 0 };
+        return SummationOrder.Choose(accuracy, length);
     }
 
     /// <summary>
