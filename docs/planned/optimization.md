@@ -551,10 +551,11 @@ times Normal's time.
 Fused arithmetic promises nearness, and a program may ask for more of
 it. Decided: the levels, their names, and that a level is a floor. What
 each level runs is a draft from the measurements above, to be settled as
-it is built. Built: the setting and the order as a value, which no
-routine takes yet, [`docs/design/optimization.md`, *Fused arithmetic has
-a level, and the order of a sum is a
-value*](../design/optimization.md#fused-arithmetic-has-a-level-and-the-order-of-a-sum-is-a-value).
+it is built. Built: the setting, the order as a value, and the product of
+matrices in the orders of parts, tiers and a cascade, without
+compensation yet, [`docs/design/optimization.md`, *A fused product takes
+each sum in the order its level
+names*](../design/optimization.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
 - **The setting is `FORTRANIA_FusedArithmeticAccuracy`**, or
   `Fortrania.FusedArithmeticAccuracy` in the application's settings,

@@ -1,0 +1,587 @@
+// SPDX-License-Identifier: Apache-2.0
+// Part of the Fortrania runtime, which code translated from FORTRAN 77 calls.
+
+#nullable enable
+
+using System;
+using System.Buffers;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+
+namespace Fortrania.Runtime;
+
+/// <content>
+/// <c>MATMUL</c> with each element's sum taken in a
+/// <see cref="SummationOrder"/>, on each backend.
+/// </content>
+internal static unsafe partial class FortranKernel
+{
+    /// <content>
+    /// <c>MATMUL</c> in an order: packed, and taken by the micro-kernels
+    /// written for orders.
+    /// </content>
+    internal static partial class Simd
+    {
+        // The rows of the first matrix a block takes here: with a block of
+        // 256 of the shared dimension, half of a second cache of a megabyte,
+        // which was the faster against 512 beside two libraries of linear
+        // algebra.
+        private const long OrderedBlockHeight = 256;
+
+        // The bytes of a line of the cache, which the packed areas start on.
+        private const int CacheLine = 64;
+
+        // How many products a product of matrices takes before packing pays
+        // for itself where sums follow an order; below it, small tiles read
+        // the matrices where they lie.
+        private const long OrderedPackingVolume = 128L * 128 * 128;
+
+        // How many elements of padded rows the small tiles keep on the stack.
+        private const int PaddedLimit = 4096;
+
+        /// <summary>Gives the product of two matrices, each element's sum taken in the order given, with the vectors of the platform.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
+        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            if (rows * columns * shared >= OrderedPackingVolume)
+            {
+                MultiplyOrdered<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors);
+            }
+            else
+            {
+                MultiplyOrderedInPlace<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors);
+            }
+        }
+
+        /// <summary>Gives the product of two matrices in the order given, by small tiles that read both matrices where they lie.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
+        /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
+        // What is taken of the stack is written before it is read, so it is
+        // not cleared first: clearing it was a part of a small product's time.
+        [SkipLocalsInit]
+        internal static void MultiplyOrderedInPlace<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            RequireBuilt(order);
+            if (rows <= 0 || columns <= 0)
+            {
+                return;
+            }
+
+            if (shared <= 0)
+            {
+                NativeMemory.Clear(product, (nuint)(rows * columns * sizeof(T)));
+                return;
+            }
+
+            var tile = GetTile(MicroKernelShape.OrderedInPlaceTiles, vectors);
+            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var tall = tile.Rows * lanes;
+            var wide = tile.Columns;
+            var deepest = checked((int)Math.Min(order.BlockDepth > 0 ? order.BlockDepth : shared, shared));
+            var part = order.PartLength > 0 ? Math.Min(order.PartLength, deepest) : deepest;
+            var group = order.Kind == SummationKind.Tiers ? order.GroupLength : deepest;
+            var isCascade = order.Kind == SummationKind.Cascade;
+            var levels = isCascade ? BitOperations.Log2((uint)((deepest + part - 1) / part)) + 2 : 2;
+
+            // A few kilobytes at most: a tile of eight sums for each level.
+            var scratch = stackalloc T[levels * tile.Rows * wide * lanes];
+            var held = stackalloc T[64];
+
+            // The rows no vector takes are padded to one vector with zeros,
+            // block by block, and their tile of the product taken apart, so
+            // that a vector serves them too; where a block is too deep for
+            // the stack, an element at a time.
+            var isPadding = (long)lanes * deepest <= PaddedLimit;
+            var padded = stackalloc T[isPadding ? lanes * deepest : 1];
+            var edge = stackalloc T[lanes * wide];
+            var tiled = (int)(rows / tall * tall);
+            var vectored = (int)(rows / lanes * lanes);
+            var whole = columns / wide * wide;
+            for (long first = 0; first < shared; first += deepest)
+            {
+                var depth = (int)Math.Min(deepest, shared - first);
+                var isFirst = first == 0;
+                var a = left + (first * leftColumnStride);
+                var rest = (int)(rows - vectored);
+                if (isPadding && rest > 0)
+                {
+                    PackLeftPadded(a + vectored, leftColumnStride, padded, rest, lanes, depth);
+                }
+
+                for (long column = 0; column < columns; column += column < whole ? wide : 1)
+                {
+                    var isOneColumn = column >= whole;
+                    var b = right + first + (column * rightColumnStride);
+                    var at = product + (column * rows);
+                    if (tiled > 0)
+                    {
+                        AddOrderedInPlace<T, TArithmetic>(isCascade, vectors, false, isOneColumn, a, tall, leftColumnStride, b, rightColumnStride, at, rows, tiled, depth, part, group, isFirst, scratch);
+                    }
+
+                    if (vectored > tiled)
+                    {
+                        AddOrderedInPlace<T, TArithmetic>(isCascade, vectors, true, isOneColumn, a + tiled, lanes, leftColumnStride, b, rightColumnStride, at + tiled, rows, vectored - tiled, depth, part, group, isFirst, scratch);
+                    }
+
+                    if (rest == 0)
+                    {
+                        continue;
+                    }
+
+                    var columnsTaken = isOneColumn ? 1 : wide;
+                    if (isPadding)
+                    {
+                        if (!isFirst)
+                        {
+                            new Span<T>(edge, lanes * wide).Clear();
+                            for (var across = 0; across < columnsTaken; across++)
+                            {
+                                new ReadOnlySpan<T>(at + vectored + (across * rows), rest).CopyTo(new Span<T>(edge + (across * lanes), rest));
+                            }
+                        }
+
+                        AddOrderedInPlace<T, TArithmetic>(isCascade, vectors, true, isOneColumn, padded, 0, lanes, b, rightColumnStride, edge, lanes, lanes, depth, part, group, isFirst, scratch);
+                        for (var across = 0; across < columnsTaken; across++)
+                        {
+                            new ReadOnlySpan<T>(edge + (across * lanes), rest).CopyTo(new Span<T>(at + vectored + (across * rows), rest));
+                        }
+
+                        continue;
+                    }
+
+                    // An element at a time, by the order's definition.
+                    for (var across = 0; across < columnsTaken; across++)
+                    {
+                        for (long row = vectored; row < rows; row++)
+                        {
+                            var ofBlock = Scalar.SumBlock<T, TArithmetic>(a + row, leftColumnStride, b + (across * rightColumnStride), depth, order, held);
+                            var element = at + row + (across * rows);
+                            *element = isFirst ? ofBlock : *element + ofBlock;
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Gives the product of two matrices in the order given, by micro-kernels of the kind of vector given.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
+        /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
+        internal static void MultiplyOrdered<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            RequireBuilt(order);
+            if (rows <= 0 || columns <= 0)
+            {
+                return;
+            }
+
+            if (shared <= 0)
+            {
+                NativeMemory.Clear(product, (nuint)(rows * columns * sizeof(T)));
+                return;
+            }
+
+            var tile = GetTile(MicroKernelShape.OrderedTiles, vectors);
+            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var tall = tile.Rows * lanes;
+            var wide = tile.Columns;
+
+            // The lengths the micro-kernels take: a part no longer than a
+            // block, and a group that is the block where the order has none.
+            var deepest = checked((int)Math.Min(order.BlockDepth > 0 ? order.BlockDepth : shared, shared));
+            var part = order.PartLength > 0 ? Math.Min(order.PartLength, deepest) : deepest;
+            var group = order.Kind == SummationKind.Tiers ? order.GroupLength : deepest;
+            var isCascade = order.Kind == SummationKind.Cascade;
+
+            // A cascade holds a tile's sums for every level its parts can
+            // carry to; tiers hold a group's and a block's.
+            var levels = isCascade ? BitOperations.Log2((uint)((deepest + part - 1) / part)) + 2 : 2;
+            var blockHeight = Math.Max(tall, OrderedBlockHeight / tall * tall);
+            var panels = (Math.Min(BlockWidth, columns) + wide - 1) / wide;
+
+            // One buffer for the four areas, rented from the platform's pool
+            // and given back: memory taken anew for each call is asked of the
+            // system each time once it is this large, which cost half as
+            // much again as the product at 256 by 256. Each area starts on a
+            // line of the cache.
+            var leftBytes = Align((Math.Min(blockHeight, rows) + tall) * deepest * sizeof(T));
+            var rightBytes = Align(panels * wide * deepest * sizeof(T));
+            var scratchBytes = Align((long)levels * tile.Rows * wide * lanes * sizeof(T));
+            var edgeBytes = Align((long)tall * wide * sizeof(T));
+            var rented = ArrayPool<byte>.Shared.Rent(checked((int)(leftBytes + rightBytes + scratchBytes + edgeBytes + CacheLine)));
+            try
+            {
+                fixed (byte* buffer = rented)
+                {
+                    var packedLeft = (T*)(((nuint)buffer + CacheLine - 1) & ~(nuint)(CacheLine - 1));
+                    var packedRight = (T*)((byte*)packedLeft + leftBytes);
+                    var scratch = (T*)((byte*)packedRight + rightBytes);
+                    var edge = (T*)((byte*)scratch + scratchBytes);
+                    for (long across = 0; across < columns; across += BlockWidth)
+                    {
+                        var width = Math.Min(BlockWidth, columns - across);
+                        for (long first = 0; first < shared; first += deepest)
+                        {
+                            var depth = (int)Math.Min(deepest, shared - first);
+
+                            // The first block's sums are stored, and the later
+                            // ones' added: the product is never cleared.
+                            var isFirst = first == 0;
+                            for (long panelStart = 0; panelStart < width; panelStart += wide)
+                            {
+                                PackRightPadded(right + first + ((across + panelStart) * rightColumnStride), rightColumnStride, packedRight + (panelStart * depth), wide, (int)Math.Min(wide, width - panelStart), depth);
+                            }
+
+                            for (long top = 0; top < rows; top += blockHeight)
+                            {
+                                var height = (int)Math.Min(blockHeight, rows - top);
+                                var tiled = height / tall * tall;
+                                var rest = height - tiled;
+                                var block = left + top + (first * leftColumnStride);
+                                PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
+                                if (rest > 0)
+                                {
+                                    PackLeftPadded(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
+                                }
+
+                                for (long panelStart = 0; panelStart < width; panelStart += wide)
+                                {
+                                    var panel = packedRight + (panelStart * depth);
+                                    var at = product + top + ((across + panelStart) * rows);
+                                    var valid = (int)Math.Min(wide, width - panelStart);
+                                    if (valid == wide)
+                                    {
+                                        AddOrdered<T, TArithmetic>(isCascade, vectors, packedLeft, (long)tall * depth, tall, panel, at, rows, tiled, depth, part, group, isFirst, scratch);
+                                    }
+                                    else
+                                    {
+                                        for (var row = 0; row < tiled; row += tall)
+                                        {
+                                            AddEdgeTile<T, TArithmetic>(isCascade, vectors, packedLeft + ((long)row * depth), panel, at + row, rows, tall, valid, tall, wide, depth, part, group, isFirst, scratch, edge);
+                                        }
+                                    }
+
+                                    if (rest > 0)
+                                    {
+                                        AddEdgeTile<T, TArithmetic>(isCascade, vectors, packedLeft + ((long)tiled * depth), panel, at + tiled, rows, rest, valid, tall, wide, depth, part, group, isFirst, scratch, edge);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
+
+        // A length in bytes rounded up to whole lines of the cache.
+        private static long Align(long bytes) => (bytes + CacheLine - 1) / CacheLine * CacheLine;
+
+        // The micro-kernel of the order's kind.
+        private static void AddOrdered<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            if (isCascade)
+            {
+                AddCascade<T, TArithmetic>(vectors, left, leftTileStride, leftStepStride, right, product, productStride, height, depth, part, group, isFirst, scratch);
+            }
+            else
+            {
+                AddTiers<T, TArithmetic>(vectors, left, leftTileStride, leftStepStride, right, product, productStride, height, depth, part, group, isFirst, scratch);
+            }
+        }
+
+        // The tile the micro-kernels of a list take for the kind of vector given.
+        private static MicroKernelShape GetTile(IReadOnlyList<MicroKernelShape> tiles, MicroKernelShape.VectorKind vectors)
+        {
+            foreach (var tile in tiles)
+            {
+                if (tile.Vectors == vectors)
+                {
+                    return tile;
+                }
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(vectors));
+        }
+
+        // The micro-kernel of the order's kind that reads the matrices where
+        // they lie: the tile, or what takes the rows or the columns it leaves.
+        private static void AddOrderedInPlace<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, bool isOneVectorTall, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            if (isCascade)
+            {
+                AddCascadeInPlace<T, TArithmetic>(vectors, isOneVectorTall, isOneColumnWide, left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch);
+            }
+            else
+            {
+                AddTiersInPlace<T, TArithmetic>(vectors, isOneVectorTall, isOneColumnWide, left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch);
+            }
+        }
+
+        // A tile that the product's edge cuts, in rows or in columns: taken
+        // whole in a tile of its own, by the micro-kernel that takes every
+        // other, so that an element at the edge has the order of any other;
+        // what the product has of it is copied in before and out after.
+        // The panels it reads are packed with zeros past the edge.
+        private static void AddEdgeTile<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int validRows, int validColumns, int tall, int wide, int depth, int part, int group, bool isFirst, T* scratch, T* edge)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            if (!isFirst)
+            {
+                // Zeros where the product has nothing, so that no chance
+                // value is added to, slowly, as one too small for the type.
+                NativeMemory.Clear(edge, (nuint)((long)tall * wide * sizeof(T)));
+                for (var column = 0; column < validColumns; column++)
+                {
+                    new ReadOnlySpan<T>(product + (column * productStride), validRows).CopyTo(new Span<T>(edge + ((long)column * tall), validRows));
+                }
+            }
+
+            AddOrdered<T, TArithmetic>(isCascade, vectors, left, 0, tall, right, edge, tall, tall, depth, part, group, isFirst, scratch);
+            for (var column = 0; column < validColumns; column++)
+            {
+                new ReadOnlySpan<T>(edge + ((long)column * tall), validRows).CopyTo(new Span<T>(product + (column * productStride), validRows));
+            }
+        }
+
+        // Fewer rows of a block of the first matrix than a tile is tall,
+        // copied into one panel as PackLeft copies whole ones, with zeros
+        // for the rows the block has not.
+        private static void PackLeftPadded<T>(T* block, long columnStride, T* packed, int height, int tall, int depth)
+            where T : unmanaged
+        {
+            for (var step = 0; step < depth; step++)
+            {
+                var into = new Span<T>(packed + ((long)step * tall), tall);
+                new ReadOnlySpan<T>(block + (step * columnStride), height).CopyTo(into);
+                into[height..].Clear();
+            }
+        }
+
+        // As PackRight, of so many columns of the block, with zeros for
+        // the columns a panel is wider than the block has left.
+        private static void PackRightPadded<T>(T* block, long columnStride, T* packed, int wide, int valid, int depth)
+            where T : unmanaged
+        {
+            for (var step = 0; step < depth; step++)
+            {
+                var into = packed + ((long)step * wide);
+                for (var column = 0; column < valid; column++)
+                {
+                    into[column] = block[step + (column * columnStride)];
+                }
+
+                for (var column = valid; column < wide; column++)
+                {
+                    into[column] = default;
+                }
+            }
+        }
+    }
+
+    /// <content>
+    /// <c>MATMUL</c> in an order, one element at a time: what each order
+    /// means.
+    /// </content>
+    internal static partial class Scalar
+    {
+        /// <summary>Gives the product of two matrices one element at a time, each element's sum taken in the order given: the definition of the order, which the other backends are held to.</summary>
+        /// <typeparam name="T">The type of an element.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
+        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            RequireBuilt(order);
+
+            // What a cascade holds of the parts so far: a sum for every
+            // level a count of 64 bits can carry to.
+            var held = stackalloc T[64];
+            for (long column = 0; column < columns; column++)
+            {
+                for (long row = 0; row < rows; row++)
+                {
+                    product[row + (column * rows)] = SumProducts<T, TArithmetic>(left + row, leftColumnStride, right + (column * rightColumnStride), shared, order, held);
+                }
+            }
+        }
+
+        // One element: its products block after block, each block's sum
+        // taken in the order's way from nothing, the first block's kept and
+        // each later one's added to the blocks' before it.
+        private static T SumProducts<T, TArithmetic>(T* left, long leftStride, T* right, long length, SummationOrder order, T* held)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var deepest = order.BlockDepth > 0 ? order.BlockDepth : Math.Max(length, 1);
+            var total = T.Zero;
+            for (long first = 0; first < length; first += deepest)
+            {
+                var ofBlock = SumBlock<T, TArithmetic>(left + (first * leftStride), leftStride, right + first, Math.Min(deepest, length - first), order, held);
+                total = first == 0 ? ofBlock : total + ofBlock;
+            }
+
+            return total;
+        }
+
+        /// <summary>Gives the sum of one block of an element's products, taken from nothing in the order's way.</summary>
+        /// <typeparam name="T">The type of an element.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The element's row of the first matrix, at the block's first step.</param>
+        /// <param name="leftStride">How many elements lie from one step of it to the next.</param>
+        /// <param name="right">The element's column of the second matrix, at the block's first step.</param>
+        /// <param name="depth">How many products the block holds.</param>
+        /// <param name="order">The order; its depth is the caller's to have divided the sum by.</param>
+        /// <param name="held">Room for 64 values, which a cascade holds its parts' sums in.</param>
+        /// <returns>The block's sum.</returns>
+        internal static T SumBlock<T, TArithmetic>(T* left, long leftStride, T* right, long depth, SummationOrder order, T* held)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var part = order.PartLength > 0 ? order.PartLength : depth;
+            return order.Kind == SummationKind.Cascade
+                ? SumCascade<T, TArithmetic>(left, leftStride, right, depth, part, held)
+                : SumTiers<T, TArithmetic>(left, leftStride, right, depth, part, order.Kind == SummationKind.Tiers ? order.GroupLength : depth);
+        }
+
+        // A block in parts and tiers: each part one sum from nothing; the
+        // parts of a group added one after another, and the groups likewise.
+        private static T SumTiers<T, TArithmetic>(T* left, long leftStride, T* right, long depth, long part, long group)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var ofBlock = T.Zero;
+            for (long outer = 0; outer < depth; outer += group)
+            {
+                var end = Math.Min(depth, outer + group);
+                var ofGroup = T.Zero;
+                for (var first = outer; first < end; first += part)
+                {
+                    var ofPart = SumPart<T, TArithmetic>(left, leftStride, right, first, Math.Min(end, first + part));
+                    ofGroup = first == outer ? ofPart : ofGroup + ofPart;
+                }
+
+                ofBlock = outer == 0 ? ofGroup : ofBlock + ofGroup;
+            }
+
+            return ofBlock;
+        }
+
+        // A block as a cascade: each part one sum from nothing, folded
+        // into the sums held of as many parts as a counter in binary
+        // carries, the earlier first; what is held at the end added from
+        // the longest held to the shortest.
+        private static T SumCascade<T, TArithmetic>(T* left, long leftStride, T* right, long depth, long part, T* held)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            long count = 0;
+            for (long first = 0; first < depth; first += part)
+            {
+                var ofPart = SumPart<T, TArithmetic>(left, leftStride, right, first, Math.Min(depth, first + part));
+                var level = 0;
+                for (var bits = count; (bits & 1) == 1; bits >>= 1, level++)
+                {
+                    ofPart = held[level] + ofPart;
+                }
+
+                held[level] = ofPart;
+                count++;
+            }
+
+            var top = BitOperations.Log2((ulong)count);
+            var ofBlock = held[top];
+            for (var below = top - 1; below >= 0; below--)
+            {
+                if (((count >> below) & 1) == 1)
+                {
+                    ofBlock += held[below];
+                }
+            }
+
+            return ofBlock;
+        }
+
+        // One part: its products added one after another, from nothing.
+        private static T SumPart<T, TArithmetic>(T* left, long leftStride, T* right, long first, long last)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var sum = T.Zero;
+            for (var step = first; step < last; step++)
+            {
+                sum = TArithmetic.MultiplyAdd(left[step * leftStride], right[step], sum);
+            }
+
+            return sum;
+        }
+    }
+
+    // The orders built: parts, tiers and cascades, their blocks added one
+    // after another. Compensation, and the order that keeps every error,
+    // come next; a caller that has one of them is told, and not given
+    // another order's bits in silence.
+    private static void RequireBuilt(SummationOrder order)
+    {
+        if (order.Kind == SummationKind.Compensated || order.CompensationBlockCount > 0)
+        {
+            throw new NotSupportedException($"The order {order} is not built yet: compensation is to come.");
+        }
+    }
+}

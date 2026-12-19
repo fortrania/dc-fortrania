@@ -10,19 +10,50 @@ namespace Fortrania.MicroKernelGenerator.Tests;
 /// </summary>
 public class MicroKernelSourceTests
 {
-    private const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs";
-
     [Fact]
     public void Write_WhenGivenTheRuntimesTiles_ShouldBeTheFileInTheTree()
     {
         // Arrange: line endings as git leaves them on this system.
-        var inTree = File.ReadAllText(GetPath(GeneratedFile)).ReplaceLineEndings("\n");
+        var inTree = File.ReadAllText(GetPath(MicroKernelSource.GeneratedFile)).ReplaceLineEndings("\n");
 
         // Act
         var written = MicroKernelSource.Write(MicroKernelShape.Tiles);
 
         // Assert
         inTree.ShouldBe(written, $"The micro-kernels are not what the generator writes; from the repository root: {MicroKernelSource.Command}");
+    }
+
+    [Fact]
+    public void Write_WhenGivenTheRuntimesTilesForOrders_ShouldBeTheFileInTheTree()
+    {
+        // Arrange: line endings as git leaves them on this system.
+        var inTree = File.ReadAllText(GetPath(OrderedMicroKernelSource.GeneratedFile)).ReplaceLineEndings("\n");
+
+        // Act
+        var written = OrderedMicroKernelSource.Write(MicroKernelShape.OrderedTiles, MicroKernelShape.OrderedInPlaceTiles);
+
+        // Assert
+        inTree.ShouldBe(written, $"The micro-kernels for orders are not what the generator writes; from the repository root: {OrderedMicroKernelSource.Command}");
+    }
+
+    [Fact]
+    public void Write_WhenGivenATileForOrders_ShouldWriteOneKernelForTiersAndOneForACascade()
+    {
+        // Arrange
+        var tile = new MicroKernelShape(MicroKernelShape.VectorKind.Wide, 2, 14);
+
+        // Act
+        var written = OrderedMicroKernelSource.Write([tile], [new MicroKernelShape(MicroKernelShape.VectorKind.Natural, 2, 4)]);
+
+        // Assert
+        written.ShouldContain("void AddTiersWide2By14<T, TArithmetic>(");
+        written.ShouldContain("void AddCascadeWide2By14<T, TArithmetic>(");
+        written.ShouldContain("s1x13 = TArithmetic.MultiplyAdd(a1, b13, s1x13);");
+        written.ShouldNotContain("s2x0");
+        written.ShouldNotContain("b14");
+        written.ShouldContain("void AddTiersInPlaceNatural2By4<T, TArithmetic>(");
+        written.ShouldContain("void AddCascadeInPlaceNatural1By1<T, TArithmetic>(");
+        written.ShouldContain("var b3 = new Vector<T>(right3[step]);");
     }
 
     [Fact]

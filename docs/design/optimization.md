@@ -233,6 +233,12 @@ products are exact, keep to strict arithmetic whatever is chosen.
   the platform rounds once all the same, in software and slower; the
   kernel's tests pass with no vectors at all, where it does so, and give
   the same bytes as with them.
+- **As first built, and what the routines given no order still do.** A
+  product the kernel dispatches now takes its level's order, [*A fused
+  product takes each sum in the order its level
+  names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names);
+  what follows is the one order there was before, which the measurements
+  below were made with.
 - **A long sum is taken in parts**: each block of the shared dimension,
   128 products, summed from nothing, and each part's sum then added to the
   sum of the parts before it. Fusing alone came no nearer the exact
@@ -324,8 +330,9 @@ pattern at either width, which a sum of the product's bytes showed.
 The first of what [`docs/planned/optimization.md`, *How near fused
 arithmetic comes: a level, and an order for each
 sum*](../planned/optimization.md#how-near-fused-arithmetic-comes-a-level-and-an-order-for-each-sum)
-plans. Built: the setting and the order's value. No routine takes them
-yet: the kernel's sums are still taken as above, whatever the level.
+plans. Built: the setting and the order's value, which the product of
+matrices takes, [*A fused product takes each sum in the order its level
+names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
 - **The level is `FortranArithmetic.Accuracy`**, read once beside the
   switch and from the same two places: the application's setting
@@ -355,3 +362,75 @@ yet: the kernel's sums are still taken as above, whatever the level.
   value; two dozen texts that are no code; each level's order at short
   and long sums; the setting before the variable, an empty one as
   unset, and what names no level refused with where it was said.
+
+## A fused product takes each sum in the order its level names
+
+`MATMUL` of reals under fused arithmetic. The order is
+`SummationOrder.Choose` of the process's level and the sum's length, as
+the section above has it, with two things still to come: the blocks are
+added one after another at every level, compensation not being built,
+and `Highest` takes `Higher`'s order. A routine handed an order that is
+not built refuses it, and gives no other order's bits in its place.
+
+- **The scalar backend is each order's definition**: an element's
+  products block after block, the first block's sum kept and each later
+  one's added; within a block, parts each summed from nothing, added one
+  after another, in groups for tiers, or folded as a counter in binary
+  carries for a cascade. The SIMD backend is held to its bytes.
+- **Two micro-kernels serve every order**, one for parts and tiers and
+  one for a cascade: the lengths of a part and of a group are arguments,
+  bounds of loops. `tools/microkernels` writes them, for each tile, into
+  `FortranKernel.OrderedMicroKernels.g.cs`. A block's last part goes from
+  the registers to the product, and a group's to the block's sum, never
+  by way of memory.
+- **A large product is packed and taken by a tile of 2 vectors of rows
+  by 14 columns** in vectors of 512 bits, 3 by 4 in narrower ones, in
+  blocks of 256 rows and of the order's depth, 256 for every level. The
+  first block's sums are stored and the product is never cleared.
+- **A tile the product's edge cuts is taken whole, apart.** The panels
+  are packed with zeros past the edge, the micro-kernel that takes every
+  other tile fills a tile of its own, and what the product has of it is
+  copied in before and out after. So an element at an edge has the order
+  of any other, and there is one micro-kernel for a kind of vector where
+  strict arithmetic's packing has four.
+- **A small product is read where it lies**, below 128 by 128 by 128
+  products: a tile of 2 vectors of rows by 4 columns, each column of the
+  second matrix by an address of its own, and the three shapes that take
+  what it leaves. Rows that fill no vector are padded with zeros to one,
+  on the stack, and taken as an edge is.
+- **The packed areas are one buffer, rented from the platform's pool.**
+  Taken anew for each call, memory of half a megabyte and more was asked
+  of the system every time, which made a product of 256 by 256 half as
+  slow again.
+- **Tested**: each path, packed and in place, of either kind of vector,
+  and the entry that chooses, against the scalar backend's bytes: for
+  the orders the levels take and for ragged ones, at sizes around the
+  tiles, parts, groups and blocks, in both precisions, with values that
+  are no number, infinite, or zeros of either sign; the tiers' cases
+  fail where the definition forgets its groups. And each level against
+  the exact referee: no further than strict arithmetic over the tests,
+  `High` within four fifths of `Normal`'s error at a thousand products,
+  `Higher` as near as `High`.
+
+How fast, against the fused product as it was, parts of 128 in blocks of
+128 by tiles of 4 by 6, in one process and in turn, as a ratio of time,
+less being faster; vectors of 512 bits:
+
+| Rows, columns, products summed | `Normal` | `High` | `Higher` |
+|---|---|---|---|
+| 1,024 by 1,020, 1,024 | 1.05 | 1.15 | 1.35 |
+| 256 by 252, 256 | 1.04 | 1.11 | 1.31 |
+| 128 by 126, 128 | 1.12 | 1.11 | 1.35 |
+| 64 by 56, 64 | 1.2 | 1.2 | 1.5 |
+| 20 by 20, 20 | 2.0 | 1.8 | 2.5 |
+| 8 by 8, 8 | 2.3 | 2.5 | 2.1 |
+
+- **What it was is `Normal`'s order but for the depth of a block**, so
+  `Normal` is the like for like: level with it from 128 rows up, where a
+  ratio so measured holds to about a twentieth.
+- **A very small product pays for the orders' machinery**: a tenth to
+  three tenths of a microsecond a call more than before, which is the
+  whole of its time doubled. Left to mend: a path for it of its own.
+- **The speed the plan measured is not here yet**: its faster packing
+  of the second matrix is still to be built, and the sizes are those of
+  one processor.
