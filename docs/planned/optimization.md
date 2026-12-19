@@ -834,6 +834,36 @@ and the routines of BLAS.
 | Floored | A level's nearness, and no bits | One that reorders as it likes, for threads say, and is tested to the floor |
 | Unrated | Nothing | Another library, taken as it is |
 
+- **A level promises its floor, and a plan promises bits.** Decided,
+  and to replace the rungs above for the built kernel as the plan
+  becomes a thing a context holds: an ordered kernel is then one that
+  works to a plan, and the plan says which bits.
+  - **A plan is a table of orders**: for an arithmetic, which order a
+    sum takes by its length, and by the product's rows and columns
+    where the table says so. Whoever works to one plan gets one result,
+    on any machine and in any version.
+  - **The plan a level comes to is built in, and is the same on every
+    machine** within one version: its choices are by constants, a
+    number of rows below which a sum is taken another way, and never by
+    what the machine has. A later version may give a level another
+    plan, and that breaks no promise; who wants one result across
+    versions keeps the plan in a file, below.
+  - **Choosing by the rows and columns as well as the length** lets a
+    product of few elements take its sums in several at once, as the
+    libraries it is set beside do, where one after another waits on the
+    arithmetic. A product then need not give the bits its parts give
+    worked out apart, across such a constant. A plan that chooses by
+    the length alone is to be had by asking, for whoever divides a
+    product among machines and joins the parts.
+  - **A plan tuned to the machine is asked for, for now**: the depth of
+    a block by its caches, say. It is to become what a context takes
+    unless told otherwise, as it is in other libraries, once plans can
+    be saved and given to every machine that is to agree.
+  - **The way of taking a sum that the built plans use is tuned to its
+    limit all the same**, so that whoever keeps to a plan that chooses
+    by length alone pays as little as that can cost.
+  - **The tests keep a plan in a file as what they hold results to**,
+    and the pipeline can then run other plans beside it.
 - **A context's plan is to be saved to a file, and taken from one.**
   Booked, and not built. For a result that is to be the same wherever
   it is worked out: on another machine, or in every process and on
