@@ -24,6 +24,9 @@ public unsafe class FortranKernelOrderedTests
 
         // Compensated from few blocks, so that sums of these tests are.
         "P7.k17.c3", "T3-12.k30.c2", "C3.k20.c2", "C8.k256.c2", "P128.k256.c8",
+
+        // Every error kept.
+        "D2",
     ];
 
     // Each way the SIMD backend can take a product in an order: by
@@ -31,7 +34,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Wide", "Natural", "InPlaceWide", "InPlaceNatural", "Small", "Entry"];
+    private static readonly string[] Vectors = ["Wide", "Natural", "InPlaceWide", "InPlaceNatural", "Small", "Dot2Wide", "Dot2Natural", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -198,10 +201,12 @@ public unsafe class FortranKernelOrderedTests
     [InlineData("Wide")]
     [InlineData("InPlaceWide")]
     [InlineData("Small")]
-    public void MultiplyOrdered_WhenTheSumIsCompensated_ShouldRefuseWhatOnlyTheEntryDoes(string path)
+    [InlineData("Wide", "D2")]
+    public void MultiplyOrdered_WhenTheSumIsCompensated_ShouldRefuseWhatOnlyTheEntryDoes(string path, string code = "P4.k4.c2")
     {
-        // Arrange: three blocks of four, compensated from two.
-        var order = SummationOrder.Parse("P4.k4.c2");
+        // Arrange: three blocks of four, compensated from two; or the
+        // order that keeps every error.
+        var order = SummationOrder.Parse(code);
         var values = new double[64];
         var workspace = stackalloc byte[4096];
 
@@ -228,13 +233,15 @@ public unsafe class FortranKernelOrderedTests
         }
     }
 
-    [Fact]
-    public void MultiplyMatrices_WhenACompensatedSumIsInfinite_ShouldGiveTheInfinityAndNoNotANumber()
+    [Theory]
+    [InlineData("P2.k2.c2")]
+    [InlineData("D2")]
+    public void MultiplyMatrices_WhenACompensatedSumIsInfinite_ShouldGiveTheInfinityAndNoNotANumber(string code)
     {
-        // Arrange: each block of two sums to the largest number, so the
-        // second addition overflows, and its rounding error is no number.
+        // Arrange: each two products sum to the largest number, so a later
+        // addition overflows, and its rounding error is no number.
         const int Shared = 6;
-        var order = SummationOrder.Parse("P2.k2.c2");
+        var order = SummationOrder.Parse(code);
         var left = new double[Shared];
         var right = new double[Shared];
         Array.Fill(left, double.MaxValue);
@@ -256,22 +263,6 @@ public unsafe class FortranKernelOrderedTests
         // Assert
         product[0].ShouldBe(double.PositiveInfinity);
         expected[0].ShouldBe(double.PositiveInfinity);
-    }
-
-    [Theory]
-    [InlineData("D2")]
-    public void MultiplyMatrices_WhenTheOrderKeepsEveryError_ShouldSayItIsNotBuilt(string order)
-    {
-        // Arrange
-        var values = new double[4];
-
-        // Act & Assert: told, and not given another order's bits in silence.
-        fixed (double* v = values)
-        {
-            var at = v;
-            Should.Throw<NotSupportedException>(() => FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(at, 2, at, 2, at, 1, 1, 1, SummationOrder.Parse(order)));
-            Should.Throw<NotSupportedException>(() => FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(at, 2, at, 2, at, 1, 1, 1, SummationOrder.Parse(order), null));
-        }
     }
 
     [Fact]
@@ -361,7 +352,24 @@ public unsafe class FortranKernelOrderedTests
         {
             // A sum that is compensated is the entry's to take: the routines
             // of one path each add blocks one after another, and refuse it.
-            if (vectors != "Entry" && order.IsCompensatedOver(shared))
+            if (vectors is "Dot2Wide" or "Dot2Natural")
+            {
+                // The routine of the order that keeps every error, in rows
+                // of either width, for that order alone.
+                if (order.Kind != SummationKind.Compensated)
+                {
+                    NativeMemory.AlignedFree(workspace);
+                    return;
+                }
+
+                FortranKernel.Simd.MultiplyDot2<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Dot2".Length..]), workspace);
+                FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared, order);
+                NativeMemory.AlignedFree(workspace);
+                MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
+                return;
+            }
+
+            if (vectors != "Entry" && (order.Kind == SummationKind.Compensated || order.IsCompensatedOver(shared)))
             {
                 NativeMemory.AlignedFree(workspace);
                 return;

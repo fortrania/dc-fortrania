@@ -367,10 +367,9 @@ names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
 `MATMUL` of reals under fused arithmetic. The order is
 `SummationOrder.Choose` of the process's level and the sum's length, as
-the section above has it, with one thing still to come: `Highest` takes
-`Higher`'s order, the order that keeps every error not being built. A
-routine handed an order that is not built refuses it, and gives no other
-order's bits in its place. The blocks' additions are compensated as the
+the section above has it; `Highest`'s is [*`Highest` keeps every
+rounding error of a sum*](#highest-keeps-every-rounding-error-of-a-sum).
+The blocks' additions are compensated as the
 levels ask, [*The adding of blocks is compensated in a long
 sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
 
@@ -548,3 +547,40 @@ Every level but `Highest` asks it from eight blocks on, 2,048 products:
 How much it costs, as a ratio of time to the same order without,
 vectors of 512 bits: 1.11 to 1.16 for `Normal`, 1.05 to 1.3 for `High`,
 1.01 to 1.1 for `Higher`, at 2,048 to 8,192 products summed.
+
+## `Highest` keeps every rounding error of a sum
+
+The order `D2`, Ogita, Rump and Oishi's Dot2: the last of the four
+levels.
+
+- **Each product's own rounding error is worked out**, exactly, by a
+  product and a sum in one rounding, the product subtracted from itself
+  unrounded; **and each addition's**, by Knuth's TwoSum. Both are added
+  to the errors so far, and the errors to the sum at the end. What is
+  left is the last rounding: as near as if the sum were taken in twice
+  the precision. On sums that cancel it keeps the digits every other
+  order loses.
+- **A sum that is an infinity or not a number is given as it is**, with
+  no error added, as a compensated one is.
+- **A sum is one chain from end to end, so it has no parts to choose**;
+  the product is still taken in blocks, of 256 products and 256 rows,
+  each element's sum so far kept in the product and its errors in a
+  matrix beside it from one block to the next, which changes no bit.
+- **Plain loops, a vector of rows at a time, four columns at once**, in
+  vectors of 512 bits where the platform uses them and then narrower.
+  Each block of the first matrix is copied together first: read where it
+  lies, a tall matrix gave a page of memory to almost every step, and
+  the product took twice as long.
+- **Its workspace is the matrix of errors and that block**, which the
+  plan asks for.
+- **Tested**: against the scalar backend's bytes at every shape of the
+  orders' tests and with every kind of value, in rows of either width
+  whatever the platform has; a sum that overflows gives the infinity;
+  and against the exact referee, a mean error within four fifths of
+  `Higher`'s on values of one sign and within half where they cancel,
+  and a largest error no larger.
+
+How fast: 8 to 11 times `Normal`'s time with vectors of 512 bits, 6 to
+10 with those the platform chooses; 3 to 4 at 8 by 8 by 8. A tile packed
+as the other levels' are came to 4 to 7 when it was tried, and is left
+to do.

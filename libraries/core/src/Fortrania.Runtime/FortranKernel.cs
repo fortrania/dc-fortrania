@@ -47,7 +47,7 @@ internal static unsafe partial class FortranKernel
         var hasVectors = Vector.IsHardwareAccelerated && Vector<T>.IsSupported;
         if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
-            var order = ChooseBuiltOrder(shared);
+            var order = SummationOrder.Choose(FortranArithmetic.Accuracy, (int)Math.Min(shared, int.MaxValue));
             return hasVectors ? Simd.PlanOrdered<T>(rows, columns, shared, order) : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
         }
 
@@ -83,6 +83,9 @@ internal static unsafe partial class FortranKernel
             case MatrixProductRoutine.OrderedScalar:
                 Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
                 break;
+            case MatrixProductRoutine.Dot2:
+                Simd.MultiplyDot2<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
+                break;
             case MatrixProductRoutine.OrderedCompensated:
                 Simd.MultiplyOrderedCompensated<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, workspace);
                 break;
@@ -98,16 +101,6 @@ internal static unsafe partial class FortranKernel
             default:
                 throw new ArgumentOutOfRangeException(nameof(plan), plan.Routine, null);
         }
-    }
-
-    // The order the process's level takes a sum of this length in, as far
-    // as it is built: the level that keeps every error takes the order of
-    // the one below it until its own is.
-    private static SummationOrder ChooseBuiltOrder(long shared)
-    {
-        var length = (int)Math.Min(shared, int.MaxValue);
-        var accuracy = FortranArithmetic.Accuracy == FusedArithmeticAccuracy.Highest ? FusedArithmeticAccuracy.Higher : FortranArithmetic.Accuracy;
-        return SummationOrder.Choose(accuracy, length);
     }
 
     /// <summary>

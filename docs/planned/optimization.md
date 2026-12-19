@@ -554,7 +554,7 @@ it. Decided: the levels, their names, and that a level is a floor. What
 each level runs is a draft from the measurements above, to be settled as
 it is built. Built: the setting, the order as a value, and the product of
 matrices in the orders of parts, tiers and a cascade, with their
-compensation; not yet the order that keeps every error, [`docs/design/optimization.md`, *A fused product takes
+compensation, and the order that keeps every error, [`docs/design/optimization.md`, *A fused product takes
 each sum in the order its level
 names*](../design/optimization.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
@@ -623,7 +623,7 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 | `Normal` | `P128.k256.c8`, and `P16` where it costs nothing | 1 | Nearer than both libraries of linear algebra, by up to three times |
 | `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About libgfortran, and nearer from 128 products on |
 | `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than libgfortran, but for a tie at sums of 32 to 48 |
-| `Highest` | `D2` | 4 to 7 | Every digit, on sums that cancel too |
+| `Highest` | `D2` | 4 to 7; 8 to 11 as first built | Every digit, on sums that cancel too |
 
 Every level but `Highest` was faster than libgfortran. Tiers of 8 and 64
 came within a twentieth to a tenth of
