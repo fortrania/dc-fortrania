@@ -16,7 +16,7 @@ var assembly = typeof(BenchmarkConfig).Assembly;
 if (args.Length == 0)
 {
     Console.WriteLine("Give one or more patterns over Class.Method, * for anything, to measure in pairs;");
-    Console.WriteLine($"or {AbsoluteSwitch} and BenchmarkDotNet's own arguments. The benchmarks:");
+    Console.WriteLine($"or {AbsoluteSwitch} and BenchmarkDotNet's own arguments; or {KernelRace.Word}, for the kernel's product of matrices against a saved build. The benchmarks:");
     foreach (var method in BenchmarkCatalog.ListMethods(assembly))
     {
         Console.WriteLine("  " + method);
@@ -40,6 +40,12 @@ foreach (var measured in new[] { assembly, typeof(Fortran).Assembly })
         Console.Error.WriteLine($"{measured.GetName().Name} was built without optimization. Run with -c Release.");
         return 1;
     }
+}
+
+// The race of the kernel's product of matrices has words of its own.
+if (args[0] is KernelRace.Word or KernelRace.ChildWord)
+{
+    return KernelRace.Run(args.AsSpan(1), isChild: args[0] == KernelRace.ChildWord);
 }
 
 var cases = BenchmarkCatalog.SetUp(assembly, args);
