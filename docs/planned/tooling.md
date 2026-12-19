@@ -69,6 +69,92 @@ the package. Left to do:
   another language of the platform can take them, which wants the
   translation written in that language or the files compiled apart;
   and what an editor sees of procedures that exist only after a build.
+  Thought further in [*FORTRAN written beside C#, and called from
+  it*](#fortran-written-beside-c-and-called-from-it).
+
+## FORTRAN written beside C#, and called from it
+
+Wanted, and not built: a formula of science written in FORTRAN, in a
+file of a C# project, and called from the project's C# as a method of
+its own. The package that translates as a project builds is the way in,
+[*Translating as a step of the build*](#translating-as-a-step-of-the-build);
+what is planned here is what lies between that and FORTRAN being as an
+extension of the language. No new language of the platform is planned,
+and no kind of project of its own: a project stays a C# project, which
+every tool opens.
+
+- **A method a caller of C# would write, beside the one the FORTRAN
+  has.** The translated method takes addresses, as the FORTRAN did. A
+  plugin of the translator is to write, for a library, a class of
+  extension methods on it, `FormulaeExtensions` for `Formulae`, each a
+  wrapper of one method of addresses: a value for a scalar the
+  procedure only reads, a span for an array, a function's result as its
+  own. So `planck(nu, t)` of a file of FORTRAN is
+  `formulae.Planck(nu, t)`. What a procedure reads and what it writes,
+  the `INTENT` of Fortran 90 says, and where it does not the analysis
+  does.
+  - **The caller still makes its context and takes the library from
+    it**, and calls the method on the library: whose memory, files and
+    clock a call uses stays the caller's to say, and nothing is shared
+    behind its back.
+  - **A procedure passed as an argument stays an address of a method**,
+    as the translated method takes it, unless a way to take a delegate
+    is found that costs a call nothing.
+  - **First for procedures whose arguments are scalars and arrays with
+    their intent said.** What falls outside keeps the method of
+    addresses alone.
+  - **The fuller layer**, for a library with conventions of its own, is
+    [`product.md`, *A managed layer made from a
+    description*](product.md#a-managed-layer-made-from-a-description).
+- **A class that wants no context made comes later, and with the
+  library handed to other languages.** Methods that are called with no
+  object, on a context the class keeps for each thread, are what a
+  caller of C or C++ expects of a library put in place of the FORTRAN
+  one, and are planned with that. A caller of C# has objects and is
+  given them. What is handed out as objects of the system, COM's, may
+  be objects there too.
+- **No settings file for the common case.** Every `.f` and `.f90` of
+  the project's folder is the project's FORTRAN, one library named for
+  the project, in its namespace; a settings file says otherwise where
+  one is wanted.
+- **An editor sees the procedures when a file is saved.** An editor
+  builds a project's design in the background and takes from it what
+  the compiler is to be given; the translation is to run there, and
+  hand it what it wrote, as the package for files that describe
+  messages does. So completion and the help for a call know a
+  procedure a moment after its file is saved, not at each key. A
+  comment above a procedure is to become the method's documentation,
+  so that what its author wrote of the formula is shown where it is
+  called.
+- **A debugger steps through the FORTRAN.** The C# written is to say,
+  line by line, which line of which file of FORTRAN it came from, by
+  the `#line` directive of C#: a breakpoint is then set in the FORTRAN,
+  a step goes from statement to statement of it, and what a failure
+  prints names its lines. The translator knows every statement's line.
+- **What the translator refuses is shown where it was written**: its
+  errors and warnings in the form a build's are given in, with the file
+  and the line, beside the file of them it writes already.
+- **FORTRAN calls C# by a procedure it declares.** The FORTRAN declares
+  what it wants, by an interface or `EXTERNAL`, as it would a procedure
+  of any other file; the translator writes a partial method of that
+  shape, with no body; and the C# of the project gives it one, or is
+  refused by its own compiler. Each language's tools then check their
+  own half, and neither need know the other.
+- **Writing FORTRAN is the editors' own to help with**: their
+  extensions for the language complete it, find its names and check it,
+  whatever compiles the file. Nothing of that kind is planned here.
+- **Later, if a save is not soon enough**: the translation run inside
+  the C# compiler, by what the platform calls a source generator, which
+  wants the translator built for an older standard of the platform and
+  able to translate a little at a time. And a writer of the platform's
+  own instructions in place of C#, which is planned for other reasons:
+  [`product.md`](product.md).
+
+In this order, each of use without the next: the extension methods a
+caller would write; files with no settings, seen by an editor on a save;
+the debugger's lines and the errors' places; procedures of C# that
+FORTRAN declares. The class that wants no context is not of this order:
+it comes with the library handed to other languages.
 
 ## Conformance against a reference compiler: what is left
 
