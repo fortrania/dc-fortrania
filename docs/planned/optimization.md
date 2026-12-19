@@ -790,6 +790,45 @@ and the routines of BLAS.
   enough taken from the arena of a call's buffers; and a library asking
   for its arena's first block large enough to hold it, where the sizes
   are known as it is translated.
+- **A context is to say which kernel works for it, and how, when it is
+  made.** Booked, and not built: no interface is written until a second
+  kernel, or the kernel's moving to a library of its own, gives it a
+  shape.
+  - **Fixed for the context's life**: the kernel, the level of fused
+    arithmetic for the kernel's routines, the threads, and what of the
+    topology a host overrides. Whoever wants another makes another
+    context. So everything is checked once, as the context is made, and
+    a combination that cannot hold is refused there.
+  - **The kernel is a collaborator of the context's**, as its clock, its
+    heap and its files are, the built one where none is given: a host
+    might give one that calls another library of linear algebra, or one
+    that works on a device beside the processor. Since generated code
+    reaches the kernel through the context alone, it is one call that
+    changes.
+  - **The arithmetic stays the program's two, and a kernel says what it
+    promises**, on a ladder of four, in the table below.
+  - **There is no strict kernel that is unrated**: strict arithmetic is
+    a definition and not a quality, and a kernel gives its bits or is
+    not strict.
+  - **Strict arithmetic asks a strict kernel; fused arithmetic asks an
+    ordered one, and for now takes no other.** Floored and unrated
+    kernels are left room for and not supported: a floored one would be
+    taken where a host does not ask for one result everywhere, and an
+    unrated one only where the host says in so many words that it takes
+    that kernel's own nearness. What a device or another library gives
+    is then a matter of which rung it stands on, and never of what it
+    is.
+  - **A context's arithmetic is not the process's to split**: generated
+    code has the process's choice written into it. A context's own level
+    is for the kernel's routines.
+
+| A kernel that is | Promises | As |
+|---|---|---|
+| Strict | The textbook's bits | The built kernel under strict arithmetic |
+| Ordered | The bits of the `SummationOrder` it is given, so a level's nearness too, and one result wherever it runs | The built kernel under fused arithmetic; a kernel for a device written to the same orders |
+| Floored | A level's nearness, and no bits | One that reorders as it likes, for threads say, and is tested to the floor |
+| Unrated | Nothing | Another library, taken as it is |
+
 - **The translator says what, and the runtime how.** Its part is idiom
   recognition, as LLVM's recognition of loops that are a copy or a
   fill: a loop or an array statement that is a dot product,
