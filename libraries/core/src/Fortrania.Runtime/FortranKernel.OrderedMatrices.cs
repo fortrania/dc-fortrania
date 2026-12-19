@@ -96,7 +96,7 @@ internal static unsafe partial class FortranKernel
         internal static MatrixProductPlan PlanOrdered<T>(long rows, long columns, long shared, SummationOrder order)
             where T : unmanaged, INumber<T>
         {
-            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            var vectors = FortranKernelVectors.HasWide<T>() ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
             if (order.Kind == SummationKind.Compensated)
             {
                 return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
