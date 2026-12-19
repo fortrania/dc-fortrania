@@ -430,9 +430,10 @@ less being faster; vectors of 512 bits:
 - **What it was is `Normal`'s order but for the depth of a block**, so
   `Normal` is the like for like: level with it from 128 rows up, where a
   ratio so measured holds to about a twentieth.
-- **A very small product pays for the orders' machinery**: a tenth to
-  three tenths of a microsecond a call more than before, which is the
-  whole of its time doubled. Left to mend: a path for it of its own.
+- **A very small product paid for the orders' machinery**, a tenth to
+  three tenths of a microsecond a call, the whole of its time doubled,
+  as the last two rows show; mended since, [*A very small product is
+  taken by plain loops*](#a-very-small-product-is-taken-by-plain-loops).
 - **The speed the plan measured is not here yet**: its faster packing
   of the second matrix is still to be built, and the sizes are those of
   one processor.
@@ -468,3 +469,43 @@ less being faster; vectors of 512 bits:
   plan asks, counted as the kernel's, and serves the next product
   without the heap being asked again; a larger product replaces it by a
   larger, which a smaller one then uses.
+
+## A very small product is taken by plain loops
+
+A fused product of up to 24 by 24 by 24 products, where its order
+allows.
+
+- **A short sum's order is its parts added one after another**: one
+  block; within it one group of tiers; or a cascade of three parts at
+  most, which a cascade folds in that very order. `IsPartsInTurn` says
+  so of an order and a length: up to 256 products at `Normal`, 64 at
+  `High`, 24 at `Higher`.
+- **Such a product needs no tile, no scratch and no padding**, which
+  were most of its time: `MultiplyOrderedSmall` is loops, a vector of
+  rows at a time and then single rows, each sum a part at a time. It
+  gives the order's bits, held to the scalar backend's as every other
+  path is.
+- **Four columns are taken at once.** One sum under way waits out each
+  operation before the next begins, and a product of 16 by 16 by 16
+  took four times as long that way as with four.
+- **Tested**: against the scalar backend's bytes wherever the order
+  allows it, and by the entry that chooses; where an order is its parts
+  one after another and where not, at each edge. A cascade of four
+  parts let through fails five cases.
+
+Against the fused product as it was, as a ratio of time; vectors as the
+platform chooses them, of 256 bits, and of 512:
+
+| Rows, columns, products summed | `Normal`, 256 | `Higher`, 256 | `Normal`, 512 | `Higher`, 512 |
+|---|---|---|---|---|
+| 3 by 3, 3 | 1.3 | 1.3 | 0.9 | 0.9 |
+| 4 by 4, 4 | 1.3 | 1.2 | 0.8 | 0.7 |
+| 8 by 8, 8 | 1.1 | 1.0 | 1.1 | 1.1 |
+| 16 by 16, 16 | 1.05 | 1.1 | 1.8 | 1.9 |
+| 20 by 20, 20 | 1.1 | 1.2 | 1.5 | 1.7 |
+| 24 by 20, 20 | 1.1 | 1.25 | 1.9 | 2.0 |
+
+A ratio at these sizes holds to a fifth or so: a product of 3 by 3 is a
+tenth of a microsecond. With vectors of 512 bits the rows are still
+taken 256 bits at a time here, where what was there took them 512 at a
+time; left as it is until such products are met.
