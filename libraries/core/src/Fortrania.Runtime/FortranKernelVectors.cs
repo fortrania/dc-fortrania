@@ -45,8 +45,7 @@ internal static class FortranKernelVectors
     /// <summary>Gets the most bits a vector of the kernel's may have: every width the processor has, where no host said less.</summary>
     internal static int MaxBitWidth { get; } = ChooseMaxBitWidth(
         AppContext.GetData(SettingName) as string,
-        Environment.GetEnvironmentVariable(EnvironmentVariableName),
-        Vector<byte>.Count * 8);
+        Environment.GetEnvironmentVariable(EnvironmentVariableName));
 
     /// <summary>Gets a value indicating whether the kernel takes vectors of 512 bits: the processor has them, or the platform uses them of itself, and no host said narrower.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
@@ -58,12 +57,30 @@ internal static class FortranKernelVectors
     /// <typeparam name="T">The type of an element.</typeparam>
     /// <returns>Whether the platform has vectors of the type and no host said narrower than any vector is.</returns>
     internal static bool HasAny<T>() =>
-        MaxBitWidth >= NarrowestVector && Vector.IsHardwareAccelerated && Vector<T>.IsSupported;
+        MaxBitWidth >= NarrowestVector && Vector128.IsHardwareAccelerated && Vector128<T>.IsSupported;
+
+    /// <summary>Chooses the vectors the micro-kernels work in: the widest the processor has that no host said narrower than.</summary>
+    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <returns>
+    /// The kind; the narrowest where the processor has none, since a routine
+    /// of vectors runs without them too, slowly, and whether to take one at
+    /// all is <see cref="HasAny{T}"/>'s to say.
+    /// </returns>
+    internal static MicroKernelShape.VectorKind ChooseKind<T>()
+    {
+        if (HasWide<T>())
+        {
+            return MicroKernelShape.VectorKind.Bits512;
+        }
+
+        return MaxBitWidth >= 256 && Vector256.IsHardwareAccelerated && Vector256<T>.IsSupported
+            ? MicroKernelShape.VectorKind.Bits256
+            : MicroKernelShape.VectorKind.Bits128;
+    }
 
     /// <summary>Decides the most bits a vector may have from what the application and the environment say.</summary>
     /// <param name="configured">The application's setting, or nothing where it has none.</param>
     /// <param name="environment">The environment variable's value, or nothing where it is unset.</param>
-    /// <param name="platformBitWidth">The bits of the vectors whose width is the platform's to choose, which the kernel's narrower routines are written in.</param>
     /// <returns>
     /// What the one that says gives, the setting first, as a whole number
     /// of bits; every width, as the largest number there is, where neither
@@ -71,13 +88,8 @@ internal static class FortranKernelVectors
     /// compares one number and never asks whether one was given. Zero is
     /// a number as any other: no bits, and so no vector.
     /// </returns>
-    /// <exception cref="InvalidOperationException">
-    /// The one that says gives no whole number of bits; or gives a width
-    /// from the narrowest vector up but below the platform's own, which
-    /// the kernel has no routine for yet. Below the narrowest vector is
-    /// taken: one element at a time.
-    /// </exception>
-    internal static int ChooseMaxBitWidth(string? configured, string? environment, int platformBitWidth)
+    /// <exception cref="InvalidOperationException">The one that says gives no whole number of bits.</exception>
+    internal static int ChooseMaxBitWidth(string? configured, string? environment)
     {
         var (text, source) = string.IsNullOrEmpty(configured) ? (environment, EnvironmentVariableName) : (configured, SettingName);
         if (string.IsNullOrEmpty(text))
@@ -85,17 +97,8 @@ internal static class FortranKernelVectors
             return int.MaxValue;
         }
 
-        if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var bits))
-        {
-            throw new InvalidOperationException($"{source} is '{text}', which is no whole number of bits.");
-        }
-
-        if (bits >= NarrowestVector && bits < platformBitWidth)
-        {
-            throw new InvalidOperationException(
-                $"{source} is {bits}, narrower than the platform's vectors of {platformBitWidth} bits, which the kernel has no routines for yet. Give {platformBitWidth} or more, or less than {NarrowestVector} for one element at a time.");
-        }
-
-        return bits;
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var bits)
+            ? bits
+            : throw new InvalidOperationException($"{source} is '{text}', which is no whole number of bits.");
     }
 }

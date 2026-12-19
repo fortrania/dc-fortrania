@@ -637,17 +637,14 @@ since.
   number and never asks whether one was given. Zero is a number as any
   other: no bits, and so no vector.
   - **512 or more**: vectors of 512 bits where the processor has them.
-  - **The width of the platform's own vectors, 256 here, up to 512**:
-    those, which is what the platform's preference gave before.
+  - **256 up to 512**: vectors of 256 bits where it has those.
+  - **128 up to 256**: vectors of 128 bits, which every processor of
+    the x64 and Arm64 architectures has, so that the micro-kernels a
+    processor of Arm takes can be tried on any machine.
   - **Less than 128, zero among them**: no vector at all, the scalar
     backend, one element at a time: every arithmetic's definition, for
     finding where a result comes from, without turning off the
     platform's own use of the processor for the whole process.
-  - **128 or more, but below the platform's own width**: refused, with
-    the reason, since the kernel's narrower routines are written in the
-    platform's vectors, whose width is not the kernel's to choose.
-    Routines of 256 and of 128 bits written as such are planned, and
-    with them the routines a processor of ARM takes can be tried here.
   - **What is no whole number of bits** is refused where it was said.
 
   It changes speed and never a bit. It is to become a context's, with
@@ -660,7 +657,29 @@ since.
   0.42 to 0.58 for every arithmetic at 64 by 56 by 64 and at 256 by 252
   by 256; the same at 8 by 8 by 8, which takes no vector so wide, but
   for `Highest`, 0.77.
-- **Tested**: how the setting and the variable are read, what is
-  refused, and what a platform of vectors of 128 bits takes; that with
-  nothing set the kernel follows the processor. Every routine's bytes
-  are held in vectors of either width whatever the machine, as before.
+- **The micro-kernels are written for each width by name**, 128, 256
+  and 512 bits, by the generator, from one text in which only the
+  number in the vectors' names differs; `MicroKernelShape` lists the
+  tile of each. Before, the narrower ones were written in the vectors
+  whose width the platform chooses, so a width could not be asked for,
+  nor the 128 bits of Arm tried on a machine of 256. The loops that are
+  no micro-kernel, those of a small product, of the strict tiles and of
+  `Highest`, are still in the platform's own vectors below 512 bits,
+  and are to follow.
+  - **At 256 bits the tile stays 3 vectors of rows by 4 columns.** On a
+    processor of 256 bits a routine has 16 registers, and 12 sums, the
+    3 vectors read of the first matrix and one value of the second fill
+    them. Tried against it with the platform held to such a processor's
+    instructions, a fused product of 256 by 252 by 256: 2 by 6 took
+    1.05 times as long, 4 by 3 from 1.04 to 1.18, and 1 by 12 from 1.15
+    to 1.22. The tile of 512 bits, 2 by 14, has 32 registers to fill.
+  - **At 128 bits the tile is the same, and is not measured**: a
+    processor of Arm64 has 32 registers and may want a larger one,
+    which is for a machine of that kind to say.
+  - **Nothing changed in speed or in bits** at 256 bits by the race of
+    the benchmarks tool, the build before against the build after,
+    every ratio from 0.99 to 1.02 and every mean error the same.
+- **Tested**: how the setting and the variable are read and what is
+  refused; that with nothing set the kernel follows the processor.
+  Every routine's bytes are held to the scalar backend's in
+  micro-kernels of each of the three widths, whatever the machine.

@@ -27,11 +27,14 @@ internal static unsafe partial class FortranKernel
         {
             switch (vectors)
             {
-                case MicroKernelShape.VectorKind.Wide:
-                    AddWide4By6<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits512:
+                    Add4By6Of512<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
-                case MicroKernelShape.VectorKind.Natural:
-                    AddNatural3By4<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits256:
+                    Add3By4Of256<T, TArithmetic>(left, right, product, productStride, height, depth);
+                    return;
+                case MicroKernelShape.VectorKind.Bits128:
+                    Add3By4Of128<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(vectors));
@@ -46,11 +49,14 @@ internal static unsafe partial class FortranKernel
         {
             switch (vectors)
             {
-                case MicroKernelShape.VectorKind.Wide:
-                    AddWide1By6<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits512:
+                    Add1By6Of512<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
-                case MicroKernelShape.VectorKind.Natural:
-                    AddNatural1By4<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits256:
+                    Add1By4Of256<T, TArithmetic>(left, right, product, productStride, height, depth);
+                    return;
+                case MicroKernelShape.VectorKind.Bits128:
+                    Add1By4Of128<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(vectors));
@@ -65,11 +71,14 @@ internal static unsafe partial class FortranKernel
         {
             switch (vectors)
             {
-                case MicroKernelShape.VectorKind.Wide:
-                    AddWide4By1<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits512:
+                    Add4By1Of512<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
-                case MicroKernelShape.VectorKind.Natural:
-                    AddNatural3By1<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits256:
+                    Add3By1Of256<T, TArithmetic>(left, right, product, productStride, height, depth);
+                    return;
+                case MicroKernelShape.VectorKind.Bits128:
+                    Add3By1Of128<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(vectors));
@@ -84,18 +93,21 @@ internal static unsafe partial class FortranKernel
         {
             switch (vectors)
             {
-                case MicroKernelShape.VectorKind.Wide:
-                    AddWide1By1<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits512:
+                    Add1By1Of512<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
-                case MicroKernelShape.VectorKind.Natural:
-                    AddNatural1By1<T, TArithmetic>(left, right, product, productStride, height, depth);
+                case MicroKernelShape.VectorKind.Bits256:
+                    Add1By1Of256<T, TArithmetic>(left, right, product, productStride, height, depth);
+                    return;
+                case MicroKernelShape.VectorKind.Bits128:
+                    Add1By1Of128<T, TArithmetic>(left, right, product, productStride, height, depth);
                     return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(vectors));
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 4 vectors of rows by 6 columns at a time, in <c>Vector512&lt;T&gt;</c>: <c>Wide4By6</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 4 vectors of rows by 6 columns at a time, in <c>Vector512&lt;T&gt;</c>: <c>4By6Of512</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 6 values a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -103,7 +115,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddWide4By6<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add4By6Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -203,7 +215,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 6 columns at a time, in <c>Vector512&lt;T&gt;</c>: <c>Wide1By6</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 6 columns at a time, in <c>Vector512&lt;T&gt;</c>: <c>1By6Of512</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 6 values a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -211,7 +223,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddWide1By6<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add1By6Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -254,7 +266,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 4 vectors of rows by 1 column at a time, in <c>Vector512&lt;T&gt;</c>: <c>Wide4By1</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 4 vectors of rows by 1 column at a time, in <c>Vector512&lt;T&gt;</c>: <c>4By1Of512</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 1 value a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -262,7 +274,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddWide4By1<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add4By1Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -297,7 +309,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 1 column at a time, in <c>Vector512&lt;T&gt;</c>: <c>Wide1By1</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 1 column at a time, in <c>Vector512&lt;T&gt;</c>: <c>1By1Of512</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 1 value a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -305,7 +317,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddWide1By1<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add1By1Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -328,7 +340,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 3 vectors of rows by 4 columns at a time, in <c>Vector&lt;T&gt;</c>: <c>Natural3By4</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 3 vectors of rows by 4 columns at a time, in <c>Vector256&lt;T&gt;</c>: <c>3By4Of256</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 4 values a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -336,47 +348,47 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddNatural3By4<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add3By4Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var lanes = Vector<T>.Count;
+            var lanes = Vector256<T>.Count;
             var tall = 3 * lanes;
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = Vector.Load(at);
-                var s1x0 = Vector.Load(at + (1 * lanes));
-                var s2x0 = Vector.Load(at + (2 * lanes));
-                var s0x1 = Vector.Load(at + (1 * productStride));
-                var s1x1 = Vector.Load(at + (1 * lanes) + (1 * productStride));
-                var s2x1 = Vector.Load(at + (2 * lanes) + (1 * productStride));
-                var s0x2 = Vector.Load(at + (2 * productStride));
-                var s1x2 = Vector.Load(at + (1 * lanes) + (2 * productStride));
-                var s2x2 = Vector.Load(at + (2 * lanes) + (2 * productStride));
-                var s0x3 = Vector.Load(at + (3 * productStride));
-                var s1x3 = Vector.Load(at + (1 * lanes) + (3 * productStride));
-                var s2x3 = Vector.Load(at + (2 * lanes) + (3 * productStride));
+                var s0x0 = Vector256.Load(at);
+                var s1x0 = Vector256.Load(at + (1 * lanes));
+                var s2x0 = Vector256.Load(at + (2 * lanes));
+                var s0x1 = Vector256.Load(at + (1 * productStride));
+                var s1x1 = Vector256.Load(at + (1 * lanes) + (1 * productStride));
+                var s2x1 = Vector256.Load(at + (2 * lanes) + (1 * productStride));
+                var s0x2 = Vector256.Load(at + (2 * productStride));
+                var s1x2 = Vector256.Load(at + (1 * lanes) + (2 * productStride));
+                var s2x2 = Vector256.Load(at + (2 * lanes) + (2 * productStride));
+                var s0x3 = Vector256.Load(at + (3 * productStride));
+                var s1x3 = Vector256.Load(at + (1 * lanes) + (3 * productStride));
+                var s2x3 = Vector256.Load(at + (2 * lanes) + (3 * productStride));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 4)
                 {
-                    var a0 = Vector.Load(a);
-                    var a1 = Vector.Load(a + (1 * lanes));
-                    var a2 = Vector.Load(a + (2 * lanes));
-                    var b0 = new Vector<T>(b[0]);
+                    var a0 = Vector256.Load(a);
+                    var a1 = Vector256.Load(a + (1 * lanes));
+                    var a2 = Vector256.Load(a + (2 * lanes));
+                    var b0 = Vector256.Create(b[0]);
                     s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
                     s1x0 = TArithmetic.MultiplyAdd(a1, b0, s1x0);
                     s2x0 = TArithmetic.MultiplyAdd(a2, b0, s2x0);
-                    var b1 = new Vector<T>(b[1]);
+                    var b1 = Vector256.Create(b[1]);
                     s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
                     s1x1 = TArithmetic.MultiplyAdd(a1, b1, s1x1);
                     s2x1 = TArithmetic.MultiplyAdd(a2, b1, s2x1);
-                    var b2 = new Vector<T>(b[2]);
+                    var b2 = Vector256.Create(b[2]);
                     s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
                     s1x2 = TArithmetic.MultiplyAdd(a1, b2, s1x2);
                     s2x2 = TArithmetic.MultiplyAdd(a2, b2, s2x2);
-                    var b3 = new Vector<T>(b[3]);
+                    var b3 = Vector256.Create(b[3]);
                     s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
                     s1x3 = TArithmetic.MultiplyAdd(a1, b3, s1x3);
                     s2x3 = TArithmetic.MultiplyAdd(a2, b3, s2x3);
@@ -397,7 +409,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 4 columns at a time, in <c>Vector&lt;T&gt;</c>: <c>Natural1By4</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 4 columns at a time, in <c>Vector256&lt;T&gt;</c>: <c>1By4Of256</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 4 values a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -405,31 +417,31 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddNatural1By4<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add1By4Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var lanes = Vector<T>.Count;
+            var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = Vector.Load(at);
-                var s0x1 = Vector.Load(at + (1 * productStride));
-                var s0x2 = Vector.Load(at + (2 * productStride));
-                var s0x3 = Vector.Load(at + (3 * productStride));
+                var s0x0 = Vector256.Load(at);
+                var s0x1 = Vector256.Load(at + (1 * productStride));
+                var s0x2 = Vector256.Load(at + (2 * productStride));
+                var s0x3 = Vector256.Load(at + (3 * productStride));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 4)
                 {
-                    var a0 = Vector.Load(a);
-                    var b0 = new Vector<T>(b[0]);
+                    var a0 = Vector256.Load(a);
+                    var b0 = Vector256.Create(b[0]);
                     s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
-                    var b1 = new Vector<T>(b[1]);
+                    var b1 = Vector256.Create(b[1]);
                     s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
-                    var b2 = new Vector<T>(b[2]);
+                    var b2 = Vector256.Create(b[2]);
                     s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
-                    var b3 = new Vector<T>(b[3]);
+                    var b3 = Vector256.Create(b[3]);
                     s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
                 }
 
@@ -440,7 +452,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 3 vectors of rows by 1 column at a time, in <c>Vector&lt;T&gt;</c>: <c>Natural3By1</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 3 vectors of rows by 1 column at a time, in <c>Vector256&lt;T&gt;</c>: <c>3By1Of256</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 1 value a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -448,26 +460,26 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddNatural3By1<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add3By1Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var lanes = Vector<T>.Count;
+            var lanes = Vector256<T>.Count;
             var tall = 3 * lanes;
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = Vector.Load(at);
-                var s1x0 = Vector.Load(at + (1 * lanes));
-                var s2x0 = Vector.Load(at + (2 * lanes));
+                var s0x0 = Vector256.Load(at);
+                var s1x0 = Vector256.Load(at + (1 * lanes));
+                var s2x0 = Vector256.Load(at + (2 * lanes));
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 1)
                 {
-                    var a0 = Vector.Load(a);
-                    var a1 = Vector.Load(a + (1 * lanes));
-                    var a2 = Vector.Load(a + (2 * lanes));
-                    var b0 = new Vector<T>(b[0]);
+                    var a0 = Vector256.Load(a);
+                    var a1 = Vector256.Load(a + (1 * lanes));
+                    var a2 = Vector256.Load(a + (2 * lanes));
+                    var b0 = Vector256.Create(b[0]);
                     s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
                     s1x0 = TArithmetic.MultiplyAdd(a1, b0, s1x0);
                     s2x0 = TArithmetic.MultiplyAdd(a2, b0, s2x0);
@@ -479,7 +491,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 1 column at a time, in <c>Vector&lt;T&gt;</c>: <c>Natural1By1</c>.</summary>
+        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 1 column at a time, in <c>Vector256&lt;T&gt;</c>: <c>1By1Of256</c>.</summary>
         /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
         /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 1 value a step.</param>
         /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
@@ -487,22 +499,204 @@ internal static unsafe partial class FortranKernel
         /// <param name="height">How many rows to take, a whole number of tiles.</param>
         /// <param name="depth">How many steps of the shared dimension the block holds.</param>
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-        internal static void AddNatural1By1<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+        internal static void Add1By1Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var lanes = Vector<T>.Count;
+            var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
             for (var row = 0; row + tall <= height; row += tall)
             {
                 var at = product + row;
-                var s0x0 = Vector.Load(at);
+                var s0x0 = Vector256.Load(at);
                 var a = left + ((long)row * depth);
                 var b = right;
                 for (var step = 0; step < depth; step++, a += tall, b += 1)
                 {
-                    var a0 = Vector.Load(a);
-                    var b0 = new Vector<T>(b[0]);
+                    var a0 = Vector256.Load(a);
+                    var b0 = Vector256.Create(b[0]);
+                    s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                }
+
+                s0x0.Store(at);
+            }
+        }
+
+        /// <summary>Adds the products of one block to a tile of 3 vectors of rows by 4 columns at a time, in <c>Vector128&lt;T&gt;</c>: <c>3By4Of128</c>.</summary>
+        /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
+        /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 4 values a step.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void Add3By4Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var tall = 3 * lanes;
+            for (var row = 0; row + tall <= height; row += tall)
+            {
+                var at = product + row;
+                var s0x0 = Vector128.Load(at);
+                var s1x0 = Vector128.Load(at + (1 * lanes));
+                var s2x0 = Vector128.Load(at + (2 * lanes));
+                var s0x1 = Vector128.Load(at + (1 * productStride));
+                var s1x1 = Vector128.Load(at + (1 * lanes) + (1 * productStride));
+                var s2x1 = Vector128.Load(at + (2 * lanes) + (1 * productStride));
+                var s0x2 = Vector128.Load(at + (2 * productStride));
+                var s1x2 = Vector128.Load(at + (1 * lanes) + (2 * productStride));
+                var s2x2 = Vector128.Load(at + (2 * lanes) + (2 * productStride));
+                var s0x3 = Vector128.Load(at + (3 * productStride));
+                var s1x3 = Vector128.Load(at + (1 * lanes) + (3 * productStride));
+                var s2x3 = Vector128.Load(at + (2 * lanes) + (3 * productStride));
+                var a = left + ((long)row * depth);
+                var b = right;
+                for (var step = 0; step < depth; step++, a += tall, b += 4)
+                {
+                    var a0 = Vector128.Load(a);
+                    var a1 = Vector128.Load(a + (1 * lanes));
+                    var a2 = Vector128.Load(a + (2 * lanes));
+                    var b0 = Vector128.Create(b[0]);
+                    s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                    s1x0 = TArithmetic.MultiplyAdd(a1, b0, s1x0);
+                    s2x0 = TArithmetic.MultiplyAdd(a2, b0, s2x0);
+                    var b1 = Vector128.Create(b[1]);
+                    s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                    s1x1 = TArithmetic.MultiplyAdd(a1, b1, s1x1);
+                    s2x1 = TArithmetic.MultiplyAdd(a2, b1, s2x1);
+                    var b2 = Vector128.Create(b[2]);
+                    s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                    s1x2 = TArithmetic.MultiplyAdd(a1, b2, s1x2);
+                    s2x2 = TArithmetic.MultiplyAdd(a2, b2, s2x2);
+                    var b3 = Vector128.Create(b[3]);
+                    s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                    s1x3 = TArithmetic.MultiplyAdd(a1, b3, s1x3);
+                    s2x3 = TArithmetic.MultiplyAdd(a2, b3, s2x3);
+                }
+
+                s0x0.Store(at);
+                s1x0.Store(at + (1 * lanes));
+                s2x0.Store(at + (2 * lanes));
+                s0x1.Store(at + (1 * productStride));
+                s1x1.Store(at + (1 * lanes) + (1 * productStride));
+                s2x1.Store(at + (2 * lanes) + (1 * productStride));
+                s0x2.Store(at + (2 * productStride));
+                s1x2.Store(at + (1 * lanes) + (2 * productStride));
+                s2x2.Store(at + (2 * lanes) + (2 * productStride));
+                s0x3.Store(at + (3 * productStride));
+                s1x3.Store(at + (1 * lanes) + (3 * productStride));
+                s2x3.Store(at + (2 * lanes) + (3 * productStride));
+            }
+        }
+
+        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 4 columns at a time, in <c>Vector128&lt;T&gt;</c>: <c>1By4Of128</c>.</summary>
+        /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
+        /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 4 values a step.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void Add1By4Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var tall = 1 * lanes;
+            for (var row = 0; row + tall <= height; row += tall)
+            {
+                var at = product + row;
+                var s0x0 = Vector128.Load(at);
+                var s0x1 = Vector128.Load(at + (1 * productStride));
+                var s0x2 = Vector128.Load(at + (2 * productStride));
+                var s0x3 = Vector128.Load(at + (3 * productStride));
+                var a = left + ((long)row * depth);
+                var b = right;
+                for (var step = 0; step < depth; step++, a += tall, b += 4)
+                {
+                    var a0 = Vector128.Load(a);
+                    var b0 = Vector128.Create(b[0]);
+                    s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                    var b1 = Vector128.Create(b[1]);
+                    s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                    var b2 = Vector128.Create(b[2]);
+                    s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                    var b3 = Vector128.Create(b[3]);
+                    s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                }
+
+                s0x0.Store(at);
+                s0x1.Store(at + (1 * productStride));
+                s0x2.Store(at + (2 * productStride));
+                s0x3.Store(at + (3 * productStride));
+            }
+        }
+
+        /// <summary>Adds the products of one block to a tile of 3 vectors of rows by 1 column at a time, in <c>Vector128&lt;T&gt;</c>: <c>3By1Of128</c>.</summary>
+        /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
+        /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 1 value a step.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void Add3By1Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var tall = 3 * lanes;
+            for (var row = 0; row + tall <= height; row += tall)
+            {
+                var at = product + row;
+                var s0x0 = Vector128.Load(at);
+                var s1x0 = Vector128.Load(at + (1 * lanes));
+                var s2x0 = Vector128.Load(at + (2 * lanes));
+                var a = left + ((long)row * depth);
+                var b = right;
+                for (var step = 0; step < depth; step++, a += tall, b += 1)
+                {
+                    var a0 = Vector128.Load(a);
+                    var a1 = Vector128.Load(a + (1 * lanes));
+                    var a2 = Vector128.Load(a + (2 * lanes));
+                    var b0 = Vector128.Create(b[0]);
+                    s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                    s1x0 = TArithmetic.MultiplyAdd(a1, b0, s1x0);
+                    s2x0 = TArithmetic.MultiplyAdd(a2, b0, s2x0);
+                }
+
+                s0x0.Store(at);
+                s1x0.Store(at + (1 * lanes));
+                s2x0.Store(at + (2 * lanes));
+            }
+        }
+
+        /// <summary>Adds the products of one block to a tile of 1 vector of rows by 1 column at a time, in <c>Vector128&lt;T&gt;</c>: <c>1By1Of128</c>.</summary>
+        /// <param name="left">The block of the first matrix, packed in panels as tall as the tile, a step of the shared dimension after another.</param>
+        /// <param name="right">The block of the second matrix, packed in a panel as wide as the tile, 1 value a step.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void Add1By1Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var tall = 1 * lanes;
+            for (var row = 0; row + tall <= height; row += tall)
+            {
+                var at = product + row;
+                var s0x0 = Vector128.Load(at);
+                var a = left + ((long)row * depth);
+                var b = right;
+                for (var step = 0; step < depth; step++, a += tall, b += 1)
+                {
+                    var a0 = Vector128.Load(a);
+                    var b0 = Vector128.Create(b[0]);
                     s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
                 }
 

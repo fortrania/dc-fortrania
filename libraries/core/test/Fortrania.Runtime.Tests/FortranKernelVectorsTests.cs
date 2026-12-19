@@ -21,6 +21,8 @@ public class FortranKernelVectorsTests
     [InlineData(null, "1024", 1024)]
     [InlineData(null, "256", 256)]
     [InlineData(null, "384", 384)]
+    [InlineData(null, "128", 128)]
+    [InlineData(null, "200", 200)]
     [InlineData(null, "64", 64)]
     [InlineData(null, "1", 1)]
     [InlineData("256", "512", 256)]
@@ -28,8 +30,8 @@ public class FortranKernelVectorsTests
     [InlineData("0", "256", 0)]
     public void ChooseMaxBitWidth_WhenTheSettingAndTheVariableSay_ShouldTakeTheSettingFirstAndEveryWidthWhereNothingIsSaid(string? configured, string? environment, int expected)
     {
-        // Act: on a platform whose own vectors are of 256 bits.
-        var bits = FortranKernelVectors.ChooseMaxBitWidth(configured, environment, 256);
+        // Act
+        var bits = FortranKernelVectors.ChooseMaxBitWidth(configured, environment);
 
         // Assert
         bits.ShouldBe(expected);
@@ -39,23 +41,11 @@ public class FortranKernelVectorsTests
     [InlineData(null, "wide", FortranKernelVectors.EnvironmentVariableName)]
     [InlineData(null, "-1", FortranKernelVectors.EnvironmentVariableName)]
     [InlineData(null, " 256", FortranKernelVectors.EnvironmentVariableName)]
-    [InlineData(null, "128", FortranKernelVectors.EnvironmentVariableName)]
-    [InlineData("200", "512", FortranKernelVectors.SettingName)]
+    [InlineData("2.5", "512", FortranKernelVectors.SettingName)]
     public void ChooseMaxBitWidth_WhenWhatIsSaidCannotBeKept_ShouldThrowNamingWhereItWasSaid(string? configured, string? environment, string source)
     {
-        // Act & Assert: no number, or a width of a vector narrower than
-        // the platform's own 256 bits, which the kernel has no routines for.
-        Should.Throw<InvalidOperationException>(() => FortranKernelVectors.ChooseMaxBitWidth(configured, environment, 256)).Message.ShouldContain(source);
-    }
-
-    [Fact]
-    public void ChooseMaxBitWidth_WhenThePlatformsVectorsAreTheNarrowest_ShouldTakeTheirWidth()
-    {
-        // Act: where the platform's own vectors are of 128 bits, as on ARM.
-        var bits = FortranKernelVectors.ChooseMaxBitWidth(null, "128", 128);
-
-        // Assert
-        bits.ShouldBe(128);
+        // Act & Assert: no whole number of bits.
+        Should.Throw<InvalidOperationException>(() => FortranKernelVectors.ChooseMaxBitWidth(configured, environment)).Message.ShouldContain(source);
     }
 
     [Fact]
@@ -66,6 +56,8 @@ public class FortranKernelVectorsTests
         // them, and vectors at all wherever the platform has them.
         FortranKernelVectors.MaxBitWidth.ShouldBe(int.MaxValue);
         FortranKernelVectors.HasWide<double>().ShouldBe(Vector512.IsHardwareAccelerated || Avx512F.IsSupported);
-        FortranKernelVectors.HasAny<double>().ShouldBe(Vector.IsHardwareAccelerated);
+        FortranKernelVectors.HasAny<double>().ShouldBe(Vector128.IsHardwareAccelerated);
+        var narrower = Vector256.IsHardwareAccelerated ? MicroKernelShape.VectorKind.Bits256 : MicroKernelShape.VectorKind.Bits128;
+        FortranKernelVectors.ChooseKind<double>().ShouldBe(FortranKernelVectors.HasWide<double>() ? MicroKernelShape.VectorKind.Bits512 : narrower);
     }
 }

@@ -4,6 +4,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 
 namespace Fortrania.Runtime;
 
@@ -24,14 +25,20 @@ namespace Fortrania.Runtime;
 /// </remarks>
 internal readonly record struct MicroKernelShape(MicroKernelShape.VectorKind Vectors, int Rows, int Columns)
 {
-    /// <summary>The vectors a micro-kernel works in.</summary>
+    /// <summary>The vectors a micro-kernel works in, each kind the number of its bits.</summary>
     internal enum VectorKind
     {
-        /// <summary><c>Vector&lt;T&gt;</c>, of the width the platform chooses.</summary>
-        Natural,
+        /// <summary>No vectors: what a routine that works one element at a time is planned with.</summary>
+        None = 0,
 
-        /// <summary><c>Vector512&lt;T&gt;</c>, where the platform uses vectors of 512 bits.</summary>
-        Wide,
+        /// <summary><c>Vector128&lt;T&gt;</c>: every processor of the x64 and Arm64 architectures has them.</summary>
+        Bits128 = 128,
+
+        /// <summary><c>Vector256&lt;T&gt;</c>.</summary>
+        Bits256 = 256,
+
+        /// <summary><c>Vector512&lt;T&gt;</c>.</summary>
+        Bits512 = 512,
     }
 
     /// <summary>
@@ -46,8 +53,9 @@ internal readonly record struct MicroKernelShape(MicroKernelShape.VectorKind Vec
     /// </remarks>
     internal static IReadOnlyList<MicroKernelShape> Tiles { get; } =
     [
-        new(VectorKind.Wide, 4, 6),
-        new(VectorKind.Natural, 3, 4),
+        new(VectorKind.Bits512, 4, 6),
+        new(VectorKind.Bits256, 3, 4),
+        new(VectorKind.Bits128, 3, 4),
     ];
 
     /// <summary>
@@ -59,12 +67,15 @@ internal readonly record struct MicroKernelShape(MicroKernelShape.VectorKind Vec
     /// libraries of linear algebra: 2 by 14, 28 sums under way, reads half
     /// as much of the first matrix for each operation as 4 by 6 and was the
     /// faster by a quarter, with blocks of 256 of the shared dimension.
-    /// The narrower vectors keep the tile above until they are measured.
+    /// At 256 bits 3 by 4 fills the 16 registers a processor of that
+    /// width has, and 2 by 6, 4 by 3 and 1 by 12 were each slower; at 128
+    /// bits it is kept unmeasured, for a processor of Arm64 to say.
     /// </remarks>
     internal static IReadOnlyList<MicroKernelShape> OrderedTiles { get; } =
     [
-        new(VectorKind.Wide, 2, 14),
-        new(VectorKind.Natural, 3, 4),
+        new(VectorKind.Bits512, 2, 14),
+        new(VectorKind.Bits256, 3, 4),
+        new(VectorKind.Bits128, 3, 4),
     ];
 
     /// <summary>
@@ -81,8 +92,9 @@ internal readonly record struct MicroKernelShape(MicroKernelShape.VectorKind Vec
     /// </remarks>
     internal static IReadOnlyList<MicroKernelShape> OrderedInPlaceTiles { get; } =
     [
-        new(VectorKind.Wide, 2, 4),
-        new(VectorKind.Natural, 2, 4),
+        new(VectorKind.Bits512, 2, 4),
+        new(VectorKind.Bits256, 2, 4),
+        new(VectorKind.Bits128, 2, 4),
     ];
 
     /// <summary>Gets the shape that takes the rows a tile of this shape leaves: one vector tall, as wide.</summary>
@@ -95,5 +107,13 @@ internal readonly record struct MicroKernelShape(MicroKernelShape.VectorKind Vec
     internal MicroKernelShape LeftoverCorner => this with { Rows = 1, Columns = 1 };
 
     /// <summary>Gets the name of the micro-kernel of this shape, as the generated file has it.</summary>
-    internal string Name => $"{Vectors}{Rows}By{Columns}";
+    internal string Name => $"{Rows}By{Columns}Of{(int)Vectors}";
+
+    /// <summary>Gives how many elements one vector of a kind holds.</summary>
+    /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="vectors">The kind of vector.</param>
+    /// <returns>The elements, which a tile's height in rows is so many times.</returns>
+    internal static int GetLaneCount<T>(VectorKind vectors)
+        where T : unmanaged =>
+        (int)vectors / (8 * Unsafe.SizeOf<T>());
 }

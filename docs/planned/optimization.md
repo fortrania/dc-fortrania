@@ -1070,3 +1070,25 @@ changes as each is built.
   neither measured since the tile changed.
 - **The levels on other processors**, and whether one level gives one
   result on all of them, as aimed at.
+- **The tile of 128 bits on a processor of Arm64**, which has 32
+  registers where one of x64 without vectors of 512 bits has 16: the
+  tile there is the one measured for 256 bits, and may want to be
+  larger.
+- **Vectors of 256 bits against a library held to them.** The race so
+  far sets the kernel held to 256 bits beside libraries that take 512,
+  which says nothing of a processor that has no more than 256.
+- **OpenBLAS on the smallest products.** Built for the processor
+  measured on, it took a product of 3 by 3 in about the reference
+  compiler's time, where every other library took 3 to 120 times that
+  and the kernel twice; at 8 by 8 by 8 it took a quarter, the kernel 0.3
+  to 0.45; at 64 by 56 by 64 a quarter, beside MKL's 0.3. It has
+  routines for small matrices on that processor. What they do that the
+  kernel's plain loops do not is to be found.
+- **The loops that are no micro-kernel, by width**: those of a small
+  product, of the strict tiles and of `Highest` are in the platform's
+  own vectors below 512 bits, and are to be written for each width as
+  the micro-kernels are.
+- **Vectors of 64 bits**, an idea kept for the pleasure of it: Arm has
+  them, as the first processors of x86 with vectors did, and they hold
+  one value of double precision, which is no vector, or two of single.
+  Nothing is expected of it.

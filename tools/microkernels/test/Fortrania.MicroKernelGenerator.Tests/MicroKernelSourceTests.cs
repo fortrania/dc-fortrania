@@ -40,36 +40,36 @@ public class MicroKernelSourceTests
     public void Write_WhenGivenATileForOrders_ShouldWriteOneKernelForTiersAndOneForACascade()
     {
         // Arrange
-        var tile = new MicroKernelShape(MicroKernelShape.VectorKind.Wide, 2, 14);
+        var tile = new MicroKernelShape(MicroKernelShape.VectorKind.Bits512, 2, 14);
 
         // Act
-        var written = OrderedMicroKernelSource.Write([tile], [new MicroKernelShape(MicroKernelShape.VectorKind.Natural, 2, 4)]);
+        var written = OrderedMicroKernelSource.Write([tile], [new MicroKernelShape(MicroKernelShape.VectorKind.Bits256, 2, 4)]);
 
         // Assert
-        written.ShouldContain("void AddTiersWide2By14<T, TArithmetic>(");
-        written.ShouldContain("void AddCascadeWide2By14<T, TArithmetic>(");
+        written.ShouldContain("void AddTiers2By14Of512<T, TArithmetic>(");
+        written.ShouldContain("void AddCascade2By14Of512<T, TArithmetic>(");
         written.ShouldContain("s1x13 = TArithmetic.MultiplyAdd(a1, b13, s1x13);");
         written.ShouldNotContain("s2x0");
         written.ShouldNotContain("b14");
-        written.ShouldContain("void AddTiersInPlaceNatural2By4<T, TArithmetic>(");
-        written.ShouldContain("void AddCascadeInPlaceNatural1By1<T, TArithmetic>(");
-        written.ShouldContain("var b3 = new Vector<T>(right3[step]);");
+        written.ShouldContain("void AddTiersInPlace2By4Of256<T, TArithmetic>(");
+        written.ShouldContain("void AddCascadeInPlace1By1Of256<T, TArithmetic>(");
+        written.ShouldContain("var b3 = Vector256.Create(right3[step]);");
     }
 
     [Fact]
     public void Write_WhenGivenATile_ShouldWriteItAndTheThreeThatTakeWhatItLeaves()
     {
         // Arrange
-        var tile = new MicroKernelShape(MicroKernelShape.VectorKind.Natural, 3, 4);
+        var tile = new MicroKernelShape(MicroKernelShape.VectorKind.Bits256, 3, 4);
 
         // Act
         var written = MicroKernelSource.Write([tile]);
 
         // Assert
-        written.ShouldContain("void AddNatural3By4<T, TArithmetic>(");
-        written.ShouldContain("void AddNatural1By4<T, TArithmetic>(");
-        written.ShouldContain("void AddNatural3By1<T, TArithmetic>(");
-        written.ShouldContain("void AddNatural1By1<T, TArithmetic>(");
+        written.ShouldContain("void Add3By4Of256<T, TArithmetic>(");
+        written.ShouldContain("void Add1By4Of256<T, TArithmetic>(");
+        written.ShouldContain("void Add3By1Of256<T, TArithmetic>(");
+        written.ShouldContain("void Add1By1Of256<T, TArithmetic>(");
         written.ShouldContain("s2x3 = TArithmetic.MultiplyAdd(a2, b3, s2x3);");
         written.ShouldNotContain("s3x0");
     }

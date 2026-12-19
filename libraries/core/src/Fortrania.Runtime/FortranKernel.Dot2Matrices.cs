@@ -104,7 +104,7 @@ internal static unsafe partial class FortranKernel
 
                         // The rows that vectors of 512 bits take, where the
                         // platform uses them; then narrower ones; then single.
-                        var row = vectors == MicroKernelShape.VectorKind.Wide
+                        var row = vectors == MicroKernelShape.VectorKind.Bits512
                             ? AddDot2FourColumnsWide<T, TArithmetic>(block, height, b0 + first, rightColumnStride, at, errorsAt, rows, top, bottom, last - first)
                             : top;
                         for (; row + lanes <= bottom; row += lanes)
