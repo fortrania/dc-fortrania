@@ -154,4 +154,36 @@ sealed class FortranContextOptions
     /// program that never stops calling back. It is the host's to raise.
     /// </summary>
     public int CallbackDepth { get; set; } = DefaultCallbackDepth;
+
+    /// <summary>
+    /// Gets what the host says of the kernel, the runtime's routines that
+    /// work over many elements at once: settled as the context is made and
+    /// the same for its life.
+    /// </summary>
+    public KernelOptions Kernel { get; } = new();
+
+    /// <summary>
+    /// What a host says of a context's kernel. Each is left unset for what
+    /// the process says, by its application's settings and its environment
+    /// variables, and changes how near or how fast a result is and nothing
+    /// else a program can tell.
+    /// </summary>
+    public sealed class KernelOptions
+    {
+        /// <summary>
+        /// Gets or sets the level the kernel's fused arithmetic is held to
+        /// for this context, where the process takes fused arithmetic;
+        /// unset, the process's level.
+        /// </summary>
+        public FusedArithmeticAccuracy? FusedArithmeticAccuracy { get; set; }
+
+        /// <summary>
+        /// Gets or sets the most bits a vector of the kernel's may have for
+        /// this context: 512, 256 or 128 for vectors no wider, and less
+        /// than 128 for none, one element at a time. Unset, the process's,
+        /// which is every width the processor has unless it says otherwise.
+        /// It changes speed and never a bit.
+        /// </summary>
+        public int? MaxVectorBitWidth { get; set; }
+    }
 }

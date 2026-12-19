@@ -63,7 +63,7 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var plan = PlanOrdered<T>(rows, columns, shared, order);
+            var plan = PlanOrdered<T>(rows, columns, shared, order, FortranKernelVectors.MaxBitWidth);
             if (plan.Routine == MatrixProductRoutine.Dot2)
             {
                 MultiplyDot2<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
@@ -92,11 +92,12 @@ internal static unsafe partial class FortranKernel
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">The order of each element's sum.</param>
+        /// <param name="maxVectorBitWidth">The most bits a vector may have.</param>
         /// <returns>The plan, with the bytes of workspace its routine wants.</returns>
-        internal static MatrixProductPlan PlanOrdered<T>(long rows, long columns, long shared, SummationOrder order)
+        internal static MatrixProductPlan PlanOrdered<T>(long rows, long columns, long shared, SummationOrder order, int maxVectorBitWidth)
             where T : unmanaged, INumber<T>
         {
-            var vectors = FortranKernelVectors.ChooseKind<T>();
+            var vectors = FortranKernelVectors.ChooseKind<T>(maxVectorBitWidth);
             if (order.Kind == SummationKind.Compensated)
             {
                 return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
@@ -107,7 +108,7 @@ internal static unsafe partial class FortranKernel
                 // The sums of a block, the errors, and what the routine that
                 // takes a block wants, which is most for a whole block.
                 var matrix = Align(rows * columns * sizeof(T));
-                var block = PlanOrdered<T>(rows, columns, order.BlockDepth, order with { CompensationBlockCount = 0 });
+                var block = PlanOrdered<T>(rows, columns, order.BlockDepth, order with { CompensationBlockCount = 0 }, maxVectorBitWidth);
                 return new(MatrixProductRoutine.OrderedCompensated, order, vectors, (2 * matrix) + block.WorkspaceBytes);
             }
 

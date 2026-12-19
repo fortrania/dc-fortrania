@@ -15,7 +15,12 @@ namespace Fortrania.Runtime;
 /// holds. A setting names a level and never gives its number.
 /// <c>docs/planned/optimization.md</c> has what each level is to run.
 /// </remarks>
-internal enum FusedArithmeticAccuracy
+#if FORTRANIA_RUNTIME_INTERNAL
+internal
+#else
+public
+#endif
+enum FusedArithmeticAccuracy
 {
     /// <summary>The fastest: nearer than a sum taken a block at a time, at the same cost.</summary>
     Normal = -2,

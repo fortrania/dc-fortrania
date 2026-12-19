@@ -62,14 +62,14 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var plan = PlanStrict<T>(rows, columns, shared);
+            var plan = PlanStrict<T>(rows, columns, shared, FortranKernelVectors.MaxBitWidth);
             if (plan.Routine == MatrixProductRoutine.Packed)
             {
                 MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
             else
             {
-                MultiplyTiled<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                MultiplyTiled<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors);
             }
         }
 
@@ -78,11 +78,12 @@ internal static unsafe partial class FortranKernel
         /// <param name="rows">How many rows the first matrix and the product have.</param>
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="maxVectorBitWidth">The most bits a vector may have.</param>
         /// <returns>The plan, with the bytes of workspace its routine wants.</returns>
-        internal static MatrixProductPlan PlanStrict<T>(long rows, long columns, long shared)
+        internal static MatrixProductPlan PlanStrict<T>(long rows, long columns, long shared, int maxVectorBitWidth)
             where T : unmanaged, INumber<T>
         {
-            var vectors = FortranKernelVectors.ChooseKind<T>();
+            var vectors = FortranKernelVectors.ChooseKind<T>(maxVectorBitWidth);
             var tile = GetTile(vectors);
             var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
             var volume = vectors == MicroKernelShape.VectorKind.Bits512 ? PackingVolumeWide : PackingVolumeNarrower;
@@ -201,8 +202,9 @@ internal static unsafe partial class FortranKernel
         /// <param name="rows">How many rows the first matrix and the product have.</param>
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="vectors">The widest vectors the plan takes: where they are of 512 bits the rows are taken in those first; the tests take either, whatever the platform has.</param>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal static void MultiplyTiled<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+        internal static void MultiplyTiled<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -212,6 +214,7 @@ internal static unsafe partial class FortranKernel
             }
 
             NativeMemory.Clear(product, (nuint)(rows * columns * sizeof(T)));
+            var isWide = vectors == MicroKernelShape.VectorKind.Bits512;
 
             // Each element of the product has the products along the shared
             // dimension added in order: block after block of it, and within a
@@ -227,12 +230,12 @@ internal static unsafe partial class FortranKernel
                     long column = 0;
                     for (; column + 4 <= columns; column += 4)
                     {
-                        AddFourColumns<T, TArithmetic>(block, leftColumnStride, right + first + (column * rightColumnStride), rightColumnStride, product + top + (column * rows), rows, height, depth);
+                        AddFourColumns<T, TArithmetic>(block, leftColumnStride, right + first + (column * rightColumnStride), rightColumnStride, product + top + (column * rows), rows, height, depth, isWide);
                     }
 
                     for (; column < columns; column++)
                     {
-                        AddOneColumn<T, TArithmetic>(block, leftColumnStride, right + first + (column * rightColumnStride), product + top + (column * rows), height, depth);
+                        AddOneColumn<T, TArithmetic>(block, leftColumnStride, right + first + (column * rightColumnStride), product + top + (column * rows), height, depth, isWide);
                     }
                 }
             }
@@ -244,7 +247,7 @@ internal static unsafe partial class FortranKernel
         // one, then single rows, so that eight sums are under way at once where
         // the rows allow.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private static void AddFourColumns<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long productColumnStride, long height, long depth)
+        private static void AddFourColumns<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long productColumnStride, long height, long depth, bool isWide)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -255,7 +258,7 @@ internal static unsafe partial class FortranKernel
             var product1 = product + productColumnStride;
             var product2 = product1 + productColumnStride;
             var product3 = product2 + productColumnStride;
-            var row = FortranKernelVectors.HasWide<T>()
+            var row = isWide
                 ? AddFourColumnsWide<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, productColumnStride, height, depth)
                 : 0;
             for (; row + (2 * width) <= height; row += 2 * width)
@@ -330,12 +333,12 @@ internal static unsafe partial class FortranKernel
 
         // One column of the product, the same way.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private static void AddOneColumn<T, TArithmetic>(T* left, long leftColumnStride, T* right, T* product, long height, long depth)
+        private static void AddOneColumn<T, TArithmetic>(T* left, long leftColumnStride, T* right, T* product, long height, long depth, bool isWide)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             var width = Vector<T>.Count;
-            var row = FortranKernelVectors.HasWide<T>()
+            var row = isWide
                 ? AddOneColumnWide<T, TArithmetic>(left, leftColumnStride, right, product, height, depth)
                 : 0;
             for (; row + (2 * width) <= height; row += 2 * width)

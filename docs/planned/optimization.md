@@ -796,7 +796,9 @@ and the routines of BLAS.
   for its arena's first block large enough to hold it, where the sizes
   are known as it is translated.
 - **A context is to say which kernel works for it, and how, when it is
-  made.** Booked, and not built: no interface is written until a second
+  made.** How is built for the level of fused arithmetic and the most
+  bits of a vector, `docs/design/optimization.md`; which kernel is
+  booked, and not built: no interface is written until a second
   kernel, or the kernel's moving to a library of its own, gives it a
   shape.
   - **Fixed for the context's life**: the kernel, the level of fused

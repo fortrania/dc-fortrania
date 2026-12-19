@@ -26,7 +26,8 @@ namespace Fortrania.Runtime;
 /// Strict arithmetic, the default, gives the textbook's bits, every
 /// operation rounded where the program writes it and every sum taken in
 /// the definition's order; fused arithmetic, which the process chooses by
-/// <see cref="FortranArithmetic"/>, rounds a product and its sum once.
+/// <see cref="FortranArithmetic"/>, rounds a product and its sum once. What
+/// else a routine works by is its context's, <see cref="FortranKernelSettings"/>.
 /// <c>docs/planned/optimization.md</c> has both kinds of arithmetic and
 /// the rule between them. A routine takes addresses and lengths, holds
 /// nothing, and knows no context.
@@ -35,23 +36,24 @@ internal static unsafe partial class FortranKernel
 {
     /// <summary>Plans a product of two matrices from its sizes: the arithmetic the process chose, the backend the platform has, the routine, and the workspace it wants.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="settings">What the context's kernel works by.</param>
     /// <param name="rows">How many rows the first matrix and the product have.</param>
     /// <param name="columns">How many columns the second matrix and the product have.</param>
     /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
     /// <returns>The plan, which <see cref="MultiplyMatrices{T}"/> carries out given its workspace.</returns>
-    public static MatrixProductPlan PlanMultiplyMatrices<T>(long rows, long columns, long shared)
+    public static MatrixProductPlan PlanMultiplyMatrices<T>(FortranKernelSettings settings, long rows, long columns, long shared)
         where T : unmanaged, INumber<T>
     {
-        // The switch is read here and nowhere after, so no loop sees it;
-        // integers have nothing to fuse, and keep to the strict.
-        var hasVectors = FortranKernelVectors.HasAny<T>();
-        if (FortranArithmetic.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
+        // The settings are read here and nowhere after, so no loop sees
+        // them; integers have nothing to fuse, and keep to the strict.
+        var hasVectors = FortranKernelVectors.HasAny<T>(settings.MaxVectorBitWidth);
+        if (settings.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
-            var order = SummationOrder.Choose(FortranArithmetic.Accuracy, (int)Math.Min(shared, int.MaxValue));
-            return hasVectors ? Simd.PlanOrdered<T>(rows, columns, shared, order) : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
+            var order = SummationOrder.Choose(settings.Accuracy, (int)Math.Min(shared, int.MaxValue));
+            return hasVectors ? Simd.PlanOrdered<T>(rows, columns, shared, order, settings.MaxVectorBitWidth) : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
         }
 
-        return hasVectors ? Simd.PlanStrict<T>(rows, columns, shared) : new(MatrixProductRoutine.Scalar, default, default, 0);
+        return hasVectors ? Simd.PlanStrict<T>(rows, columns, shared, settings.MaxVectorBitWidth) : new(MatrixProductRoutine.Scalar, default, default, 0);
     }
 
     /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, as planned: each element the sum of the products along the dimension the two share.</summary>
@@ -75,7 +77,7 @@ internal static unsafe partial class FortranKernel
                 Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
                 break;
             case MatrixProductRoutine.Tiled:
-                Simd.MultiplyTiled<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                Simd.MultiplyTiled<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors);
                 break;
             case MatrixProductRoutine.Packed:
                 Simd.MultiplyPacked<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
