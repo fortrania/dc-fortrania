@@ -1082,8 +1082,21 @@ changes as each is built.
   compiler's time, where every other library took 3 to 120 times that
   and the kernel twice; at 8 by 8 by 8 it took a quarter, the kernel 0.3
   to 0.45; at 64 by 56 by 64 a quarter, beside MKL's 0.3. It has
-  routines for small matrices on that processor. What they do that the
-  kernel's plain loops do not is to be found.
+  routines for small matrices on that processor, taken up to a hundred
+  cubed products, which its source shows to do three things the
+  kernel's small paths do not:
+  - **Rows that fill no vector are read and stored under a mask**, the
+    processor leaving the other elements alone, where the kernel pads
+    them to a vector in memory of its own or takes them one at a time.
+    A row's sum is its own, so this changes no bit, and is the first to
+    try: the platform has the masked reads and stores of 512 and of 256
+    bits.
+  - **Tiles of up to four vectors of rows by four or six columns** over
+    the matrices where they lie, where the kernel's are of two by four.
+  - **Where the rows are few it runs its vectors along the shared
+    dimension**, eight sums of one element under way, as libgfortran
+    does. That is another order of the sum, so for the kernel it would
+    be an order of its own, and not a way to run one it has.
 - **The loops that are no micro-kernel, by width**: those of a small
   product, of the strict tiles and of `Highest` are in the platform's
   own vectors below 512 bits, and are to be written for each width as
