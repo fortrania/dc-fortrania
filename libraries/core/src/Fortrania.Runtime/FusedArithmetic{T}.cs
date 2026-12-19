@@ -27,9 +27,6 @@ namespace Fortrania.Runtime;
 internal readonly struct FusedArithmetic<T> : IFortranArithmetic<T>
     where T : unmanaged, INumber<T>
 {
-    /// <inheritdoc/>
-    public static bool HasPartialSums => true;
-
     // The tests on the type are of constants for each type the platform's
     // compiler builds this for, so only one branch is left of each.
 

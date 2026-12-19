@@ -231,9 +231,10 @@ Fortran.MultiplyAdd(a, b, c)             one operation of generated code, by the
   own order, which the tests hold that configuration's bytes to.
 - **A routine whose fused order differs in shape**, a sum taken in
   several parts, is more than one operation changed. Settled with
-  `MATMUL`: the structure carries a constant the compiler drops for each
-  arithmetic, `HasPartialSums`, and the routine's loops ask it where a
-  part begins and ends.
+  `MATMUL`, a second time: such a sum has routines of its own, which
+  take its order as a value, and the routines of the textbook's order
+  know nothing of parts. A constant of the structure that the loops
+  asked, tried first, left every routine holding both orders.
 - **Each family of routines in a file of its own**, the backends and the
   definitions of `MATMUL` together, with the sizes it is tuned by, so
   that a routine is tuned without touching another; built for `MATMUL`.
@@ -515,8 +516,10 @@ times Normal's time.
   - **A tile of 2 vectors of rows by 14 columns, and blocks of 256 of
     the shared dimension**, in place of 4 by 6 and 128: half as much of
     the first matrix read for each operation, and the product read and
-    written half as often. With it the prototype came from 1.3 times
-    BLIS's time to within a twentieth.
+    written half as often. It was credited at first with bringing the
+    prototype from 1.3 times BLIS's time to within a twentieth; built
+    in the runtime beside the tile of 4 by 6 it replaced, the two came
+    level, and what had gained was the buffers below.
   - **A block's last part added to the product from the registers**,
     and not by way of memory: up to a fifth on products of few terms.
   - **The second matrix packed eight steps of eight columns at once**,
@@ -525,7 +528,9 @@ times Normal's time.
     parts in a hundred up to 128 rows and 128 products summed, and a
     loss above, twofold at 1,024.
   - **Buffers kept from one call to the next**, and the first block
-    stored, not added to a product cleared beforehand.
+    stored, not added to a product cleared beforehand: the most of the
+    gain, as it turned out. Buffers of half a megabyte taken anew for
+    each product are asked of the system every time.
 - **What gained nothing on this processor**: the loop over the shared
   dimension written out four or eight steps at a time; asking memory for
   the product's tile or the first matrix ahead of need, in four ways

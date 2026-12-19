@@ -18,10 +18,10 @@ internal static unsafe partial class FortranKernel
 {
     // The part of the shared dimension a block of the SIMD backend takes:
     // what of each matrix stays in the processor's caches while the tiles
-    // of the product are worked through. Under an arithmetic that has
-    // partial sums it is also the length of each part, on every backend,
-    // so the bits of fused arithmetic follow it. 128 was the fastest of
-    // 128, 256, 384 and 512 with packing, on a processor of 512 bits.
+    // of the product are worked through. It changes no bit: every element
+    // has its products added in order whatever the blocks. 128 was the
+    // fastest of 128, 256, 384 and 512 with packing, on a processor of 512
+    // bits. A sum taken in an order has blocks of its own, the order's.
     private const long BlockDepth = 128;
 
     /// <content>
@@ -542,47 +542,43 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var sum = TArithmetic.HasPartialSums ? T.Zero : *product;
+            var sum = *product;
             for (long step = 0; step < depth; step++)
             {
                 sum = TArithmetic.MultiplyAdd(left[step * leftColumnStride], right[step], sum);
             }
 
-            *product = TArithmetic.HasPartialSums ? *product + sum : sum;
+            *product = sum;
         }
 
-        // The sums a tile starts a block with: the product's so far, where
-        // the block's products are added on to them, or nothing, where the
-        // arithmetic sums a block apart and adds it to the product at the
-        // end, with EndSum.
+        // The sums a tile starts a block with: the product's so far, which
+        // the block's products are added on to.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static Vector<T> BeginSum<T, TArithmetic>(T* product)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T> =>
-            TArithmetic.HasPartialSums ? Vector<T>.Zero : Vector.Load(product);
+            Vector.Load(product);
 
         // The same, of vectors of 512 bits.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static Vector512<T> BeginWideSum<T, TArithmetic>(T* product)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T> =>
-            TArithmetic.HasPartialSums ? Vector512<T>.Zero : Vector512.Load(product);
+            Vector512.Load(product);
 
-        // Puts a tile's sums for a block into the product: as they are, or
-        // added to the product's so far, the product first, as the scalar
-        // backend adds them.
+        // Puts a tile's sums for a block into the product.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void EndSum<T, TArithmetic>(Vector<T> sum, T* product)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T> =>
-            (TArithmetic.HasPartialSums ? Vector.Load(product) + sum : sum).Store(product);
+            sum.Store(product);
 
         // The same, of vectors of 512 bits.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void EndSum<T, TArithmetic>(Vector512<T> sum, T* product)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T> =>
-            (TArithmetic.HasPartialSums ? Vector512.Load(product) + sum : sum).Store(product);
+            sum.Store(product);
     }
 
     /// <content>
@@ -605,24 +601,14 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            // Under an arithmetic with partial sums, each part of the shared
-            // dimension the SIMD backend takes as a block is summed from
-            // nothing and added to the sum of the parts before it.
-            var part = TArithmetic.HasPartialSums ? BlockDepth : Math.Max(shared, 1);
             for (long column = 0; column < columns; column++)
             {
                 for (long row = 0; row < rows; row++)
                 {
                     var sum = T.Zero;
-                    for (long first = 0; first < shared; first += part)
+                    for (long step = 0; step < shared; step++)
                     {
-                        var partSum = T.Zero;
-                        for (long step = first; step < Math.Min(first + part, shared); step++)
-                        {
-                            partSum = TArithmetic.MultiplyAdd(left[row + (step * leftColumnStride)], right[step + (column * rightColumnStride)], partSum);
-                        }
-
-                        sum = TArithmetic.HasPartialSums ? sum + partSum : partSum;
+                        sum = TArithmetic.MultiplyAdd(left[row + (step * leftColumnStride)], right[step + (column * rightColumnStride)], sum);
                     }
 
                     product[row + (column * rows)] = sum;

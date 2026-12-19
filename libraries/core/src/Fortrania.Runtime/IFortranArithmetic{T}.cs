@@ -26,13 +26,6 @@ namespace Fortrania.Runtime;
 internal interface IFortranArithmetic<T>
     where T : unmanaged, INumber<T>
 {
-    /// <summary>Gets a value indicating whether a long sum is taken in parts: each part summed from nothing, and then added to the sum of the parts before it.</summary>
-    /// <remarks>
-    /// The parts are of a length each routine fixes, the same on every
-    /// backend and at every width, so that the bits are too.
-    /// </remarks>
-    static abstract bool HasPartialSums { get; }
-
     /// <summary>Gives the sum of the addend and the product of the other two.</summary>
     /// <param name="left">The first factor.</param>
     /// <param name="right">The second factor.</param>
