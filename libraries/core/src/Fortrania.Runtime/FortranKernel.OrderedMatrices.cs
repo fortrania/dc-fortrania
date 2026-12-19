@@ -4,7 +4,6 @@
 #nullable enable
 
 using System;
-using System.Buffers;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -54,19 +53,81 @@ internal static unsafe partial class FortranKernel
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
-        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+        /// <param name="workspace">Memory of as many bytes as <see cref="PlanOrdered{T}"/> asks for these sizes and this order, on a line of the cache; nothing where it asks for none.</param>
+        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
-            if (rows * columns * shared >= OrderedPackingVolume)
+            var plan = PlanOrdered<T>(rows, columns, shared, order);
+            if (plan.Routine == MatrixProductRoutine.OrderedPacked)
             {
-                MultiplyOrdered<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors);
+                MultiplyOrdered<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, workspace);
             }
             else
             {
-                MultiplyOrderedInPlace<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors);
+                MultiplyOrderedInPlace<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors);
             }
+        }
+
+        /// <summary>Plans a product of matrices whose sums follow an order: small tiles over the matrices where they lie, or packing, for one large enough to pay for it.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum.</param>
+        /// <returns>The plan, with the bytes of workspace its routine wants.</returns>
+        internal static MatrixProductPlan PlanOrdered<T>(long rows, long columns, long shared, SummationOrder order)
+            where T : unmanaged, INumber<T>
+        {
+            var vectors = Vector512.IsHardwareAccelerated && Vector512<T>.IsSupported ? MicroKernelShape.VectorKind.Wide : MicroKernelShape.VectorKind.Natural;
+            return rows * columns * shared >= OrderedPackingVolume
+                ? new(MatrixProductRoutine.OrderedPacked, order, vectors, GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, vectors))
+                : new(MatrixProductRoutine.OrderedInPlace, order, vectors, 0);
+        }
+
+        /// <summary>Gives how many bytes of workspace <see cref="MultiplyOrdered{T, TArithmetic}"/> wants for a product of these sizes in this order.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum.</param>
+        /// <param name="vectors">The vectors the micro-kernels work in.</param>
+        /// <returns>The bytes, a whole number of lines of the cache.</returns>
+        internal static long GetOrderedWorkspaceBytes<T>(long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T>
+        {
+            if (rows <= 0 || columns <= 0 || shared <= 0)
+            {
+                return 0;
+            }
+
+            var areas = GetOrderedAreas<T>(rows, columns, shared, order, vectors);
+            return areas.Left + areas.Right + areas.Scratch + areas.Edge;
+        }
+
+        // The bytes of each area of the workspace, in the order they lie in:
+        // a block of the first matrix packed, with a panel more for rows
+        // padded; a block of the second; what the micro-kernels hold of a
+        // tile's sums, for a cascade a tile for every level its parts can
+        // carry to and for tiers a group's and a block's; and a tile of the
+        // product for an edge.
+        private static (long Left, long Right, long Scratch, long Edge) GetOrderedAreas<T>(long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T>
+        {
+            var tile = GetTile(MicroKernelShape.OrderedTiles, vectors);
+            var lanes = vectors == MicroKernelShape.VectorKind.Wide ? Vector512<T>.Count : Vector<T>.Count;
+            var tall = tile.Rows * lanes;
+            var wide = tile.Columns;
+            var deepest = checked((int)Math.Min(order.BlockDepth > 0 ? order.BlockDepth : shared, shared));
+            var part = order.PartLength > 0 ? Math.Min(order.PartLength, deepest) : deepest;
+            var levels = order.Kind == SummationKind.Cascade ? BitOperations.Log2((uint)((deepest + part - 1) / part)) + 2 : 2;
+            var blockHeight = Math.Max(tall, OrderedBlockHeight / tall * tall);
+            var panels = (Math.Min(BlockWidth, columns) + wide - 1) / wide;
+            return (
+                Align((Math.Min(blockHeight, rows) + tall) * deepest * sizeof(T)),
+                Align(panels * wide * deepest * sizeof(T)),
+                Align((long)levels * tile.Rows * wide * lanes * sizeof(T)),
+                Align((long)tall * wide * sizeof(T)));
         }
 
         /// <summary>Gives the product of two matrices in the order given, by small tiles that read both matrices where they lie.</summary>
@@ -204,7 +265,8 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
         /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
-        internal static void MultiplyOrdered<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+        /// <param name="workspace">Memory of <see cref="GetOrderedWorkspaceBytes{T}"/> bytes, on a line of the cache: the caller's, so that whoever calls says where memory comes from, and may keep it from one call to the next.</param>
+        internal static void MultiplyOrdered<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -238,81 +300,63 @@ internal static unsafe partial class FortranKernel
             var blockHeight = Math.Max(tall, OrderedBlockHeight / tall * tall);
             var panels = (Math.Min(BlockWidth, columns) + wide - 1) / wide;
 
-            // One buffer for the four areas, rented from the platform's pool
-            // and given back: memory taken anew for each call is asked of the
-            // system each time once it is this large, which cost half as
-            // much again as the product at 256 by 256. Each area starts on a
-            // line of the cache.
-            var leftBytes = Align((Math.Min(blockHeight, rows) + tall) * deepest * sizeof(T));
-            var rightBytes = Align(panels * wide * deepest * sizeof(T));
-            var scratchBytes = Align((long)levels * tile.Rows * wide * lanes * sizeof(T));
-            var edgeBytes = Align((long)tall * wide * sizeof(T));
-            var rented = ArrayPool<byte>.Shared.Rent(checked((int)(leftBytes + rightBytes + scratchBytes + edgeBytes + CacheLine)));
-            try
+            // The four areas of the workspace, each on a line of the cache.
+            var areas = GetOrderedAreas<T>(rows, columns, shared, order, vectors);
+            var packedLeft = (T*)workspace;
+            var packedRight = (T*)(workspace + areas.Left);
+            var scratch = (T*)(workspace + areas.Left + areas.Right);
+            var edge = (T*)(workspace + areas.Left + areas.Right + areas.Scratch);
+            for (long across = 0; across < columns; across += BlockWidth)
             {
-                fixed (byte* buffer = rented)
+                var width = Math.Min(BlockWidth, columns - across);
+                for (long first = 0; first < shared; first += deepest)
                 {
-                    var packedLeft = (T*)(((nuint)buffer + CacheLine - 1) & ~(nuint)(CacheLine - 1));
-                    var packedRight = (T*)((byte*)packedLeft + leftBytes);
-                    var scratch = (T*)((byte*)packedRight + rightBytes);
-                    var edge = (T*)((byte*)scratch + scratchBytes);
-                    for (long across = 0; across < columns; across += BlockWidth)
-                    {
-                        var width = Math.Min(BlockWidth, columns - across);
-                        for (long first = 0; first < shared; first += deepest)
-                        {
-                            var depth = (int)Math.Min(deepest, shared - first);
+                    var depth = (int)Math.Min(deepest, shared - first);
 
-                            // The first block's sums are stored, and the later
-                            // ones' added: the product is never cleared.
-                            var isFirst = first == 0;
-                            for (long panelStart = 0; panelStart < width; panelStart += wide)
+                    // The first block's sums are stored, and the later
+                    // ones' added: the product is never cleared.
+                    var isFirst = first == 0;
+                    for (long panelStart = 0; panelStart < width; panelStart += wide)
+                    {
+                        PackRightPadded(right + first + ((across + panelStart) * rightColumnStride), rightColumnStride, packedRight + (panelStart * depth), wide, (int)Math.Min(wide, width - panelStart), depth);
+                    }
+
+                    for (long top = 0; top < rows; top += blockHeight)
+                    {
+                        var height = (int)Math.Min(blockHeight, rows - top);
+                        var tiled = height / tall * tall;
+                        var rest = height - tiled;
+                        var block = left + top + (first * leftColumnStride);
+                        PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
+                        if (rest > 0)
+                        {
+                            PackLeftPadded(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
+                        }
+
+                        for (long panelStart = 0; panelStart < width; panelStart += wide)
+                        {
+                            var panel = packedRight + (panelStart * depth);
+                            var at = product + top + ((across + panelStart) * rows);
+                            var valid = (int)Math.Min(wide, width - panelStart);
+                            if (valid == wide)
                             {
-                                PackRightPadded(right + first + ((across + panelStart) * rightColumnStride), rightColumnStride, packedRight + (panelStart * depth), wide, (int)Math.Min(wide, width - panelStart), depth);
+                                AddOrdered<T, TArithmetic>(isCascade, vectors, packedLeft, (long)tall * depth, tall, panel, at, rows, tiled, depth, part, group, isFirst, scratch);
+                            }
+                            else
+                            {
+                                for (var row = 0; row < tiled; row += tall)
+                                {
+                                    AddEdgeTile<T, TArithmetic>(isCascade, vectors, packedLeft + ((long)row * depth), panel, at + row, rows, tall, valid, tall, wide, depth, part, group, isFirst, scratch, edge);
+                                }
                             }
 
-                            for (long top = 0; top < rows; top += blockHeight)
+                            if (rest > 0)
                             {
-                                var height = (int)Math.Min(blockHeight, rows - top);
-                                var tiled = height / tall * tall;
-                                var rest = height - tiled;
-                                var block = left + top + (first * leftColumnStride);
-                                PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
-                                if (rest > 0)
-                                {
-                                    PackLeftPadded(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
-                                }
-
-                                for (long panelStart = 0; panelStart < width; panelStart += wide)
-                                {
-                                    var panel = packedRight + (panelStart * depth);
-                                    var at = product + top + ((across + panelStart) * rows);
-                                    var valid = (int)Math.Min(wide, width - panelStart);
-                                    if (valid == wide)
-                                    {
-                                        AddOrdered<T, TArithmetic>(isCascade, vectors, packedLeft, (long)tall * depth, tall, panel, at, rows, tiled, depth, part, group, isFirst, scratch);
-                                    }
-                                    else
-                                    {
-                                        for (var row = 0; row < tiled; row += tall)
-                                        {
-                                            AddEdgeTile<T, TArithmetic>(isCascade, vectors, packedLeft + ((long)row * depth), panel, at + row, rows, tall, valid, tall, wide, depth, part, group, isFirst, scratch, edge);
-                                        }
-                                    }
-
-                                    if (rest > 0)
-                                    {
-                                        AddEdgeTile<T, TArithmetic>(isCascade, vectors, packedLeft + ((long)tiled * depth), panel, at + tiled, rows, rest, valid, tall, wide, depth, part, group, isFirst, scratch, edge);
-                                    }
-                                }
+                                AddEdgeTile<T, TArithmetic>(isCascade, vectors, packedLeft + ((long)tiled * depth), panel, at + tiled, rows, rest, valid, tall, wide, depth, part, group, isFirst, scratch, edge);
                             }
                         }
                     }
                 }
-            }
-            finally
-            {
-                ArrayPool<byte>.Shared.Return(rented);
             }
         }
 
