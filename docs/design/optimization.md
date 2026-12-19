@@ -318,3 +318,40 @@ pattern at either width, which a sum of the product's bytes showed.
   alone; a product too small is kept where strict rounds it; and a sum
   taken in parts may overflow, or not, at another step than the running
   sum would. Fused arithmetic is chosen, and these are its own.
+
+## Fused arithmetic has a level, and the order of a sum is a value
+
+The first of what [`docs/planned/optimization.md`, *How near fused
+arithmetic comes: a level, and an order for each
+sum*](../planned/optimization.md#how-near-fused-arithmetic-comes-a-level-and-an-order-for-each-sum)
+plans. Built: the setting and the order's value. No routine takes them
+yet: the kernel's sums are still taken as above, whatever the level.
+
+- **The level is `FortranArithmetic.Accuracy`**, read once beside the
+  switch and from the same two places: the application's setting
+  `Fortrania.FusedArithmeticAccuracy`, and where that is unset or empty
+  the environment variable `FORTRANIA_FusedArithmeticAccuracy`. `Normal`,
+  `High`, `Higher`, which is the default, or `Highest`, in any case.
+- **A level is named, and a name that is none stops the first routine
+  that asks**, saying which of the two held it. A misspelt level taken
+  for the default would give other bits than were asked for and say
+  nothing. A number is refused too, though the levels have numbers, -2
+  to 1, to keep their order: a number in a setting would promise that
+  they never change. Each name is compared whole, since the platform's
+  own reading of an enumeration takes numbers and lists of names.
+- **The order is `SummationOrder`**, five numbers: the kind, of parts,
+  tiers, a cascade or compensated; the length of a part; of a group; the
+  depth of a block; and from how many blocks their adding is
+  compensated. It is written as the plan's code and read back from it,
+  `T16-64.k256.c8`, and a text that is no code is refused whole: a
+  length with a sign or a space, tiers whose group is not a whole
+  number of parts, a suffix twice or out of its place.
+- **`SummationOrder.Choose` gives a level's order for a length**, the
+  plan's draft: `P128.k256.c8` for `Normal`; for `High`, `P8.k256.c8` up
+  to 64 products and `T16-64.k256.c8` above; `C8.k256.c8` for `Higher`;
+  `D2` for `Highest`. It takes the level and the length and nothing of
+  the machine, which is what lets a level give the same bits everywhere.
+- **Tested**: every kind's code written and read back to the same
+  value; two dozen texts that are no code; each level's order at short
+  and long sums; the setting before the variable, an empty one as
+  unset, and what names no level refused with where it was said.
