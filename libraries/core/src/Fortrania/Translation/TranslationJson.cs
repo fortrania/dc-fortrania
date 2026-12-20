@@ -12,7 +12,7 @@ internal static class TranslationJson
 
     /// <summary>
     /// Applies the translator's settings to a set of options: camel-case
-    /// names read without regard to case, enumerations by name, and
+    /// names read without regard to case, enumerations by name alone, and
     /// characters outside ASCII as themselves. A settings file is written
     /// by hand, so it may hold comments and trailing commas, and a property
     /// the settings do not have is an error and not ignored.
@@ -31,9 +31,9 @@ internal static class TranslationJson
         options.ReadCommentHandling = JsonCommentHandling.Skip;
         options.AllowTrailingCommas = true;
         options.UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow;
-        if (!options.Converters.OfType<JsonStringEnumConverter>().Any())
+        if (!options.Converters.OfType<NamedEnumConverterFactory>().Any())
         {
-            options.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+            options.Converters.Add(new NamedEnumConverterFactory());
         }
 
         return options;
