@@ -16,6 +16,8 @@ public class SummationOrderTests
     [InlineData(nameof(SummationKind.Cascade), 8, 0, 256, 8, "C8.k256.c8")]
     [InlineData(nameof(SummationKind.Cascade), 8, 0, 0, 4, "C8.c4")]
     [InlineData(nameof(SummationKind.Compensated), 0, 0, 0, 0, "D2")]
+    [InlineData(nameof(SummationKind.Stripes), 8, 0, 0, 0, "S8")]
+    [InlineData(nameof(SummationKind.Stripes), 16, 0, 64, 0, "S16.k64")]
     public void ToString_WhenParsedBack_ShouldGiveTheSameOrder(string kind, int part, int group, int depth, int compensated, string code)
     {
         // Arrange: the kind by its name, the type being the runtime's own.
@@ -52,6 +54,9 @@ public class SummationOrderTests
     [InlineData("P+8")]
     [InlineData("P 8")]
     [InlineData("C0")]
+    [InlineData("S0")]
+    [InlineData("S1")]
+    [InlineData("S6")]
     [InlineData("T16")]
     [InlineData("T16-16")]
     [InlineData("T16-40")]
@@ -98,6 +103,26 @@ public class SummationOrderTests
     {
         // Act
         var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(accuracy), length);
+
+        // Assert
+        order.ToString().ShouldBe(code);
+    }
+
+    [Theory]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 128, 1, 8, "S8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 129, 1, 8, "P128.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 1, 64, "S8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 3, 1, 128, "S8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 3, 1, 64, "D2")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 1, 7, "P128.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 3, 1, 129, "C8.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 2, 64, "P128.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 5, 64, "P8.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 0, 1, 64, "C8.k256.c8")]
+    public void Choose_WhenGivenALevelAndAShape_ShouldTakeAProductOfOneColumnInLanesWhereItsSumsAreShort(string accuracy, int rows, int columns, int length, string code)
+    {
+        // Act
+        var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(accuracy), rows, columns, length);
 
         // Assert
         order.ToString().ShouldBe(code);

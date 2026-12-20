@@ -33,12 +33,13 @@ internal static unsafe class KernelRace
     internal const string ChildWord = "race-one";
 
     // What a race takes by default, as rows, columns and products summed:
-    // a very small product, a small one read where it lies, and one packed.
-    private static readonly int[][] QuickShapes = [[8, 8, 8], [64, 56, 64], [256, 252, 256]];
+    // a very small product, a matrix by a vector, a small product read
+    // where it lies, and one packed.
+    private static readonly int[][] QuickShapes = [[8, 8, 8], [64, 1, 64], [64, 56, 64], [256, 252, 256]];
 
-    // And for a milestone: the least, products of few terms and of many,
-    // and a large one.
-    private static readonly int[][] FullShapes = [[3, 3, 3], [8, 8, 8], [64, 56, 64], [256, 252, 256], [1024, 1020, 32], [512, 510, 2048], [1024, 1020, 1024]];
+    // And for a milestone: the least, one element, a vector on either
+    // side, products of few terms and of many, and a large one.
+    private static readonly int[][] FullShapes = [[3, 3, 3], [1, 1, 64], [64, 1, 64], [1, 64, 64], [2000, 1, 100], [8, 8, 8], [64, 56, 64], [256, 252, 256], [1024, 1020, 32], [512, 510, 2048], [1024, 1020, 1024]];
 
     // The lengths of sum the nearness is measured at: within a block, a
     // few blocks, and enough of them to be compensated.

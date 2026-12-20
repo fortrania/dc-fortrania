@@ -49,7 +49,7 @@ internal static unsafe partial class FortranKernel
         var hasVectors = FortranKernelVectors.HasAny<T>(settings.MaxVectorBitWidth);
         if (settings.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
-            var order = SummationOrder.Choose(settings.Accuracy, (int)Math.Min(shared, int.MaxValue));
+            var order = SummationOrder.Choose(settings.Accuracy, rows, columns, (int)Math.Min(shared, int.MaxValue));
             return hasVectors ? Simd.PlanOrdered<T>(rows, columns, shared, order, settings.MaxVectorBitWidth) : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
         }
 
@@ -97,6 +97,9 @@ internal static unsafe partial class FortranKernel
                 break;
             case MatrixProductRoutine.OrderedSmall:
                 Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
+                break;
+            case MatrixProductRoutine.OrderedStriped:
+                Simd.MultiplyStriped<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedInPlace:
                 Simd.MultiplyOrderedInPlace<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);

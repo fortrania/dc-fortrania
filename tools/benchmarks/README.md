@@ -72,9 +72,10 @@ After `dotnet run -c Release --project src/Fortrania.Benchmarks --`:
   the pairs disagree by more than the two differ.
 - **With neither**, the build races itself: the ratios are then the
   noise, which is what a real difference has to exceed.
-- **`--full`** takes seven shapes, a large product and products of few
-  terms and of many among them, for a milestone; without it three, and
-  a minute or two, to see that a change left things on a par.
+- **`--full`** takes eleven shapes, a large product, products of few
+  terms and of many and a vector on either side among them, for a
+  milestone; without it four, and a minute or two, to see that a change
+  left things on a par.
 
 A build saved before the context had a product of matrices cannot be
 raced, and the race says so.

@@ -15,7 +15,7 @@ namespace Fortrania.Runtime;
 /// machine.
 /// </summary>
 /// <param name="Kind">How the parts of a block are gathered.</param>
-/// <param name="PartLength">How many products one part sums, or 0 for a block in one part.</param>
+/// <param name="PartLength">How many products one part sums, or 0 for a block in one part; for stripes, how many lanes a block is taken in.</param>
 /// <param name="GroupLength">For tiers, how many products a group of parts holds; 0 otherwise.</param>
 /// <param name="BlockDepth">How many products a block holds, each block's sum being added to the product, or 0 for the whole sum in one block.</param>
 /// <param name="CompensationBlockCount">From how many blocks the adding of blocks keeps its rounding errors, or 0 for never.</param>
@@ -43,7 +43,36 @@ internal readonly record struct SummationOrder(
     // Below this many blocks their additions are too few to matter.
     private const int CompensatedFrom = 8;
 
-    /// <summary>Chooses the order a level takes a sum of a given length in.</summary>
+    // The lanes of a sum taken in stripes, and what it is taken so for.
+    // The lengths: against the other orders it is as near as the default
+    // level from 8 products to 128, and less near past that. The rows: in
+    // a product of one column it took half the time of parts, which have
+    // one sum under way there where this has eight, up to 128 rows; about
+    // their time at 200 to 300; and a fifth more on taller ones, which
+    // wait on memory and not on the arithmetic.
+    private const int Lanes = 8;
+    private const int LongestInLanes = 128;
+    private const int TallestInLanes = 128;
+
+    /// <summary>Chooses the order a level takes the sums of a product in, by the product's shape.</summary>
+    /// <param name="accuracy">The level asked for.</param>
+    /// <param name="rows">How many rows the product has.</param>
+    /// <param name="columns">How many columns the product has.</param>
+    /// <param name="length">How many products each sum has.</param>
+    /// <returns>The order: the same for the same level and shape on every machine.</returns>
+    /// <remarks>
+    /// A product of one column and no more than 128 rows, a matrix by a
+    /// vector, takes its sums in lanes where they are of 8 to 128
+    /// products, at every level but the last: the order is nearer than
+    /// each of them asks and faster than any other there. Every other
+    /// product takes what its length alone asks.
+    /// </remarks>
+    internal static SummationOrder Choose(FusedArithmeticAccuracy accuracy, long rows, long columns, int length) =>
+        columns == 1 && rows is >= 1 and <= TallestInLanes && length is >= Lanes and <= LongestInLanes && accuracy is FusedArithmeticAccuracy.Normal or FusedArithmeticAccuracy.High or FusedArithmeticAccuracy.Higher
+            ? new(SummationKind.Stripes, Lanes, 0, 0, 0)
+            : Choose(accuracy, length);
+
+    /// <summary>Chooses the order a level takes a sum of a given length in, whatever the product's shape.</summary>
     /// <param name="accuracy">The level asked for.</param>
     /// <param name="length">How many products the sum has.</param>
     /// <returns>The order: the same for the same level and length on every machine.</returns>
@@ -104,6 +133,9 @@ internal readonly record struct SummationOrder(
             case 'P' when TryParseLength(lengths, out part):
                 kind = SummationKind.Parts;
                 break;
+            case 'S' when TryParseLength(lengths, out part) && part >= 2 && int.IsPow2(part):
+                kind = SummationKind.Stripes;
+                break;
             case 'C' when TryParseLength(lengths, out part) && part > 0:
                 kind = SummationKind.Cascade;
                 break;
@@ -150,6 +182,7 @@ internal readonly record struct SummationOrder(
             SummationKind.Parts => string.Create(CultureInfo.InvariantCulture, $"P{PartLength}"),
             SummationKind.Tiers => string.Create(CultureInfo.InvariantCulture, $"T{PartLength}-{GroupLength}"),
             SummationKind.Cascade => string.Create(CultureInfo.InvariantCulture, $"C{PartLength}"),
+            SummationKind.Stripes => string.Create(CultureInfo.InvariantCulture, $"S{PartLength}"),
             SummationKind.Compensated => "D2",
             _ => throw new InvalidOperationException($"No code is defined for the kind {Kind}."),
         };
