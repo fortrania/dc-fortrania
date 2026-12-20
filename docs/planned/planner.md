@@ -82,6 +82,23 @@ the routines of BLAS.
     Linux and under Windows, and the two disagreed on that core's last
     cache. Apple's gives sizes by a command, and lines of 128 bytes
     where every other has 64.
+- **What of a machine the planner goes by, and when**:
+
+  | What | For | Found |
+  |---|---|---|
+  | The widest vector, and the fused operation | which loops are run | yes |
+  | The registers | how large a tile stays in them | yes, by the instructions |
+  | The first two caches and the length of a line | the sizes of the blocks | yes |
+  | The size of a page | a product slowed where its columns lay a whole number of pages apart | yes |
+  | Whether vectors of 512 bits pay | 512 bits or 256 | no: an entry, and else the platform's preference |
+  | An instruction that is slow | a store under a mask, say | no: an entry |
+  | The threads of a core, with threads | two on one core share its units and its caches, so a product wants one of them | yes, from the system |
+  | Which threads share a cache, with threads | where threads go, and how large what they share may be | from the system; the last cache not on a virtual machine |
+  | Cores of more than one kind, with threads | each kind has its caches, and may have its vectors | yes |
+  | The nodes of memory, later | a thread's values kept near it | from the system |
+
+  Not gone by: the speed of a clock, the list of every instruction,
+  how a processor reads ahead. None changes a choice.
 - **The sizes come from what the machine reports, and a name only
   where that is not enough**: the first of these four that has them.
   - **A setting**, of the process and later of `fortrania.json`, which
@@ -108,6 +125,25 @@ the routines of BLAS.
 
     Each entry is checked before it is written, against the maker's
     own documents or a measurement, and says which.
+  - **An entry holds what is to be done, and not a fact of the
+    processor**: that vectors of 512 bits are taken on a kind, and not
+    that it has two units for them. Decided.
+    - **The count itself is not needed.** Of units for fused operations
+      of 512 bits a processor of the x86 family has one or two, and all
+      that follows from it is whether such vectors pay: with two, twice
+      the work of 256 bits in a step; with one, about the same, and a
+      slower clock besides on some.
+    - **Nor does it say how many sums to keep under way.** It said
+      eight for the machine measured on, which wanted 24. The registers
+      bound a tile, which are found; and more sums under way than a
+      processor needs cost little where fewer cost much, so a tile is
+      made generous, on a processor of Arm with two such units as with
+      four.
+    - **A choice is tried by one measurement**, the two ways in turn in
+      one process, where a fact would have to be looked up; and it
+      holds for a processor that is like no other so far.
+    - **The reason is written beside it**, and is what a plan's
+      provenance gives.
   - **Whether vectors of 512 bits are taken: by an entry of that list
     where one matches, and else by the platform's preference.**
     Decided. The kernel as built takes them wherever the processor has
@@ -122,8 +158,8 @@ the routines of BLAS.
       measured.
     - **An entry is for a kind and not for a product.** A generation is
       known by the family and model the processor reports, and within
-      one the count of units for fused operations of 512 bits goes by
-      the tier in its name, which one pattern takes.
+      one whether vectors of 512 bits pay goes by the tier in its name,
+      which one pattern takes.
     - **The first entry** is Intel's servers of the generations of
       Skylake, Cascade Lake and Cooper Lake whose name says Platinum,
       or Gold of the six thousands: two units, so 512 bits. Measured on
@@ -442,7 +478,11 @@ the routines of BLAS.
       kernel plans by. For the processor: the widths of vector it has
       and the one the platform prefers, whether it has the fused
       operation, each cache's size, the length of its lines and how
-      many threads share it, the cores and the threads of each. A part
+      many threads share it, the cores and the threads of each, and the
+      size of a page of memory. The threads of a core and those that
+      share a cache are taken from the system first and from the
+      processor to try them by, a hosted machine having shown the
+      processor to say too much or nothing. A part
       for a kernel names the device it works on. The universal plan
       has no such part, being of no machine; it changes speed alone.
     - **Every field of it may be left out, and is then found on the
