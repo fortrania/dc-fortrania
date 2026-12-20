@@ -837,3 +837,61 @@ since.
   refused; that with nothing set the kernel follows the processor.
   Every routine's bytes are held to the scalar backend's in
   micro-kernels of each of the three widths, whatever the machine.
+
+## Made fast on one machine, and one result on every machine tried
+
+The kernel was measured and tuned on one processor. What it gives was
+then checked on others, which is a different claim and the only one made
+of them.
+
+- **Every size and limit in the kernel was measured on one machine**, an
+  Intel processor of the Cascade Lake generation with vectors of 512
+  bits: the tiles, the depth of a block, where packing begins, where a
+  small product leaves the plain loops, how tall a matrix by a vector
+  takes its lanes.
+- **For other machines those are carried over, not measured.** The tile
+  for vectors of 256 bits was measured on the same machine with its
+  wider vectors switched off; the tile for 128 bits is that one,
+  unmeasured; every limit is the same constant everywhere. Nothing here
+  says how fast the kernel is on a processor of another make or
+  architecture, and it may well be slower there than it need be.
+  [`docs/planned/optimization.md`, *Measurements still to
+  make*](../planned/optimization.md#measurements-still-to-make) lists
+  what is known to want measuring.
+- **What a machine gives was checked on every kind that could be had**,
+  by a probe run on the hosted runners of the repository's host: for
+  strict arithmetic and for each level of fused, with a context held to
+  vectors of none, 128, 256 and 512 bits, in double and in single
+  precision, over shapes that reach every routine, it works each
+  product out and hashes its bits. Two things are held: that every
+  width gives one hash on one machine, and that every machine gives the
+  same.
+
+  | Processor | System |
+  |---|---|
+  | Intel Xeon Gold 6230, the machine all else was measured on | Windows |
+  | Intel Xeon 6975P-C | Linux |
+  | Intel, family 6 model 207 | Windows |
+  | AMD EPYC 7763, which has no vectors of 512 bits | Linux |
+  | AMD, family 25 model 17 | Windows |
+  | Arm Neoverse-V3 and Neoverse-N2 | Linux |
+  | Arm, two models as a runner of Windows names them | Windows |
+  | Apple M1 | macOS |
+  | s390x, emulated, which keeps the most significant byte first | Linux |
+
+  All agreed, over three runs, at the commits of the kernel as it took
+  its lanes and as it is now. On the first machine the same hashes came
+  with its vectors of 512 bits switched off, and with every vector
+  instruction switched off, where the platform works fused arithmetic
+  out in software.
+- **What that does not show.** The emulated machine took the shapes
+  that reach every routine but the packed ones, to keep to the time a
+  runner is given, and ran another build of the platform than the
+  others; a machine of that byte order in the flesh was not had. A
+  processor not in the table was not tried. And agreeing in bits says
+  nothing of speed.
+- **The probe is kept apart from this repository**, with others of its
+  kind, in [dc-playground](https://github.com/dracocephalum/dc-playground),
+  as `kernel-bits`: it is run by hand there against any commit of this
+  one. It is to become a check of this repository's own, run at the
+  checkpoints the tests on the other byte order are.
