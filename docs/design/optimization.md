@@ -490,8 +490,9 @@ less being faster; vectors of 512 bits:
   it was tried. It is a megabyte or so: a block of each matrix as the
   caches are sized, not as the matrices are.
 - **Nothing that grows with the matrices is on the stack.** What a
-  routine keeps there is a tile's sums and a few rows padded to a
-  vector, a few kilobytes whatever the product; the workspace is the
+  routine keeps there is a tile's sums, what a cascade holds and a few
+  rows padded to a vector, some tens of kilobytes at most whatever the
+  product; the workspace is the
   heap's, and a product assigned to an array is worked out in that
   array, [`language-90.md`](language-90.md). A thread's stack is a
   megabyte on some systems, and a host does not always choose it. The
