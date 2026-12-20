@@ -80,6 +80,47 @@ largest features only.
 | The reference BLAS, as LAPACK 3.12.0 has it | its 155 files of routines, which are part of the line above | LAPACK's test programs, which call it throughout; its own test programs have not been run | as the line above | with the line above |
 | The FORTRAN 77 validation suite, version 2.1 | 192 programs | the reference compiler's builds of them | prints what they print | by hand, with [`tools/conformance`](tools/conformance/README.md) |
 
+### How fast, and how near
+
+**One routine of the runtime's kernel is built, the product of two
+matrices, and it stands among compilers and tuned libraries.** The
+kernel is what works over many elements at once. By default it gives
+the textbook's bits, every sum in the order the language defines, and
+on a large product that costs about the reference compiler's time, 1.1
+of it, and on most smaller ones a fifth to three fifths. A program that
+chooses fused arithmetic chooses how near it comes: `Normal` is within
+7 to 30 parts in 100 of the time of oneMKL, BLIS and OpenBLAS on a
+large product, on one thread, and about twice as near the exact result
+as they, or more, from 256 products summed; `High` and `Higher` have the reference
+compiler's error, the least of the others, in 0.66 to 0.92 of its
+time; `Highest` is the nearest of all. Whatever is chosen, every
+machine tried gave the same bits: processors of Intel, AMD, Arm and
+Apple, three operating systems, both byte orders, one of them
+emulated. The times are of one machine on
+2026-12-20, and it is behind on some shapes:
+[`docs/design/optimization.md`, *Where the kernel stands beside
+compilers and
+libraries*](docs/design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries),
+has every figure, each contender's version, and where.
+
+What a program does over many elements, by kind, of the twelve patterns
+[`FEATURES.md`, *Optimization*](FEATURES.md#optimization) lists:
+
+| Kind | Built | In short |
+|---|---|---|
+| A product of matrices | 1 of 1 | `MATMUL`, in strict and in fused arithmetic: blocked for the caches, packed where large, in vectors of 512, 256 or 128 bits, plain loops where very small; four levels of nearness; worked out in the array it is stored to |
+| Sums of reals | 0 of 2 | `SUM`, `PRODUCT`, `DOT_PRODUCT`, a norm: to take the orders the product has |
+| Each element by itself | 0 of 3 | array expressions, the elemental functions, a polynomial, the loops of the basic linear algebra routines: the same bits in any arithmetic |
+| Values moved, masked or picked out | 0 of 3, and 1 in part | a fill and a copy by the platform's; not `TRANSPOSE` in blocks, `WHERE`, `MERGE`, sections with a step |
+| Exact results over all elements | 0 of 1 | `MAXVAL`, `MAXLOC`, `COUNT`, `ANY`, sums of integers |
+| Text | 1 of 1 | `INDEX`, `SCAN`, `VERIFY`, comparison, `LEN_TRIM`, by the platform's searches |
+| Input and output | 1 in part | the bytes of a file of the other byte order turned a record at once; numbers one at a time |
+
+What is built and why is in
+[`docs/design/optimization.md`](docs/design/optimization.md); what
+compilers were measured to do, and what is to follow, in
+[`docs/planned/optimization.md`](docs/planned/optimization.md).
+
 ## What is in here
 
 Each category folder holds independent components, one solution each. The

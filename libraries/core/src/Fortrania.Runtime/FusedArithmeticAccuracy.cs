@@ -13,7 +13,7 @@ namespace Fortrania.Runtime;
 /// The numbers keep the order, so that one level can be compared with
 /// another, and put the default at zero, which is what a value nobody set
 /// holds. A setting names a level and never gives its number.
-/// <c>docs/planned/optimization.md</c> has what each level is to run.
+/// <c>docs/design/optimization.md</c> has what each level runs.
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal

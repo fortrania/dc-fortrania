@@ -112,7 +112,26 @@ undecided adds it here rather than mentioning it once in a conversation.
       `tools/benchmarks/README.md` says. Close by: each
       comparison measured in several processes of its own, the order of
       compiling varied, and the range of their ratios reported in place
-      of one.
+      of one. The snapshot of the kernel met the same from the other
+      side, the reference compiler's time moving by up to a third from
+      one process to the next, and took each figure against the other
+      contenders of its process:
+      [`docs/design/optimization.md`](docs/design/optimization.md).
+- [ ] **That every machine gives a level's bits is checked from outside
+      this repository.** A probe kept apart works each product out on
+      hosted runners and compares a hash of its bits, run by hand
+      against a commit of this repository;
+      [`docs/design/optimization.md`](docs/design/optimization.md) has
+      what it found. Close by: a workflow of this repository started by
+      hand, as the tests on the other byte order are, and run at the
+      same checkpoints.
+- [ ] **What takes the snapshot of the kernel beside compilers and
+      libraries is not in the repository.** The race of 2026-12-20 was
+      run by a harness on a developer's machine, with the libraries it
+      calls built there, and nothing of those may be kept here. Close
+      by: the harness in `tools/benchmarks`, taking each library by a
+      path it is given and leaving out what is not there, so that
+      whoever has them can take the snapshot again.
 
 - [ ] **The arena of local buffers has nothing around it.** The runtime
       has the arena, `StaticLayoutArena`, with its regions and its copies, and
