@@ -1201,9 +1201,11 @@ changes as each is built.
   tiles of several columns it may come near enough to be every level's
   order for short sums, and then also what a plan that chooses by
   length alone would take.
-- **The other orders on products of few elements.** `Higher`'s cascade
-  took four to six times `Normal`'s time on one element of 32 or more
-  products, about a microsecond, and `Normal`'s parts keep one sum
-  under way for a product of one column. Both are to be mended whatever
-  the lanes take, for sums longer than theirs and for a plan by length
-  alone.
+- **`Normal`'s parts on a product of one column.** They keep one sum
+  under way for each vector of rows there, and three spare ones worked
+  out and not stored: four vectors of rows at a time would use them.
+  Where the lanes are not taken, a tall matrix by a vector or sums of
+  more than 128 products. The cascade's and the tiers' time on products
+  of few elements, found with it, is mended:
+  `docs/design/optimization.md`, *A very small product is taken by plain
+  loops*.

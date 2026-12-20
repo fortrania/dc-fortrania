@@ -23,7 +23,7 @@ namespace Fortrania.Runtime;
 /// element of a vector is worked on alone.
 /// </remarks>
 internal unsafe interface IKernelVector<TVector, T>
-    where TVector : struct
+    where TVector : unmanaged
     where T : unmanaged, INumber<T>
 {
     /// <summary>Gets how many elements a vector holds.</summary>

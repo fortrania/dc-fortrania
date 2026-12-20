@@ -47,6 +47,17 @@ internal static unsafe partial class FortranKernel
         // How many elements of padded rows the small tiles keep on the stack.
         private const int PaddedLimit = 4096;
 
+        // How many elements a product may have and still take tiers of
+        // several groups, or a cascade of many parts, by plain loops.
+        // Measured against the small tiles, a cascade of parts of eight:
+        // a third of their time at 3 by 3 elements of 64 products and at
+        // 4 by 4 of 128, and one element in a quarter; but 1.7 times
+        // theirs at 8 by 8 of 32 and of 128.
+        private const long FewElements = 16;
+
+        // The levels a cascade's count of parts can carry to.
+        private const int FoldLevels = 64;
+
         // The lanes of the one order in stripes that has a routine here.
         private const int StripeLanes = 8;
 
@@ -134,7 +145,12 @@ internal static unsafe partial class FortranKernel
                 return new(MatrixProductRoutine.OrderedCompensated, order, vectors, (2 * matrix) + block.WorkspaceBytes);
             }
 
-            if (rows * columns * shared <= OrderedSmallVolume && IsPartsInTurn(order, shared))
+            // Plain loops for a very small product: wherever the order is
+            // its parts in turn; and for any other order of one block
+            // where the product has few elements, since the tiles spend
+            // most of such a product's time setting up.
+            if (rows * columns * shared <= OrderedSmallVolume
+                && (IsPartsInTurn(order, shared) || (rows * columns <= FewElements && IsOneBlock(order, shared))))
             {
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, 0);
             }
@@ -278,10 +294,17 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        /// <summary>Says whether a sum of this length in this order is one block of parts, tiers or a cascade: what <see cref="MultiplyOrderedSmall{T, TArithmetic}"/> takes.</summary>
+        /// <param name="order">The order.</param>
+        /// <param name="shared">How many products the sum has.</param>
+        /// <returns>Whether the sum is no longer than a block of the order, and the order one of those three kinds.</returns>
+        internal static bool IsOneBlock(SummationOrder order, long shared) =>
+            order.Kind is SummationKind.Parts or SummationKind.Tiers or SummationKind.Cascade && (order.BlockDepth == 0 || shared <= order.BlockDepth);
+
         /// <summary>Says whether a sum of this length in this order is its parts added one after another, and nothing more: one block, and within it one group of tiers, or the three parts at most that a cascade folds in that order.</summary>
         /// <param name="order">The order.</param>
         /// <param name="shared">How many products the sum has.</param>
-        /// <returns>Whether <see cref="MultiplyOrderedSmall{T, TArithmetic}"/> gives the order's bits for such a sum.</returns>
+        /// <returns>Whether the plainest of the small product's loops give the order's bits for such a sum.</returns>
         internal static bool IsPartsInTurn(SummationOrder order, long shared)
         {
             if (order.BlockDepth > 0 && shared > order.BlockDepth)
@@ -317,8 +340,32 @@ internal static unsafe partial class FortranKernel
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             RequireBlocksInTurn(order, shared);
+            if (!IsOneBlock(order, shared))
+            {
+                throw new ArgumentException($"The order {order} takes {shared} products in several blocks, which this routine does not do.", nameof(order));
+            }
+
+            var kind = ChooseSmallKind<T>(vectors, rows);
+            if (!IsPartsInTurn(order, shared))
+            {
+                switch (kind)
+                {
+                    case MicroKernelShape.VectorKind.Bits512:
+                        MultiplySmallFolded<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+                        break;
+                    case MicroKernelShape.VectorKind.Bits256:
+                        MultiplySmallFolded<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+                        break;
+                    default:
+                        MultiplySmallFolded<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+                        break;
+                }
+
+                return;
+            }
+
             var part = order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1);
-            switch (ChooseSmallKind<T>(vectors, rows))
+            switch (kind)
             {
                 case MicroKernelShape.VectorKind.Bits512:
                     MultiplySmall<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
@@ -356,7 +403,7 @@ internal static unsafe partial class FortranKernel
         private static void MultiplySmall<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, long part)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
-            where TVector : struct
+            where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
             var lanes = TWidth.Count;
@@ -487,6 +534,175 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        // The same for an order whose block is more than its parts in
+        // turn: tiers of several groups, or a cascade of more than three
+        // parts. Each part is summed as above; what becomes of it then is
+        // the order's, as the scalar backend has it: added to its group and
+        // the group to the block, or folded into the sums held of as many
+        // parts, as a counter in binary carries.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static void MultiplySmallFolded<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+            where TVector : unmanaged
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            var lanes = TWidth.Count;
+            var whole = rows / lanes * lanes;
+            var isMasked = whole < rows && TWidth.HasMasks;
+            var mask = isMasked ? TWidth.CreateMask(rows - whole) : default;
+            var vectored = isMasked ? rows : whole;
+            var part = order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1);
+            var isCascade = order.Kind == SummationKind.Cascade;
+            var group = order.Kind == SummationKind.Tiers ? order.GroupLength : Math.Max(shared, 1);
+
+            // What a cascade holds of the parts so far, for each of the
+            // four columns: a sum for every level a count of 64 bits can
+            // carry to, though a product this small reaches few.
+            var held = stackalloc TVector[4 * FoldLevels];
+            var heldOfOne = stackalloc T[FoldLevels];
+            for (long column = 0; column < columns; column += 4)
+            {
+                var count = columns - column;
+                var b0 = right + (column * rightColumnStride);
+                var b1 = count > 1 ? b0 + rightColumnStride : b0;
+                var b2 = count > 2 ? b1 + rightColumnStride : b0;
+                var b3 = count > 3 ? b2 + rightColumnStride : b0;
+                var at = product + (column * rows);
+                long row = 0;
+                for (; row < vectored; row += lanes)
+                {
+                    var isWhole = row < whole;
+                    TVector total0 = default, total1 = default, total2 = default, total3 = default;
+                    long parts = 0;
+                    for (long outer = 0; outer < shared; outer += group)
+                    {
+                        var end = Math.Min(shared, outer + group);
+                        TVector ofGroup0 = default, ofGroup1 = default, ofGroup2 = default, ofGroup3 = default;
+                        for (var first = outer; first < end; first += part)
+                        {
+                            var last = Math.Min(end, first + part);
+                            TVector sum0 = default, sum1 = default, sum2 = default, sum3 = default;
+                            var a = left + row + (first * leftColumnStride);
+                            for (var step = first; step < last; step++, a += leftColumnStride)
+                            {
+                                var rowsOfLeft = isWhole ? TWidth.Load(a) : TWidth.LoadFirst(a, mask);
+                                sum0 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b0[step]), sum0);
+                                sum1 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b1[step]), sum1);
+                                sum2 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b2[step]), sum2);
+                                sum3 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b3[step]), sum3);
+                            }
+
+                            if (isCascade)
+                            {
+                                var level = held;
+                                for (var bits = parts; (bits & 1) == 1; bits >>= 1, level += 4)
+                                {
+                                    sum0 = TWidth.Add(level[0], sum0);
+                                    sum1 = TWidth.Add(level[1], sum1);
+                                    sum2 = TWidth.Add(level[2], sum2);
+                                    sum3 = TWidth.Add(level[3], sum3);
+                                }
+
+                                level[0] = sum0;
+                                level[1] = sum1;
+                                level[2] = sum2;
+                                level[3] = sum3;
+                                parts++;
+                            }
+                            else
+                            {
+                                ofGroup0 = first == outer ? sum0 : TWidth.Add(ofGroup0, sum0);
+                                ofGroup1 = first == outer ? sum1 : TWidth.Add(ofGroup1, sum1);
+                                ofGroup2 = first == outer ? sum2 : TWidth.Add(ofGroup2, sum2);
+                                ofGroup3 = first == outer ? sum3 : TWidth.Add(ofGroup3, sum3);
+                            }
+                        }
+
+                        if (!isCascade)
+                        {
+                            total0 = outer == 0 ? ofGroup0 : TWidth.Add(total0, ofGroup0);
+                            total1 = outer == 0 ? ofGroup1 : TWidth.Add(total1, ofGroup1);
+                            total2 = outer == 0 ? ofGroup2 : TWidth.Add(total2, ofGroup2);
+                            total3 = outer == 0 ? ofGroup3 : TWidth.Add(total3, ofGroup3);
+                        }
+                    }
+
+                    // What a cascade holds at the end, from the longest
+                    // held to the shortest.
+                    if (isCascade && parts > 0)
+                    {
+                        var top = BitOperations.Log2((ulong)parts);
+                        var level = held + (4 * top);
+                        total0 = level[0];
+                        total1 = level[1];
+                        total2 = level[2];
+                        total3 = level[3];
+                        for (var below = top - 1; below >= 0; below--)
+                        {
+                            if (((parts >> below) & 1) == 1)
+                            {
+                                level = held + (4 * below);
+                                total0 = TWidth.Add(total0, level[0]);
+                                total1 = TWidth.Add(total1, level[1]);
+                                total2 = TWidth.Add(total2, level[2]);
+                                total3 = TWidth.Add(total3, level[3]);
+                            }
+                        }
+                    }
+
+                    if (isWhole)
+                    {
+                        TWidth.Store(total0, at + row);
+                        if (count > 1)
+                        {
+                            TWidth.Store(total1, at + rows + row);
+                        }
+
+                        if (count > 2)
+                        {
+                            TWidth.Store(total2, at + (2 * rows) + row);
+                        }
+
+                        if (count > 3)
+                        {
+                            TWidth.Store(total3, at + (3 * rows) + row);
+                        }
+                    }
+                    else
+                    {
+                        TWidth.StoreFirst(total0, at + row, mask);
+                        if (count > 1)
+                        {
+                            TWidth.StoreFirst(total1, at + rows + row, mask);
+                        }
+
+                        if (count > 2)
+                        {
+                            TWidth.StoreFirst(total2, at + (2 * rows) + row, mask);
+                        }
+
+                        if (count > 3)
+                        {
+                            TWidth.StoreFirst(total3, at + (3 * rows) + row, mask);
+                        }
+                    }
+                }
+
+                // The rows left where the processor has no mask, one
+                // element at a time, by the scalar backend's own sums.
+                for (; row < rows; row++)
+                {
+                    for (long across = 0; across < Math.Min(count, 4); across++)
+                    {
+                        at[(across * rows) + row] = shared <= 0
+                            ? T.Zero
+                            : Scalar.SumBlock<T, TArithmetic>(left + row, leftColumnStride, b0 + (across * rightColumnStride), shared, order, heldOfOne);
+                    }
+                }
+            }
+        }
+
         /// <summary>Says whether <see cref="MultiplyStriped{T, TArithmetic}"/> takes a sum of a given length in an order: eight lanes, in one block.</summary>
         /// <param name="order">The order.</param>
         /// <param name="shared">How many products each sum has.</param>
@@ -539,7 +755,7 @@ internal static unsafe partial class FortranKernel
         private static void MultiplyStripedRows<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
-            where TVector : struct
+            where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
             var lanes = TWidth.Count;
@@ -634,7 +850,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static TVector LoadRows<T, TVector, TWidth>(T* at, bool isWhole, TVector mask)
             where T : unmanaged, INumber<T>
-            where TVector : struct
+            where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T> =>
             isWhole ? TWidth.Load(at) : TWidth.LoadFirst(at, mask);
 
