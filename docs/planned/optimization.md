@@ -976,6 +976,36 @@ the routines of BLAS.
     - **The file says which plan it is**, static or dynamic, and its
       promise, which the reader works out again and does not take on
       trust.
+    - **A part for the topology, which may be left out**: the devices
+      of a machine, the processor one of them, each with what the
+      kernel plans by. For the processor: the widths of vector it has
+      and the one the platform prefers, whether it has the fused
+      operation, each cache's size, the length of its lines and how
+      many threads share it, the cores and the threads of each. A part
+      for a kernel names the device it works on. The universal plan
+      has no such part, being of no machine; it changes speed alone.
+    - **Every field of it may be left out, and is then found on the
+      machine. One that is set is over what is found**, and what a
+      machine must have can only be narrowed: a count of cores or a
+      widest vector set lower is a limit, as the most bits of a vector
+      is already, and set higher is brought down to what is there. A
+      cache's size is taken as given, and a wrong one is only slow.
+      A count of cores is under the process's budget of threads, the
+      lesser of the two taken.
+    - **Only what the kernel plans by, or may come to plan by, is
+      written there**: no speed of a clock, no list of every
+      instruction, nothing of the system that changes no choice.
+    - **A part for provenance, which the kernel never reads**: where
+      the plan came from, for whoever reads the file. The processor's
+      name, family, model and stepping as the machine that wrote it
+      reported them; which entry of the list matched, or that the
+      platform's preference was followed; the versions of the tool and
+      of the library; and when, if that is wanted. An entry is matched
+      by what the machine at work reports and never by what a file
+      says, since a file given to another machine names the writer's
+      processor. It is no part of the file's check, may be taken out
+      with nothing changed, and holds nothing of a person: no name of
+      a host or a user, and no path.
   - **What cannot be done is refused as the context is made**, and
     nothing is put in its place: a code this version does not know, or
     a plan from a kernel that promises less than an order and names

@@ -127,9 +127,10 @@ runs on.
 - **A plan can then be written out and read**: what a context came to,
   as the file the plan has, to look at, to set two machines side by
   side, and to give to another. A command that prints the plan a
-  context would take on this machine, and why, the entry that matched
-  or the platform's preference followed, is the smallest part of this
-  and of use without the rest.
+  context would take on this machine, and why, each value as it was
+  found and as it was taken, the entry that matched or the platform's
+  preference followed, is the smallest part of this and of use without
+  the rest: it is what a report that a machine is slow would bring.
 - **What would settle it**: the plan's file built; then someone whose
   machine the model and the list of entries serve badly.
 
