@@ -1173,3 +1173,9 @@ changes as each is built.
   them, as the first processors of x86 with vectors did, and they hold
   one value of double precision, which is no vector, or two of single.
   Nothing is expected of it.
+- **Stores under a mask on processors of AMD.** Some of them are slow
+  at such a store in vectors of 256 bits, and the rows of a very small
+  product that fill no vector are stored so wherever the processor has
+  the instruction. Measured on one of Intel's alone; to be measured
+  there, and the rows taken one element at a time on a processor where
+  that is the faster.
