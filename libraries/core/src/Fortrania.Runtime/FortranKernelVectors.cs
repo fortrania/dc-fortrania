@@ -7,6 +7,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using System.Runtime.Intrinsics;
+using System.Runtime.Intrinsics.Arm;
 using System.Runtime.Intrinsics.X86;
 
 namespace Fortrania.Runtime;
@@ -53,6 +54,9 @@ internal static class FortranKernelVectors
     /// <returns>Whether the routines that have a form for vectors of 512 bits take it.</returns>
     internal static bool HasWide<T>(int maxBitWidth) =>
         maxBitWidth >= 512 && Vector512<T>.IsSupported && (Vector512.IsHardwareAccelerated || Avx512F.IsSupported);
+
+    /// <summary>Gets a value indicating whether a routine has 32 registers of vectors to keep its sums in, where others have 16: a processor of the x64 architecture that has the instructions of AVX-512 for its narrower vectors too, and every one of Arm64.</summary>
+    internal static bool HasThirtyTwoRegisters => Avx512F.VL.IsSupported || AdvSimd.Arm64.IsSupported;
 
     /// <summary>Gets a value indicating whether the kernel takes vectors at all, or works one element at a time.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>

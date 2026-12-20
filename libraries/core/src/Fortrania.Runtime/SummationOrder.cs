@@ -49,7 +49,9 @@ internal readonly record struct SummationOrder(
     // a product of one column it took half the time of parts, which have
     // one sum under way there where this has eight, up to 128 rows; about
     // their time at 200 to 300; and a fifth more on taller ones, which
-    // wait on memory and not on the arithmetic.
+    // wait on memory and not on the arithmetic. A product of one row has
+    // no such limit on its columns: each is a sum of its own, of two runs
+    // of elements that lie one after another.
     private const int Lanes = 8;
     private const int LongestInLanes = 128;
     private const int TallestInLanes = 128;
@@ -62,13 +64,16 @@ internal readonly record struct SummationOrder(
     /// <returns>The order: the same for the same level and shape on every machine.</returns>
     /// <remarks>
     /// A product of one column and no more than 128 rows, a matrix by a
-    /// vector, takes its sums in lanes where they are of 8 to 128
-    /// products, at every level but the last: the order is nearer than
-    /// each of them asks and faster than any other there. Every other
-    /// product takes what its length alone asks.
+    /// vector, and a product of one row, a vector by a matrix, take their
+    /// sums in lanes where they are of 8 to 128 products, at every level
+    /// but the last: the order is nearer than each of them asks and
+    /// faster than any other there. Every other product takes what its
+    /// length alone asks.
     /// </remarks>
     internal static SummationOrder Choose(FusedArithmeticAccuracy accuracy, long rows, long columns, int length) =>
-        columns == 1 && rows is >= 1 and <= TallestInLanes && length is >= Lanes and <= LongestInLanes && accuracy is FusedArithmeticAccuracy.Normal or FusedArithmeticAccuracy.High or FusedArithmeticAccuracy.Higher
+        ((columns == 1 && rows is >= 1 and <= TallestInLanes) || (rows == 1 && columns >= 1))
+        && length is >= Lanes and <= LongestInLanes
+        && accuracy is FusedArithmeticAccuracy.Normal or FusedArithmeticAccuracy.High or FusedArithmeticAccuracy.Higher
             ? new(SummationKind.Stripes, Lanes, 0, 0, 0)
             : Choose(accuracy, length);
 

@@ -66,6 +66,15 @@ public unsafe class FortranKernelOrderedTests
         [130, 131, 140, 0, 0],
         [40, 1, 520, 0, 0],
         [9, 4100, 3, 0, 0],
+
+        // One row, its elements together and apart, with columns that
+        // make no group of four and products that make no eight; one too
+        // long to be copied together; and a column tall enough for two
+        // vectors of rows at a time, with products past the last eight.
+        [1, 7, 20, 0, 0],
+        [1, 6, 64, 0, 3],
+        [1, 3, 5000, 2, 1],
+        [35, 1, 69, 0, 0],
     ];
 
     public static TheoryData<int, int, int, int, int, string, string> Cases
