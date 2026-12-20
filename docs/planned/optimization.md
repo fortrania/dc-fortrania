@@ -797,11 +797,93 @@ the routines of BLAS.
     by length alone pays as little as that can cost.
   - **The tests keep a plan in a file as what they hold results to**,
     and the pipeline can then run other plans beside it.
+- **A plan is static or dynamic, and its promise is the least any of
+  its routes can reach.** Decided. Static and dynamic say what a plan
+  is; strict, ordered, floored and unrated say what it promises, in the
+  table below.
+  - **What a machine has is of two sets.** One changes the order of a
+    sum where a library lets it: the depth of a block, taken by the
+    caches; how many sums are under way along a sum, taken by the width
+    of a vector or by how many the processor works on at once. The
+    other changes speed alone: the tile, the heights of the blocks of
+    rows and of columns, where packing begins and where the plain loops
+    end, the threads over rows and columns.
+  - **A static plan follows the second set and never the first**: its
+    orders are chosen by the level and the product's shape, by
+    constants. So it is ordered, one result wherever it is worked to.
+    The plan a level comes to, built in, is static, and is the one
+    every machine shares: the universal plan.
+  - **A dynamic plan has an order chosen by the first set**, each
+    choice held to the level's floor. So it is floored: as near as the
+    level asks, and not the same on two machines that choose apart.
+    More plans built in, for kinds of processor, are dynamic plans, and
+    are asked for, as above.
+  - **A dynamic plan resolved on a machine is a static one**: what that
+    machine came to, with nothing left to choose. Saved and given to
+    every machine that is to agree, it is ordered again.
+  - **A plan that sends any work to a kernel that promises nothing is
+    unrated**, static or dynamic: a device's library or another
+    library of linear algebra taken as it is. A static plan to which
+    such a route is added becomes unrated by it.
+  - **The promise is said for each routine as well as for the whole**,
+    so that a plan may send the product of matrices to another library
+    and keep its sums ordered, and a host may ask for an order of the
+    routines it holds results by without refusing the rest.
+  - **Strict arithmetic's plan has no order to choose**, so it is
+    always static: the textbook's order, the arithmetic named, and what
+    changes speed alone. It may take the depth of a block from the
+    caches, since its sum is one from end to end whatever the blocks. A
+    route to a kernel that does not give the textbook's bits is
+    refused.
+  - **A context says what it will take, and a plan that promises less
+    is refused as the context is made.**
+
+| A plan that is | Holds | Promises |
+|---|---|---|
+| Strict's | No order to choose | The textbook's bits |
+| Static | Orders by the level and the shape, by constants; every route to a kernel that works to them | Ordered: one result wherever it is worked to |
+| Dynamic | An order chosen by what the machine has, each choice held to the floor | Floored: the level's nearness, and no bits until it is resolved |
+| Either, with a route to a kernel that promises nothing | A device or another library taken as it is | Unrated, for the routines that route takes |
+
+- **The routes are to be learnt from the libraries that have them.**
+  Booked. What gains most in those libraries is which way a product of
+  a shape is taken, and little of it is the order: on large products
+  their order is the furthest of those measured, and the kernel's time
+  behind them is in its packing and its loops.
+  - **BLIS and OpenBLAS keep a table for each kind of processor**, a
+    tile and the sizes of the blocks, and a few sizes below which a
+    product goes another way; both under licences that allow taking
+    them, attributed. MKL is known from outside alone, by its results
+    and its times.
+  - **How good their routes are is to be judged by a race over a grid
+    of shapes**, each contender's order found by its bits against the
+    kernel's codes, as BLIS's and MKL's were. Where the kernel is
+    behind, a loop is written or a route changed, and the boundaries
+    become constants of the universal plan. The plan stays a few rules
+    and not a grid, so that it has no holes.
+  - **What carries over to code the platform's compiler writes**: the
+    sizes of the blocks well, being the caches'; a tile as a candidate,
+    to be taken only where the compiler is seen to keep its sums in
+    registers; the sizes at which a product goes another way least,
+    being what a call and a loop cost, which are the kernel's own.
+  - **Of what changes an order there, the universal plan takes none**:
+    the depth of a block stays the order's, and a count of lanes is a
+    constant, eight lanes being one vector of 512 bits, two of 256 or
+    four of 128. What that costs on a processor that would have chosen
+    otherwise is to be measured there, and is what a dynamic plan is
+    for.
+  - **A processor's entry says how far it is known**: its bits held,
+    by the probe; its speed measured, on such a processor; or taken
+    from another library's table and not measured. Measured so far is
+    one kind alone, Intel's Cascade Lake with two units for fused
+    operations of 512 bits; those of that generation with one unit are
+    another entry, as BLIS has them, which takes its tables for
+    vectors of 256 bits there.
 - **A context's plan is to be saved to a file, and taken from one.**
   Booked, and not built. For a result that is to be the same wherever
   it is worked out: on another machine, or in every process and on
   every machine that share one piece of work, each given the file one
-  of them wrote.
+  of them wrote. What a context saves is static: what it resolved.
   - **The file holds what was decided, and never the setting it was
     decided from.** A context set to `Normal` writes the orders
     `Normal` came to there, by their codes, and for which lengths of
@@ -812,13 +894,33 @@ the routines of BLAS.
   - **A context made from the file does what the file says, however
     slowly**: speed is not its concern, and what changes speed alone,
     the width of a vector, the tile, the threads, is the machine's as
-    ever and is not in the file.
+    ever. Where a file has any of it, that is in a part of its own,
+    which changes no bit.
+  - **The file is made to take more than it holds at first.**
+    - **A part for each kernel**, with its kind and what it promises:
+      the processor's first; a device's or another library's later.
+    - **Each part says whether it changes bits or speed alone.** A part
+      a reader does not know is refused where it changes bits and
+      passed over where it changes speed alone, so that an older
+      version reads a newer file safely.
+    - **Rules in order, the first that holds taken, and a last one that
+      always holds**: conditions on the rows, the columns and the
+      length of a sum, and in a dynamic plan on the machine. No shape
+      is left without a rule.
+    - **Routes between kernels**: which takes which routine, and from
+      what size.
+    - **By routine**, the product of matrices first, so that a sum and
+      a dot product are added without another format.
+    - **The file says which plan it is**, static or dynamic, and its
+      promise, which the reader works out again and does not take on
+      trust.
   - **What cannot be done is refused as the context is made**, and
     nothing is put in its place: a code this version does not know, or
     a plan from a kernel that promises less than an order and names
     what this machine lacks. An ordered plan can be carried out on any
     machine, since the scalar backend takes every order.
-  - **The file carries a check of itself**: a small product and the
+  - **The file carries a check of itself**, of the parts that change
+    bits: a small product and the
     bits the machine that wrote it got, worked out again where the
     file is read and compared. A platform whose arithmetic differs in
     a way no plan names is then found as the context is made, and not
