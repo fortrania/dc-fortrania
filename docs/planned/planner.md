@@ -49,6 +49,39 @@ the routines of BLAS.
   machine reports is kept within bounds. Later the nodes of memory of a
   machine of several processors, and devices beside the processor. The
   word is that of hwloc, Portable Hardware Locality.
+- **What hosted machines report was tried**, by a probe on runners of
+  Linux, Windows and macOS on 2026-12-20, each a virtual machine of
+  four threads or three:
+
+  | Processor | Family and model | Vectors of 512 bits | Second cache, a core | Last cache, as reported |
+  |---|---|---|---|---|
+  | Intel Xeon Gold 6230, the machine measured on | 6, 85 | has them, and the platform prefers narrower | 1 MB | 27.5 MB |
+  | Intel Xeon Platinum 8370C | 6, 106 | has them, preferred | 1.25 MB | 48 MB |
+  | Intel Xeon Platinum 8573C | 6, 207 | has them, preferred | 2 MB | 260 MB |
+  | Intel Xeon 6975P-C | 6, 173 | has them, preferred | 2 MB | 480 MB |
+  | AMD EPYC 7763 | 25, 1 | has none | 512 KB | 32 MB |
+  | AMD EPYC 9V74 | 25, 17 | has them, preferred | 1 MB | 32 MB |
+  | Arm Neoverse-N2, part `0xd49` | from the system | 128 bits alone | 1 MB | 128 MB under Linux, none under Windows |
+  | Apple M1 | from the system | 128 bits alone | 12 MB, of three cores | none |
+
+  - **A processor of the x86 family says all of it itself**, and its
+    family and model told every generation met apart.
+  - **The platform preferred vectors of 512 bits on every processor
+    that has them but the one measured on.** So where it does not, that
+    marks a generation, as the entries of the list take it.
+  - **The last cache is the whole processor's, and a virtual machine
+    has a few of its threads**: 480 MB reported to four threads. The
+    model cannot take it as its own, and how much of it a machine has
+    is not reported; the second cache, a core's own, is what it can
+    count on.
+  - **How many threads share a cache is surer from the system**: the
+    processor gives the most that could, 16 where the system said 4,
+    and on one runner said nothing of its threads at all.
+  - **A processor of Arm says nothing of itself to a program**; the
+    system gives its caches and which core it is, the same part under
+    Linux and under Windows, and the two disagreed on that core's last
+    cache. Apple's gives sizes by a command, and lines of 128 bytes
+    where every other has 64.
 - **The sizes come from what the machine reports, and a name only
   where that is not enough**: the first of these four that has them.
   - **A setting**, of the process and later of `fortrania.json`, which
