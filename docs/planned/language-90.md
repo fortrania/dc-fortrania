@@ -267,10 +267,12 @@ speed that follows.
     taken, and writes the one taken in place. Declared as a switch of
     the platform's for features, the arithmetic not chosen is left out
     of an application that is trimmed or compiled ahead of time.
-  - **So the choice is the process's and not a context's**: two
-    contexts of one process have one kernel. The other way at hand,
-    the using lines of a generated file, makes it the translation's;
-    which is taken is settled with fused arithmetic's first routine.
+  - **So the choice of arithmetic is the process's and not a
+    context's**, as built: two contexts of one process have one
+    arithmetic, and a context says for itself only how near fused
+    arithmetic comes and how wide the kernel's vectors are. The other
+    way at hand, the using lines of a generated file, would have made
+    it the translation's.
   - **What native code is good for is whole routines**, a product of
     matrices, and not one sum. So the kernel has those among what it
     does, which `MATMUL` and `DOT_PRODUCT` come to directly, and a
@@ -295,9 +297,9 @@ speed that follows.
     the additions is kept in strict arithmetic, so the same bits, and
     many elements are taken at once only where each is a sum of its
     own, as the elements of a product of matrices are. In fused
-    arithmetic the order changes, in as many parts as the processor
-    needs to keep its units busy: usually nearer the exact result, and
-    not the same bits from one machine to the next.
+    arithmetic the order changes, to the one a level of nearness
+    names: nearer the exact result, and the same bits on every machine,
+    since an order takes nothing of the machine.
   - **Exponentials, logarithms and the like** are worked out one element
     at a time by the functions used for single numbers, and so are the
     same bits. Routines for several at once are much work and may
@@ -305,7 +307,8 @@ speed that follows.
 - **A short statement stays a plain loop**: a call the compiler cannot
   write in place costs more than three elements do. Where the line is,
   is to be measured for each routine; for the product of matrices there
-  is none, as a call costs no more than the loops from two by two up,
+  is none, a product of 3 by 3 through the kernel taking 1.2 of the
+  time of the reference compiler's code written in line,
   [`docs/design/optimization.md`](../design/optimization.md).
 - **Plain `DO` loops are served by it too.** The loops that take the
   time in the libraries counted are those of their innermost routines,

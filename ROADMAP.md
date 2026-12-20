@@ -197,10 +197,12 @@ written are two choices*][], has that step, which the checked ways of
 reaching memory need as well.
 
 Speed is taken up beside it, from what the functions over arrays have
-made worth it: first the kernel's strict arithmetic, fast and with the
-textbook's bits, begun with `MATMUL`; then the rest of
-[`docs/planned/optimization.md`](docs/planned/optimization.md), fused
-arithmetic and what can be seen of whole routines among them, by priority.
+made worth it: first the kernel, whose product of matrices is built, in
+strict arithmetic with the textbook's bits and in fused arithmetic at
+four levels of nearness; then the rest of
+[`docs/planned/optimization.md`](docs/planned/optimization.md), the
+other work over many elements and what can be seen of whole routines
+among them, by priority.
 
 ## Fortran 2003 and after
 
@@ -274,14 +276,28 @@ it needs.
   be handed out as source*][].
 - **Numbers written and read as text without a string for each**, for
   speed. [*Numbers as text, without a string for each*][].
-- **Numbers that are not FORTRAN's alone, in a library of their own.**
-  The complex types, the error function when it is written, a floating
-  point number of 128 bits if one is: each is of use to a program that
-  has nothing to do with FORTRAN. They are to move to a base library,
-  `Dracocephalum.Numerics`, which the runtime then stands on. Long
-  term, and until then they are the runtime's. To be settled when it
-  comes: the runtime depends on nothing today and can be handed out as
-  source, and both would then hold for that library too.
+- **Numbers that are not FORTRAN's alone, and the kernel, in a library
+  of their own.** The complex types, the error function when it is
+  written, a floating point number of 128 bits if one is, and the
+  kernel with its planner: each is of use to a program that has nothing
+  to do with FORTRAN. They are to move to a base library,
+  `Dracocephalum.Numerics`, in a repository of its own, which knows
+  nothing of FORTRAN. Until then they are the runtime's; the move is
+  taken once the kernel has settled. Decided for it:
+  - **The runtime always stands on it**: there is no runtime without
+    the library, and no kernel kept back in the runtime for when it is
+    missing.
+  - **What the kernel works by is given to it as values**, a public
+    type of settings that is checked as it is made and never changes
+    after; neither assembly sees into the other. The settings a host
+    makes, the `FORTRANIA_` variables and the application's, stay the
+    runtime's to read and to hand over. Variables of the library's own
+    may come later, for speed alone, and only where the runtime hands
+    nothing over.
+  - **The runtime can still be handed out as source**: the library's
+    source goes in its package as an archive, with a hash of it in the
+    assembly. Taking the source from there is the rare case, and is
+    built when that mode is.
 
 **What a translation reports.**
 
