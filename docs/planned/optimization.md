@@ -553,7 +553,7 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 | `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About libgfortran, and nearer from 128 products on |
 | `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than libgfortran, but for a tie at sums of 32 to 48 |
 | `Highest` | `D2` | 8 to 11, which is its arithmetic's cost: eleven operations where `Normal` has one | Every digit, on sums that cancel too |
-| The first three, for a matrix of up to 128 rows by a vector, sums of 8 to 128 products | `S8` | 0.45 to 0.7 | As `Higher` |
+| The first three, for a matrix of up to 128 rows by a vector and for a vector by a matrix, sums of 8 to 128 products | `S8` | 0.45 to 0.7 | As `Higher` |
 
 A level is a floor, so where one order is both nearer than a level asks
 and faster than its own, every level below takes it: `S8` is the first,
@@ -829,11 +829,20 @@ changes as each is built.
   taller, its eight columns read at once wait on memory. Two or three
   vectors of rows at a time, or a block of rows with its lanes kept in
   memory and the columns read down, may carry it further.
-- **Lanes along the sum, for a vector by a matrix.** Tried, with the
-  same bits as along the rows: 0.38 of `Normal`'s time at 1 row by 16
-  columns by 32 products, where along the rows took 1.4. To be written
-  for each width, eight lanes being one vector of 512 bits, two of 256
-  or four of 128.
+- **Lanes along the sum in narrower vectors.** Built for each width,
+  `docs/design/optimization.md`, and measured in vectors of 512 bits
+  alone. In vectors of 256 bits a sum's lanes fill two and two columns
+  are taken at once, in those of 128 four and one: to be measured on a
+  processor of each, and more columns taken at once where registers
+  allow.
+- **A vector by a matrix under strict arithmetic.** Its sums are one
+  after another, which its vectors along the rows do not serve, one
+  row filling one element: 0.20 of the reference compiler's time at 1
+  row by 64 columns by 64 products in the snapshot of 2026-12-20, where
+  the libraries took 0.043 to 0.068, and four times what the lanes take
+  under fused arithmetic. The libraries keep such an order and copy the
+  second matrix so that a row of it lies together, their vectors then
+  going along the product's columns; so may this.
 - **Lanes for every product whose sums are short.** Along the rows a
   product of four rows by four columns and more took 1.8 to 3.8 times
   `Normal`'s time in a first routine of one column at a time; with
@@ -845,16 +854,23 @@ changes as each is built.
   out and not stored: four vectors of rows at a time would use them.
   Where the lanes are not taken, a tall matrix by a vector or sums of
   more than 128 products.
-- **The lanes against the strict tiles, a matrix by a vector.** In the
-  snapshot of 2026-12-20 the fused levels took twice the strict
-  routine's time at 64 rows by 64 products, through the whole pipeline;
-  the routines alone, in turn in one process, 1.25 to 1.5 times at 32
-  to 128 rows, and 0.6 at 16 rows by 16. The strict tile takes two
-  vectors of rows at once and spreads each value of the vector once for
-  both; the lanes take one vector of rows, and spread each value again
-  for every one. Two vectors of rows at a time, sixteen sums, would
-  share them, where the processor has the registers. Why the
-  pipeline shows more than the routines do is not known.
+- **The lanes against the strict tiles, at 128 rows.** Two vectors of
+  rows at a time brought the lanes from 1.25 to 1.5 times the strict
+  tiles' time to 0.52 to 0.92 of it up to 64 rows, and to 1.05 at 128
+  rows by 64 products, where it was 1.33. What is left there is not
+  looked into; taller, the lanes are not taken.
+- **A column by a row, where nothing is summed.** At 64 by 64 by 1 the
+  kernel took 0.84 to 0.88 of the reference compiler's time in the race
+  of 2026-12-21, strict and fused alike, and oneMKL and OpenBLAS 0.38
+  and 0.41. Each element is one product, so every arithmetic and every
+  order gives one result, and what a sum is set up with is all cost: a
+  loop of its own, a vector of the column by each value of the row,
+  would serve every level.
+- **A short matrix by a vector under strict arithmetic.** At 16 rows by
+  one column by 16 products the plain loops took 1.4 times the
+  reference compiler's time in that race, where the fused lanes took
+  0.89; the loops take four columns at once and such a product has
+  one.
 - **A wide product of short sums, where MKL leads most.** At 1,024 by
   1,020 by 32 the levels took 0.34 to 0.42 of the reference compiler's
   time in the same snapshot and oneMKL 0.21; the prototype was a tenth

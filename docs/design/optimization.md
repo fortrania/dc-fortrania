@@ -524,10 +524,10 @@ vectors of 512 bits: 1.11 to 1.16 for `Normal`, 1.05 to 1.3 for `High`,
 
 ## A matrix by a vector takes its sums in eight lanes
 
-A fused product of one column and no more than 128 rows, whose sums are
-of 8 to 128 products, at every level but `Highest`: the first order the
-levels choose by a product's shape and not by the length of its sums
-alone.
+A fused product of one column and no more than 128 rows, and one of one
+row, a vector by a matrix, whose sums are of 8 to 128 products, at
+every level but `Highest`: the first order the levels choose by a
+product's shape and not by the length of its sums alone.
 
 - **The order is `S8`, stripes**: eight lanes along the sum, lane 0 the
   products 0, 8, 16 and on, each lane added one after another from
@@ -561,9 +561,20 @@ alone.
   turn: a product of one element and 64 products 0.45 of the time; 16
   rows by 16, 0.68; 64 by 64, 0.50; 128 by 64, 0.54. `Higher`'s cascade
   took four times `Normal`'s time on the one element, so there the
-  order is nine times the faster. Strict arithmetic's tiles, which take
-  two vectors of rows at once, are faster still from 32 rows: booked,
-  with what the snapshot below shows of it.
+  order is nine times the faster.
+- **A column's rows are taken two vectors at a time where the processor
+  has 32 registers**, sixteen sums under way, each value of the vector
+  spread once for both. Such a product waits on what it reads and not
+  on its arithmetic: a vector of rows alone spreads each value again
+  for every vector, and took 1.25 to 1.5 times the strict tiles' time
+  from 32 rows to 128, which read as two vectors of rows do. In pairs,
+  against the strict tiles in one process and in turn: 0.52 of their
+  time at 16 rows by 16 products, 0.81 at 32 by 32, 0.76 at 64 by 64,
+  0.92 at 64 by 128, and 1.05 at 128 by 64. A routine of its own, as a
+  second loop of that size in one routine slowed the first; and the
+  rows two vectors do not fill are taken as before. Whether it is
+  taken is the entry's to say and the routine's to be told, so that
+  the tests take both ways on any processor.
 - **Taller products keep their orders.** At 200 to 300 rows the lanes
   took about `Normal`'s time, and from 384 rows a fifth more, up to 1.7
   times at 512 rows, where the columns of the first matrix lie a whole
@@ -573,10 +584,33 @@ alone.
   one result everywhere; a later version may move it.
 - **The vectors go along the rows**, each vector of rows keeping eight
   sums, one a lane, written once for each width as the very small
-  products' loops are, the rows that fill no vector under a mask. Along
-  the sum, with the first matrix's rows copied to lie one after
-  another, gave the same bits when tried, and is the faster for a
-  product of one row: left to do, with that shape.
+  products' loops are, the rows that fill no vector under a mask.
+- **A product of one row has its vectors along the sum.** Along the
+  rows one row fills one element of a vector and leaves the rest idle;
+  along the sum the eight lanes are the eight elements of a vector of
+  512 bits, two vectors of 256 or four of 128, and the bits are the
+  same.
+  - **Four sums of vectors are under way**, of four columns where a
+    sum's lanes fill one vector, of two where they fill two and of one
+    where four: one alone would wait out each operation before the
+    next. Columns that make no such group are taken as one, the first
+    standing in for those not there.
+  - **The row is read as elements one after another**, so one that lies
+    further apart, a row of a matrix of more rows, is copied together
+    first, on the stack up to 4,096 elements; a longer one goes to the
+    scalar backend, as do elements so small that no vector holds as few
+    as eight.
+  - **The products past the last eight** are added each to its lane one
+    element at a time, and the lanes to one as the scalar backend adds
+    them, which a vector's elements stored to memory serve.
+  - **It has no limit on its columns**, each being a sum of its own of
+    two runs of elements that lie together.
+  - **Against `Normal`'s parts, which it took the place of**, one
+    process, in turn, in vectors of 512 bits: 0.27 of their time at 1
+    row by 64 columns by 64 products, 0.35 at 200 columns by 100
+    products, 0.46 at 16 by 32, 0.33 on one element of 64, and 0.78 at
+    3 columns by 20. In narrower vectors it is not measured, and takes
+    fewer columns at once.
 - **A product stays one that its parts need not agree with**: the same
   row by the same column gives the bits of `S8` here and of the
   level's own order in a product of more columns. A plan that chooses
@@ -587,7 +621,8 @@ alone.
   vectors of each width, and by the entry, which gives every other
   count of lanes and every sum of several blocks to the scalar backend;
   the routines of the other orders refuse it. Adding the lanes in
-  another order fails 288 cases.
+  another order fails 288 cases; along the sum, 56; and in the routine
+  of two vectors of rows, 205.
 
 ## `Highest` keeps every rounding error of a sum
 
@@ -807,13 +842,40 @@ choice not taken, and no more.
   - **16 by 16 by 16**: twice OpenBLAS's time, whose tiles there are
     the larger.
   - **A matrix by a vector, fused**: twice the strict routine's time,
-    and three times OpenBLAS's. The eight lanes halved what the levels
-    took there before, and the strict tiles, of two vectors of rows,
-    are ahead of them all the same.
+    and three times OpenBLAS's; mended since, below.
   - **A vector by a matrix**: up to four times the libraries' time, which
-    take their vectors along the sum.
+    take their vectors along the sum; mended since for fused
+    arithmetic, below, and left for strict.
   - **A wide product of short sums**, 1,024 by 1,020 by 32: 0.34 to
     0.38 against oneMKL's 0.21.
+- **Mended since, and those shapes raced again** on 2026-12-21, the
+  same machine, contenders and way, three configurations of the kernel:
+  a vector by a matrix takes its lanes along the sum, and a matrix by a
+  vector two vectors of rows at a time, [*A matrix by a vector takes
+  its sums in eight
+  lanes*](#a-matrix-by-a-vector-takes-its-sums-in-eight-lanes).
+
+  | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  |---|---|---|---|---|---|---|---|---|
+  | 64 by 1 by 64 | 0.47 | 0.38 | 0.40 | 1.1 | 0.73 | 0.53 | 1.1 | 0.33 |
+  | 16 by 1 by 16 | 1.4 | 0.89 | 0.89 | 1.3 | 2.5 | 2.0 | 4.7 | 0.88 |
+  | 2,000 by 1 by 100 | 0.14 | 0.14 | 0.15 | 0.24 | 0.12 | 0.12 | 0.12 | 0.13 |
+  | 1 by 64 by 64 | 0.19 | 0.044 | 0.043 | 0.27 | 0.26 | 0.043 | 0.065 | 0.045 |
+  | 1 by 16 by 32 | 0.23 | 0.089 | 0.087 | 0.30 | 0.47 | 0.13 | 0.23 | 0.13 |
+  | 1 by 1 by 64 | 0.86 | 0.33 | 0.35 | 1.2 | 1.7 | 0.82 | 1.5 | 0.90 |
+  | 64 by 64 by 1 | 0.84 | 0.88 | 0.88 | 1.7 | 1.9 | 0.38 | 5.8 | 0.41 |
+
+  - **A matrix by a vector, fused**, went from the reference compiler's
+    time to 0.38 of it at 64 rows by 64 products: ahead of the strict
+    routine and of oneMKL, and a sixth behind OpenBLAS.
+  - **A vector by a matrix, fused**, went from 0.17 to 0.044 at 64
+    columns by 64 products, which is oneMKL's time and OpenBLAS's; and
+    at 16 columns by 32 products and on one element the kernel is ahead
+    of every contender.
+  - **Shown by it, and booked**: a column by a row, 64 by 64 by 1, where
+    nothing is summed, takes twice oneMKL's time and OpenBLAS's; and a
+    strict product of 16 rows by one column by 16 takes 1.4 times what
+    the reference compiler writes in line.
 - **BLIS is not made for the smallest products**, which it packs as it
   does the large; its figures there say so and nothing else of it.
 - **One contender needed a larger stack than a thread is given**; the
