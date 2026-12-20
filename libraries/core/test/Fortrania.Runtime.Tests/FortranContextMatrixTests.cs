@@ -37,7 +37,7 @@ public unsafe class FortranContextMatrixTests
     {
         // Arrange
         using var sut = CreateContext();
-        var wanted = FortranKernel.PlanMultiplyMatrices<double>(Large[0], Large[1], Large[2]).WorkspaceBytes;
+        var wanted = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
         wanted.ShouldBeGreaterThan(0);
 
         // Act
@@ -59,8 +59,8 @@ public unsafe class FortranContextMatrixTests
     {
         // Arrange
         using var sut = CreateContext();
-        var smaller = FortranKernel.PlanMultiplyMatrices<double>(Large[0], Large[1], Large[2]).WorkspaceBytes;
-        var larger = FortranKernel.PlanMultiplyMatrices<double>(Larger[0], Larger[1], Larger[2]).WorkspaceBytes;
+        var smaller = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
+        var larger = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, Larger[0], Larger[1], Larger[2]).WorkspaceBytes;
         larger.ShouldBeGreaterThan(smaller);
 
         // Act
@@ -73,6 +73,56 @@ public unsafe class FortranContextMatrixTests
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
         afterLarger.ShouldBe(larger);
         sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(larger);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(128)]
+    [InlineData(256)]
+    [InlineData(512)]
+    public void MultiplyMatrices_WhenTheContextSaysTheMostBitsAVectorMayHave_ShouldGiveTheSameBytes(int bits)
+    {
+        // Arrange
+        var options = new FortranContextOptions();
+        options.Kernel.MaxVectorBitWidth = bits;
+        using var sut = new FortranContext(options, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
+
+        // Act
+        var small = Multiply(sut, 7, 5, 9, out var expectedSmall);
+        var large = Multiply(sut, Large[0], Large[1], Large[2], out var expectedLarge);
+
+        // Assert: the width changes speed and never a bit.
+        MemoryMarshal.AsBytes(small.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedSmall.AsSpan())).ShouldBeTrue();
+        MemoryMarshal.AsBytes(large.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedLarge.AsSpan())).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void MultiplyMatrices_WhenTheContextTakesNoVectors_ShouldTakeNoWorkspace()
+    {
+        // Arrange: one element at a time packs nothing.
+        var options = new FortranContextOptions();
+        options.Kernel.MaxVectorBitWidth = 0;
+        using var sut = new FortranContext(options, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
+
+        // Act
+        Multiply(sut, Large[0], Large[1], Large[2], out _);
+
+        // Assert
+        sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(0);
+    }
+
+    [Fact]
+    public void Constructor_WhenTheKernelsOptionsCannotHold_ShouldRefuseTheContext()
+    {
+        // Arrange
+        var fewerThanNone = new FortranContextOptions();
+        fewerThanNone.Kernel.MaxVectorBitWidth = -1;
+        var noLevel = new FortranContextOptions();
+        noLevel.Kernel.FusedArithmeticAccuracy = (FusedArithmeticAccuracy)7;
+
+        // Act & Assert
+        Should.Throw<ArgumentOutOfRangeException>(() => new FortranContext(fewerThanNone, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO()));
+        Should.Throw<ArgumentOutOfRangeException>(() => new FortranContext(noLevel, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO()));
     }
 
     private static FortranContext CreateContext() =>

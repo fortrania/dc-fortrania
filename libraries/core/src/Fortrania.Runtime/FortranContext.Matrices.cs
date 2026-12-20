@@ -23,6 +23,9 @@ sealed unsafe partial class FortranContext
     // to the next and replaced by a larger when one is wanted: a block of
     // this size taken anew for each product is asked of the system every
     // time. Given back with everything else of the context's heap.
+    // What the kernel works by for this context, settled as it was made.
+    private readonly FortranKernelSettings _kernelSettings;
+
     private byte* _kernelWorkspace;
     private long _kernelWorkspaceBytes;
 
@@ -45,7 +48,7 @@ sealed unsafe partial class FortranContext
     public void MultiplyMatrices<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
         where T : unmanaged, INumber<T>
     {
-        var plan = FortranKernel.PlanMultiplyMatrices<T>(rows, columns, shared);
+        var plan = FortranKernel.PlanMultiplyMatrices<T>(_kernelSettings, rows, columns, shared);
         FortranKernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, TakeKernelWorkspace(plan.WorkspaceBytes));
     }
 

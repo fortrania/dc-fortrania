@@ -49,31 +49,34 @@ internal static class FortranKernelVectors
 
     /// <summary>Gets a value indicating whether the kernel takes vectors of 512 bits: the processor has them, or the platform uses them of itself, and no host said narrower.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="maxBitWidth">The most bits a vector may have, as the context's settings have it.</param>
     /// <returns>Whether the routines that have a form for vectors of 512 bits take it.</returns>
-    internal static bool HasWide<T>() =>
-        MaxBitWidth >= 512 && Vector512<T>.IsSupported && (Vector512.IsHardwareAccelerated || Avx512F.IsSupported);
+    internal static bool HasWide<T>(int maxBitWidth) =>
+        maxBitWidth >= 512 && Vector512<T>.IsSupported && (Vector512.IsHardwareAccelerated || Avx512F.IsSupported);
 
     /// <summary>Gets a value indicating whether the kernel takes vectors at all, or works one element at a time.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="maxBitWidth">The most bits a vector may have, as the context's settings have it.</param>
     /// <returns>Whether the platform has vectors of the type and no host said narrower than any vector is.</returns>
-    internal static bool HasAny<T>() =>
-        MaxBitWidth >= NarrowestVector && Vector128.IsHardwareAccelerated && Vector128<T>.IsSupported;
+    internal static bool HasAny<T>(int maxBitWidth) =>
+        maxBitWidth >= NarrowestVector && Vector128.IsHardwareAccelerated && Vector128<T>.IsSupported;
 
     /// <summary>Chooses the vectors the micro-kernels work in: the widest the processor has that no host said narrower than.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
+    /// <param name="maxBitWidth">The most bits a vector may have, as the context's settings have it.</param>
     /// <returns>
     /// The kind; the narrowest where the processor has none, since a routine
     /// of vectors runs without them too, slowly, and whether to take one at
     /// all is <see cref="HasAny{T}"/>'s to say.
     /// </returns>
-    internal static MicroKernelShape.VectorKind ChooseKind<T>()
+    internal static MicroKernelShape.VectorKind ChooseKind<T>(int maxBitWidth)
     {
-        if (HasWide<T>())
+        if (HasWide<T>(maxBitWidth))
         {
             return MicroKernelShape.VectorKind.Bits512;
         }
 
-        return MaxBitWidth >= 256 && Vector256.IsHardwareAccelerated && Vector256<T>.IsSupported
+        return maxBitWidth >= 256 && Vector256.IsHardwareAccelerated && Vector256<T>.IsSupported
             ? MicroKernelShape.VectorKind.Bits256
             : MicroKernelShape.VectorKind.Bits128;
     }

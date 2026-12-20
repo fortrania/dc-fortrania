@@ -647,11 +647,32 @@ since.
     platform's own use of the processor for the whole process.
   - **What is no whole number of bits** is refused where it was said.
 
-  It changes speed and never a bit. It is to become a context's, with
-  the kernel's other settings, [`docs/planned/optimization.md`, *The
-  planner*](../planned/optimization.md#the-planner); the libraries it is
-  set beside can be held to narrower vectors only for a whole process,
-  by a variable read as they start.
+  It changes speed and never a bit. The libraries it is set beside can
+  be held to narrower vectors only for a whole process, by a variable
+  read as they start.
+- **A context says the same for itself, and the level of fused
+  arithmetic**: `FortranContextOptions.Kernel` has
+  `MaxVectorBitWidth` and `FusedArithmeticAccuracy`, each left unset
+  for what the process says above.
+  - **Settled as the context is made, and the same for its life**:
+    `FortranKernelSettings`, which the planner takes with a routine's
+    sizes, so that no routine of the kernel asks the process anything.
+    Whoever wants another makes another context. A level that is none
+    there is, or fewer bits than none, is refused there.
+  - **Whether arithmetic is fused stays the process's**: generated
+    code has that choice written into it, and a context cannot split
+    it.
+  - **What it costs**: a product's plan read a constant of the process
+    before and reads the context's settings now, once for each product
+    and in no loop. The race of the benchmarks tool, the build before
+    against the build after, three times: every ratio from 0.98 to 1.04
+    at 8 by 8 by 8 as at the larger shapes, but one of 1.08 in one run
+    that was 0.96 and 1.00 in the others.
+  - **Tested**: what the options give and leave to the process; that
+    each level plans its order, a cap below any vector the scalar
+    backend, and a cap of 128, 256 or 511 bits no wider vector; that a
+    context capped at none, 128, 256 and 512 bits gives the same bytes,
+    and one that takes no vectors no workspace.
 - **Measured by the race of the benchmarks tool**, the build before
   against the build after, no setting made, as a ratio of time: from
   0.42 to 0.58 for every arithmetic at 64 by 56 by 64 and at 256 by 252

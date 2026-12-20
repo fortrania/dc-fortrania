@@ -249,7 +249,7 @@ public unsafe class FortranKernelOrderedTests
         Array.Fill(right, 0.5);
         var product = new double[1];
         var expected = new double[1];
-        var bytes = FortranKernel.Simd.PlanOrdered<double>(1, 1, Shared, order).WorkspaceBytes;
+        var bytes = FortranKernel.Simd.PlanOrdered<double>(1, 1, Shared, order, FortranKernelVectors.MaxBitWidth).WorkspaceBytes;
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
 
         // Act
@@ -340,7 +340,7 @@ public unsafe class FortranKernelOrderedTests
         // The workspace the packed routine wants, the caller's to bring;
         // filled with what no product holds, since it keeps nothing of it.
         var bytes = Math.Max(
-            FortranKernel.Simd.PlanOrdered<T>(rows, columns, shared, order).WorkspaceBytes,
+            FortranKernel.Simd.PlanOrdered<T>(rows, columns, shared, order, FortranKernelVectors.MaxBitWidth).WorkspaceBytes,
             MicroKernelShape.OrderedTiles.Max(tile => FortranKernel.Simd.GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, tile.Vectors)));
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         new Span<byte>(workspace, (int)bytes).Fill(0xA5);

@@ -19,7 +19,7 @@ public unsafe class FortranKernelTests
     // Each way the SIMD backend can take a product: as its entry chooses,
     // by tiles over the matrices where they lie, or by micro-kernels over
     // packed panels, of each kind of vector.
-    private static readonly string[] Paths = ["entry", "tiled", "packed-512", "packed-256", "packed-128"];
+    private static readonly string[] Paths = ["entry", "tiled-512", "tiled-256", "packed-512", "packed-256", "packed-128"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -204,7 +204,7 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.MultiplyMatrices(FortranKernel.PlanMultiplyMatrices<double>(2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
+            FortranKernel.MultiplyMatrices(FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, 2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
         }
 
         // Assert
@@ -236,7 +236,7 @@ public unsafe class FortranKernelTests
 
         // The workspace the packed routines want, the caller's to bring;
         // filled with what no product holds, since they keep nothing of it.
-        var bytes = Math.Max(FortranKernel.Simd.PlanStrict<T>(rows, columns, shared).WorkspaceBytes, FortranKernel.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
+        var bytes = Math.Max(FortranKernel.Simd.PlanStrict<T>(rows, columns, shared, FortranKernelVectors.MaxBitWidth).WorkspaceBytes, FortranKernel.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         new Span<byte>(workspace, (int)bytes).Fill(0xA5);
         var product = new T[Math.Max(1, rows * columns)];
@@ -248,8 +248,8 @@ public unsafe class FortranKernelTests
                 case "entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, workspace);
                     break;
-                case "tiled":
-                    FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared);
+                case "tiled-512" or "tiled-256":
+                    FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "tiled-512" ? MicroKernelShape.VectorKind.Bits512 : MicroKernelShape.VectorKind.Bits256);
                     break;
                 case "packed-512":
                     FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
