@@ -891,7 +891,6 @@ of them.
   processor not in the table was not tried. And agreeing in bits says
   nothing of speed.
 - **The probe is kept apart from this repository**, with others of its
-  kind, in [dc-playground](https://github.com/dracocephalum/dc-playground),
-  as `kernel-bits`: it is run by hand there against any commit of this
-  one. It is to become a check of this repository's own, run at the
-  checkpoints the tests on the other byte order are.
+  kind, and is run by hand against any commit of this one. It is to
+  become a check of this repository's own, run at the checkpoints the
+  tests on the other byte order are.
