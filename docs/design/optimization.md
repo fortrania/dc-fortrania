@@ -557,6 +557,16 @@ time; that is what the following mends.
   for those not there, whose sums are worked out and not stored. It
   costs no time, since the sums wait on one another and not on the
   processor, and one loop serves where there were two.
+- **A product of few elements takes every order of one block by such
+  loops**, sixteen elements at most: tiers of several groups and a
+  cascade of many parts, each part summed as above and then added to its
+  group, or folded into the sums held as a counter in binary carries, as
+  the scalar backend has it. The small tiles spent most of such a
+  product's time setting up: `Higher`'s cascade took four to six times
+  `Normal`'s time on one element of 32 products or more, about a
+  microsecond, and takes 1.3 to 1.9 times now; 3 by 3 elements of 64
+  products went from 6 times to 2. From 8 by 8 elements the tiles stay
+  the faster for those orders, 1.7 times, and keep them.
 - **Strict arithmetic takes the same loops**, where the product has few
   rows, two vectors' worth at most, and few products, up to 16 by 16 by
   16: one sum from end to end is the textbook's order. Against the

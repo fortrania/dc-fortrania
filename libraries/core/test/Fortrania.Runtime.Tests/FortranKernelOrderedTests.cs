@@ -443,7 +443,7 @@ public unsafe class FortranKernelOrderedTests
             {
                 case var small when small.StartsWith("Small", StringComparison.Ordinal):
                     // Only where the order allows it; the entry asks the same.
-                    if (!FortranKernel.Simd.IsPartsInTurn(order, shared))
+                    if (!FortranKernel.Simd.IsOneBlock(order, shared))
                     {
                         NativeMemory.AlignedFree(workspace);
                         return;
