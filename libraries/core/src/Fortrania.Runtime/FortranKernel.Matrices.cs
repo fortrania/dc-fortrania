@@ -46,6 +46,13 @@ internal static unsafe partial class FortranKernel
         private const long PackingVolumeWide = 192L * 192 * 192;
         private const long PackingVolumeNarrower = 352L * 352 * 352;
 
+        // How many products a product of matrices of few rows may take and
+        // still go by plain loops. Measured against the tiles in vectors of
+        // 512 bits: from two fifths of their time to all of it up to 16 by
+        // 16 by 16, a quarter at 3 by 24 by 24, and more than theirs from
+        // 24 by 24 by 24, as at 100 rows by 4 by 4.
+        private const long SmallVolume = 16L * 16 * 16;
+
         /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, with the vectors of the platform.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
         /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
@@ -67,6 +74,10 @@ internal static unsafe partial class FortranKernel
             {
                 MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
+            else if (plan.Routine == MatrixProductRoutine.Small)
+            {
+                MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, default, plan.Vectors);
+            }
             else
             {
                 MultiplyTiled<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors);
@@ -84,8 +95,18 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
         {
             var vectors = FortranKernelVectors.ChooseKind<T>(maxVectorBitWidth);
-            var tile = GetTile(vectors);
             var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
+
+            // The tiles take two vectors of rows at a time and want as
+            // many; with fewer, and few products in all, plain loops are
+            // the faster, which take the rows that fill no vector under a
+            // mask and set nothing up.
+            if (rows <= 2 * lanes && rows * columns * shared <= SmallVolume)
+            {
+                return new(MatrixProductRoutine.Small, default, vectors, 0);
+            }
+
+            var tile = GetTile(vectors);
             var volume = vectors == MicroKernelShape.VectorKind.Bits512 ? PackingVolumeWide : PackingVolumeNarrower;
             return rows >= tile.Rows * lanes && columns >= tile.Columns && rows * columns * shared >= volume
                 ? new(MatrixProductRoutine.Packed, default, vectors, GetPackedWorkspaceBytes<T>(rows, columns, shared))

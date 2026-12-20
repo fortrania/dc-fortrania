@@ -1151,11 +1151,16 @@ changes as each is built.
   - **Rows that fill no vector are read and stored under a mask**, the
     processor leaving the other elements alone, where the kernel pads
     them to a vector in memory of its own or takes them one at a time.
-    A row's sum is its own, so this changes no bit, and is the first to
-    try: the platform has the masked reads and stores of 512 and of 256
-    bits.
+    A row's sum is its own, so this changes no bit. Built since, for
+    the very small products: `docs/design/optimization.md`, *A very
+    small product is taken by plain loops*.
   - **Tiles of up to four vectors of rows by four or six columns** over
-    the matrices where they lie, where the kernel's are of two by four.
+    the matrices where they lie, where the kernel's are of two by four,
+    and the very small products' loops of one by four. It is what
+    leaves the kernel at twice OpenBLAS's time from 16 by 16 by 16 to
+    24 by 24 by 24. Two vectors of rows in those loops, tried, gained
+    little and cost the smaller products as much: what the platform's
+    compiler makes of the wider loop is to be read before another try.
   - **Where the rows are few it runs its vectors along the shared
     dimension**, eight sums of one element under way, as libgfortran
     does. That is another order of the sum, so for the kernel it would
@@ -1168,3 +1173,9 @@ changes as each is built.
   them, as the first processors of x86 with vectors did, and they hold
   one value of double precision, which is no vector, or two of single.
   Nothing is expected of it.
+- **Stores under a mask on processors of AMD.** Some of them are slow
+  at such a store in vectors of 256 bits, and the rows of a very small
+  product that fill no vector are stored so wherever the processor has
+  the instruction. Measured on one of Intel's alone; to be measured
+  there, and the rows taken one element at a time on a processor where
+  that is the faster.

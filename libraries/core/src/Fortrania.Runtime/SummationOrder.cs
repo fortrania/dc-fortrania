@@ -65,7 +65,11 @@ internal readonly record struct SummationOrder(
     /// <param name="length">How many products the sum has.</param>
     /// <returns>Whether each addition of a block keeps its rounding error.</returns>
     internal bool IsCompensatedOver(long length) =>
-        CompensationBlockCount > 0 && BlockDepth > 0 && (length + BlockDepth - 1) / BlockDepth >= CompensationBlockCount;
+
+        // As many blocks as it compensates from, a last one not full among
+        // them, is more products than one block fewer holds: asked so, and
+        // not by dividing, since every product of matrices asks it.
+        CompensationBlockCount > 0 && BlockDepth > 0 && length > (CompensationBlockCount - 1L) * BlockDepth;
 
     /// <summary>Reads an order from its code.</summary>
     /// <param name="code">The code, as <see cref="ToString"/> writes it.</param>

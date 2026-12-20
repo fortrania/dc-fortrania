@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -74,7 +75,7 @@ internal static unsafe partial class FortranKernel
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedSmall)
             {
-                MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
+                MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors);
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedPacked)
             {
@@ -276,7 +277,7 @@ internal static unsafe partial class FortranKernel
             };
         }
 
-        /// <summary>Gives a very small product of two matrices in the order given, where the order is its parts added one after another: plain loops, a vector of rows at a time, with no tile, no scratch and nothing to set up, which were most of such a product's time.</summary>
+        /// <summary>Gives a very small product of two matrices in the order given, where the order is its parts added one after another: plain loops, a vector of rows at a time, with no tile, no scratch and nothing to set up, which were most of such a product's time; the rows that fill no vector under a mask, where the processor has one.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
         /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
         /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
@@ -288,53 +289,140 @@ internal static unsafe partial class FortranKernel
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">An order that <see cref="IsPartsInTurn"/> holds of for this length.</param>
+        /// <param name="vectors">The widest vectors the plan takes; the tests take each, whatever the platform has.</param>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
+        internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             RequireBlocksInTurn(order, shared);
             var part = order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1);
-            var lanes = Vector<T>.Count;
-            long column = 0;
-
-            // Four columns at a time where there are four: four sums under
-            // way, since one alone waits out each operation before the next.
-            for (; column + 4 <= columns; column += 4)
+            switch (ChooseSmallKind<T>(vectors, rows))
             {
+                case MicroKernelShape.VectorKind.Bits512:
+                    MultiplySmall<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
+                    break;
+                case MicroKernelShape.VectorKind.Bits256:
+                    MultiplySmall<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
+                    break;
+                default:
+                    MultiplySmall<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
+                    break;
+            }
+        }
+
+        // The vectors a small product's rows are taken in: the narrowest
+        // that hold every row, of those no wider than planned, and the
+        // planned where none does. Four rows then fill a vector of four,
+        // which a wider would take under a mask, a little slower.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static MicroKernelShape.VectorKind ChooseSmallKind<T>(MicroKernelShape.VectorKind vectors, long rows)
+            where T : unmanaged
+        {
+            if (vectors > MicroKernelShape.VectorKind.Bits128 && rows <= MicroKernelShape.GetLaneCount<T>(MicroKernelShape.VectorKind.Bits128))
+            {
+                return MicroKernelShape.VectorKind.Bits128;
+            }
+
+            return vectors > MicroKernelShape.VectorKind.Bits256 && rows <= MicroKernelShape.GetLaneCount<T>(MicroKernelShape.VectorKind.Bits256)
+                ? MicroKernelShape.VectorKind.Bits256
+                : vectors;
+        }
+
+        // A small product by plain loops in vectors of one width, the
+        // order's parts added one after another.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static void MultiplySmall<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, long part)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+            where TVector : struct
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            var lanes = TWidth.Count;
+            var whole = rows / lanes * lanes;
+
+            // The rows that fill no vector are taken as one all the same
+            // where the processor reads and stores a vector's first
+            // elements alone, and one element at a time where it does not.
+            var isMasked = whole < rows && TWidth.HasMasks;
+            var mask = isMasked ? TWidth.CreateMask(rows - whole) : default;
+            var vectored = isMasked ? rows : whole;
+
+            // Four columns at a time: four sums under way, since one alone
+            // waits out each operation before the next. Where fewer are
+            // left, the first stands in for those that are not there, whose
+            // sums are worked out and not stored, so that one loop serves:
+            // they cost no time, as the sums wait on one another and not on
+            // the processor.
+            for (long column = 0; column < columns; column += 4)
+            {
+                var count = columns - column;
                 var b0 = right + (column * rightColumnStride);
-                var b1 = b0 + rightColumnStride;
-                var b2 = b1 + rightColumnStride;
-                var b3 = b2 + rightColumnStride;
+                var b1 = count > 1 ? b0 + rightColumnStride : b0;
+                var b2 = count > 2 ? b1 + rightColumnStride : b0;
+                var b3 = count > 3 ? b2 + rightColumnStride : b0;
                 var at = product + (column * rows);
                 long row = 0;
-                for (; row + lanes <= rows; row += lanes)
+                for (; row < vectored; row += lanes)
                 {
-                    Vector<T> total0 = default, total1 = default, total2 = default, total3 = default;
+                    var isWhole = row < whole;
+                    TVector total0 = default, total1 = default, total2 = default, total3 = default;
                     for (long first = 0; first < shared; first += part)
                     {
                         var last = Math.Min(shared, first + part);
-                        Vector<T> sum0 = default, sum1 = default, sum2 = default, sum3 = default;
+                        TVector sum0 = default, sum1 = default, sum2 = default, sum3 = default;
                         var a = left + row + (first * leftColumnStride);
                         for (var step = first; step < last; step++, a += leftColumnStride)
                         {
-                            var rowsOfLeft = Vector.Load(a);
-                            sum0 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b0[step]), sum0);
-                            sum1 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b1[step]), sum1);
-                            sum2 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b2[step]), sum2);
-                            sum3 = TArithmetic.MultiplyAdd(rowsOfLeft, new Vector<T>(b3[step]), sum3);
+                            var rowsOfLeft = isWhole ? TWidth.Load(a) : TWidth.LoadFirst(a, mask);
+                            sum0 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b0[step]), sum0);
+                            sum1 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b1[step]), sum1);
+                            sum2 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b2[step]), sum2);
+                            sum3 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b3[step]), sum3);
                         }
 
-                        total0 = first == 0 ? sum0 : total0 + sum0;
-                        total1 = first == 0 ? sum1 : total1 + sum1;
-                        total2 = first == 0 ? sum2 : total2 + sum2;
-                        total3 = first == 0 ? sum3 : total3 + sum3;
+                        total0 = first == 0 ? sum0 : TWidth.Add(total0, sum0);
+                        total1 = first == 0 ? sum1 : TWidth.Add(total1, sum1);
+                        total2 = first == 0 ? sum2 : TWidth.Add(total2, sum2);
+                        total3 = first == 0 ? sum3 : TWidth.Add(total3, sum3);
                     }
 
-                    total0.Store(at + row);
-                    total1.Store(at + rows + row);
-                    total2.Store(at + (2 * rows) + row);
-                    total3.Store(at + (3 * rows) + row);
+                    if (isWhole)
+                    {
+                        TWidth.Store(total0, at + row);
+                        if (count > 1)
+                        {
+                            TWidth.Store(total1, at + rows + row);
+                        }
+
+                        if (count > 2)
+                        {
+                            TWidth.Store(total2, at + (2 * rows) + row);
+                        }
+
+                        if (count > 3)
+                        {
+                            TWidth.Store(total3, at + (3 * rows) + row);
+                        }
+                    }
+                    else
+                    {
+                        TWidth.StoreFirst(total0, at + row, mask);
+                        if (count > 1)
+                        {
+                            TWidth.StoreFirst(total1, at + rows + row, mask);
+                        }
+
+                        if (count > 2)
+                        {
+                            TWidth.StoreFirst(total2, at + (2 * rows) + row, mask);
+                        }
+
+                        if (count > 3)
+                        {
+                            TWidth.StoreFirst(total3, at + (3 * rows) + row, mask);
+                        }
+                    }
                 }
 
                 for (; row < rows; row++)
@@ -360,53 +448,20 @@ internal static unsafe partial class FortranKernel
                     }
 
                     at[row] = total0;
-                    at[rows + row] = total1;
-                    at[(2 * rows) + row] = total2;
-                    at[(3 * rows) + row] = total3;
-                }
-            }
-
-            for (; column < columns; column++)
-            {
-                var b = right + (column * rightColumnStride);
-                var at = product + (column * rows);
-                long row = 0;
-                for (; row + lanes <= rows; row += lanes)
-                {
-                    var total = Vector<T>.Zero;
-                    for (long first = 0; first < shared; first += part)
+                    if (count > 1)
                     {
-                        var last = Math.Min(shared, first + part);
-                        var sum = Vector<T>.Zero;
-                        var a = left + row + (first * leftColumnStride);
-                        for (var step = first; step < last; step++, a += leftColumnStride)
-                        {
-                            sum = TArithmetic.MultiplyAdd(Vector.Load(a), new Vector<T>(b[step]), sum);
-                        }
-
-                        total = first == 0 ? sum : total + sum;
+                        at[rows + row] = total1;
                     }
 
-                    total.Store(at + row);
-                }
-
-                for (; row < rows; row++)
-                {
-                    var total = T.Zero;
-                    for (long first = 0; first < shared; first += part)
+                    if (count > 2)
                     {
-                        var last = Math.Min(shared, first + part);
-                        var sum = T.Zero;
-                        var a = left + row + (first * leftColumnStride);
-                        for (var step = first; step < last; step++, a += leftColumnStride)
-                        {
-                            sum = TArithmetic.MultiplyAdd(*a, b[step], sum);
-                        }
-
-                        total = first == 0 ? sum : total + sum;
+                        at[(2 * rows) + row] = total2;
                     }
 
-                    at[row] = total;
+                    if (count > 3)
+                    {
+                        at[(3 * rows) + row] = total3;
+                    }
                 }
             }
         }
@@ -922,11 +977,18 @@ internal static unsafe partial class FortranKernel
     // The routines that add blocks one after another take no order that
     // asks for more over this length: that is MultiplyOrderedCompensated's,
     // or MultiplyDot2's.
+    // Written into each of them, the refusal apart, since a very small
+    // product takes about as long as a few calls do.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void RequireBlocksInTurn(SummationOrder order, long shared)
     {
         if (order.Kind == SummationKind.Compensated || order.IsCompensatedOver(shared))
         {
-            throw new ArgumentException($"The order {order} keeps errors over {shared} products, which this routine does not do.", nameof(order));
+            ThrowKeepsErrors(order, shared);
         }
     }
+
+    [DoesNotReturn]
+    private static void ThrowKeepsErrors(SummationOrder order, long shared) =>
+        throw new ArgumentException($"The order {order} keeps errors over {shared} products, which this routine does not do.", nameof(order));
 }

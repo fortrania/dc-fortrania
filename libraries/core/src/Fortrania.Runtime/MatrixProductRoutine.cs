@@ -14,6 +14,9 @@ internal enum MatrixProductRoutine
     /// <summary>One element at a time, in the textbook's order: where the platform has no vectors.</summary>
     Scalar,
 
+    /// <summary>Plain loops over a very small product, in the textbook's order.</summary>
+    Small,
+
     /// <summary>Tiles over the matrices where they lie, in the textbook's order.</summary>
     Tiled,
 
