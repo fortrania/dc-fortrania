@@ -489,6 +489,19 @@ less being faster; vectors of 512 bits:
   product, which cost a product of 256 by 256 half its time again when
   it was tried. It is a megabyte or so: a block of each matrix as the
   caches are sized, not as the matrices are.
+- **Nothing that grows with the matrices is on the stack.** What a
+  routine keeps there is a tile's sums and a few rows padded to a
+  vector, a few kilobytes whatever the product; the workspace is the
+  heap's, and a product assigned to an array is worked out in that
+  array, [`language-90.md`](language-90.md). A thread's stack is a
+  megabyte on some systems, and a host does not always choose it. The
+  race of the contenders showed what that spares a program: one
+  compiler's code, built for speed, kept the product of two matrices of
+  1,024 by 1,020 on the stack before storing it, 8 megabytes, and
+  stopped the process on a thread with a stack of one megabyte and of
+  four; it has an option that moves such a value to the heap. The
+  kernel, and every other contender, ran every shape on a stack of one
+  megabyte.
 - **Nothing of it is kept from one product to the next but the block.**
   Every routine writes what it reads of its workspace; the tests fill it
   beforehand with what no product holds.
