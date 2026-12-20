@@ -106,8 +106,7 @@ and a setting could give them their own answers.
 
 **What times a machine is a tool of ours for now, run apart**: it makes
 and tries the entries the kernel's planner holds, and the library times
-nothing, [`docs/planned/optimization.md`, *The
-planner*](docs/planned/optimization.md#the-planner). **It could also be
+nothing, [`docs/planned/planner.md`](docs/planned/planner.md). **It could also be
 something a host calls when it wants to**, on the machine its program
 runs on.
 

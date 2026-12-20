@@ -135,8 +135,7 @@ other form is the loops the lowering writes, which give the same bits.
 to pay for packing: from 192 by 192 by 192 products in vectors of 512
 bits, and from 352 by 352 by 352 in narrower ones. Its loops are BLIS's,
 around micro-kernels the runtime's generator writes:
-[`docs/planned/optimization.md`, *The
-planner*](../planned/optimization.md#the-planner).
+[`docs/planned/planner.md`](../planned/planner.md).
 
 - **The loops.** The product's columns 4,096 at a time, the shared
   dimension 128 at a time and the rows 512 at a time. Each block of the
@@ -223,8 +222,7 @@ products are exact, keep to strict arithmetic whatever is chosen.
   and one result on every machine
   tried*](#made-fast-on-one-machine-and-one-result-on-every-machine-tried)
   has where it was checked. What is promised of it is in
-  [`docs/planned/optimization.md`, *The
-  planner*](../planned/optimization.md#the-planner).
+  [`docs/planned/planner.md`](../planned/planner.md).
 - **A sum taken in an order has routines of its own**, which take the
   order as a value, and the routines of the textbook's order know
   nothing of parts. A constant of the arithmetic's structure that the
@@ -583,8 +581,7 @@ alone.
   row by the same column gives the bits of `S8` here and of the
   level's own order in a product of more columns. A plan that chooses
   by the length alone is what a host that divides a product asks for,
-  [`docs/planned/optimization.md`, *The
-  planner*](../planned/optimization.md#the-planner).
+  [`docs/planned/planner.md`](../planned/planner.md).
 - **Tested**: the scalar backend's stripes define the order; the
   routine against its bytes at every shape of the orders' tests, in
   vectors of each width, and by the entry, which gives every other

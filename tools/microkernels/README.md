@@ -51,5 +51,4 @@ None.
   reference to the runtime's project, so that a generated file that does
   not compile never stops the tool from writing a new one.
 - **The same model is to serve a writer of IL** one day, in the runtime,
-  for a shape no file holds: [`docs/planned/optimization.md`,
-  *The planner*](../../docs/planned/optimization.md#the-planner).
+  for a shape no file holds: [`docs/planned/planner.md`](../../docs/planned/planner.md).
