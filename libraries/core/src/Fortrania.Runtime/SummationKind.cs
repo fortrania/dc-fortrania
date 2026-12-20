@@ -20,6 +20,9 @@ internal enum SummationKind
     /// <summary><c>C</c>: a cascade, parts folded in pairs as a counter in binary carries, so that they make a tree.</summary>
     Cascade,
 
+    /// <summary><c>S</c>: stripes, so many lanes along the sum, each the products that many apart added one after another, and the lanes added the halves together until one is left.</summary>
+    Stripes,
+
     /// <summary><c>D</c>: every product and every addition with its error kept and added at the end.</summary>
     Compensated,
 }

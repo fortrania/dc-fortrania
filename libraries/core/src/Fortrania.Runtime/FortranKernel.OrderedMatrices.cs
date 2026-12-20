@@ -47,6 +47,9 @@ internal static unsafe partial class FortranKernel
         // How many elements of padded rows the small tiles keep on the stack.
         private const int PaddedLimit = 4096;
 
+        // The lanes of the one order in stripes that has a routine here.
+        private const int StripeLanes = 8;
+
         /// <summary>Gives the product of two matrices, each element's sum taken in the order given, with the vectors of the platform.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
         /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
@@ -72,6 +75,14 @@ internal static unsafe partial class FortranKernel
             else if (plan.Routine == MatrixProductRoutine.OrderedCompensated)
             {
                 MultiplyOrderedCompensated<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, workspace);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedStriped)
+            {
+                MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedScalar)
+            {
+                Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedSmall)
             {
@@ -102,6 +113,16 @@ internal static unsafe partial class FortranKernel
             if (order.Kind == SummationKind.Compensated)
             {
                 return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
+            }
+
+            if (order.Kind == SummationKind.Stripes)
+            {
+                // Eight lanes in one block is what the levels come to and
+                // what there is a routine for; any other the scalar
+                // backend takes, which defines them all.
+                return IsEightLanesInOneBlock(order, shared)
+                    ? new(MatrixProductRoutine.OrderedStriped, order, vectors, 0)
+                    : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
             }
 
             if (order.IsCompensatedOver(shared) && rows > 0 && columns > 0)
@@ -465,6 +486,157 @@ internal static unsafe partial class FortranKernel
                 }
             }
         }
+
+        /// <summary>Says whether <see cref="MultiplyStriped{T, TArithmetic}"/> takes a sum of a given length in an order: eight lanes, in one block.</summary>
+        /// <param name="order">The order.</param>
+        /// <param name="shared">How many products each sum has.</param>
+        /// <returns>Whether the order is of eight lanes and the sum is no longer than a block of it.</returns>
+        internal static bool IsEightLanesInOneBlock(SummationOrder order, long shared) =>
+            order is { Kind: SummationKind.Stripes, PartLength: StripeLanes } && (order.BlockDepth == 0 || shared <= order.BlockDepth);
+
+        /// <summary>Gives the product of two matrices each of whose sums is taken in eight lanes along it, the vectors along the rows: every vector of rows keeps eight sums, one for each lane.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">An order that <see cref="IsEightLanesInOneBlock"/> holds of for this length.</param>
+        /// <param name="vectors">The widest vectors the plan takes; the tests take each, whatever the platform has.</param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        internal static void MultiplyStriped<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            if (!IsEightLanesInOneBlock(order, shared))
+            {
+                throw new ArgumentException($"The order {order} over {shared} products is not eight lanes in one block, which is all this routine takes.", nameof(order));
+            }
+
+            switch (ChooseSmallKind<T>(vectors, rows))
+            {
+                case MicroKernelShape.VectorKind.Bits512:
+                    MultiplyStripedRows<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                    break;
+                case MicroKernelShape.VectorKind.Bits256:
+                    MultiplyStripedRows<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                    break;
+                default:
+                    MultiplyStripedRows<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                    break;
+            }
+        }
+
+        // The same in vectors of one width. A lane of the sum is a sum of
+        // its own for every row, so eight are under way for each vector of
+        // rows, which is as many as the processor works on at once: a
+        // product of one column waits on nothing.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static void MultiplyStripedRows<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+            where TVector : struct
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            var lanes = TWidth.Count;
+            var whole = rows / lanes * lanes;
+            var isMasked = whole < rows && TWidth.HasMasks;
+            var mask = isMasked ? TWidth.CreateMask(rows - whole) : default;
+            var vectored = isMasked ? rows : whole;
+            var eights = shared / StripeLanes * StripeLanes;
+            for (long column = 0; column < columns; column++)
+            {
+                var b = right + (column * rightColumnStride);
+                var at = product + (column * rows);
+                long row = 0;
+                for (; row < vectored; row += lanes)
+                {
+                    var isWhole = row < whole;
+                    TVector sum0 = default, sum1 = default, sum2 = default, sum3 = default;
+                    TVector sum4 = default, sum5 = default, sum6 = default, sum7 = default;
+                    var a = left + row;
+                    long step = 0;
+                    for (; step < eights; step += StripeLanes, a += StripeLanes * leftColumnStride)
+                    {
+                        sum0 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a, isWhole, mask), TWidth.Create(b[step]), sum0);
+                        sum1 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + leftColumnStride, isWhole, mask), TWidth.Create(b[step + 1]), sum1);
+                        sum2 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (2 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 2]), sum2);
+                        sum3 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (3 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 3]), sum3);
+                        sum4 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (4 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 4]), sum4);
+                        sum5 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (5 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 5]), sum5);
+                        sum6 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (6 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 6]), sum6);
+                        sum7 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (7 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 7]), sum7);
+                    }
+
+                    // The products past the last eight, each to its lane.
+                    var rest = shared - step;
+                    if (rest > 0)
+                    {
+                        sum0 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a, isWhole, mask), TWidth.Create(b[step]), sum0);
+                    }
+
+                    if (rest > 1)
+                    {
+                        sum1 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + leftColumnStride, isWhole, mask), TWidth.Create(b[step + 1]), sum1);
+                    }
+
+                    if (rest > 2)
+                    {
+                        sum2 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (2 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 2]), sum2);
+                    }
+
+                    if (rest > 3)
+                    {
+                        sum3 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (3 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 3]), sum3);
+                    }
+
+                    if (rest > 4)
+                    {
+                        sum4 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (4 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 4]), sum4);
+                    }
+
+                    if (rest > 5)
+                    {
+                        sum5 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (5 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 5]), sum5);
+                    }
+
+                    if (rest > 6)
+                    {
+                        sum6 = TWidth.MultiplyAdd<TArithmetic>(LoadRows<T, TVector, TWidth>(a + (6 * leftColumnStride), isWhole, mask), TWidth.Create(b[step + 6]), sum6);
+                    }
+
+                    // The lanes to one as the scalar backend adds them: the
+                    // halves together, and again, and the two that are left.
+                    var total = TWidth.Add(
+                        TWidth.Add(TWidth.Add(sum0, sum4), TWidth.Add(sum2, sum6)),
+                        TWidth.Add(TWidth.Add(sum1, sum5), TWidth.Add(sum3, sum7)));
+                    if (isWhole)
+                    {
+                        TWidth.Store(total, at + row);
+                    }
+                    else
+                    {
+                        TWidth.StoreFirst(total, at + row, mask);
+                    }
+                }
+
+                for (; row < rows; row++)
+                {
+                    at[row] = Scalar.SumStripes<T, TArithmetic>(left + row, leftColumnStride, b, shared, StripeLanes);
+                }
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static TVector LoadRows<T, TVector, TWidth>(T* at, bool isWhole, TVector mask)
+            where T : unmanaged, INumber<T>
+            where TVector : struct
+            where TWidth : struct, IKernelVector<TVector, T> =>
+            isWhole ? TWidth.Load(at) : TWidth.LoadFirst(at, mask);
 
         /// <summary>Gives the product of two matrices in the order given, by small tiles that read both matrices where they lie.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
@@ -895,10 +1067,47 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
+            if (order.Kind == SummationKind.Stripes)
+            {
+                return SumStripes<T, TArithmetic>(left, leftStride, right, depth, order.PartLength);
+            }
+
             var part = order.PartLength > 0 ? order.PartLength : depth;
             return order.Kind == SummationKind.Cascade
                 ? SumCascade<T, TArithmetic>(left, leftStride, right, depth, part, held)
                 : SumTiers<T, TArithmetic>(left, leftStride, right, depth, part, order.Kind == SummationKind.Tiers ? order.GroupLength : depth);
+        }
+
+        /// <summary>Gives the sum of an element's products taken in stripes: so many lanes, each the products that many apart added one after another from nothing, and the lanes added the halves together until one is left.</summary>
+        /// <typeparam name="T">The type of an element.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The element's row of the first matrix, at the first step.</param>
+        /// <param name="leftStride">How many elements lie from one step of it to the next.</param>
+        /// <param name="right">The element's column of the second matrix, at the first step.</param>
+        /// <param name="depth">How many products there are.</param>
+        /// <param name="lanes">How many lanes, a power of two.</param>
+        /// <returns>The sum.</returns>
+        internal static T SumStripes<T, TArithmetic>(T* left, long leftStride, T* right, long depth, int lanes)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lane = stackalloc T[lanes];
+            new Span<T>(lane, lanes).Clear();
+            for (long step = 0; step < depth; step++)
+            {
+                var at = step & (lanes - 1);
+                lane[at] = TArithmetic.MultiplyAdd(left[step * leftStride], right[step], lane[at]);
+            }
+
+            for (var width = lanes; width > 1; width /= 2)
+            {
+                for (var index = 0; index < width / 2; index++)
+                {
+                    lane[index] += lane[index + (width / 2)];
+                }
+            }
+
+            return lane[0];
         }
 
         // A block in parts and tiers: each part one sum from nothing; the
@@ -982,7 +1191,7 @@ internal static unsafe partial class FortranKernel
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void RequireBlocksInTurn(SummationOrder order, long shared)
     {
-        if (order.Kind == SummationKind.Compensated || order.IsCompensatedOver(shared))
+        if (order.Kind is SummationKind.Compensated or SummationKind.Stripes || order.IsCompensatedOver(shared))
         {
             ThrowKeepsErrors(order, shared);
         }
@@ -990,5 +1199,5 @@ internal static unsafe partial class FortranKernel
 
     [DoesNotReturn]
     private static void ThrowKeepsErrors(SummationOrder order, long shared) =>
-        throw new ArgumentException($"The order {order} keeps errors over {shared} products, which this routine does not do.", nameof(order));
+        throw new ArgumentException($"The order {order} over {shared} products keeps errors or takes the sum in lanes, neither of which this routine does.", nameof(order));
 }

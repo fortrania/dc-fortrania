@@ -32,6 +32,9 @@ internal enum MatrixProductRoutine
     /// <summary>Small tiles over the matrices where they lie, each sum in an order.</summary>
     OrderedInPlace,
 
+    /// <summary>Plain loops, each sum in eight lanes along it, the vectors along the rows.</summary>
+    OrderedStriped,
+
     /// <summary>Micro-kernels over packed panels, each sum in an order.</summary>
     OrderedPacked,
 

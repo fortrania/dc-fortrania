@@ -629,6 +629,13 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 | `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About libgfortran, and nearer from 128 products on |
 | `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than libgfortran, but for a tie at sums of 32 to 48 |
 | `Highest` | `D2` | 8 to 11, which is its arithmetic's cost: eleven operations where `Normal` has one | Every digit, on sums that cancel too |
+| The first three, for a matrix of up to 128 rows by a vector, sums of 8 to 128 products | `S8` | 0.45 to 0.7 | As `Higher` |
+
+A level is a floor, so where one order is both nearer than a level asks
+and faster than its own, every level below takes it: `S8` is the first,
+built, `docs/design/optimization.md`. More such are looked for where a
+product waits on its arithmetic and not on memory, which is where an
+order can be both.
 
 Every level but `Highest` was faster than libgfortran. Tiers of 8 and 64
 came within a twentieth to a tenth of
@@ -1179,3 +1186,24 @@ changes as each is built.
   the instruction. Measured on one of Intel's alone; to be measured
   there, and the rows taken one element at a time on a processor where
   that is the faster.
+- **Lanes for a tall matrix by a vector.** `S8` is taken up to 128 rows:
+  taller, its eight columns read at once wait on memory. Two or three
+  vectors of rows at a time, or a block of rows with its lanes kept in
+  memory and the columns read down, may carry it further.
+- **Lanes along the sum, for a vector by a matrix.** Tried, with the
+  same bits as along the rows: 0.38 of `Normal`'s time at 1 row by 16
+  columns by 32 products, where along the rows took 1.4. To be written
+  for each width, eight lanes being one vector of 512 bits, two of 256
+  or four of 128.
+- **Lanes for every product whose sums are short.** Along the rows a
+  product of four rows by four columns and more took 1.8 to 3.8 times
+  `Normal`'s time in a first routine of one column at a time; with
+  tiles of several columns it may come near enough to be every level's
+  order for short sums, and then also what a plan that chooses by
+  length alone would take.
+- **The other orders on products of few elements.** `Higher`'s cascade
+  took four to six times `Normal`'s time on one element of 32 or more
+  products, about a microsecond, and `Normal`'s parts keep one sum
+  under way for a product of one column. Both are to be mended whatever
+  the lanes take, for sums longer than theirs and for a plan by length
+  alone.

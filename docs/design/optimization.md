@@ -631,6 +631,72 @@ How much it costs, as a ratio of time to the same order without,
 vectors of 512 bits: 1.11 to 1.16 for `Normal`, 1.05 to 1.3 for `High`,
 1.01 to 1.1 for `Higher`, at 2,048 to 8,192 products summed.
 
+## A matrix by a vector takes its sums in eight lanes
+
+A fused product of one column and no more than 128 rows, whose sums are
+of 8 to 128 products, at every level but `Highest`: the first order the
+levels choose by a product's shape and not by the length of its sums
+alone.
+
+- **The order is `S8`, stripes**: eight lanes along the sum, lane 0 the
+  products 0, 8, 16 and on, each lane added one after another from
+  nothing; then the lanes added the halves together, and again, and the
+  two that are left. `SummationKind.Stripes`, with the lanes where the
+  other kinds have a part's length; any power of two is an order, and
+  eight in one block is the one with a routine, the scalar backend
+  taking every other.
+- **It is nearer than the levels ask there.** The mean error over the
+  size of the products, values from 0 to 1:
+
+  | Products summed | `Normal`'s parts | `High` | `Higher` | `S8` |
+  |---|---|---|---|---|
+  | 8 | 7.0e-17 | 7.0e-17 | 7.0e-17 | 6.1e-17 |
+  | 32 | 1.25e-16 | 6.7e-17 | 6.5e-17 | 6.2e-17 |
+  | 64 | 1.7e-16 | 7.5e-17 | 6.5e-17 | 6.5e-17 |
+  | 128 | 2.3e-16 | 6.9e-17 | 6.2e-17 | 6.7e-17 |
+  | 256 | 1.75e-16 | 6.9e-17 | 6.3e-17 | 7.3e-17 |
+  | 1,024 | 1.05e-16 | 6.4e-17 | 6.4e-17 | 1.03e-16 |
+
+  A lane is a sum of an eighth of the products one after another, so
+  its error grows with the length: from 256 products `Higher` is the
+  nearer, and at 1,024 `High` too, which is where the order stops being
+  taken. Below eight products a lane has one, the products are rounded
+  apart and then added, and one sum from end to end is the nearer. That
+  much is of the arithmetic and the same on every machine.
+- **It is faster than any other there**, since a product of one column
+  has one sum for each row, and parts keep one under way for a vector
+  of rows, which waits out each operation before the next. Eight lanes
+  are eight sums under way. Against `Normal`'s parts, one process, in
+  turn: a product of one element and 64 products 0.45 of the time; 16
+  rows by 16, 0.68; 64 by 64, 0.50; 128 by 64, 0.54. `Higher`'s cascade
+  took four times `Normal`'s time on the one element, so there the
+  order is nine times the faster.
+- **Taller products keep their orders.** At 200 to 300 rows the lanes
+  took about `Normal`'s time, and from 384 rows a fifth more, up to 1.7
+  times at 512 rows, where the columns of the first matrix lie a whole
+  number of pages apart: such a product waits on memory, and eight
+  lanes read eight columns at once. That limit is of the machine
+  measured on, and is a constant all the same, so that a level gives
+  one result everywhere; a later version may move it.
+- **The vectors go along the rows**, each vector of rows keeping eight
+  sums, one a lane, written once for each width as the very small
+  products' loops are, the rows that fill no vector under a mask. Along
+  the sum, with the first matrix's rows copied to lie one after
+  another, gave the same bits when tried, and is the faster for a
+  product of one row: left to do, with that shape.
+- **A product stays one that its parts need not agree with**: the same
+  row by the same column gives the bits of `S8` here and of the
+  level's own order in a product of more columns. A plan that chooses
+  by the length alone is what a host that divides a product asks for,
+  [`docs/planned/optimization.md`, *The
+  planner*](../planned/optimization.md#the-planner).
+- **Tested**: the scalar backend's stripes define the order; the
+  routine against its bytes at every shape of the orders' tests, in
+  vectors of each width, and by the entry, which gives every other
+  count of lanes and every sum of several blocks to the scalar backend;
+  the routines of the other orders refuse it. Adding the lanes in
+  another order fails 288 cases.
+
 ## `Highest` keeps every rounding error of a sum
 
 The order `D2`, Ogita, Rump and Oishi's Dot2: the last of the four

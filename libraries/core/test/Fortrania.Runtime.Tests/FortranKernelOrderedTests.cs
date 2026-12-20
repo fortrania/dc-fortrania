@@ -27,6 +27,10 @@ public unsafe class FortranKernelOrderedTests
 
         // Every error kept.
         "D2",
+
+        // In lanes: the eight the levels come to, in one block and in
+        // several, and other counts, which the scalar backend alone takes.
+        "S8", "S8.k256", "S8.k20", "S4", "S16.k64",
     ];
 
     // Each way the SIMD backend can take a product in an order: by
@@ -34,7 +38,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "Dot2Bits512", "Dot2Bits256", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "StripedBits512", "StripedBits256", "StripedBits128", "Dot2Bits512", "Dot2Bits256", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -425,6 +429,16 @@ public unsafe class FortranKernelOrderedTests
                 return;
             }
 
+            // A sum in lanes has a routine of its own, for eight lanes in
+            // one block, and the entry for every other; and that routine
+            // takes nothing else.
+            var isStriped = vectors.StartsWith("Striped", StringComparison.Ordinal);
+            if (vectors != "Entry" && (isStriped ? !FortranKernel.Simd.IsEightLanesInOneBlock(order, shared) : order.Kind == SummationKind.Stripes))
+            {
+                NativeMemory.AlignedFree(workspace);
+                return;
+            }
+
             switch (vectors)
             {
                 case var small when small.StartsWith("Small", StringComparison.Ordinal):
@@ -439,6 +453,9 @@ public unsafe class FortranKernelOrderedTests
                     break;
                 case "Entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
+                    break;
+                case var striped when striped.StartsWith("Striped", StringComparison.Ordinal):
+                    FortranKernel.Simd.MultiplyStriped<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Striped".Length..]));
                     break;
                 case var inPlace when inPlace.StartsWith("InPlace", StringComparison.Ordinal):
                     FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["InPlace".Length..]));
