@@ -657,6 +657,40 @@ the routines of BLAS.
 
     Each entry is checked before it is written, against the maker's
     own documents or a measurement, and says which.
+  - **Whether vectors of 512 bits are taken: by an entry of that list
+    where one matches, and else by the platform's preference.**
+    Decided. The kernel as built takes them wherever the processor has
+    them, and is to change to this.
+    - **The platform's preference is the safe side**: it prefers
+      narrower vectors on the processors it knows to slow their clock
+      under 512 bits, a list others keep. A host that set the
+      preference by hand shows the same, so it is followed, and not
+      read as a fact of the processor.
+    - **An entry that matches wins over it**, and what the platform
+      says is then not asked: for a kind of processor that was
+      measured.
+    - **An entry is for a kind and not for a product.** A generation is
+      known by the family and model the processor reports, and within
+      one the count of units for fused operations of 512 bits goes by
+      the tier in its name, which one pattern takes.
+    - **The first entry** is Intel's servers of the generations of
+      Skylake, Cascade Lake and Cooper Lake whose name says Platinum,
+      or Gold of the six thousands: two units, so 512 bits. Measured on
+      one of them, where a large fused product took 1.7 times the
+      reference compiler's time in the vectors the platform prefers and
+      0.7 in those of 512 bits; taken on for the rest of that tier. The
+      others of those generations, of one unit, have no entry and
+      follow the platform to 256 bits. The rule by the name is BLIS's,
+      attributed. Before it is written in code, the family and model
+      are confirmed from the maker's documents, and which processors
+      the platform prefers narrower vectors on from its source.
+    - **Where the name is hidden**, as a virtual machine may hide it,
+      no entry matches and the platform is followed.
+    - **What times a machine is a tool for making an entry and trying
+      the model, and never the library's way**: the library holds
+      entries.
+    - **It changes speed alone**, and a host's own setting of the most
+      bits a vector may have is over all of it.
   - **Sizes that are safe anywhere**, and a small tile, where nothing
     is known, as BLIS's `generic` configuration is.
 
