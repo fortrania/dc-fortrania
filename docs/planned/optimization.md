@@ -631,21 +631,49 @@ the routines of BLAS.
   machine reports is kept within bounds. Later the nodes of memory of a
   machine of several processors, and devices beside the processor. The
   word is that of hwloc, Portable Hardware Locality.
-- **The sizes come from the first of four that has them**:
+- **The sizes come from what the machine reports, and a name only
+  where that is not enough**: the first of these four that has them.
   - **A setting**, of the process and later of `fortrania.json`, which
-    a tool that times the machine may write, so that nothing is timed
-    as a program runs.
-  - **A table by kind of processor**, taken from BLIS's configurations
-    and widened from OpenBLAS's parameters, each attributed: both are
-    under licences that allow it. BLIS's for this processor was what
-    the measurements above came to of themselves.
-  - **The model, from the caches found**, for a processor the table
-    lacks, with a margin on the caches' sizes, since what is not known
-    is there: threads that share a cache, a virtual machine. A table
-    made for an older processor of a family serves a newer one of
-    larger caches less well than its own caches would.
+    a tool that times the machine once may write, so that nothing is
+    timed as a program runs. It is also how what no processor reports
+    is found for a machine nobody has met: how many sums must be under
+    way to keep it busy, say.
+  - **The model, from the topology found**: the sizes of the blocks
+    from the caches, with a margin on their sizes, since what is not
+    known is there, threads that share a cache or a virtual machine;
+    and the tile from the registers and the width of a vector. What a
+    processor reports of itself is surer than a table of names, and a
+    processor not yet made is served without a line being added.
+  - **A short list of what the model gets wrong**, by a processor's
+    family and model as it numbers them, and by the text of its name
+    only where there is no number. For what is not reported:
+    - **How many units a processor has for fused operations of 512
+      bits**, which BLIS reads from the name.
+    - **Whether its clock slows under vectors of 512 bits.**
+    - **An instruction it has and is slow at**: a store under a mask, a
+      gather, vectors of 512 bits worked as two halves.
+    - **Which core of Arm it is**, which the platform does not say and
+      the operating system does.
+
+    Each entry is checked before it is written, against the maker's
+    own documents or a measurement, and says which.
   - **Sizes that are safe anywhere**, and a small tile, where nothing
     is known, as BLIS's `generic` configuration is.
+
+  **The tables of BLIS and of OpenBLAS are what the model is tried
+  against, and not where the sizes come from**: given a processor's
+  caches the model is to come to their sizes for it, as BLIS's authors
+  found a model does, and where it does not, that is an entry for the
+  list or a fault in the model. Both are under licences that allow
+  taking from them, attributed, and what the list takes from them is
+  so marked. BLIS's sizes for the processor measured on were what the
+  measurements above came to of themselves.
+
+  **The list grows as it is asked for.** Until someone reports that a
+  machine is slow, it is served by the model, and by the safe sizes
+  where the model has nothing to go on. What the makers publish of
+  each series of processors may fill an entry, with care, since such
+  pages are easily misread; a machine at hand is better.
 
   BLIS chooses a configuration by the processor's features, newest
   first, takes `generic`, written in C, where none fits, and lets
