@@ -89,7 +89,7 @@ internal static unsafe partial class FortranKernel
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedStriped)
             {
-                MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors);
+                MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedScalar)
             {
@@ -723,8 +723,9 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">An order that <see cref="IsEightLanesInOneBlock"/> holds of for this length.</param>
         /// <param name="vectors">The widest vectors the plan takes; the tests take each, whatever the platform has.</param>
+        /// <param name="usePairsOfRows">Whether a column's rows are taken two vectors at a time, which pays where the processor has registers for sixteen sums: <see cref="FortranKernelVectors.HasThirtyTwoRegisters"/>. The tests take both, whatever the processor.</param>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        internal static void MultiplyStriped<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+        internal static void MultiplyStriped<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool usePairsOfRows)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -742,13 +743,13 @@ internal static unsafe partial class FortranKernel
             switch (ChooseSmallKind<T>(vectors, rows))
             {
                 case MicroKernelShape.VectorKind.Bits512:
-                    MultiplyStripedRows<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                    MultiplyStripedRows<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, usePairsOfRows);
                     break;
                 case MicroKernelShape.VectorKind.Bits256:
-                    MultiplyStripedRows<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                    MultiplyStripedRows<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, usePairsOfRows);
                     break;
                 default:
-                    MultiplyStripedRows<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                    MultiplyStripedRows<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, usePairsOfRows);
                     break;
             }
         }
@@ -758,7 +759,7 @@ internal static unsafe partial class FortranKernel
         // rows, which is as many as the processor works on at once: a
         // product of one column waits on nothing.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private static void MultiplyStripedRows<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+        private static void MultiplyStripedRows<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, bool usePairsOfRows)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
             where TVector : unmanaged
@@ -774,7 +775,7 @@ internal static unsafe partial class FortranKernel
             {
                 var b = right + (column * rightColumnStride);
                 var at = product + (column * rows);
-                var row = FortranKernelVectors.HasThirtyTwoRegisters
+                var row = usePairsOfRows
                     ? MultiplyStripedRowsInPairs<T, TArithmetic, TVector, TWidth>(left, leftColumnStride, b, at, whole, shared)
                     : 0;
                 for (; row < vectored; row += lanes)
@@ -862,7 +863,7 @@ internal static unsafe partial class FortranKernel
             where TWidth : struct, IKernelVector<TVector, T> =>
             isWhole ? TWidth.Load(at) : TWidth.LoadFirst(at, mask);
 
-        // The first rows of a column two vectors at a time, where the
+        // The first rows of a column two vectors at a time, for where the
         // processor has registers for sixteen sums and what feeds them:
         // each value of the vector is spread once for both, where a vector
         // of rows alone spreads it again for every one, and reading is
