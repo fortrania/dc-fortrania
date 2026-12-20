@@ -102,6 +102,37 @@ and a setting could give them their own answers.
   the same tables, and some would want it without the rest.
 - **What would settle it**: someone with such a program.
 
+## A plan made for the machine it runs on, by a tool a host calls
+
+**What times a machine is a tool of ours for now, run apart**: it makes
+and tries the entries the kernel's planner holds, and the library times
+nothing, [`docs/planned/optimization.md`, *The
+planner*](docs/planned/optimization.md#the-planner). **It could also be
+something a host calls when it wants to**, on the machine its program
+runs on.
+
+- **It would take the universal plan and put into it what it found of
+  the machine**: what the model works out from the topology, and what
+  only timing shows, how many sums must be under way to keep the
+  processor busy, or whether vectors of 512 bits pay. What it gives is
+  a plan, as a value.
+- **The host then makes its context with that plan.** Nothing is timed
+  unless the host asks, and never while a product is worked out: the
+  timing is the host's own act, done once, and a context is still fixed
+  for its life.
+- **Left to itself it changes speed alone**, so the plan stays static
+  and ordered. Asked to choose what changes an order too, the depth of
+  a block or the count of lanes, it gives a dynamic plan resolved for
+  that machine: static again, and another than the universal one.
+- **A plan can then be written out and read**: what a context came to,
+  as the file the plan has, to look at, to set two machines side by
+  side, and to give to another. A command that prints the plan a
+  context would take on this machine, and why, the entry that matched
+  or the platform's preference followed, is the smallest part of this
+  and of use without the rest.
+- **What would settle it**: the plan's file built; then someone whose
+  machine the model and the list of entries serve badly.
+
 [*A kind is written as the type it names, before the names of the unit are gathered*]: docs/design/language-90.md#a-kind-is-written-as-the-type-it-names-before-the-names-of-the-unit-are-gathered
 [*An extended-precision variant*]: docs/planned/product.md#an-extended-precision-variant
 [*The routines of extended precision the largest library can call*]: docs/planned/product.md#the-routines-of-extended-precision-the-largest-library-can-call
