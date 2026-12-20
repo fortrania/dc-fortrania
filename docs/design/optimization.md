@@ -500,7 +500,7 @@ less being faster; vectors of 512 bits:
 ## A very small product is taken by plain loops
 
 A fused product of up to 24 by 24 by 24 products, where its order
-allows.
+allows; and a strict one of few rows, further down.
 
 - **A short sum's order is its parts added one after another**: one
   block; within it one group of tiers; or a cascade of three parts at
@@ -533,9 +533,66 @@ platform chooses them, of 256 bits, and of 512:
 | 24 by 20, 20 | 1.1 | 1.25 | 1.9 | 2.0 |
 
 A ratio at these sizes holds to a fifth or so: a product of 3 by 3 is a
-tenth of a microsecond. With vectors of 512 bits the rows are still
+tenth of a microsecond. With vectors of 512 bits the rows were still
 taken 256 bits at a time here, where what was there took them 512 at a
-time; left as it is until such products are met.
+time; that is what the following mends.
+
+- **The loops are written once and built for each width**, 128, 256 and
+  512 bits: `IKernelVector` is the vectors of one width as a loop uses
+  them, a type argument as the arithmetic is, so that the platform's
+  compiler writes its operations in line. The platform's vectors of
+  each width have the same operations and share no interface a program
+  may use.
+- **The rows that fill no vector are read and stored under a mask**, as
+  a vector all the same, the processor touching nothing past them:
+  where it has such instructions, as every one of the x64 architecture
+  with vectors of 256 bits does, for reals and for integers of 32 and of
+  64 bits. Elsewhere they are taken one element at a time, as before. A
+  row's sum is its own, so no bit changes. OpenBLAS's routines for small
+  matrices do the same, and were what showed it.
+- **The vectors are the narrowest that hold every row**, of those the
+  plan allows: four rows fill a vector of four, which one of eight
+  would take under a mask, a little slower.
+- **Columns that make no four are taken as four**, the first standing in
+  for those not there, whose sums are worked out and not stored. It
+  costs no time, since the sums wait on one another and not on the
+  processor, and one loop serves where there were two.
+- **Strict arithmetic takes the same loops**, where the product has few
+  rows, two vectors' worth at most, and few products, up to 16 by 16 by
+  16: one sum from end to end is the textbook's order. Against the
+  strict tiles, in vectors of 512 bits: two fifths of their time at 3
+  by 3 by 3 and at 6 by 6 by 6, 0.85 at 8 by 8 by 8, about theirs at 12
+  and at 16, and a quarter at 3 by 24 by 24; more than theirs from 24
+  by 24 by 24, and at 100 rows by 4 by 4, which stay the tiles'.
+- **What a call does before its loops was cut**: whether an order keeps
+  errors over a length was asked by dividing, the tile by going through
+  a list, and each of several small routines by a call. A product of 3
+  by 3 takes about as long as a few of those.
+- **Tested**: every count of rows from one to two vectors and a row, at
+  each width, with the first matrix ending where its storage ends and
+  the product between two values that are to stay; and the bytes of
+  every shape of the other tests, strict and fused, at each width.
+
+Through the whole pipeline, one source translated and compiled, against
+the reference compiler's program of the same source, which writes a
+product so small in line; the time over the reference compiler's, in
+vectors of 512 bits, with OpenBLAS called with the same matrices
+beside:
+
+| Rows by columns by products summed | Strict, before | Strict | `Normal`, before | `Normal` | OpenBLAS |
+|---|---|---|---|---|---|
+| 3 by 3 by 3 | 2.0 | 1.0 | 2.3 | 1.0 to 1.1 | 0.9 to 1.0 |
+| 4 by 4 by 4 | | 0.7 | | 0.8 | 0.65 to 0.8 |
+| 6 by 6 by 6 | | 0.44 | | 0.43 to 0.46 | 0.3 |
+| 8 by 8 by 8 | 0.30 to 0.35 | 0.27 | 0.41 to 0.47 | 0.26 | 0.23 to 0.27 |
+| 16 by 16 by 16 | | 0.16 | | 0.15 to 0.16 | 0.085 |
+| 24 by 24 by 24 | | 0.16 | | 0.12 to 0.16 | 0.06 to 0.07 |
+
+At 16 and at 24 OpenBLAS takes half the kernel's time: its tiles there
+are of up to four vectors of rows by four or six columns. Two vectors of
+rows at a time in these loops gained a sixth at 20 and at 24 and lost
+as much from 5 to 12, in one routine or in two, and was left out; it is
+booked with the measurements still to make.
 
 ## The adding of blocks is compensated in a long sum
 

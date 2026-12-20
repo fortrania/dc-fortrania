@@ -34,7 +34,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "Small", "Dot2Bits512", "Dot2Bits256", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "Dot2Bits512", "Dot2Bits256", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -199,6 +199,57 @@ public unsafe class FortranKernelOrderedTests
     }
 
     [Theory]
+    [InlineData(nameof(MicroKernelShape.VectorKind.Bits512))]
+    [InlineData(nameof(MicroKernelShape.VectorKind.Bits256))]
+    [InlineData(nameof(MicroKernelShape.VectorKind.Bits128))]
+    public void MultiplyOrderedSmall_WhenRowsFillNoVector_ShouldReadAndStoreNothingPastThem(string vectors)
+    {
+        // Arrange: every count of rows up to two vectors and a row, with
+        // the first matrix ending where its storage ends, so that a read
+        // past its last row is a read of memory that is not the test's;
+        // and the product between two values that are to stay.
+        var kind = Enum.Parse<MicroKernelShape.VectorKind>(vectors);
+        var order = SummationOrder.Parse("P4.k256");
+        const int Columns = 5;
+        const int Shared = 6;
+        const double Guard = 12345.5;
+        for (var rows = 1; rows <= 17; rows++)
+        {
+            var left = (double*)NativeMemory.Alloc((nuint)(rows * Shared * sizeof(double)));
+            var right = new double[Shared * Columns];
+            var product = new double[(rows * Columns) + 2];
+            var expected = new double[rows * Columns];
+            var random = new Random(rows);
+            for (var index = 0; index < rows * Shared; index++)
+            {
+                left[index] = random.NextDouble() - 0.5;
+            }
+
+            for (var index = 0; index < right.Length; index++)
+            {
+                right[index] = random.NextDouble() - 0.5;
+            }
+
+            product[0] = Guard;
+            product[^1] = Guard;
+
+            // Act
+            fixed (double* r = right, p = product, e = expected)
+            {
+                FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(left, rows, r, Shared, p + 1, rows, Columns, Shared, order, kind);
+                FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(left, rows, r, Shared, e, rows, Columns, Shared, order);
+            }
+
+            NativeMemory.Free(left);
+
+            // Assert
+            product[0].ShouldBe(Guard);
+            product[^1].ShouldBe(Guard);
+            MemoryMarshal.AsBytes(product.AsSpan(1, rows * Columns)).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue($"at {rows} rows");
+        }
+    }
+
+    [Theory]
     [InlineData("Bits512")]
     [InlineData("InPlaceBits512")]
     [InlineData("Small")]
@@ -227,7 +278,7 @@ public unsafe class FortranKernelOrderedTests
                         FortranKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
                         break;
                     default:
-                        FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order);
+                        FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
                         break;
                 }
             });
@@ -376,7 +427,7 @@ public unsafe class FortranKernelOrderedTests
 
             switch (vectors)
             {
-                case "Small":
+                case var small when small.StartsWith("Small", StringComparison.Ordinal):
                     // Only where the order allows it; the entry asks the same.
                     if (!FortranKernel.Simd.IsPartsInTurn(order, shared))
                     {
@@ -384,7 +435,7 @@ public unsafe class FortranKernelOrderedTests
                         return;
                     }
 
-                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order);
+                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Small".Length..]));
                     break;
                 case "Entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
