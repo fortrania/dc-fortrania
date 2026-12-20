@@ -179,6 +179,7 @@ the routines of BLAS.
   its micro-kernel adds each block's products to the element's sum so
   far, in order. Fused arithmetic sums a block from nothing and adds it,
   in the order its level chooses.
+
 ## Threads, memory, and what a context says
 
 - **Threads are the process's to say: `FORTRANIA_KernelThreadCount`**, or
