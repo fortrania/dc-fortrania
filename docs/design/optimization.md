@@ -852,6 +852,110 @@ since.
   Every routine's bytes are held to the scalar backend's in
   micro-kernels of each of the three widths, whatever the machine.
 
+## Where the kernel stands beside compilers and libraries
+
+A snapshot: one machine, one day, every contender as it was then and
+built for speed on that machine. It is taken again when the kernel
+changes much, and what the sections above measured along the way stays
+where it was measured.
+
+- **What ran**, on 2026-12-20, on an Intel Xeon Gold 6230 under Windows
+  Server 2025, every contender held to one thread:
+
+  | Contender | Version | Built or called with |
+  |---|---|---|
+  | The kernel | this repository at commit `4d22285`, .NET SDK 10.0.404 and runtime 10.0.15, a release build | the default settings, which are strict arithmetic; and fused arithmetic at each level |
+  | gfortran, the reference compiler | GNU Fortran 16.2.0, MinGW-W64 | `-O3 -march=native` |
+  | ifx | Intel Fortran Compiler 2026.2.0 | `/O3 /QxHost`; and the same with `/Qopt-matmul`, which gives `MATMUL` to its library |
+  | oneMKL | Intel oneMKL 2026.3 | `DGEMM`, its sequential layer |
+  | BLIS | commit `1906115` | `DGEMM`, the configuration `skx`, without threads |
+  | OpenBLAS | commit `586784f`, 0.3.34 in development | `DGEMM`, `TARGET=SKYLAKEX`, without threads |
+
+- **What was timed** is the whole of each: one source,
+  `C = MATMUL ( A, B )` in double precision, translated and compiled
+  for the kernel and compiled by each compiler, and each library called
+  with the same matrices. In one process every contender runs in turn,
+  fifteen rounds, and a contender's figure is the middle one of its
+  times over the reference compiler's of the same round. Each
+  configuration of the kernel had a process of its own beside all the
+  others, and all of it was done twice: two runs of each configuration
+  and ten of each outside contender.
+- **The reference compiler's own time moved** from one process to the
+  next, by up to a third on the larger products, and carried every
+  figure of that process with it. So each figure is taken against the
+  five other outside contenders of its process together, and brought
+  back to the reference compiler by what those five came to over the
+  ten runs. So taken, the kernel's two runs differ by 3 parts in 100 or
+  less at most shapes and by 8 at the most; an outside contender's ten
+  by up to 15. A difference smaller than that between two columns is
+  not one.
+- **Time, over the reference compiler's**, which is 1:
+
+  | Rows by columns by products summed | Strict | `Normal` | `High` | `Higher` | `Highest` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 3 by 3 by 3 | 1.2 | 1.2 | 1.2 | 1.3 | 2.9 | 1.5 | 4.0 | 3.7 | 120 | 1.0 |
+  | 8 by 8 by 8 | 0.38 | 0.34 | 0.35 | 0.35 | 1.3 | 0.52 | 1.6 | 0.89 | 29 | 0.31 |
+  | 16 by 16 by 16 | 0.30 | 0.24 | 0.25 | 0.26 | 1.5 | 0.46 | 0.64 | 0.30 | 7.1 | 0.15 |
+  | 1 by 1 by 64 | 0.84 | 0.55 | 0.56 | 0.58 | 2.7 | 1.2 | 1.6 | 0.77 | 1.4 | 0.85 |
+  | 64 by 1 by 64 | 0.50 | 1.0 | 1.0 | 1.0 | 4.4 | 1.1 | 0.73 | 0.53 | 1.1 | 0.34 |
+  | 1 by 64 by 64 | 0.20 | 0.17 | 0.17 | 0.25 | 1.2 | 0.27 | 0.26 | 0.043 | 0.068 | 0.045 |
+  | 64 by 56 by 64 | 0.57 | 0.40 | 0.45 | 0.50 | 3.4 | 0.80 | 0.45 | 0.30 | 0.78 | 0.26 |
+  | 256 by 252 by 256 | 1.1 | 0.65 | 0.71 | 0.83 | 6.4 | 1.5 | 0.60 | 0.53 | 0.58 | 0.55 |
+  | 1,024 by 1,020 by 32 | 0.49 | 0.38 | 0.34 | 0.42 | 3.1 | 0.89 | 0.49 | 0.21 | 0.29 | 0.32 |
+  | 1,024 by 1,020 by 1,024 | 1.1 | 0.60 | 0.66 | 0.79 | 6.6 | 1.7 | 0.56 | 0.52 | 0.56 | 0.53 |
+  | 512 by 510 by 8,192 | 1.1 | 0.72 | 0.78 | 0.92 | 6.6 | 1.7 | 0.56 | 0.56 | 0.61 | 0.55 |
+
+- **How near each comes**: the mean error of an element over the size
+  of its products, a product of 32 rows by 28 columns, values from 0 to
+  1, against each sum worked out exactly:
+
+  | Products summed | Strict | `Normal` | `High` | `Higher` | `Highest` | gfortran | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  |---|---|---|---|---|---|---|---|---|---|---|---|
+  | 32 | 1.2e-16 | 1.2e-16 | 6.8e-17 | 6.3e-17 | 4.1e-17 | 6.1e-17 | 1.2e-16 | 1.2e-16 | 1.2e-16 | 1.2e-16 | 1.2e-16 |
+  | 256 | 3.3e-16 | 1.7e-16 | 6.9e-17 | 6.4e-17 | 4.2e-17 | 7.5e-17 | 3.3e-16 | 3.3e-16 | 3.3e-16 | 3.3e-16 | 3.3e-16 |
+  | 1,024 | 6.1e-16 | 1.0e-16 | 6.6e-17 | 6.3e-17 | 4.1e-17 | 6.6e-17 | 6.1e-16 | 2.5e-16 | 2.5e-16 | 1.8e-16 | 6.1e-16 |
+  | 4,096 | 1.3e-15 | 5.6e-17 | 4.2e-17 | 4.1e-17 | 3.9e-17 | 8.5e-17 | 1.3e-15 | 1.4e-16 | 1.5e-16 | 1.2e-16 | 1.4e-16 |
+
+  With values from -0.5 to 0.5 the columns stand in the same order, and
+  `Highest` comes three to four times nearer than any other.
+- **Strict arithmetic costs what the reference compiler's library
+  does** on a large product, 1.1 of its time, and less than ifx's own
+  loops, which take 1.5 to 1.7; it is the only column that gives the
+  textbook's bits, and its error is the textbook's, growing with the
+  length of a sum. On the smaller products it takes 0.20 to 0.57 of the
+  reference compiler's time, but for the smallest and for a product of
+  one element.
+- **`Normal` is within 7 to 30 parts in 100 of the libraries** on the
+  large products: 0.60 against 0.52 to 0.56 on the square one, 0.72
+  against 0.55 to 0.61 on the deepest. From 256 products it is nearer
+  than oneMKL, BLIS and OpenBLAS, by 2 times or so and by up to 6; at
+  32 it has their error.
+- **`High` and `Higher` have the reference compiler's error**, which is
+  the least of the outside contenders at every length, at 0.66 to 0.92
+  of its time on the large products. `Highest` is the nearest
+  throughout, at 1.2 to 6.6 times its time.
+- **Where the kernel is behind**, each booked in
+  [`docs/planned/optimization.md`, *Measurements still to
+  make*](../planned/optimization.md#measurements-still-to-make):
+  - **3 by 3 by 3**: a fifth more than the reference compiler, which
+    writes so small a product in line, and than OpenBLAS.
+  - **16 by 16 by 16**: twice OpenBLAS's time, whose tiles there are
+    the larger.
+  - **A matrix by a vector, fused**: twice the strict routine's time,
+    and three times OpenBLAS's. The eight lanes halved what the levels
+    took there before, and the strict tiles, of four vectors of rows,
+    are still ahead of them.
+  - **A vector by a matrix**: up to four times the libraries' time, which
+    take their vectors along the sum.
+  - **A wide product of short sums**, 1,024 by 1,020 by 32: 0.34 to
+    0.38 against oneMKL's 0.21.
+- **BLIS is not made for the smallest products**, which it packs as it
+  does the large; its figures there say so and nothing else of it.
+- **One contender needed a larger stack than a thread is given**; the
+  race ran on a thread with one of 512 MB for it. [*The kernel's
+  workspace is the caller's*, above](#the-kernels-workspace-is-the-callers-and-a-context-takes-it-from-its-heap), has what
+  the kernel keeps there.
+
 ## Made fast on one machine, and one result on every machine tried
 
 The kernel was measured and tuned on one processor. What it gives was

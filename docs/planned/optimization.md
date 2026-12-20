@@ -1209,3 +1209,16 @@ changes as each is built.
   of few elements, found with it, is mended:
   `docs/design/optimization.md`, *A very small product is taken by plain
   loops*.
+- **The lanes against the strict tiles, a matrix by a vector.** In the
+  snapshot of 2026-12-20 the fused levels took twice the strict
+  routine's time at 64 rows by 64 products, through the whole pipeline;
+  the routines alone, in turn in one process, 1.25 to 1.5 times at 32
+  to 128 rows, and 0.6 at 16 rows by 16. The strict tile takes four
+  vectors of rows at once and spreads each value of the vector once for
+  the four; the lanes take one vector of rows, and spread each value
+  again for every one. Two vectors of rows at a time, sixteen sums,
+  would share them, where the processor has the registers. Why the
+  pipeline shows more than the routines do is not known.
+- **A wide product of short sums.** At 1,024 by 1,020 by 32 the levels
+  took 0.34 to 0.42 of the reference compiler's time in the same
+  snapshot and oneMKL 0.21; not looked into.
