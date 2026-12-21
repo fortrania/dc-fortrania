@@ -98,7 +98,7 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyTiled<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors);
                 break;
             case MatrixProductRoutine.Packed:
-                Simd.MultiplyPacked<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
+                Simd.MultiplyPacked<T, StrictArithmetic<T>>(left, 1, leftColumnStride, right, 1, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
                 break;
             case MatrixProductRoutine.ColumnByRow:
                 Simd.MultiplyColumnByRow<T, StrictArithmetic<T>>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
@@ -128,7 +128,7 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyColumnByRow<T, FusedArithmetic<T>>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedPacked:
-                Simd.MultiplyOrdered<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);
+                Simd.MultiplyOrdered<T, FusedArithmetic<T>>(left, 1, leftColumnStride, right, 1, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(plan), plan.Routine, null);

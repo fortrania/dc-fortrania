@@ -379,10 +379,10 @@ public unsafe class FortranKernelTests
                     FortranKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, Math.Max(shared, 1));
                     break;
                 case "packed-512":
-                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
                     break;
                 default:
-                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "packed-256" ? MicroKernelShape.VectorKind.Bits256 : MicroKernelShape.VectorKind.Bits128, workspace);
+                    FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, path == "packed-256" ? MicroKernelShape.VectorKind.Bits256 : MicroKernelShape.VectorKind.Bits128, workspace);
                     break;
             }
 

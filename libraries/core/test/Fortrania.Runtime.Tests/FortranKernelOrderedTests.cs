@@ -238,7 +238,7 @@ public unsafe class FortranKernelOrderedTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 2, r, 0, p, 2, 3, 0, SummationOrder.Parse("T16-64.k256"), Enum.Parse<MicroKernelShape.VectorKind>(vectors), null);
+            FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 1, 2, r, 1, 0, p, 2, 3, 0, SummationOrder.Parse("T16-64.k256"), Enum.Parse<MicroKernelShape.VectorKind>(vectors), null);
         }
 
         // Assert
@@ -319,7 +319,7 @@ public unsafe class FortranKernelOrderedTests
                 switch (path)
                 {
                     case "Bits512":
-                        FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512, room);
+                        FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 1, 2, at, 1, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512, room);
                         break;
                     case "InPlaceBits512":
                         FortranKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
@@ -518,7 +518,7 @@ public unsafe class FortranKernelOrderedTests
                     FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["InPlace".Length..]));
                     break;
                 default:
-                    FortranKernel.Simd.MultiplyOrdered<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors), workspace);
+                    FortranKernel.Simd.MultiplyOrdered<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors), workspace);
                     break;
             }
 
