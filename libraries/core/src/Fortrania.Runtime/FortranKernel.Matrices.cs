@@ -53,6 +53,14 @@ internal static unsafe partial class FortranKernel
         // 24 by 24 by 24, as at 100 rows by 4 by 4.
         private const long SmallVolume = 16L * 16 * 16;
 
+        // How many products a product may take and go by the plain loops
+        // that keep eight sums under way, on a processor with 32
+        // registers. Measured against the tiles in vectors of 512 bits,
+        // cubes of 16 to 128 a side: four fifths of their time at 32 and
+        // at 64, nine tenths at 16, 24 and 40, and a few hundredths
+        // under theirs at 96 and at 128, past which nothing was tried.
+        private const long WideVolume = 128L * 128 * 128;
+
         // How many products a product of matrices may take and go one
         // element at a time: fewer cost more to set vectors up for than
         // vectors save. Measured against the plain loops in vectors of 512
@@ -155,6 +163,16 @@ internal static unsafe partial class FortranKernel
             // the faster, which take the rows that fill no vector under a
             // mask and set nothing up.
             if (rows <= 2 * lanes && rows * columns * shared <= SmallVolume)
+            {
+                return new(MatrixProductRoutine.Small, default, vectors, 0);
+            }
+
+            // With registers for eight sums and their rows the plain loops
+            // keep eight under way, and are the faster of the two as far
+            // as they were measured; but for the products of more rows
+            // and fewer products than the first test takes, which stay
+            // the tiles': 17 by 5 by 9 took a sixth longer by the loops.
+            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared is > SmallVolume and <= WideVolume)
             {
                 return new(MatrixProductRoutine.Small, default, vectors, 0);
             }

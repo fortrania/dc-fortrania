@@ -38,7 +38,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Row", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "SmallWideBits512", "SmallWideBits256", "SmallWideBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Row", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -492,7 +492,8 @@ public unsafe class FortranKernelOrderedTests
                         return;
                     }
 
-                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Small".Length..]));
+                    var isWide = small.StartsWith("SmallWide", StringComparison.Ordinal);
+                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isWide ? "SmallWide" : "Small").Length..]), isWide);
                     break;
                 case "Entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);

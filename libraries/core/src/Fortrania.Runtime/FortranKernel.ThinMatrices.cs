@@ -393,6 +393,255 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        // A small product with eight sums under way throughout, which is
+        // what a processor works on at once, the order's parts added one
+        // after another: the rows two vectors at a time by four columns,
+        // and a vector of rows that makes no pair, whole or of the rows
+        // that fill none, by eight columns. One vector by four columns
+        // leaves half of what the processor could do idle. Where the
+        // processor has no mask, the rows that fill no vector are taken
+        // one element at a time.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static void MultiplySmallWide<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, long part)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+            where TVector : unmanaged
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            var lanes = TWidth.Count;
+            var whole = rows / lanes * lanes;
+            var paired = rows / (2 * lanes) * (2 * lanes);
+            var isMasked = whole < rows && TWidth.HasMasks;
+            var mask = isMasked ? TWidth.CreateMask(rows - whole) : default;
+            var vectored = isMasked ? rows : whole;
+            for (long column = 0; paired > 0 && column < columns; column += 4)
+            {
+                var count = columns - column;
+                var b0 = right + (column * rightColumnStride);
+                var b1 = count > 1 ? b0 + rightColumnStride : b0;
+                var b2 = count > 2 ? b1 + rightColumnStride : b0;
+                var b3 = count > 3 ? b2 + rightColumnStride : b0;
+                var at = product + (column * rows);
+                for (long row = 0; row < paired; row += 2 * lanes)
+                {
+                    TVector total00 = default, total01 = default, total02 = default, total03 = default;
+                    TVector total10 = default, total11 = default, total12 = default, total13 = default;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        TVector sum00 = default, sum01 = default, sum02 = default, sum03 = default;
+                        TVector sum10 = default, sum11 = default, sum12 = default, sum13 = default;
+                        var a = left + row + (first * leftColumnStride);
+                        for (var step = first; step < last; step++, a += leftColumnStride)
+                        {
+                            var rows0 = TWidth.Load(a);
+                            var rows1 = TWidth.Load(a + lanes);
+                            var of0 = TWidth.Create(b0[step]);
+                            var of1 = TWidth.Create(b1[step]);
+                            var of2 = TWidth.Create(b2[step]);
+                            var of3 = TWidth.Create(b3[step]);
+                            sum00 = TWidth.MultiplyAdd<TArithmetic>(rows0, of0, sum00);
+                            sum10 = TWidth.MultiplyAdd<TArithmetic>(rows1, of0, sum10);
+                            sum01 = TWidth.MultiplyAdd<TArithmetic>(rows0, of1, sum01);
+                            sum11 = TWidth.MultiplyAdd<TArithmetic>(rows1, of1, sum11);
+                            sum02 = TWidth.MultiplyAdd<TArithmetic>(rows0, of2, sum02);
+                            sum12 = TWidth.MultiplyAdd<TArithmetic>(rows1, of2, sum12);
+                            sum03 = TWidth.MultiplyAdd<TArithmetic>(rows0, of3, sum03);
+                            sum13 = TWidth.MultiplyAdd<TArithmetic>(rows1, of3, sum13);
+                        }
+
+                        total00 = first == 0 ? sum00 : TWidth.Add(total00, sum00);
+                        total10 = first == 0 ? sum10 : TWidth.Add(total10, sum10);
+                        total01 = first == 0 ? sum01 : TWidth.Add(total01, sum01);
+                        total11 = first == 0 ? sum11 : TWidth.Add(total11, sum11);
+                        total02 = first == 0 ? sum02 : TWidth.Add(total02, sum02);
+                        total12 = first == 0 ? sum12 : TWidth.Add(total12, sum12);
+                        total03 = first == 0 ? sum03 : TWidth.Add(total03, sum03);
+                        total13 = first == 0 ? sum13 : TWidth.Add(total13, sum13);
+                    }
+
+                    TWidth.Store(total00, at + row);
+                    TWidth.Store(total10, at + row + lanes);
+                    if (count > 1)
+                    {
+                        TWidth.Store(total01, at + rows + row);
+                        TWidth.Store(total11, at + rows + row + lanes);
+                    }
+
+                    if (count > 2)
+                    {
+                        TWidth.Store(total02, at + (2 * rows) + row);
+                        TWidth.Store(total12, at + (2 * rows) + row + lanes);
+                    }
+
+                    if (count > 3)
+                    {
+                        TWidth.Store(total03, at + (3 * rows) + row);
+                        TWidth.Store(total13, at + (3 * rows) + row + lanes);
+                    }
+                }
+            }
+
+            // A vector of rows that makes no pair, by eight columns: the
+            // first column stands in for those not there.
+            for (var row = paired; row < vectored; row += lanes)
+            {
+                var isWhole = row < whole;
+                for (long column = 0; column < columns; column += 8)
+                {
+                    var count = columns - column;
+                    var b0 = right + (column * rightColumnStride);
+                    var b1 = count > 1 ? b0 + rightColumnStride : b0;
+                    var b2 = count > 2 ? b1 + rightColumnStride : b0;
+                    var b3 = count > 3 ? b2 + rightColumnStride : b0;
+                    var b4 = count > 4 ? b3 + rightColumnStride : b0;
+                    var b5 = count > 5 ? b4 + rightColumnStride : b0;
+                    var b6 = count > 6 ? b5 + rightColumnStride : b0;
+                    var b7 = count > 7 ? b6 + rightColumnStride : b0;
+                    var at = product + (column * rows) + row;
+                    TVector total0 = default, total1 = default, total2 = default, total3 = default;
+                    TVector total4 = default, total5 = default, total6 = default, total7 = default;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        TVector sum0 = default, sum1 = default, sum2 = default, sum3 = default;
+                        TVector sum4 = default, sum5 = default, sum6 = default, sum7 = default;
+                        var a = left + row + (first * leftColumnStride);
+                        if (count > 4 && isWhole)
+                        {
+                            for (var step = first; step < last; step++, a += leftColumnStride)
+                            {
+                                var ofRows = TWidth.Load(a);
+                                sum0 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b0[step]), sum0);
+                                sum1 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b1[step]), sum1);
+                                sum2 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b2[step]), sum2);
+                                sum3 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b3[step]), sum3);
+                                sum4 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b4[step]), sum4);
+                                sum5 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b5[step]), sum5);
+                                sum6 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b6[step]), sum6);
+                                sum7 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b7[step]), sum7);
+                            }
+                        }
+                        else if (count > 4)
+                        {
+                            for (var step = first; step < last; step++, a += leftColumnStride)
+                            {
+                                var ofRows = TWidth.LoadFirst(a, mask);
+                                sum0 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b0[step]), sum0);
+                                sum1 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b1[step]), sum1);
+                                sum2 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b2[step]), sum2);
+                                sum3 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b3[step]), sum3);
+                                sum4 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b4[step]), sum4);
+                                sum5 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b5[step]), sum5);
+                                sum6 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b6[step]), sum6);
+                                sum7 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b7[step]), sum7);
+                            }
+                        }
+                        else
+                        {
+                            // Four columns or fewer: four sums, since a
+                            // stand-in's operations take the place of
+                            // those that are stored.
+                            for (var step = first; step < last; step++, a += leftColumnStride)
+                            {
+                                var ofRows = isWhole ? TWidth.Load(a) : TWidth.LoadFirst(a, mask);
+                                sum0 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b0[step]), sum0);
+                                sum1 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b1[step]), sum1);
+                                sum2 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b2[step]), sum2);
+                                sum3 = TWidth.MultiplyAdd<TArithmetic>(ofRows, TWidth.Create(b3[step]), sum3);
+                            }
+                        }
+
+                        total0 = first == 0 ? sum0 : TWidth.Add(total0, sum0);
+                        total1 = first == 0 ? sum1 : TWidth.Add(total1, sum1);
+                        total2 = first == 0 ? sum2 : TWidth.Add(total2, sum2);
+                        total3 = first == 0 ? sum3 : TWidth.Add(total3, sum3);
+                        total4 = first == 0 ? sum4 : TWidth.Add(total4, sum4);
+                        total5 = first == 0 ? sum5 : TWidth.Add(total5, sum5);
+                        total6 = first == 0 ? sum6 : TWidth.Add(total6, sum6);
+                        total7 = first == 0 ? sum7 : TWidth.Add(total7, sum7);
+                    }
+
+                    StoreSmall<T, TVector, TWidth>(total0, at, isWhole, mask);
+                    if (count > 1)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total1, at + rows, isWhole, mask);
+                    }
+
+                    if (count > 2)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total2, at + (2 * rows), isWhole, mask);
+                    }
+
+                    if (count > 3)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total3, at + (3 * rows), isWhole, mask);
+                    }
+
+                    if (count > 4)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total4, at + (4 * rows), isWhole, mask);
+                    }
+
+                    if (count > 5)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total5, at + (5 * rows), isWhole, mask);
+                    }
+
+                    if (count > 6)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total6, at + (6 * rows), isWhole, mask);
+                    }
+
+                    if (count > 7)
+                    {
+                        StoreSmall<T, TVector, TWidth>(total7, at + (7 * rows), isWhole, mask);
+                    }
+                }
+            }
+
+            for (var row = vectored; row < rows; row++)
+            {
+                for (long column = 0; column < columns; column++)
+                {
+                    var b = right + (column * rightColumnStride);
+                    var total = T.Zero;
+                    var a = left + row;
+                    for (long first = 0; first < shared; first += part)
+                    {
+                        var last = Math.Min(shared, first + part);
+                        var sum = T.Zero;
+                        for (var step = first; step < last; step++, a += leftColumnStride)
+                        {
+                            sum = TArithmetic.MultiplyAdd(*a, b[step], sum);
+                        }
+
+                        total = first == 0 ? sum : total + sum;
+                    }
+
+                    product[row + (column * rows)] = total;
+                }
+            }
+        }
+
+        // Stores a vector of a small product's sums: whole, or its first
+        // elements under a mask.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void StoreSmall<T, TVector, TWidth>(TVector sums, T* at, bool isWhole, TVector mask)
+            where T : unmanaged, INumber<T>
+            where TVector : unmanaged
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            if (isWhole)
+            {
+                TWidth.Store(sums, at);
+            }
+            else
+            {
+                TWidth.StoreFirst(sums, at, mask);
+            }
+        }
+
         // One column of a small product, the order's parts added one after
         // another: four vectors of rows at a time, four sums under way,
         // where four columns at a time would leave three of them to

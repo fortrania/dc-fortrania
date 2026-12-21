@@ -199,6 +199,16 @@ internal static unsafe partial class FortranKernel
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, 0);
             }
 
+            // With registers for eight sums and their rows, the plain
+            // loops keep eight under way, and were faster than the small
+            // tiles up to where packing begins: seven tenths of their
+            // time at 32 a side, 0.85 at 64, and a few hundredths under
+            // theirs at 96 and at 128.
+            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < OrderedPackingVolume && IsPartsInTurn(order, shared))
+            {
+                return new(MatrixProductRoutine.OrderedSmall, order, vectors, 0);
+            }
+
             return rows * columns * shared >= OrderedPackingVolume
                 ? new(MatrixProductRoutine.OrderedPacked, order, vectors, GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, vectors))
                 : new(MatrixProductRoutine.OrderedInPlace, order, vectors, 0);
@@ -338,7 +348,7 @@ internal static unsafe partial class FortranKernel
             }
         }
 
-        /// <summary>Says whether a sum of this length in this order is one block of parts, tiers or a cascade: what <see cref="MultiplyOrderedSmall{T, TArithmetic}"/> takes.</summary>
+        /// <summary>Says whether a sum of this length in this order is one block of parts, tiers or a cascade: what <c>MultiplyOrderedSmall</c> takes.</summary>
         /// <param name="order">The order.</param>
         /// <param name="shared">How many products the sum has.</param>
         /// <returns>Whether the sum is no longer than a block of the order, and the order one of those three kinds.</returns>
@@ -388,6 +398,26 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T> =>
+            MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors, FortranKernelVectors.HasThirtyTwoRegisters);
+
+        /// <summary>Gives a very small product of two matrices in the order given, by plain loops, with the rows taken two vectors at a time or one as it is told.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">An order that <see cref="IsOneBlock"/> holds of for this length.</param>
+        /// <param name="vectors">The widest vectors the plan takes; the tests take each, whatever the platform has.</param>
+        /// <param name="usePairsOfRows">Whether rows that fill more than one vector are taken two vectors at a time, which pays where the processor has registers for sixteen sums: <see cref="FortranKernelVectors.HasThirtyTwoRegisters"/>. The tests take both, whatever the processor.</param>
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool usePairsOfRows)
+            where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
             RequireBlocksInTurn(order, shared);
@@ -428,10 +458,24 @@ internal static unsafe partial class FortranKernel
             var grouped = columns % 4 == 1 && rows >= 2 * MicroKernelShape.GetLaneCount<T>(kind) ? columns - 1 : columns;
             var alone = right + (grouped * rightColumnStride);
             var ofAlone = product + (grouped * rows);
+
+            // Eight sums under way where the product has them, on a
+            // processor with registers for them: two vectors of rows by
+            // four columns, or one by eight. With one vector of rows and
+            // four columns or fewer there are no more than four to have.
+            var isWide = usePairsOfRows && (rows > MicroKernelShape.GetLaneCount<T>(kind) || grouped >= 8);
             switch (kind)
             {
                 case MicroKernelShape.VectorKind.Bits512:
-                    MultiplySmall<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    if (isWide)
+                    {
+                        MultiplySmallWide<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    }
+                    else
+                    {
+                        MultiplySmall<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    }
+
                     if (grouped < columns)
                     {
                         MultiplySmallColumn<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, alone, ofAlone, rows, shared, part);
@@ -439,7 +483,15 @@ internal static unsafe partial class FortranKernel
 
                     break;
                 case MicroKernelShape.VectorKind.Bits256:
-                    MultiplySmall<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    if (isWide)
+                    {
+                        MultiplySmallWide<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    }
+                    else
+                    {
+                        MultiplySmall<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    }
+
                     if (grouped < columns)
                     {
                         MultiplySmallColumn<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, alone, ofAlone, rows, shared, part);
@@ -447,7 +499,15 @@ internal static unsafe partial class FortranKernel
 
                     break;
                 default:
-                    MultiplySmall<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    if (isWide)
+                    {
+                        MultiplySmallWide<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    }
+                    else
+                    {
+                        MultiplySmall<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    }
+
                     if (grouped < columns)
                     {
                         MultiplySmallColumn<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, alone, ofAlone, rows, shared, part);

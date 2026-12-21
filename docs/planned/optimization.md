@@ -872,18 +872,30 @@ arithmetic and the order of the process and the level.
 - **Vectors of 256 bits against a library held to them.** The race so
   far sets the kernel held to 256 bits beside libraries that take 512,
   which says nothing of a processor that has no more than 256.
-- **Larger tiles for products of 16 to 24 a side.** OpenBLAS, built for
-  the processor measured on, has routines for small matrices, taken up
-  to a hundred cubed products, whose tiles are of up to four vectors of
-  rows by four or six columns over the matrices where they lie, where
-  the kernel's are of two by four, and the very small products' loops
-  of one by four. It is what leaves the kernel at twice OpenBLAS's time
-  from 16 by 16 by 16 to 24 by 24 by 24. Two vectors of rows in those
-  loops, tried, gained little and cost the smaller products as much:
-  what the platform's compiler makes of the wider loop is to be read
-  before another try. Of what else its source showed, the rows under a
-  mask are built, and its vectors along the shared dimension where the
-  rows are few are the lanes, below.
+- **The small cubes, further.** With eight sums under way `Normal` is
+  between OpenBLAS's time and 1.4 times it from 8 to 64 a side,
+  `docs/design/optimization.md`. What is seen of the rest:
+  - **OpenBLAS keeps twelve and sixteen sums under way**, two vectors
+    of rows by six columns and four by four, where the kernel keeps
+    eight, the fewest that leave nothing idle and none to spare when a
+    value comes late. Tiles of two by six and of four by four are to be
+    tried, in the registers the totals of a sum's parts now take.
+  - **A vector of rows that makes no pair is slower than a pair**, by a
+    half for each product: 12 and 24 a side are where the kernel is
+    furthest behind.
+  - **Each group of columns costs some hundred cycles beside its
+    loop**, and a product of 100 by 100 by 10 has many short ones.
+  - **`High` and `Higher` past their parts in turn**, sums of more than
+    64 and of more than 24 products: tiers of several groups and a
+    cascade of many parts have no loop of eight sums, and stay with
+    the small tiles at 1.5 to 2 times `Normal`'s time.
+  - **Strict arithmetic** has two operations for each product, and is
+    0.25 to 0.57 of the reference compiler's time on these cubes where
+    `Normal` is 0.17 to 0.34. Nothing is known to mend it but fused
+    arithmetic.
+  - **A processor with 16 registers** keeps the loops of four sums;
+    what eight would give it in vectors of 256 bits, spilling or with
+    fewer columns, is not measured.
 - **The loops that are no micro-kernel, by width**: those of the strict
   tiles, of `Highest` and of the pass that adds a block with its errors
   are in vectors of 512 bits and then in the platform's own, and are to
@@ -944,9 +956,8 @@ arithmetic and the order of the process and the level.
   routine of the library's taken in line and not text of the
   translation: it asks a value that never changes which arithmetic to
   take, which the platform's compiler settles once, and so the bits
-  stay the library's to say;
-  nor is how such a product stands beside the reference compiler since,
-  which is to be raced.
+  stay the library's to say. Raced since, a product of 3 by 3 by 3 is at 0.85 to 0.91 of the
+  reference compiler's time and ahead of every library.
 - **The shortest sums taken in lanes, on other processors.** 8, 16 and
   24 products by the shape, measured in vectors of 512 bits alone.
 - **Lanes for every product whose sums are short.** Along the rows a

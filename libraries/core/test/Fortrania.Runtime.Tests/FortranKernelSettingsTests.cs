@@ -34,11 +34,11 @@ public class FortranKernelSettingsTests
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), "P128.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace))]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), "T16-64.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), "C8.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), "D2", nameof(MatrixProductRoutine.Dot2))]
-    public void PlanMultiplyMatrices_WhenTheSettingsNameALevel_ShouldPlanItsOrder(string level, string code, string routine)
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), "P128.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedSmall))]
+    [InlineData(nameof(FusedArithmeticAccuracy.High), "T16-64.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedInPlace))]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher), "C8.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedInPlace))]
+    [InlineData(nameof(FusedArithmeticAccuracy.Highest), "D2", nameof(MatrixProductRoutine.Dot2), nameof(MatrixProductRoutine.Dot2))]
+    public void PlanMultiplyMatrices_WhenTheSettingsNameALevel_ShouldPlanItsOrder(string level, string code, string routine, string routineWithThirtyTwoRegisters)
     {
         // Arrange: fused, whatever this process takes.
         var settings = new FortranKernelSettings(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
@@ -46,9 +46,11 @@ public class FortranKernelSettingsTests
         // Act
         var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 60, 50, 100);
 
-        // Assert
+        // Assert: the order is the level's on every processor; the
+        // routine goes by the processor's registers too, where the order
+        // is its parts in turn, and changes no bit.
         plan.Order.ShouldBe(SummationOrder.Parse(code));
-        plan.Routine.ShouldBe(Enum.Parse<MatrixProductRoutine>(routine));
+        plan.Routine.ShouldBe(Enum.Parse<MatrixProductRoutine>(FortranKernelVectors.HasThirtyTwoRegisters ? routineWithThirtyTwoRegisters : routine));
     }
 
     [Theory]

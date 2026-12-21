@@ -415,8 +415,10 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
 
 ## A very small product is taken by plain loops
 
-A fused product of up to 24 by 24 by 24 products, where its order
-allows; and a strict one of few rows, further down.
+A fused product whose order is its parts in turn, below the size at
+which packing begins on a processor with 32 registers for vectors, 128
+by 128 by 128, and up to 24 by 24 by 24 on one with 16; and a strict
+one, further down.
 
 - **A short sum's order is its parts added one after another**: one
   block; within it one group of tiers; or a cascade of three parts at
@@ -469,8 +471,12 @@ allows; and a strict one of few rows, further down.
   16: one sum from end to end is the textbook's order. Against the
   strict tiles, in vectors of 512 bits: two fifths of their time at 3
   by 3 by 3 and at 6 by 6 by 6, 0.85 at 8 by 8 by 8, about theirs at 12
-  and at 16, and a quarter at 3 by 24 by 24; more than theirs from 24
-  by 24 by 24, and at 100 rows by 4 by 4, which stay the tiles'.
+  and at 16, and a quarter at 3 by 24 by 24. With 32 registers it
+  takes them for larger products too, up to 128 by 128 by 128, where
+  the loops of eight sums were nine tenths to four fifths of the
+  tiles' time and a few hundredths under it at 96 and at 128; a
+  product of more rows and fewer products than the first limit, 17 by
+  5 by 9, took a sixth longer by them, and stays the tiles'.
 - **A call does little before its loops**: nothing is divided, no list
   is gone through for a tile, and the small routines on the way are
   written in line. The smallest products do not come here at all, [*A
@@ -480,17 +486,54 @@ allows; and a strict one of few rows, further down.
   each width, with the first matrix ending where its storage ends and
   the product between two values that are to stay; and the bytes of
   every shape of the other tests, strict and fused, at each width.
-- **What they gained**, through the whole pipeline against the
-  reference compiler, which writes so small a product in line: a
-  product of 3 by 3 by 3 went from twice its time to 1.2 of it, in
-  either arithmetic, and the kernel is within a fifth of OpenBLAS's
-  routines for small matrices up to 8 by 8 by 8.
-- **One vector of rows at a time, and not two.** At 16 by 16 by 16 and
-  at 24 by 24 by 24 OpenBLAS takes half the kernel's time: its tiles
-  there are of up to four vectors of rows by four or six columns. Two
-  vectors of rows at a time in these loops gained a sixth at 20 and at
-  24 and lost as much from 5 to 12, in one routine or in two, and was
-  left out; it is booked with the measurements still to make.
+- **Eight sums are kept under way, on a processor with 32 registers.**
+  A fused operation is finished four cycles after it starts and two
+  can start in each, so eight sums that do not wait on one another are
+  what keeps a processor at work; a vector of rows by four columns has
+  four, and took twice the time of OpenBLAS's routine for small
+  matrices from 12 to 32 a side, whose innermost loop is the kernel's
+  own instruction for instruction but for having twelve.
+  `MultiplySmallWide` takes the rows two vectors at a time by four
+  columns, and a vector that makes no pair, whole or of the rows that
+  fill none, by eight columns; four columns or fewer of such a vector
+  keep four sums, since a stand-in's operations take the place of
+  those that are stored.
+  - **A vector that makes no pair has a loop for whole rows and one
+    for rows under a mask.** One loop that asked at each turn which it
+    had took a fifth longer.
+  - **A pair with one of its vectors standing in for one not there was
+    tried first, and lost**: half its operations were for nothing, and
+    products of 18 to 24 rows took a twentieth to a seventh longer
+    than by the loops of four sums.
+  - **What a call costs before its loops is not in what it checks**:
+    with the checks of the order taken out, nothing measurable
+    changed. Some 120 to 150 cycles go to loops that turn a few times
+    each and are left each time as the processor did not foresee.
+  - **Measured in cycles**, a cycle being a quarter of what one fused
+    operation waits on the one before, timed beside each trial: the
+    processor slows its clock under vectors of 512 bits, and gave
+    about 1.2 such operations for each cycle so counted where its two
+    units would give 2.
+  - **What it gained**, fused, against the loops of four sums, each
+    called alone: three tenths less at 16 a side, a quarter at 20 and
+    at 24, a half at 32; and against the small tiles, which it takes
+    the place of up to where packing begins, three tenths less at 32,
+    a fifth at 48, a seventh at 64, a few hundredths at 96 and at 128.
+    Through a context, `Normal` took 20 to 28 hundredths less from 16
+    to 32 a side, half the time at 4 rows by 64 by 64, and two thirds
+    of it at 100 by 100 by 10; strict arithmetic, which has two
+    operations for each product and was nearer what the processor can
+    do, a twentieth to a sixth less. Products of 8 and of 12 a side
+    did not change.
+  - **A processor with 16 registers keeps the loops of four sums and
+    the small tiles**: sixteen sums, their totals and the rows do not
+    fit its registers. Not measured there.
+- **Tested**, the loops of eight sums: every shape of the kernel's
+  tests at each width, whatever registers the processor has, strict
+  and fused, in every order that is its parts in turn. The second of a
+  pair stored over the first fails 274 cases; a wrong column among
+  eight of a whole vector, 38, and of one under a mask, 146; a vector
+  that makes no pair left out, 320.
 
 ## The adding of blocks is compensated in a long sum
 
@@ -1030,15 +1073,47 @@ choice not taken, and no more.
     of these**, more than a change to them often does: a change is
     measured against the code before it in one process, in turn, and a
     race says where the kernel stands.
-  - **Not raced since**: the smallest products, which were given less
-    to do before their loops after this race, [*A small product is not
-    charged for what it does not
-    use*](#a-small-product-is-not-charged-for-what-it-does-not-use).
+- **The small cubes were raced again on 2026-12-22**, the same way,
+  after the smallest products were given less to do before their loops
+  and the small ones eight sums under way: [*A small product is not
+  charged for what it does not
+  use*](#a-small-product-is-not-charged-for-what-it-does-not-use) and
+  [*A very small product is taken by plain
+  loops*](#a-very-small-product-is-taken-by-plain-loops). These figures
+  stand for those shapes in place of the tables above.
+
+  | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  |---|---|---|---|---|---|---|---|---|
+  | 3 by 3 by 3 | 0.91 | 0.85 | 0.88 | 1.4 | 3.8 | 3.5 | 120 | 0.97 |
+  | 8 by 8 by 8 | 0.32 | 0.29 | 0.30 | 0.49 | 1.6 | 0.91 | 29 | 0.31 |
+  | 12 by 12 by 12 | 0.38 | 0.35 | 0.36 | 0.40 | 0.95 | 0.48 | 13 | 0.25 |
+  | 16 by 16 by 16 | 0.25 | 0.18 | 0.20 | 0.45 | 0.63 | 0.30 | 7.0 | 0.15 |
+  | 20 by 20 by 20 | 0.29 | 0.21 | 0.23 | 0.41 | 0.59 | 0.24 | 4.2 | 0.21 |
+  | 24 by 24 by 24 | 0.25 | 0.17 | 0.19 | 0.41 | 0.38 | 0.17 | 3.0 | 0.13 |
+  | 32 by 32 by 32 | 0.33 | 0.20 | 0.33 | 0.52 | 0.48 | 0.22 | 2.0 | 0.16 |
+  | 48 by 48 by 48 | 0.47 | 0.27 | 0.44 | 0.69 | 0.47 | 0.24 | 1.2 | 0.23 |
+  | 64 by 64 by 64 | 0.57 | 0.34 | 0.54 | 0.77 | 0.46 | 0.31 | 0.84 | 0.27 |
+  | 100 by 100 by 10 | 0.20 | 0.14 | 0.17 | 0.34 | 0.26 | 0.12 | 0.42 | 0.094 |
+
+  - **A product of 3 by 3** is ahead of what the reference compiler
+    writes in line and of every library.
+  - **`Normal` from 8 to 64 a side** is between OpenBLAS's time and 1.4
+    times it, where it was twice from 12 to 32, and level with oneMKL
+    or ahead of it up to 32.
+  - **`Higher` from 32 a side, and strict arithmetic throughout**, are
+    further behind: `Higher`'s sums there are more than its parts in
+    turn and stay with the small tiles, and strict arithmetic has two
+    operations for each product where fused has one.
+  - **The 3 by 3 is of the race before the loops of eight sums**, the
+    same day, which do not take it.
 - **Where the kernel is behind**, each booked in
   [`docs/planned/optimization.md`, *Measurements still to
   make*](../planned/optimization.md#measurements-still-to-make):
-  - **16 by 16 by 16**: twice OpenBLAS's time, whose tiles there are
-    the larger.
+  - **`Normal` from 12 to 64 a side**: up to 1.4 times OpenBLAS's
+    time, and 1.5 at 100 by 100 by 10.
+  - **`High` and `Higher` where a sum is more than their parts in
+    turn**, and strict arithmetic on small cubes: 1.5 to 2 times
+    `Normal`'s time from 32 a side.
   - **A vector by a matrix under strict arithmetic**: three times the
     libraries' time.
   - **A vector by a matrix of many columns, fused**: a third behind at

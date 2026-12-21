@@ -19,7 +19,7 @@ public unsafe class FortranKernelTests
     // Each way the SIMD backend can take a product: as its entry chooses,
     // by tiles over the matrices where they lie, or by micro-kernels over
     // packed panels, of each kind of vector.
-    private static readonly string[] Paths = ["entry", "small-512", "small-256", "small-128", "tiled-512", "tiled-256", "packed-512", "packed-256", "packed-128"];
+    private static readonly string[] Paths = ["entry", "small-512", "small-256", "small-128", "wide-512", "wide-256", "wide-128", "tiled-512", "tiled-256", "packed-512", "packed-256", "packed-128"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -362,7 +362,12 @@ public unsafe class FortranKernelTests
                     break;
                 case "small-512" or "small-256" or "small-128":
                     // One sum from end to end, the order nobody set, is the textbook's.
-                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["small-".Length..]));
+                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["small-".Length..]), false);
+                    break;
+                case "wide-512" or "wide-256" or "wide-128":
+                    // The same with eight sums under way, whatever
+                    // registers the processor has.
+                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["wide-".Length..]), true);
                     break;
                 case "tiled-512" or "tiled-256":
                     FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "tiled-512" ? MicroKernelShape.VectorKind.Bits512 : MicroKernelShape.VectorKind.Bits256);
