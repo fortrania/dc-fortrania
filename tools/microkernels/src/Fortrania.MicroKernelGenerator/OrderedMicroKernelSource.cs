@@ -16,7 +16,7 @@ namespace Fortrania.MicroKernelGenerator;
 /// a part and of a group are arguments, bounds of loops, so that one
 /// routine serves every order of its kind; a tile at the product's edge is
 /// the caller's, which hands a whole tile of its own instead.
-/// <c>docs/design/optimization.md</c> has the orders.
+/// <c>docs/design/fused-arithmetic.md</c> has the orders.
 /// </remarks>
 internal static class OrderedMicroKernelSource
 {

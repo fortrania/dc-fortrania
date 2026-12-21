@@ -21,7 +21,7 @@ namespace Fortrania.Runtime;
 /// processor has no instruction for it, the platform rounds once all the
 /// same, in software and slower. That is what is built and not a promise:
 /// fused arithmetic is held to nearness, not to bits.
-/// <c>docs/design/optimization.md</c> has how near it comes against
+/// <c>docs/design/fused-arithmetic.md</c> has how near it comes against
 /// strict arithmetic.
 /// </remarks>
 internal readonly struct FusedArithmetic<T> : IFortranArithmetic<T>
