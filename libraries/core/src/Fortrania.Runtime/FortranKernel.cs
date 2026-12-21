@@ -41,7 +41,7 @@ internal static unsafe partial class FortranKernel
     /// <param name="rows">How many rows the first matrix and the product have.</param>
     /// <param name="columns">How many columns the second matrix and the product have.</param>
     /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
-    /// <returns>The plan, which <see cref="MultiplyMatrices{T}"/> carries out given its workspace.</returns>
+    /// <returns>The plan, which <c>MultiplyMatrices</c> carries out given its workspace.</returns>
     public static MatrixProductPlan PlanMultiplyMatrices<T>(FortranKernelSettings settings, long rows, long columns, long shared)
         where T : unmanaged, INumber<T>
     {

@@ -139,6 +139,77 @@ public unsafe class FortranContextMatrixTests
         sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(0);
     }
 
+    [Theory]
+    [InlineData(7, 5, 9)]
+    [InlineData(400, 300, 400)]
+    public void MultiplyMatrices_WhenRowsLieApart_ShouldGiveTheProductOfCopiesAndCountItsBlocksAsTheKernels(int rows, int columns, int shared)
+    {
+        // Arrange: every other row of the first matrix, and the rows of
+        // the second backwards.
+        using var sut = CreateContext();
+        var random = new Random(rows);
+        var left = new double[2 * rows * shared];
+        var right = new double[shared * columns];
+        var leftTogether = new double[rows * shared];
+        var rightTogether = new double[shared * columns];
+        for (var index = 0; index < left.Length; index++)
+        {
+            left[index] = random.NextDouble() - 0.5;
+        }
+
+        for (var index = 0; index < right.Length; index++)
+        {
+            right[index] = random.NextDouble() - 0.5;
+        }
+
+        for (var index = 0; index < leftTogether.Length; index++)
+        {
+            leftTogether[index] = left[2 * index];
+        }
+
+        for (var index = 0; index < rightTogether.Length; index++)
+        {
+            rightTogether[index] = right[(index / shared * shared) + (shared - 1 - (index % shared))];
+        }
+
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, rows, columns, shared);
+        var wanted = FortranKernel.GetWorkspaceBytes<double>(plan, 2, -1, rows, columns, shared);
+        var product = new double[rows * columns];
+        var expected = new double[rows * columns];
+
+        // Act
+        fixed (double* l = left, r = right, lt = leftTogether, rt = rightTogether, p = product, e = expected)
+        {
+            sut.MultiplyMatrices(l, 2, 2 * rows, r + shared - 1, -1, shared, p, rows, columns, shared);
+            FortranKernel.Scalar.MultiplyMatrices<double, StrictArithmetic<double>>(lt, rows, rt, shared, e, rows, columns, shared);
+        }
+
+        // Assert
+        MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
+        wanted.ShouldBeGreaterThan(plan.WorkspaceBytes);
+        sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(wanted);
+    }
+
+    [Fact]
+    public void MultiplyMatrices_WhenOneRowIsGivenAStep_ShouldTakeNoWorkspace()
+    {
+        // Arrange: one row has no next row to lie apart from.
+        using var sut = CreateContext();
+        double[] left = [1, 2, 3];
+        double[] right = [4, 5, 6, 7, 8, 9];
+        var product = new double[2];
+
+        // Act
+        fixed (double* l = left, r = right, p = product)
+        {
+            sut.MultiplyMatrices(l, 5, 1, r, 1, 3, p, 1, 2, 3);
+        }
+
+        // Assert
+        product.ShouldBe([32.0, 50.0]);
+        sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(0);
+    }
+
     [Fact]
     public void Constructor_WhenTheKernelsOptionsCannotHold_ShouldRefuseTheContext()
     {

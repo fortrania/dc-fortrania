@@ -68,6 +68,46 @@ sealed unsafe partial class FortranContext
         FortranKernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.WorkspaceBytes > 0 ? TakeKernelWorkspace(plan.WorkspaceBytes) : null);
     }
 
+    /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, the rows of either lying any whole number of elements apart, as those of a section with a step do.</summary>
+    /// <typeparam name="T">The type of an element: a real of either precision, or an integer.</typeparam>
+    /// <param name="left">The first element of the first matrix.</param>
+    /// <param name="leftRowStride">How many elements lie from one row of the first matrix to the next; below zero where the rows are taken backwards.</param>
+    /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+    /// <param name="right">The first element of the second matrix.</param>
+    /// <param name="rightRowStride">How many elements lie from one row of the second matrix to the next; below zero where the rows are taken backwards.</param>
+    /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+    /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+    /// <param name="rows">How many rows the first matrix and the product have; a matrix of one row is a vector given first.</param>
+    /// <param name="columns">How many columns the second matrix and the product have; a matrix of one column is a vector given second.</param>
+    /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+    /// <remarks>
+    /// The same bits as the product of copies whose rows lie together:
+    /// blocks of the rows are brought together in the workspace, half a
+    /// megabyte of each matrix at a time or one column of the second
+    /// where that is longer, and never a matrix whole for its size.
+    /// </remarks>
+    public void MultiplyMatrices<T>(T* left, long leftRowStride, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long rows, long columns, long shared)
+        where T : unmanaged, INumber<T>
+    {
+        // Rows that lie together go the way that asks nothing more: the
+        // smallest products are counted in what they do before their loops.
+        if ((leftRowStride == 1 || rows <= 1) && (rightRowStride == 1 || shared <= 1))
+        {
+            MultiplyMatrices(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            return;
+        }
+
+        ref var kept = ref _plannedProducts[(rows + (3 * columns) + (5 * shared)) & (PlannedProductCount - 1)];
+        if (!kept.IsOf(typeof(T), rows, columns, shared))
+        {
+            kept = new(typeof(T), rows, columns, shared, FortranKernel.PlanMultiplyMatrices<T>(_kernelSettings, rows, columns, shared));
+        }
+
+        var plan = kept.Plan;
+        var bytes = FortranKernel.GetWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared);
+        FortranKernel.MultiplyMatrices(plan, left, leftRowStride, leftColumnStride, right, rightRowStride, rightColumnStride, product, rows, columns, shared, TakeKernelWorkspace(bytes));
+    }
+
     // The workspace, of at least the bytes wanted, on a line of the cache;
     // nothing where none are wanted. What it held is not kept: every
     // routine of the kernel writes what it reads of it.
