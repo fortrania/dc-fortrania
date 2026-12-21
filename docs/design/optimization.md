@@ -95,6 +95,28 @@ has what is to take their place.
     the step. A long sum, whose blocks are added with their errors, is
     taken a block of its depth at a time, each packed or brought
     together as the product it is.
+  - **The smallest products are read where they lie**, those taken an
+    element at a time: bringing nine elements together cost more than
+    their product.
+  - **Every other row, and rows taken backwards, are brought together
+    a vector at a time**: steps of 2, -1 and -2, of elements of eight
+    and of four bytes whatever they hold. Two vectors that share an
+    element are read, and the elements wanted put in order, so that
+    the last element read is the last one wanted; rows that fill no
+    vector are taken as a vector that ends with the column's last row.
+    Any other step is taken an element at a time, four to a turn.
+    - **One element at a time took about two cycles each**, where a
+      product takes eight elements in less than one; the processor's
+      own instruction for elements that lie apart took eight.
+    - **The vectors stored are as wide as the product reads**: a
+      vector read from what two narrower ones have just stored waits
+      for both to reach memory, which cost a product of 16 a side a
+      third of its time.
+    - **In vectors of 512 bits it is the processor's instruction that
+      takes any eight elements of two vectors**: by the platform's
+      shuffle of one vector, each vector's elements were checked and
+      the halves joined, and a column waited on the one before.
+    - **Which way is chosen once for a block**, not for each column.
   - **A block of rows has its part of the product worked out beside
     and copied in**, since a routine stores columns as far apart as it
     has rows; the first matrix that fits one block has none.
@@ -114,7 +136,12 @@ has what is to take their place.
     blocks laid over one another in the workspace, 7. The packed
     routines of each width are held so too, with rows and a column
     their tiles leave and sums of several blocks: a step left out of
-    one of their six readings fails 7 to 40 cases.
+    one of their six readings fails 7 to 40 cases. Every length of
+    column around the vectors' widths is taken with each of those
+    steps, in both precisions and integers of both sizes: a wrong
+    element in one of the vectors' orders fails 16 to 85 cases, one in
+    the turn of four 130, and a step left out of the smallest
+    products' reading 37.
   - **What it costs, and what is to follow**:
     [`docs/planned/optimization.md`, *The kernel takes sections whose
     rows lie
@@ -522,8 +549,8 @@ one, further down.
     than by the loops of four sums.
   - **What a call costs before its loops is not in what it checks**:
     with the checks of the order taken out, nothing measurable
-    changed. Some 120 to 150 cycles go to loops that turn a few times
-    each and are left each time as the processor did not foresee.
+    changed. Where its 120 to 150 cycles go is not known:
+    [`docs/planned/unexplained.md`](../planned/unexplained.md).
   - **Measured in cycles**, a cycle being a quarter of what one fused
     operation waits on the one before, timed beside each trial: the
     processor slows its clock under vectors of 512 bits, and gave

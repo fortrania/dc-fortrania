@@ -206,6 +206,65 @@ public unsafe class FortranKernelRowsApartTests
         bytes.ShouldBe(plan.WorkspaceBytes);
     }
 
+    public static TheoryData<int, int, bool> Runs
+    {
+        get
+        {
+            // Every length around the vectors that rows are brought
+            // together in, of four, eight and sixteen elements, with
+            // the steps that have vectors of their own, and one that
+            // has none.
+            var data = new TheoryData<int, int, bool>();
+            foreach (var length in (int[])[2, 3, 4, 5, 7, 8, 9, 12, 15, 16, 17, 23, 33])
+            {
+                foreach (var step in (int[])[2, -1, -2, 3])
+                {
+                    data.Add(length, step, false);
+                    data.Add(length, step, true);
+                }
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Runs))]
+    public void MultiplyGathered_WhenRowsAreEveryOtherOrBackwards_ShouldGiveTheBytesOfCopies(int length, int step, bool isFused)
+    {
+        // Arrange: as many rows as products in each sum, so that both
+        // matrices have runs of the length brought together.
+        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+
+        // Act
+        var ofDouble = Multiply<double>(settings, length, 3, length, step, step, 65_536, out var expectedOfDouble);
+        var ofSingle = Multiply<float>(settings, length, 3, length, step, step, 65_536, out var expectedOfSingle);
+        var ofInteger = Multiply<int>(settings, length, 3, length, step, step, 65_536, out var expectedOfInteger);
+        var ofLong = Multiply<long>(settings, length, 3, length, step, step, 65_536, out var expectedOfLong);
+
+        // Assert
+        MemoryMarshal.AsBytes(ofDouble.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedOfDouble.AsSpan())).ShouldBeTrue();
+        MemoryMarshal.AsBytes(ofSingle.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedOfSingle.AsSpan())).ShouldBeTrue();
+        ofInteger.ShouldBe(expectedOfInteger);
+        ofLong.ShouldBe(expectedOfLong);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void GetWorkspaceBytes_WhenTheProductIsTakenAnElementAtATime_ShouldBeNone(bool isFused)
+    {
+        // Arrange: the smallest products are read where they lie.
+        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 3, 3, 3);
+
+        // Act
+        var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, -3, 3, 3, 3);
+
+        // Assert
+        bytes.ShouldBe(0);
+    }
+
     [Fact]
     public void MultiplyGathered_WhenTheElementsAreIntegers_ShouldGiveTheBytesOfCopies()
     {
@@ -258,7 +317,7 @@ public unsafe class FortranKernelRowsApartTests
         where T : unmanaged, System.Numerics.INumber<T>
     {
         var random = new Random(rows + (3 * columns) + (7 * shared));
-        var poison = typeof(T) == typeof(int) ? T.CreateChecked(1_000_003) : T.CreateChecked(double.NaN);
+        var poison = typeof(T) == typeof(int) || typeof(T) == typeof(long) ? T.CreateChecked(1_000_003) : T.CreateChecked(double.NaN);
         var left = new T[rows * shared];
         var right = new T[shared * columns];
         for (var index = 0; index < left.Length; index++)

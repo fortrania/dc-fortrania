@@ -34,6 +34,7 @@ use.
 | [`runtime.md`](docs/planned/runtime.md) | A library and its context, a pool of contexts, a setting for each variance, settings by platform |
 | [`optimization.md`](docs/planned/optimization.md) | What compilers do for speed, measured against the translation, and what of it is to be done: strict arithmetic, with the textbook's bits, and fused arithmetic, which a program chooses and sets how near it comes; what is still to be measured |
 | [`planner.md`](docs/planned/planner.md) | What chooses how a routine of the kernel is worked out on a machine: the topology, the sizes it gives, threads, the plans that say which bits a sum has, static and dynamic, and the file a plan is kept in |
+| [`unexplained.md`](docs/planned/unexplained.md) | What was measured and not understood: what was seen, what was ruled out, the best guess, and what would settle it |
 | [`input-output.md`](docs/planned/input-output.md) | The input and output still to build, and numbers as text without a string for each |
 | [`files.md`](docs/planned/files.md) | What a `FortranIO` and its providers do not do yet |
 | [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, what a translation reports, the translator's own speed and shape |

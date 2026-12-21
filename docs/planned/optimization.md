@@ -823,19 +823,30 @@ arithmetic and the order of the process and the level.
 
   | Rows by columns by products summed | First matrix's rows apart | Both matrices' |
   |---|---|---|
-  | 3 by 3 by 3 | 2.1 | 2.4 |
-  | 8 by 8 by 8 | 2.1 | 2.8 |
-  | 16 by 16 by 16 | 1.8 | 2.5 |
-  | 64 by 64 by 64 | 1.2 | 1.4 |
-  | 64 by 1 by 64 | 7.5 | 7.5 |
-  | 1 by 64 by 64 | 1.0 | 2.3 |
-  | 256 by 252 by 256 | 1.0 | 1.1 |
+  | 3 by 3 by 3 | 1.3 | 1.4 |
+  | 8 by 8 by 8 | 1.9 | 2.4 |
+  | 16 by 16 by 16 | 1.4 | 1.7 |
+  | 32 by 32 by 32 | 1.2 | 1.4 |
+  | 64 by 64 by 64 | 1.1 | 1.2 |
+  | 16 by 1 by 16 | 2.4 | 2.6 |
+  | 64 by 1 by 64 | 4.5 | 4.5 |
+  | 1 by 64 by 64 | 1.0 | 1.6 |
+  | 256 by 252 by 256 | 1.0 | 1.0 |
   | 1,024 by 1,020 by 1,024 | 1.0 | 1.0 |
 
-  - **Bringing together is one element at a time**, about two cycles
-    each, where a product of a matrix and a vector takes eight
-    elements in less than one: by vectors for a small step, a step of
-    two being two vectors read and one made of them, is to be tried.
+  Fused, at `Normal`, the products are quicker and the same copying
+  is more of them: 1.9 and 2.4 at 8 a side, 1.5 and 1.9 at 16, 5.5
+  at 64 by 1 by 64, and 4 at 1 by 64 by 64 with both apart.
+
+  - **A matrix by a vector waits on memory**: 64 rows of 64 taken
+    every other lie in 64 KB, twice the first cache, where the same
+    rows together lie within it, and the product itself takes a tenth
+    of a cycle for each element. Nothing is known to mend it.
+  - **A step that is not 2, -1 or -2 is brought together an element
+    at a time**, about two cycles each: not measured through a
+    context.
+  - **A product of 8 a side costs more than its copying**, and why is
+    not known: [`unexplained.md`](unexplained.md).
   - **A large product costs what one of rows that lie together
     does**, its packing reading with the step. Fused, at `Normal`, the
     largest took 1.2 to 1.3 of it, which copying the rows together
@@ -844,10 +855,8 @@ arithmetic and the order of the process and the level.
   - **`Highest` brings blocks together still**: 2.4 at that shape
     with the rows of both matrices apart. Its routine copies blocks of
     the first matrix of itself, and is to read both with the step.
-  - **The smallest are to be read where they lie**, above: what a
-    call does before its loops is most of theirs.
-  - **The lowering is to follow those**, so that no product is slower
-    for having become the kernel's: a plain loop, which is about what
+  - **The lowering is to follow**, and few products are slower for
+    having become the kernel's: a plain loop, which is about what
     the lowering writes, takes seven times the kernel's time at 8 by 8
     by 8 on rows that lie together, and less than it at 3 by 3 by 3.
 - **A whole copy is not it.** It serves a product of ordinary size and
@@ -917,8 +926,8 @@ arithmetic and the order of the process and the level.
     value comes late. Tiles of two by six and of four by four are to be
     tried, in the registers the totals of a sum's parts now take.
   - **A vector of rows that makes no pair is slower than a pair**, by a
-    half for each product: 12 and 24 a side are where the kernel is
-    furthest behind.
+    half for each product, and why is not known:
+    [`unexplained.md`](unexplained.md).
   - **Each group of columns costs some hundred cycles beside its
     loop**, and a product of 100 by 100 by 10 has many short ones.
   - **`High` and `Higher` past their parts in turn**, sums of more than

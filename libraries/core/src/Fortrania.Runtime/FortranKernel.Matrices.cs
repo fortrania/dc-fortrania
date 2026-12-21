@@ -642,19 +642,12 @@ internal static unsafe partial class FortranKernel
         private static void PackLeftApart<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged
         {
+            // A panel is laid out as a block brought together is: its rows
+            // one after another, a step of the shared dimension as far
+            // from the next as the panel is tall.
             for (var panel = 0; panel < height; panel += tall)
             {
-                var into = packed + ((long)panel * depth);
-                for (var step = 0; step < depth; step++)
-                {
-                    var from = block + (panel * rowStride) + (step * columnStride);
-                    for (var row = 0; row < tall; row++)
-                    {
-                        into[row] = from[row * rowStride];
-                    }
-
-                    into += tall;
-                }
+                Gather(block + (panel * rowStride), rowStride, columnStride, packed + ((long)panel * depth), tall, depth);
             }
         }
 
