@@ -959,11 +959,6 @@ What it promises, what it costs and what is left of it:
   a vector, where `D2` takes several times. Not measured; whether it is
   `Highest`'s order for `REAL` or a level between is decided by what
   the measurement shows.
-- **`D2` with more columns of the product at a time.** It takes four,
-  a sum and its error each, and its time is the chain of operations
-  from one product to the next in each sum: eight columns, in vectors
-  of 512 bits, which have the registers, would run twice the chains at
-  once and change no bit.
 - **No order is known between `Higher` and `D2` for `DOUBLE
   PRECISION`.** An addition's error takes six operations to have
   exactly where which value is the larger is not known, and a fused
