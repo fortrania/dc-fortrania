@@ -861,7 +861,11 @@ changes as each is built.
   `docs/design/optimization.md`: the call through the context, the plan
   looked up among those kept, and the routine found by the plan. What
   the translator could do for a product whose sizes it knows, a call
-  that needs no plan or the loops written in line, is not looked into;
+  that needs no plan or the loops written in line, is not looked into.
+  Loops in line would give strict arithmetic's bits always, being the
+  textbook's order; and a fused level's where the sum is one part of
+  its order, with the fused operation written out, which is every
+  product small enough to be worth it;
   nor is how such a product stands beside the reference compiler since,
   which is to be raced.
 - **The shortest sums taken in lanes, on other processors.** 8, 16 and
