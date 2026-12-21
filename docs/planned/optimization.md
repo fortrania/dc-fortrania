@@ -785,14 +785,28 @@ arithmetic and the order of the process and the level.
   by the shape, lanes for a column of up to 128 rows among them, so a
   block is not planned as a product of its own: the plan is made first,
   and its routine run block after block.
-- **By size, three ways, and none falls back**:
+- **Packing is the bringing together**, and none falls back:
   - **The smallest products are read where they lie**, one element at
     a time, with a step between rows.
-  - **A large product is packed in any case**, block by block, into a
-    workspace the caches size: packing reads with a step between rows,
-    and nothing more is copied or kept.
-  - **What lies between** has a block of rows brought together in the
-    workspace, and the planned routine run on it.
+  - **Every other the micro-kernels take is packed**, block by block,
+    into a workspace the caches size, half a megabyte of it for a block
+    of rows: packing reads with a step between rows, and nothing more
+    is copied or kept. A product of rows that lie together is packed
+    only where large, since packing costs it a copy it has no other
+    need of; rows that lie apart are copied whatever is done, so theirs
+    is packed from a smaller size, which is to be measured.
+  - **The thin products**, one column, one row and a column by a row,
+    which have loops of their own and no micro-kernel, have a block of
+    rows brought together in the workspace and their routine run on
+    it.
+- **A section's product is the bits of the same product of a copy**, at
+  every size and in either arithmetic: the bits are the order's, the
+  order is the level's and the shape's, and every routine gives its
+  order's bits. So each row of the product of every other row of a
+  matrix is the same row of the whole matrix's product, bit for bit,
+  wherever the two products take one order; which is everywhere but
+  where one of them is a product of one row or one column that takes
+  lanes and the other is not.
 - **What it takes**: a step between rows for each matrix beside the
   step between columns the kernel's entry has; a plan that asks for a
   little workspace where rows lie apart; and the lowering sending every
