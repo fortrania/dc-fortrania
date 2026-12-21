@@ -91,6 +91,18 @@ internal static unsafe partial class FortranKernel
             {
                 MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
             }
+            else if (plan.Routine == MatrixProductRoutine.OrderedTiny)
+            {
+                Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedTinyInParts)
+            {
+                MultiplyTinyInParts<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order.PartLength);
+            }
+            else if (plan.Routine == MatrixProductRoutine.OrderedRowInOrder)
+            {
+                MultiplyRowInOrder<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, columns, shared, order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1));
+            }
             else if (plan.Routine == MatrixProductRoutine.OrderedColumnByRow)
             {
                 MultiplyColumnByRow<T, TArithmetic>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
@@ -147,6 +159,27 @@ internal static unsafe partial class FortranKernel
                 var matrix = Align(rows * columns * sizeof(T));
                 var block = PlanOrdered<T>(rows, columns, order.BlockDepth, order with { CompensationBlockCount = 0 }, maxVectorBitWidth);
                 return new(MatrixProductRoutine.OrderedCompensated, order, vectors, (2 * matrix) + block.WorkspaceBytes);
+            }
+
+            if (shared == 1 && rows >= ColumnByRowRows && IsOneBlock(order, shared))
+            {
+                return new(MatrixProductRoutine.OrderedColumnByRow, order, vectors, 0);
+            }
+
+            // The smallest products go one element at a time, where the
+            // order is its parts in turn; and a product of one row of such
+            // an order takes eight columns at a time, as strict arithmetic
+            // does.
+            if (rows * columns * shared <= TinyVolume && IsPartsInTurn(order, shared))
+            {
+                // A sum no longer than a part is one sum from end to end,
+                // which the scalar backend's plainest loop gives.
+                return new(order.PartLength == 0 || shared <= order.PartLength ? MatrixProductRoutine.OrderedTiny : MatrixProductRoutine.OrderedTinyInParts, order, vectors, 0);
+            }
+
+            if (rows == 1 && shared > 1 && IsPartsInTurn(order, shared))
+            {
+                return new(MatrixProductRoutine.OrderedRowInOrder, order, vectors, 0);
             }
 
             // A sum of one product is that product added to zero in every
@@ -331,6 +364,13 @@ internal static unsafe partial class FortranKernel
                 _ => false,
             };
         }
+
+        /// <summary>Says whether a sum of this length in this order is one part and nothing more: one sum from end to end, as a sum nobody ordered is.</summary>
+        /// <param name="order">The order.</param>
+        /// <param name="shared">How many products the sum has.</param>
+        /// <returns>Whether the order is its parts in turn for such a sum, and the sum no longer than a part.</returns>
+        internal static bool IsOnePart(SummationOrder order, long shared) =>
+            IsPartsInTurn(order, shared) && (order.PartLength == 0 || shared <= order.PartLength);
 
         /// <summary>Gives a very small product of two matrices in the order given, where the order is its parts added one after another: plain loops, a vector of rows at a time, with no tile, no scratch and nothing to set up, which were most of such a product's time; the rows that fill no vector under a mask, where the processor has one.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>

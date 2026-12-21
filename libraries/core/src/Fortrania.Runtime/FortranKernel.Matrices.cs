@@ -53,6 +53,20 @@ internal static unsafe partial class FortranKernel
         // 24 by 24 by 24, as at 100 rows by 4 by 4.
         private const long SmallVolume = 16L * 16 * 16;
 
+        // How many products a product of matrices may take and go one
+        // element at a time: fewer cost more to set vectors up for than
+        // vectors save. Measured against the plain loops in vectors of 512
+        // bits, in either arithmetic: half their time at 2 by 2 by 2 and
+        // at 3 rows by one column by 3, two thirds at 4 by one by 4,
+        // about theirs at 3 by 3 by 3, and more than theirs from 4 by 3
+        // by 4.
+        private const long TinyVolume = 27;
+
+        // The rows from which a column by a row is its own routine's
+        // however few its products: 4 by 4 took a fifth longer one
+        // element at a time.
+        private const long ColumnByRowRows = 4;
+
         /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, with the vectors of the platform.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
         /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
@@ -74,13 +88,17 @@ internal static unsafe partial class FortranKernel
             {
                 MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
+            else if (plan.Routine == MatrixProductRoutine.Tiny)
+            {
+                Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+            }
             else if (plan.Routine == MatrixProductRoutine.ColumnByRow)
             {
                 MultiplyColumnByRow<T, TArithmetic>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
             }
             else if (plan.Routine == MatrixProductRoutine.RowInOrder)
             {
-                MultiplyRowInOrder<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, columns, shared);
+                MultiplyRowInOrder<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, columns, shared, Math.Max(shared, 1));
             }
             else if (plan.Routine == MatrixProductRoutine.Small)
             {
@@ -104,9 +122,22 @@ internal static unsafe partial class FortranKernel
         {
             var vectors = FortranKernelVectors.ChooseKind<T>(maxVectorBitWidth);
 
-            // A column by a row sums nothing, and a product of one row
-            // fills one element of a vector of rows and no more: each
-            // has a routine of its own.
+            // A column by a row sums nothing, and has a routine of its
+            // own from the rows a vector of 256 bits holds; with fewer it
+            // goes as the smallest products do.
+            if (shared == 1 && rows >= ColumnByRowRows)
+            {
+                return new(MatrixProductRoutine.ColumnByRow, default, vectors, 0);
+            }
+
+            // One element at a time for the smallest, and for one element
+            // of any length: its sum is from end to end, and waits on
+            // itself whatever works it out.
+            if (rows * columns * shared <= TinyVolume || (rows == 1 && columns == 1))
+            {
+                return new(MatrixProductRoutine.Tiny, default, vectors, 0);
+            }
+
             if (shared == 1)
             {
                 return new(MatrixProductRoutine.ColumnByRow, default, vectors, 0);

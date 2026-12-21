@@ -38,7 +38,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Row", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -75,6 +75,18 @@ public unsafe class FortranKernelOrderedTests
         [1, 6, 64, 0, 3],
         [1, 3, 5000, 2, 1],
         [35, 1, 69, 0, 0],
+
+        // One row of sums that are several parts of an order and no
+        // more, with columns that make a group of eight, of four and
+        // neither.
+        [1, 13, 12, 1, 0],
+        [1, 4, 23, 0, 2],
+
+        // The smallest products, whose sums are several parts: one
+        // element, one column and one row.
+        [1, 1, 12, 0, 0],
+        [2, 1, 12, 1, 0],
+        [1, 2, 9, 3, 1],
 
         // A column by a row, where every order of one block gives each
         // element as one product added to zero.
@@ -484,6 +496,16 @@ public unsafe class FortranKernelOrderedTests
                     break;
                 case "Entry":
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
+                    break;
+                case "Row":
+                    // One row, where the order is its parts in turn.
+                    if (rows != 1 || !FortranKernel.Simd.IsPartsInTurn(order, shared))
+                    {
+                        NativeMemory.AlignedFree(workspace);
+                        return;
+                    }
+
+                    FortranKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1));
                     break;
                 case var striped when striped.StartsWith("Striped", StringComparison.Ordinal):
                     // A column's rows a vector at a time, and two at a

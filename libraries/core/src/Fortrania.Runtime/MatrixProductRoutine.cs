@@ -14,6 +14,9 @@ internal enum MatrixProductRoutine
     /// <summary>One element at a time, in the textbook's order: where the platform has no vectors.</summary>
     Scalar,
 
+    /// <summary>One element at a time, in the textbook's order: a product of so few products that vectors would cost more to set up than they save, and one of a single element, whose sum from end to end waits on itself whatever works it out.</summary>
+    Tiny,
+
     /// <summary>Plain loops over a very small product, in the textbook's order.</summary>
     Small,
 
@@ -31,6 +34,15 @@ internal enum MatrixProductRoutine
 
     /// <summary>One element at a time, each sum in an order: where the platform has no vectors.</summary>
     OrderedScalar,
+
+    /// <summary>One element at a time in fused arithmetic, each sum from end to end: a product of few products whose sums are one part of their order.</summary>
+    OrderedTiny,
+
+    /// <summary>One element at a time in fused arithmetic, each sum its order's parts added one after another: a product of few products whose sums are several parts.</summary>
+    OrderedTinyInParts,
+
+    /// <summary>A matrix of one row by a matrix in fused arithmetic, each sum its order's parts added one after another: plain loops, the sums of eight columns under way.</summary>
+    OrderedRowInOrder,
 
     /// <summary>Plain loops over a very small product, whose sums are short enough that their order is their parts added one after another.</summary>
     OrderedSmall,
