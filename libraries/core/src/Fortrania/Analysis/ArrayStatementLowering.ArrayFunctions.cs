@@ -86,7 +86,16 @@ internal sealed partial class ArrayStatementLowering
         List<Subscript> outerAxes = [.. new[] { rowsOfFirst, columnsOfSecond }.OfType<Subscript>()];
 
         // Where the kernel can take the two, its routine works the product
-        // out, with the same bits as the loops below.
+        // out, with the same bits as the loops below. It takes numbers of
+        // one type where they lie, so an expression is worked out first,
+        // and numbers of another type brought to the type of the product,
+        // as the language brings each before it multiplies.
+        if (type is DataType.Real or DataType.DoublePrecision or DataType.Integer)
+        {
+            first = ToKernelOperand(first, type, hoisted, prelude, temporaries, at, plain);
+            second = ToKernelOperand(second, type, hoisted, prelude, temporaries, at, plain);
+        }
+
         if (GetKernelLayout(first, second, type, at) is { } layout)
         {
             List<Expression> given = [.. outerAxes.Select(axis => GetCount(axis, at))];
@@ -201,6 +210,28 @@ internal sealed partial class ArrayStatementLowering
             ToFirst(second),
             ToStride(second, 0),
             isColumn ? One : ToStride(second, 1));
+    }
+
+    // An argument of MATMUL as the kernel takes it: itself, where it is
+    // an array or a section of the product's type; and otherwise a
+    // temporary array of that type and of its shape, each element worked
+    // out and stored in the order they lie, before the product.
+    private Shaped ToKernelOperand(Shaped shaped, DataType type, List<Construct> hoisted, List<Statement> prelude, List<string> temporaries, SourceLocation at, SourceStatement plain)
+    {
+        if (ReferenceEquals(shaped.Found, shaped.Argument) && ResolveType(ToFirstElement(shaped.Argument, at), at) == type)
+        {
+            return shaped;
+        }
+
+        var (loops, _) = MakeLoops(shaped.Operand);
+        var element = ToElement(shaped, loops, prelude, temporaries, at);
+        var worked = TakeTemporary(type, [.. loops.Select(loop => GetCount(loop.Stored, at))], "MATMUL", prelude, temporaries, at);
+        Fill(loops, hoisted, prelude, plain, place => [ToSimple(new Statement.Assignment(new Expression.Reference(worked.Symbol.Name, [place]), element), plain)]);
+
+        // What stood before the loops is written with them.
+        prelude.Clear();
+        var name = new Expression.Name(worked.Symbol.Name);
+        return new Shaped(name, worked, name, worked);
     }
 
     // The turn a loop is at, counted from one.

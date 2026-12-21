@@ -634,7 +634,7 @@ built is in [`docs/design/optimization.md`](docs/design/optimization.md).
 
 | Pattern | Where it is met | SIMD | Fused | Note |
 |---|---|---|---|---|
-| A product of matrices | `MATMUL` of arrays and sections, with a step or without | done | done | The kernel's: [*`MATMUL` of arrays and sections is the kernel's*](docs/design/optimization.md#matmul-of-arrays-and-sections-is-the-kernels); fused: [*Fused arithmetic rounds a product and its sum once, and takes a long sum in parts*](docs/design/optimization.md#fused-arithmetic-rounds-a-product-and-its-sum-once-and-takes-a-long-sum-in-parts) |
+| A product of matrices | `MATMUL` of reals and integers: arrays, sections with a step or without, and expressions | done | done | The kernel's: [*`MATMUL` of arrays and sections is the kernel's*](docs/design/optimization.md#matmul-of-arrays-and-sections-is-the-kernels); fused: [*Fused arithmetic rounds a product and its sum once, and takes a long sum in parts*](docs/design/optimization.md#fused-arithmetic-rounds-a-product-and-its-sum-once-and-takes-a-long-sum-in-parts) |
 | A sum over all elements | `SUM`, `PRODUCT` and `DOT_PRODUCT` of reals; a running sum | not yet | not yet | |
 | A sum, in the loops of the basic linear algebra routines in the libraries translated | a dot product, a norm, a sum of absolute values | not yet | not yet | |
 | Each element by itself | `A = B + C * D`; `ABS`, `SIGN`, `MIN` and `MAX` of two, `INT`, `REAL`, `NINT`; `IAND`, `ISHFT`, `BTEST`; complex values by the formulas a single one is worked out by | not yet | not yet | Fused only for a product and a sum in one rounding; not applicable to the rest |

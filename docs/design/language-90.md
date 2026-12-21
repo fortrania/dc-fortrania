@@ -256,9 +256,11 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
     logicals it is whether any two that stand together both hold. An
     array of one dimension is a row where it comes first, and a column
     where second.
-    Where both are arrays or sections, with a step or without, of one
-    type that is a real or an integer, the runtime's kernel works the
-    product out with the same bits, over many elements at once:
+    Where both are reals or integers, the runtime's kernel works the
+    product out with the same bits, over many elements at once, an
+    array or a section taken where it lies, and an expression, or
+    numbers of another type than the product's, worked out into a
+    temporary array first:
     [`optimization.md`](optimization.md).
   - Where such a product is all a statement stores, to the whole of an
     array, the kernel works it out in that array, and no temporary
