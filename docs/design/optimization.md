@@ -69,17 +69,17 @@ result at once; a product and a sum are two instructions, never one.
 
 `FortranKernel.MultiplyMatrices`, of reals of either precision and of
 integers. The lowering of `MATMUL` in
-[`language-90.md`](language-90.md) calls it where it can take the two: the
-same type for both and for what they give; and each an array, a section,
-or an array worked out before, and not an expression. Every other form
-is the loops the lowering writes, which give strict arithmetic's bits
-whatever arithmetic the process takes: the same as the kernel's in a
-strict process, and other than the kernel's fused ones in a fused.
-[`docs/planned/optimization.md`, *The kernel takes sections whose rows
-lie
-apart*](../planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart),
-has what is to take their place.
+[`language-90.md`](language-90.md) calls it for every product of
+numbers, so that each rounds as the process and its level say. The
+loops the lowering writes stay for logical and complex arrays.
 
+- **An expression is worked out first, and numbers of another type
+  brought to the product's**, into a temporary array, element by
+  element in the order they lie: the language brings each number to
+  that type before it multiplies, so no bit differs. An array or a
+  section of the product's type is taken where it lies. Tested by a
+  translated program of fifteen such products, which writes what the
+  reference compiler's writes, and has a call of the kernel for each.
 - **A section is given by its first element and two distances**, how
   far apart its rows lie and its columns: a step, the dimensions of a
   larger array it does not run through, and rows taken backwards, a

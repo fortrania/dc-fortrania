@@ -767,40 +767,17 @@ changes as each is built.
 
 ## The kernel takes sections whose rows lie apart
 
-Built for arrays and sections: the kernel takes rows that lie apart,
-and the lowering sends it every section of numbers of one type,
+Built: every `MATMUL` of numbers is the kernel's, in the arithmetic
+and the order of the process and the level, wherever the rows and the
+columns of its matrices lie,
 [`docs/design/optimization.md`](../design/optimization.md#matmul-of-arrays-and-sections-is-the-kernels).
-The rest is booked. The lowering still writes loops for an expression
-given as a matrix and for numbers of two types. Those loops are strict
-arithmetic's, so in a fused process one `MATMUL` of a program rounds as
-the level says and the next as the textbook does. Every `MATMUL` of
-numbers is to be the kernel's, in the arithmetic and the order of the
-process and the level.
+What it promises, what it costs and what is left of it:
 
-- **Splitting a product by its rows changes no bit.** Each element is a
-  sum of its own along the shared dimension, whichever rows are worked
-  on beside it; the same holds of the second matrix's columns. So rows
-  that lie apart can be brought together a block at a time, into memory
-  of a fixed size, and how many at a time is speed's alone, the same
-  result on every machine whatever it is.
-- **The order is chosen once, from the whole product.** An order goes
-  by the shape, lanes for a column of up to 128 rows among them, so a
-  block is not planned as a product of its own: the plan is made first,
-  and its routine run block after block.
-- **Packing is the bringing together**, and none falls back:
-  - **The smallest products are read where they lie**, one element at
-    a time, with a step between rows.
-  - **Every other the micro-kernels take is packed**, block by block,
-    into a workspace the caches size, half a megabyte of it for a block
-    of rows: packing reads with a step between rows, and nothing more
-    is copied or kept. A product of rows that lie together is packed
-    only where large, since packing costs it a copy it has no other
-    need of; rows that lie apart are copied whatever is done, so theirs
-    is packed from a smaller size, which is to be measured.
-  - **The thin products**, one column, one row and a column by a row,
-    which have loops of their own and no micro-kernel, have a block of
-    rows brought together in the workspace and their routine run on
-    it.
+- **Left to do**: a product of rows that lie apart is packed from the
+  size one of rows together is, though its rows are copied whatever is
+  done, so the size it pays from is to be measured; and an expression
+  given as a matrix is worked out whole into a temporary array, which
+  a routine that packed from the expression's parts would not need.
 - **A section's product is the bits of the same product of a copy**, at
   every size and in either arithmetic: the bits are the order's, the
   order is the level's and the shape's, and every routine gives its
@@ -809,54 +786,6 @@ process and the level.
   wherever the two products take one order; which is everywhere but
   where one of them is a product of one row or one column that takes
   lanes and the other is not.
-- **What it takes**: a step between rows for each matrix beside the
-  step between columns the kernel's entry has; a plan that asks for a
-  little workspace where rows lie apart; and the lowering sending every
-  product of numbers to the kernel, an expression worked out into a
-  temporary and numbers of two types brought to the type of what they
-  give, as the language has it. A section taken backwards is the same,
-  its step below zero. The loops stay for logical and complex arrays.
-- **What is built costs**, through a context, as a ratio of time to
-  the same product of rows that lie together, strict arithmetic, the
-  rows of the first matrix every other of a larger one:
-
-  | Rows by columns by products summed | First matrix's rows apart | Both matrices' |
-  |---|---|---|
-  | 3 by 3 by 3 | 1.3 | 1.4 |
-  | 8 by 8 by 8 | 1.9 | 2.4 |
-  | 16 by 16 by 16 | 1.4 | 1.7 |
-  | 32 by 32 by 32 | 1.2 | 1.4 |
-  | 64 by 64 by 64 | 1.1 | 1.2 |
-  | 16 by 1 by 16 | 2.4 | 2.6 |
-  | 64 by 1 by 64 | 4.5 | 4.5 |
-  | 1 by 64 by 64 | 1.0 | 1.6 |
-  | 256 by 252 by 256 | 1.0 | 1.0 |
-  | 1,024 by 1,020 by 1,024 | 1.0 | 1.0 |
-
-  Fused, at `Normal`, the products are quicker and the same copying
-  is more of them: 1.9 and 2.4 at 8 a side, 1.5 and 1.9 at 16, 5.5
-  at 64 by 1 by 64, and 4 at 1 by 64 by 64 with both apart.
-
-  - **A matrix by a vector waits on memory**: 64 rows of 64 taken
-    every other lie in 64 KB, twice the first cache, where the same
-    rows together lie within it, and the product itself takes a tenth
-    of a cycle for each element. Nothing is known to mend it.
-  - **A step that is not 2, -1 or -2 is brought together an element
-    at a time**, about two cycles each: not measured through a
-    context.
-  - **A product of 8 a side costs more than its copying**, and why is
-    not known: [`unexplained.md`](unexplained.md).
-  - **A large product costs what one of rows that lie together
-    does**, its packing reading with the step. Fused, at `Normal`, the
-    largest took 1.2 to 1.3 of it, which copying the rows together
-    first cost too: every other row of a matrix lies in twice the
-    memory. A long sum, 512 by 510 by 8,192, took 1.04 to 1.1.
-  - **`Highest` brings blocks together still**: 2.4 at that shape
-    with the rows of both matrices apart. Its routine copies blocks of
-    the first matrix of itself, and is to read both with the step.
-  - **Few products are slower for having become the kernel's**: a plain loop, which is about what
-    the lowering writes, takes seven times the kernel's time at 8 by 8
-    by 8 on rows that lie together, and less than it at 3 by 3 by 3.
 - **A whole copy is not it.** It serves a product of ordinary size and
   is what the language does of itself where storage that lies together
   is asked for; but a matrix can be too large to copy, and a limit past
@@ -1023,3 +952,21 @@ process and the level.
   1,020 by 32 the levels took 0.34 to 0.42 of the reference compiler's
   time in the same snapshot and oneMKL 0.21; the prototype was a tenth
   to a fifth behind there, and nothing tried explained it.
+- **Sums of `REAL` taken in `DOUBLE PRECISION`, against `D2`.** A
+  product of two values of 24 bits is exact in 53, and a sum there
+  carries 29 bits more than its result: it may come as near as `D2`
+  does for `REAL`, in about twice `Normal`'s time, half the elements to
+  a vector, where `D2` takes several times. Not measured; whether it is
+  `Highest`'s order for `REAL` or a level between is decided by what
+  the measurement shows.
+- **`D2` with more columns of the product at a time.** It takes four,
+  a sum and its error each, and its time is the chain of operations
+  from one product to the next in each sum: eight columns, in vectors
+  of 512 bits, which have the registers, would run twice the chains at
+  once and change no bit.
+- **No order is known between `Higher` and `D2` for `DOUBLE
+  PRECISION`.** An addition's error takes six operations to have
+  exactly where which value is the larger is not known, and a fused
+  product and sum's error is not one value: a correction short of
+  `D2`'s costs nearly what `D2` does and keeps less. By the arithmetic, not
+  measured.
