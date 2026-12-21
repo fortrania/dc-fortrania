@@ -73,7 +73,13 @@ integers. The lowering of `MATMUL` in
 same type for both and for what they give; each an array, a section, or an
 array worked out before, and not an expression; and each with the rows of a
 column one after another, which a vector given first need not have. Every
-other form is the loops the lowering writes, which give the same bits.
+other form is the loops the lowering writes, which give strict
+arithmetic's bits whatever arithmetic the process takes: the same as the
+kernel's in a strict process, and other than the kernel's fused ones in
+a fused. [`docs/planned/optimization.md`, *The kernel takes sections
+whose rows lie
+apart*](../planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart),
+has what is to take their place.
 
 - **Three paths, by size.** A product large enough is packed and taken by
   micro-kernels: [*A large product is packed and taken by

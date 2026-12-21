@@ -765,6 +765,66 @@ changes as each is built.
   kernel's plan has it that the kernel is ours, and draws on them,
   attributed, where that helps.
 
+## The kernel takes sections whose rows lie apart
+
+Booked. The kernel takes arrays whose rows lie together, and the
+lowering writes loops for the rest: a section with a step in its first
+dimension, a row given as the second vector, an expression, two types
+of numbers. Those loops are strict arithmetic's, so in a fused process
+one `MATMUL` of a program rounds as the level says and the next as the
+textbook does. Every `MATMUL` of numbers is to be the kernel's, in the
+arithmetic and the order of the process and the level.
+
+- **Splitting a product by its rows changes no bit.** Each element is a
+  sum of its own along the shared dimension, whichever rows are worked
+  on beside it; the same holds of the second matrix's columns. So rows
+  that lie apart can be brought together a block at a time, into memory
+  of a fixed size, and how many at a time is speed's alone, the same
+  result on every machine whatever it is.
+- **The order is chosen once, from the whole product.** An order goes
+  by the shape, lanes for a column of up to 128 rows among them, so a
+  block is not planned as a product of its own: the plan is made first,
+  and its routine run block after block.
+- **By size, three ways, and none falls back**:
+  - **The smallest products are read where they lie**, one element at
+    a time, with a step between rows.
+  - **A large product is packed in any case**, block by block, into a
+    workspace the caches size: packing reads with a step between rows,
+    and nothing more is copied or kept.
+  - **What lies between** has a block of rows brought together in the
+    workspace, and the planned routine run on it.
+- **What it takes**: a step between rows for each matrix beside the
+  step between columns the kernel's entry has; a plan that asks for a
+  little workspace where rows lie apart; and the lowering sending every
+  product of numbers to the kernel, an expression worked out into a
+  temporary and numbers of two types brought to the type of what they
+  give, as the language has it. A section taken backwards is the same,
+  its step below zero. The loops stay for logical and complex arrays.
+- **A whole copy is not it.** It serves a product of ordinary size and
+  is what the language does of itself where storage that lies together
+  is asked for; but a matrix can be too large to copy, and a limit past
+  which another way is taken would be one more thing to hold the same
+  everywhere.
+- **Arrays that are not Fortran's want it too**: a view with a step for
+  each dimension, as the library of numerics is to have,
+  [`ROADMAP.md`](../../ROADMAP.md).
+- **Two compilers were tried on it**, 2026-12-21, 64 rows taken every
+  other of 128, by 64 by 64, in microseconds:
+
+  | Build | Rows apart | Rows together | Copied together, then taken | Rows apart and together give one result |
+  |---|---|---|---|---|
+  | gfortran `-O2`, its library | 440 | 44 | 68 | No |
+  | gfortran `-O2`, written in line | 423 | 248 | 222 | Yes |
+  | gfortran `-O3 -march=native` | 539 | 95 | 71 | No |
+  | ifx `/O2 /fp:precise` | 269 | 183 | 274 | Yes |
+  | ifx `/O3 /QxHost` | 530 | 60 | 87 | Yes |
+
+  Neither brings the rows together of itself, and each takes six to ten
+  times as long as on rows that lie together where it is built for
+  speed. The reference compiler's library gives other last bits for the
+  two, taking each another way. What the lowering's loops take on such
+  a product now is not measured.
+
 ## Measurements still to make
 
 - **The reference build at `-O3`** for the comparison of the libraries
