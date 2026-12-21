@@ -767,8 +767,11 @@ changes as each is built.
 
 ## The kernel takes sections whose rows lie apart
 
-Booked. The kernel takes arrays whose rows lie together, and the
-lowering writes loops for the rest: a section with a step in its first
+The first of it is built: the kernel takes rows that lie apart, by
+bringing blocks of them together,
+[`docs/design/optimization.md`](../design/optimization.md#matmul-of-arrays-whose-rows-lie-together-is-the-kernels).
+The rest is booked. The lowering sends the kernel arrays whose rows
+lie together, and writes loops for the rest: a section with a step in its first
 dimension, a row given as the second vector, an expression, two types
 of numbers. Those loops are strict arithmetic's, so in a fused process
 one `MATMUL` of a program rounds as the level says and the next as the
@@ -814,6 +817,35 @@ arithmetic and the order of the process and the level.
   temporary and numbers of two types brought to the type of what they
   give, as the language has it. A section taken backwards is the same,
   its step below zero. The loops stay for logical and complex arrays.
+- **What is built costs**, through a context, as a ratio of time to
+  the same product of rows that lie together, strict arithmetic, the
+  rows of the first matrix every other of a larger one:
+
+  | Rows by columns by products summed | First matrix's rows apart | Both matrices' |
+  |---|---|---|
+  | 3 by 3 by 3 | 2.1 | 2.4 |
+  | 8 by 8 by 8 | 2.1 | 2.8 |
+  | 16 by 16 by 16 | 1.8 | 2.5 |
+  | 64 by 64 by 64 | 1.2 | 1.4 |
+  | 64 by 1 by 64 | 7.5 | 7.5 |
+  | 1 by 64 by 64 | 1.0 | 2.3 |
+  | 256 by 252 by 256 | 1.0 | 1.1 |
+  | 1,024 by 1,020 by 1,024 | 1.5 to 1.7 | 2.0 |
+
+  - **Bringing together is one element at a time**, about two cycles
+    each, where a product of a matrix and a vector takes eight
+    elements in less than one: by vectors for a small step, a step of
+    two being two vectors read and one made of them, is to be tried.
+  - **A large product packs again for each block**: its routine packs
+    the second matrix for every block of rows it is given, and the
+    first for every block of columns. Packing that reads with a step,
+    above, takes the place of bringing together there.
+  - **The smallest are to be read where they lie**, above: what a
+    call does before its loops is most of theirs.
+  - **The lowering is to follow those**, so that no product is slower
+    for having become the kernel's: a plain loop, which is about what
+    the lowering writes, takes seven times the kernel's time at 8 by 8
+    by 8 on rows that lie together, and less than it at 3 by 3 by 3.
 - **A whole copy is not it.** It serves a product of ordinary size and
   is what the language does of itself where storage that lies together
   is asked for; but a matrix can be too large to copy, and a limit past

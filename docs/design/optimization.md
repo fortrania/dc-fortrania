@@ -81,6 +81,36 @@ whose rows lie
 apart*](../planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart),
 has what is to take their place.
 
+- **The kernel takes rows that lie apart too, which the lowering does
+  not send it yet.** `FortranContext.MultiplyMatrices` has a form with
+  a step between the rows of each matrix, below zero for rows taken
+  backwards. Blocks of the rows are brought together in the workspace,
+  half a megabyte of a matrix at a time, and the routine the plan
+  names is run on each.
+  - **The plan is the whole product's**, and no block is planned as a
+    product of its own: an order goes by the whole shape, and so the
+    bits are those of the same product of copies.
+  - **A block of rows has its part of the product worked out beside
+    and copied in**, since a routine stores columns as far apart as it
+    has rows; the first matrix that fits one block has none.
+  - **A column of the second matrix is brought together whole**,
+    however long: a sum is not to be split.
+  - **Rows that lie together go the way they went**, and one row, or
+    one product in each sum, has no next row to lie apart from.
+  - **Tested**: against the bytes of the same product of copies, in
+    strict arithmetic and at each level, at a shape for every kind of
+    routine, with steps of either sign for each matrix, in blocks
+    small enough that a shape is taken in several; with narrower
+    vectors and none, single precision and integers; and that a
+    context counts the blocks as the kernel's. A step left out of the
+    bringing together fails 218 cases; a block of the product copied
+    to the first rows, 127; a block of rows read from the wrong rows,
+    127; the second matrix's block read as it lay before, 23; and the
+    blocks laid over one another in the workspace, 7.
+  - **What it costs, and what is to follow**:
+    [`docs/planned/optimization.md`, *The kernel takes sections whose
+    rows lie
+    apart*](../planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart).
 - **Three paths, by size.** A product large enough is packed and taken by
   micro-kernels: [*A large product is packed and taken by
   micro-kernels*](#a-large-product-is-packed-and-taken-by-micro-kernels).
