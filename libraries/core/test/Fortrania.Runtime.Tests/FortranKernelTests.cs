@@ -63,8 +63,8 @@ public unsafe class FortranKernelTests
 
     // Thin products: a column by a row, with rows that fill no vector and
     // values of the row apart; and one row, its elements together and
-    // apart, with columns that make no group of eight or of four, one
-    // column, and no element at all.
+    // apart, with columns that make a group of eight and of four and that
+    // make neither, one column, and no element at all.
     private static readonly int[][] ThinShapeList =
     [
         [1, 1, 1, 0, 0],
@@ -79,6 +79,9 @@ public unsafe class FortranKernelTests
         [1, 8, 9, 0, 1],
         [1, 13, 70, 5, 3],
         [1, 64, 64, 0, 0],
+        [1, 12, 33, 0, 0],
+        [1, 4, 7, 1, 0],
+        [1, 2, 11, 0, 2],
         [1, 5, 0, 0, 0],
         [1, 0, 5, 0, 0],
     ];
