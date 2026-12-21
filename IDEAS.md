@@ -20,7 +20,50 @@ nothing to write them as. Sooner or later a source will need them.
   carries about as many digits but rounds otherwise.
 - **`REAL(10)` is the 80-bit format of the x87 unit**, which only
   machines of that family have; the reference compiler has no such kind
-  on others. Taken as `REAL(16)`, or refused for good, are both open.
+  on others.
+- **One arithmetic in software could serve both.** The two formats have
+  one sign, an exponent of 15 bits with one bias, and differ in the
+  digits kept: 64 bits with the leading one stored for `REAL(10)`, 113
+  with it implied for `REAL(16)`. An engine that holds the digits in an
+  integer of 128 bits, works a result out exactly with a bit for what
+  was dropped, and rounds once to the width asked, gives each kind's
+  own bits in addition, subtraction, multiplication, division and
+  square root; only how a value is stored, and where the smallest
+  numbers begin to lose digits, are a kind's own.
+  - **`REAL(10)` is not `REAL(16)` cut down.** A result rounded to 113
+    bits and then to 64 is rounded twice, and differs from one rounded
+    once in rare cases: rounding twice is safe only where the wider
+    kind has two bits more than twice the narrower's digits, 130 here.
+    And the bytes are not one another's: a value is converted between
+    the two, never read as the other.
+  - **A value of `REAL(10)` would take 16 bytes everywhere**, of which
+    10 are used, as the reference compiler stores it on processors of
+    64 bits; it takes 12 on those of 32. One size keeps files and
+    storage shared by name the same in every build of a program.
+  - **The functions beyond those five are software in every case**:
+    the x87 unit's own are neither near enough nor the same from one
+    processor to the next, and the reference compiler does not use
+    them either.
+- **The x87 unit itself, where there is one, as a backend.** Far
+  fetched. A small native library for the x64 architecture, written in
+  assembly since the routines are a few instructions each and one
+  widely used compiler has no type of 80 bits, could take `REAL(10)`'s
+  arithmetic where it is found, the software staying the definition
+  and the tests holding one to the other, as the kernel's backends are
+  held.
+  - **One call for each operation gains little**: the way out of
+    managed code and the loading and storing of values of 10 bytes
+    cost about what the software does. A whole loop in one call, a sum
+    of products or a product of matrices, is where it would gain.
+  - **It has no vectors and no fused operation**, eight registers, and
+    a setting for its precision that one platform starts a thread
+    with at 53 bits, which each routine would have to set.
+  - **A runtime handed out as source has none of it.**
+- **Fused arithmetic for `REAL(10)`, in software alone.** Far fetched.
+  The product of two values of 64 digits is exact in 128 bits, so
+  adding to it and rounding once is no more work than rounding twice:
+  the software could give the nearer result fused arithmetic gives
+  doubles, which the x87 unit cannot.
 - **It would share its type with what is planned for wider
   precision**: [*An extended-precision variant*][] and [*The routines of
   extended precision the largest library can call*][].

@@ -56,6 +56,19 @@ internal readonly record struct SummationOrder(
     private const int LongestInLanes = 128;
     private const int TallestInLanes = 128;
 
+    // The shortest sums taken in lanes. Lanes are set up and added
+    // together for every sum, which a short one does not earn back:
+    // against each level's own order, one element of 8 products took
+    // twice the time in lanes and one of 16 a third more, level at 24;
+    // one row by 3 and by 8 columns of 8 products a quarter and a sixth
+    // more, and three fifths to four fifths of it from 16; 3 rows by one
+    // column of 8 products two fifths more, where 4 rows and more were
+    // level or ahead from 8.
+    private const int ShortestInLanes = 8;
+    private const int ShortestInLanesOfFewRows = 16;
+    private const int ShortestInLanesOfOneElement = 24;
+    private const int FewestRowsOfShortLanes = 4;
+
     /// <summary>Chooses the order a level takes the sums of a product in, by the product's shape.</summary>
     /// <param name="accuracy">The level asked for.</param>
     /// <param name="rows">How many rows the product has.</param>
@@ -65,17 +78,30 @@ internal readonly record struct SummationOrder(
     /// <remarks>
     /// A product of one column and no more than 128 rows, a matrix by a
     /// vector, and a product of one row, a vector by a matrix, take their
-    /// sums in lanes where they are of 8 to 128 products, at every level
+    /// sums in lanes where they are of 8 to 128 products, of 16 at least
+    /// with fewer than 4 rows and of 24 on one element, at every level
     /// but the last: the order is nearer than each of them asks and
     /// faster than any other there. Every other product takes what its
     /// length alone asks.
     /// </remarks>
     internal static SummationOrder Choose(FusedArithmeticAccuracy accuracy, long rows, long columns, int length) =>
         ((columns == 1 && rows is >= 1 and <= TallestInLanes) || (rows == 1 && columns >= 1))
-        && length is >= Lanes and <= LongestInLanes
+        && length >= GetShortestInLanes(rows, columns) && length <= LongestInLanes
         && accuracy is FusedArithmeticAccuracy.Normal or FusedArithmeticAccuracy.High or FusedArithmeticAccuracy.Higher
             ? new(SummationKind.Stripes, Lanes, 0, 0, 0)
             : Choose(accuracy, length);
+
+    // The fewest products a sum of a product of one column or one row has
+    // to be taken in lanes, by the product's shape.
+    private static int GetShortestInLanes(long rows, long columns)
+    {
+        if (columns == 1 && rows >= FewestRowsOfShortLanes)
+        {
+            return ShortestInLanes;
+        }
+
+        return rows == 1 && columns == 1 ? ShortestInLanesOfOneElement : ShortestInLanesOfFewRows;
+    }
 
     /// <summary>Chooses the order a level takes a sum of a given length in, whatever the product's shape.</summary>
     /// <param name="accuracy">The level asked for.</param>

@@ -26,6 +26,16 @@ sealed unsafe partial class FortranContext
     // What the kernel works by for this context, settled as it was made.
     private readonly FortranKernelSettings _kernelSettings;
 
+    // How many plans are kept, a power of two: each shape has one place
+    // among them, and takes it from whatever was there.
+    private const int PlannedProductCount = 8;
+
+    // The plans of the products last asked for, by their sizes: a program
+    // takes the same few shapes over and over, and planning one costs as
+    // much as a product of 3 by 3 does. A plan follows from the settings,
+    // the type and the sizes alone, and the settings never change.
+    private readonly PlannedMatrixProduct[] _plannedProducts = new PlannedMatrixProduct[PlannedProductCount];
+
     private byte* _kernelWorkspace;
     private long _kernelWorkspaceBytes;
 
@@ -48,8 +58,14 @@ sealed unsafe partial class FortranContext
     public void MultiplyMatrices<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
         where T : unmanaged, INumber<T>
     {
-        var plan = FortranKernel.PlanMultiplyMatrices<T>(_kernelSettings, rows, columns, shared);
-        FortranKernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, TakeKernelWorkspace(plan.WorkspaceBytes));
+        ref var kept = ref _plannedProducts[(rows + (3 * columns) + (5 * shared)) & (PlannedProductCount - 1)];
+        if (!kept.IsOf(typeof(T), rows, columns, shared))
+        {
+            kept = new(typeof(T), rows, columns, shared, FortranKernel.PlanMultiplyMatrices<T>(_kernelSettings, rows, columns, shared));
+        }
+
+        var plan = kept.Plan;
+        FortranKernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.WorkspaceBytes > 0 ? TakeKernelWorkspace(plan.WorkspaceBytes) : null);
     }
 
     // The workspace, of at least the bytes wanted, on a line of the cache;

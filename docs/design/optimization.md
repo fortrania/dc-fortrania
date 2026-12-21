@@ -73,7 +73,13 @@ integers. The lowering of `MATMUL` in
 same type for both and for what they give; each an array, a section, or an
 array worked out before, and not an expression; and each with the rows of a
 column one after another, which a vector given first need not have. Every
-other form is the loops the lowering writes, which give the same bits.
+other form is the loops the lowering writes, which give strict
+arithmetic's bits whatever arithmetic the process takes: the same as the
+kernel's in a strict process, and other than the kernel's fused ones in
+a fused. [`docs/planned/optimization.md`, *The kernel takes sections
+whose rows lie
+apart*](../planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart),
+has what is to take their place.
 
 - **Three paths, by size.** A product large enough is packed and taken by
   micro-kernels: [*A large product is packed and taken by
@@ -467,8 +473,9 @@ allows; and a strict one of few rows, further down.
   by 24 by 24, and at 100 rows by 4 by 4, which stay the tiles'.
 - **A call does little before its loops**: nothing is divided, no list
   is gone through for a tile, and the small routines on the way are
-  written in line. A product of 3 by 3 takes about as long as a few of
-  those would.
+  written in line. The smallest products do not come here at all, [*A
+  small product is not charged for what it does not
+  use*](#a-small-product-is-not-charged-for-what-it-does-not-use).
 - **Tested**: every count of rows from one to two vectors and a row, at
   each width, with the first matrix ending where its storage ends and
   the product between two values that are to stay; and the bytes of
@@ -528,6 +535,16 @@ A fused product of one column and no more than 128 rows, and one of one
 row, a vector by a matrix, whose sums are of 8 to 128 products, at
 every level but `Highest`: the first order the levels choose by a
 product's shape and not by the length of its sums alone.
+
+- **A short sum does not earn back what lanes are set up with**, so
+  the shortest taken in lanes is 8 products where the column has 4
+  rows and more, 16 with fewer rows and for a product of one row, and
+  24 on one element. Against each level's own order, in one process:
+  one element of 8 products took twice the time in lanes and one of 16
+  a third more, level at 24; one row by 3 and by 8 columns of 8
+  products a quarter and a sixth more, and three fifths to four fifths
+  of it from 16; 3 rows by one column of 8 products two fifths more,
+  where 4 rows and more were level or ahead from 8.
 
 - **The order is `S8`, stripes**: eight lanes along the sum, lane 0 the
   products 0, 8, 16 and on, each lane added one after another from
@@ -613,9 +630,20 @@ product's shape and not by the length of its sums alone.
     fewer columns at once.
 - **A product stays one that its parts need not agree with**: the same
   row by the same column gives the bits of `S8` here and of the
-  level's own order in a product of more columns. A plan that chooses
-  by the length alone is what a host that divides a product asks for,
-  [`docs/planned/planner.md`](../planned/planner.md).
+  level's own order in a product of more columns, so the two are not to
+  be compared for equality. The same product of the same shapes is one
+  result on every machine; what is not held is that a thin product is
+  a piece of a wider one.
+  - **Where a part is the whole's**: under strict arithmetic always;
+    at `Highest`, which takes one order whatever the shape; and at the
+    other levels wherever neither product is of one row or one column,
+    so two rows taken together are the whole's two rows.
+  - **A sum written as a loop in the program is none of these**: fused
+    arithmetic is the kernel's routines', and a loop is the textbook's
+    products and additions, each rounded.
+  - **A plan that chooses by the length alone** is what a host that
+    divides a product asks for, and gives a part the whole's bits at
+    every level: [`docs/planned/planner.md`](../planned/planner.md).
 - **Tested**: the scalar backend's stripes define the order; the
   routine against its bytes at every shape of the orders' tests, in
   vectors of each width, and by the entry, which gives every other
@@ -626,8 +654,8 @@ product's shape and not by the length of its sums alone.
 
 ## A thin product has loops of its own
 
-A column by a row, a matrix of one row under strict arithmetic, and one
-column of a small product: each was taken by loops made for products
+A column by a row, a matrix of one row, and one column of a small
+product: each was taken by loops made for products
 with more to them. Figures are against the scalar backend in one
 process, in turn, in vectors of 512 bits, before and after.
 
@@ -647,12 +675,17 @@ process, in turn, in vectors of 512 bits, before and after.
     backend's time to 0.075, strict and fused alike; 200 by 200 from
     0.20 strict and 0.25 to 0.34 fused to 0.09; 16 by 16 from 0.27 to
     0.30 to 0.21; and 5 by 7 from 0.83 to 0.91 to 0.53 to 0.60.
-- **One row under strict arithmetic takes eight columns at a time.** A
-  row fills one element of a vector of rows, and a sum taken from end
-  to end waits on its own last addition, so no vector serves it:
-  `MultiplyRowInOrder` is plain loops, one element of the row after
-  another, the sums of eight columns under way, which is about what a
-  processor adds to at once.
+- **One row takes eight columns at a time**, under strict arithmetic,
+  and under fused where the order is its parts in turn and lanes are
+  not taken. A row fills one element of a vector of rows, and a sum
+  taken from end to end waits on its own last addition, so no vector
+  serves it: `MultiplyRowInOrder` is plain loops, one element of the
+  row after another, the sums of eight columns under way, which is
+  about what a processor adds to at once.
+  - **One part and several parts are two routines.** The one of
+    several keeps a part's sums and the totals, twice the registers,
+    and saving those at its entry cost a short product of one part a
+    fifth of its time.
   - **Stand-ins to four or to eight, and no further**: a stand-in's
     additions take the place of one that is stored, so one column has a
     loop of one sum, up to four columns one of four.
@@ -693,6 +726,63 @@ process, in turn, in vectors of 512 bits, before and after.
   by a row of such values. Giving the lanes to the routine of a column
   by a row fails 5 cases; a wrong vector of rows in the one column,
   138; a wrong column among four of one row, 8, and among eight, 22.
+
+## A small product is not charged for what it does not use
+
+A product of 3 by 3 spent more on being planned and reached than on its
+27 products. Figures are through a context, as translated code calls
+it, against a plain loop written in C#, in one process, in turn.
+
+- **A context keeps the plans of the products last asked for**, eight
+  of them, each shape in the place its sizes give it: a program takes
+  the same few shapes over and over. A plan follows from the settings,
+  the type and the sizes alone, and a context's settings never change.
+- **Planning cost as much as a product of 3 by 3.** A plan and an order
+  are small structures, and the code the platform's compiler writes for
+  them stores one piece by piece and then reads it whole, which a
+  processor waits out each time. Hence the plans kept; and hence that
+  the routine a plan names is called with nothing asked of the order on
+  the way, the plan having said which routine it is.
+- **A product of 27 products or fewer goes one element at a time**, in
+  either arithmetic: `Tiny`, the scalar backend's plain loop, and under
+  fused arithmetic where the order is its parts in turn, with a loop of
+  parts where a sum is several. Vectors cost more to set up for than
+  they save there: against the plain loops in vectors of 512 bits, half
+  their time at 2 by 2 by 2 and at 3 rows by one column by 3, two
+  thirds at 4 by one by 4, about theirs at 3 by 3 by 3, and more than
+  theirs from 4 by 3 by 4.
+- **One element under strict arithmetic goes so at any length**: its
+  sum is from end to end and waits on itself, whatever works it out.
+- **A column by a row keeps its routine from 4 rows**, however few its
+  products: 4 by 4 took a fifth longer one element at a time.
+- **The routine is reached in line**, and no workspace is asked for
+  where the plan wants none.
+- **Where it stands**, time over the plain loop's:
+
+  | Rows by columns by products summed | Strict | `Normal` | `Higher` |
+  |---|---|---|---|
+  | 2 by 2 by 2 | 1.6 | 1.6 | 1.6 |
+  | 3 by 3 by 3 | 1.15 | 1.25 | 1.2 |
+  | 3 by 1 by 3 | 1.55 | 1.5 | 1.5 |
+  | 4 by 1 by 4 | 1.3 | 1.45 | 1.35 |
+  | 1 by 1 by 8 | 1.6 | 1.7 | 1.75 |
+  | 1 by 1 by 16 | 1.3 | 1.35 | 1.45 |
+  | 4 by 4 by 4 | 0.62 | 0.59 | 0.61 |
+  | 8 by 8 by 8 | 0.14 | 0.13 | 0.13 |
+
+  Before, the first five took 1.7 to 4.6 times the plain loop's time,
+  4 by 4 by 4 took 0.8 to 1.0 and 8 by 8 by 8 0.16 to 0.18; from 16 by
+  16 by 16 nothing changed. What is left over the plain loop is the
+  call through the context, the plan looked up, and the routine found.
+- **Tested**: every shape of the kernel's tests by the entry that
+  plans, the smallest among them with sums of one part and of several;
+  a context given products that take one place among its plans, and
+  one of another type with the same sizes; and a plan kept, that it
+  serves its type and sizes alone. A plan matched without the length
+  of its sums fails 1 case; lanes from 8 products on one element, 1;
+  the smallest products keeping the last part alone, 64; a wrong part
+  for a column of one row, 112; and the smallest taken one element at a
+  time whatever their order, 9.
 
 ## `Highest` keeps every rounding error of a sum
 
@@ -904,52 +994,13 @@ choice not taken, and no more.
   the least of the outside contenders at every length, at 0.66 to 0.92
   of its time on the large products. `Highest` is the nearest
   throughout, at 1.2 to 6.6 times its time.
-- **Where the kernel is behind**, each booked in
-  [`docs/planned/optimization.md`, *Measurements still to
-  make*](../planned/optimization.md#measurements-still-to-make):
-  - **3 by 3 by 3**: a fifth more than the reference compiler, which
-    writes so small a product in line, and than OpenBLAS.
-  - **16 by 16 by 16**: twice OpenBLAS's time, whose tiles there are
-    the larger.
-  - **A matrix by a vector, fused**: twice the strict routine's time,
-    and three times OpenBLAS's; mended since, below.
-  - **A vector by a matrix**: up to four times the libraries' time, which
-    take their vectors along the sum; mended since for fused
-    arithmetic, below, and left for strict.
-  - **A wide product of short sums**, 1,024 by 1,020 by 32: 0.34 to
-    0.38 against oneMKL's 0.21.
-- **Mended since, and those shapes raced again** on 2026-12-21, the
-  same machine, contenders and way, three configurations of the kernel:
-  a vector by a matrix takes its lanes along the sum, and a matrix by a
-  vector two vectors of rows at a time, [*A matrix by a vector takes
-  its sums in eight
-  lanes*](#a-matrix-by-a-vector-takes-its-sums-in-eight-lanes).
-
-  | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
-  |---|---|---|---|---|---|---|---|---|
-  | 64 by 1 by 64 | 0.47 | 0.38 | 0.40 | 1.1 | 0.73 | 0.53 | 1.1 | 0.33 |
-  | 16 by 1 by 16 | 1.4 | 0.89 | 0.89 | 1.3 | 2.5 | 2.0 | 4.7 | 0.88 |
-  | 2,000 by 1 by 100 | 0.14 | 0.14 | 0.15 | 0.24 | 0.12 | 0.12 | 0.12 | 0.13 |
-  | 1 by 64 by 64 | 0.19 | 0.044 | 0.043 | 0.27 | 0.26 | 0.043 | 0.065 | 0.045 |
-  | 1 by 16 by 32 | 0.23 | 0.089 | 0.087 | 0.30 | 0.47 | 0.13 | 0.23 | 0.13 |
-  | 1 by 1 by 64 | 0.86 | 0.33 | 0.35 | 1.2 | 1.7 | 0.82 | 1.5 | 0.90 |
-  | 64 by 64 by 1 | 0.84 | 0.88 | 0.88 | 1.7 | 1.9 | 0.38 | 5.8 | 0.41 |
-
-  - **A matrix by a vector, fused**, went from the reference compiler's
-    time to 0.38 of it at 64 rows by 64 products: ahead of the strict
-    routine and of oneMKL, and a sixth behind OpenBLAS.
-  - **A vector by a matrix, fused**, went from 0.17 to 0.044 at 64
-    columns by 64 products, which is oneMKL's time and OpenBLAS's; and
-    at 16 columns by 32 products and on one element the kernel is ahead
-    of every contender.
-  - **Shown by it, and booked**: a column by a row, 64 by 64 by 1, where
-    nothing is summed, takes twice oneMKL's time and OpenBLAS's; and a
-    strict product of 16 rows by one column by 16 takes 1.4 times what
-    the reference compiler writes in line.
-- **Mended since, and raced again** later on 2026-12-21, the same way:
-  a column by a row, one row under strict arithmetic and one column of
-  a small product have loops of their own, [*A thin product has loops
-  of its own*](#a-thin-product-has-loops-of-its-own).
+- **The thin shapes were raced again on 2026-12-21**, the same machine,
+  contenders and way, three configurations of the kernel, after their
+  loops were built: [*A matrix by a vector takes its sums in eight
+  lanes*](#a-matrix-by-a-vector-takes-its-sums-in-eight-lanes) and
+  [*A thin product has loops of its
+  own*](#a-thin-product-has-loops-of-its-own). These figures stand for
+  those shapes in place of the tables above.
 
   | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
   |---|---|---|---|---|---|---|---|---|
@@ -958,33 +1009,45 @@ choice not taken, and no more.
   | 200 by 200 by 1 | 0.096 | 0.094 | 0.094 | 0.41 | 0.43 | 0.10 | 0.34 | 0.12 |
   | 16 by 1 by 16 | 1.1 | 0.97 | 0.98 | 1.3 | 2.5 | 1.9 | 4.6 | 0.85 |
   | 16 by 1 by 100 | 0.57 | 0.35 | 0.31 | 1.1 | 0.87 | 0.62 | 1.8 | 0.43 |
+  | 64 by 1 by 64 | 0.49 | 0.42 | 0.40 | 1.0 | 0.71 | 0.53 | 1.1 | 0.32 |
+  | 2,000 by 1 by 100 | 0.14 | 0.14 | 0.15 | 0.24 | 0.12 | 0.12 | 0.12 | 0.13 |
   | 1 by 64 by 64 | 0.15 | 0.044 | 0.045 | 0.27 | 0.26 | 0.043 | 0.067 | 0.045 |
   | 1 by 16 by 32 | 0.17 | 0.10 | 0.099 | 0.30 | 0.47 | 0.13 | 0.23 | 0.13 |
   | 1 by 1 by 64 | 0.58 | 0.42 | 0.43 | 1.2 | 1.6 | 0.81 | 1.5 | 0.89 |
   | 1 by 200 by 100 | 0.15 | 0.053 | 0.053 | 0.26 | 0.22 | 0.039 | 0.044 | 0.039 |
-  | 64 by 1 by 64 | 0.49 | 0.42 | 0.40 | 1.0 | 0.71 | 0.53 | 1.1 | 0.32 |
 
-  - **A column by a row** went from 0.84 to 0.88 of the reference
-    compiler's time to 0.35 to 0.37 at 64 by 64, which is oneMKL's time
-    and a little under OpenBLAS's; at 200 by 200 the kernel is ahead of
-    both, and at 16 by 16 level with OpenBLAS and at half oneMKL's
-    time.
-  - **A vector by a matrix, strict**, went from 0.19 to 0.15 at 64
-    columns by 64 products, from 0.23 to 0.17 at 16 by 32, and from
-    0.86 to 0.58 on one element. It stays three times behind the
+  - **A column by a row** is level with oneMKL and OpenBLAS at 64 by
+    64, ahead of both at 200 by 200, and at 16 by 16 level with
+    OpenBLAS at half oneMKL's time.
+  - **A vector by a matrix, fused**, is level with the libraries at 64
+    columns by 64 products and ahead of them on fewer columns and on
+    one element; at 200 columns it is a third behind.
+  - **A matrix by a vector, fused**, is ahead of oneMKL and a quarter
+    behind OpenBLAS at 64 rows by 64 products.
+  - **Strict arithmetic on one row** stays three times behind the
     libraries, whose sums are not in the textbook's order.
-  - **A short matrix by a vector, strict**, went from 1.4 times the
-    reference compiler's time to 1.1 at 16 rows by 16 products.
-  - **The two races differ by more than this change does.** The fused
-    figures of shapes it left alone read a tenth to a quarter above
-    the first race of the day, one element of 64 products at 0.42
-    where it was 0.33. Set against the code before it in one process,
-    in turn, planning with every call as the pipeline does, the same
-    products took up to a twentieth longer, and none at 64 rows or 64
-    columns; the two passes of this race agree within an eighth.
-  - **Shown by it, and booked**: a vector by a matrix of 200 columns,
-    fused, a third behind the libraries; and what a call costs before
-    its loops on the smallest products.
+  - **Two races of a day differ by a tenth to a quarter on the smallest
+    of these**, more than a change to them often does: a change is
+    measured against the code before it in one process, in turn, and a
+    race says where the kernel stands.
+  - **Not raced since**: the smallest products, which were given less
+    to do before their loops after this race, [*A small product is not
+    charged for what it does not
+    use*](#a-small-product-is-not-charged-for-what-it-does-not-use).
+- **Where the kernel is behind**, each booked in
+  [`docs/planned/optimization.md`, *Measurements still to
+  make*](../planned/optimization.md#measurements-still-to-make):
+  - **16 by 16 by 16**: twice OpenBLAS's time, whose tiles there are
+    the larger.
+  - **A vector by a matrix under strict arithmetic**: three times the
+    libraries' time.
+  - **A vector by a matrix of many columns, fused**: a third behind at
+    200 columns.
+  - **A short matrix by a vector under strict arithmetic**: 1.1 times
+    what the reference compiler writes in line at 16 rows by 16
+    products.
+  - **A wide product of short sums**, 1,024 by 1,020 by 32: 0.34 to
+    0.38 against oneMKL's 0.21.
 - **BLIS is not made for the smallest products**, which it packs as it
   does the large; its figures there say so and nothing else of it.
 - **One contender needed a larger stack than a thread is given**; the
@@ -1048,3 +1111,14 @@ of them.
   kind, and is run by hand against any commit of this one. It is to
   become a check of this repository's own, run at the checkpoints the
   tests on the other byte order are.
+- **A processor with no fused instruction gives the same bits.** Fused
+  arithmetic is the platform's fused operation, for single values and
+  for vectors of each width, which rounds once whether the processor
+  has the instruction or the platform works it out in software. Tried
+  on the first machine with the platform told to use neither the
+  instruction nor vectors wider than 128 bits, and again with none of
+  the processor's instructions: every level gave the hash it gives
+  with them, over eight shapes from 3 by 3 by 3 to sums of 2,100
+  products. How slow that is was not measured; every processor of
+  Arm64 has the instruction, and those of the x64 architecture since
+  about 2013.

@@ -5,6 +5,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Fortrania.Runtime;
 
@@ -68,13 +69,26 @@ internal static unsafe partial class FortranKernel
     /// <param name="columns">How many columns the second matrix and the product have.</param>
     /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
     /// <param name="workspace">Memory of the bytes the plan asks for, on a line of the cache, which holds nothing the routine needs and nothing to keep; nothing where the plan asks for none.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void MultiplyMatrices<T>(MatrixProductPlan plan, T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, byte* workspace)
         where T : unmanaged, INumber<T>
     {
         switch (plan.Routine)
         {
-            case MatrixProductRoutine.Scalar:
+            case MatrixProductRoutine.Scalar or MatrixProductRoutine.Tiny:
                 Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                break;
+            case MatrixProductRoutine.OrderedTiny:
+                // One part from end to end is the sum nobody ordered. The
+                // plan says which of the two it is: whatever is asked of
+                // the order here costs such a product as much as its loops.
+                Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared);
+                break;
+            case MatrixProductRoutine.OrderedTinyInParts:
+                Simd.MultiplyTinyInParts<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order.PartLength);
+                break;
+            case MatrixProductRoutine.OrderedRowInOrder:
+                Simd.MultiplyRowInOrder<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, columns, shared, plan.Order.PartLength > 0 ? plan.Order.PartLength : Math.Max(shared, 1));
                 break;
             case MatrixProductRoutine.Small:
                 // One sum from end to end, which is the order nobody set.
@@ -90,7 +104,7 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyColumnByRow<T, StrictArithmetic<T>>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
                 break;
             case MatrixProductRoutine.RowInOrder:
-                Simd.MultiplyRowInOrder<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, columns, shared);
+                Simd.MultiplyRowInOrder<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, columns, shared, Math.Max(shared, 1));
                 break;
             case MatrixProductRoutine.OrderedScalar:
                 Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);

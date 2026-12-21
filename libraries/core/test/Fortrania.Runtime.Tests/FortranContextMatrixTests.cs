@@ -33,6 +33,34 @@ public unsafe class FortranContextMatrixTests
     }
 
     [Fact]
+    public void MultiplyMatrices_WhenProductsTakeOnePlaceAmongThePlansKept_ShouldGiveEachItsOwnProduct()
+    {
+        // Arrange: 3 by 3 by 3, 4 by 1 by 4 and 7 by 5 by 9 take one place
+        // among the plans a context keeps; and a product of single
+        // precision has the sizes of one of double.
+        using var sut = CreateContext();
+        int[][] shapes = [[3, 3, 3], [4, 1, 4], [3, 3, 3], [7, 5, 9], [2, 7, 9], [7, 5, 9], [4, 1, 4]];
+        float[] left = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        float[] right = [9, 8, 7, 6, 5, 4, 3, 2, 1];
+        var ofSingle = new float[9];
+        var expectedOfSingle = new float[9];
+
+        // Act & Assert
+        foreach (var shape in shapes)
+        {
+            var product = Multiply(sut, shape[0], shape[1], shape[2], out var expected);
+            MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
+            fixed (float* l = left, r = right, p = ofSingle, e = expectedOfSingle)
+            {
+                sut.MultiplyMatrices(l, 3, r, 3, p, 3, 3, 3);
+                FortranKernel.Scalar.MultiplyMatrices<float, StrictArithmetic<float>>(l, 3, r, 3, e, 3, 3, 3);
+            }
+
+            ofSingle.ShouldBe(expectedOfSingle);
+        }
+    }
+
+    [Fact]
     public void MultiplyMatrices_WhenTheProductIsLarge_ShouldTakeItsWorkspaceFromTheContextsHeapAndKeepIt()
     {
         // Arrange

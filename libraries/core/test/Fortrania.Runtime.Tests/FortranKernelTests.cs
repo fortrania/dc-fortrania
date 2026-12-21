@@ -371,7 +371,7 @@ public unsafe class FortranKernelTests
                     FortranKernel.Simd.MultiplyColumnByRow<T, TArithmetic>(l, r, rightColumnStride, p, rows, columns, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["column-".Length..]));
                     break;
                 case "row":
-                    FortranKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared);
+                    FortranKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, Math.Max(shared, 1));
                     break;
                 case "packed-512":
                     FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
