@@ -117,9 +117,14 @@ public class SummationOrderTests
     [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 1, 7, "P128.k256.c8")]
     [InlineData(nameof(FusedArithmeticAccuracy.Higher), 3, 1, 129, "C8.k256.c8")]
     [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 2, 64, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 5, 64, "P8.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 5, 64, "S8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1, 4100, 128, "S8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1, 5, 129, "C8.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 1, 5, 64, "D2")]
+    [InlineData(nameof(FusedArithmeticAccuracy.High), 2, 5, 64, "P8.k256.c8")]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1, 0, 64, "P128.k256.c8")]
     [InlineData(nameof(FusedArithmeticAccuracy.Higher), 0, 1, 64, "C8.k256.c8")]
-    public void Choose_WhenGivenALevelAndAShape_ShouldTakeAProductOfOneColumnInLanesWhereItsSumsAreShort(string accuracy, int rows, int columns, int length, string code)
+    public void Choose_WhenGivenALevelAndAShape_ShouldTakeAProductOfOneColumnOrOneRowInLanesWhereItsSumsAreShort(string accuracy, int rows, int columns, int length, string code)
     {
         // Act
         var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(accuracy), rows, columns, length);

@@ -99,7 +99,7 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedStriped:
-                Simd.MultiplyStriped<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
+                Simd.MultiplyStriped<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
                 break;
             case MatrixProductRoutine.OrderedInPlace:
                 Simd.MultiplyOrderedInPlace<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);

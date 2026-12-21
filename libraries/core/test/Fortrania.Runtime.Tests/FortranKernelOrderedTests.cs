@@ -38,7 +38,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "StripedBits512", "StripedBits256", "StripedBits128", "Dot2Bits512", "Dot2Bits256", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -66,6 +66,15 @@ public unsafe class FortranKernelOrderedTests
         [130, 131, 140, 0, 0],
         [40, 1, 520, 0, 0],
         [9, 4100, 3, 0, 0],
+
+        // One row, its elements together and apart, with columns that
+        // make no group of four and products that make no eight; one too
+        // long to be copied together; and a column tall enough for two
+        // vectors of rows at a time, with products past the last eight.
+        [1, 7, 20, 0, 0],
+        [1, 6, 64, 0, 3],
+        [1, 3, 5000, 2, 1],
+        [35, 1, 69, 0, 0],
     ];
 
     public static TheoryData<int, int, int, int, int, string, string> Cases
@@ -455,7 +464,10 @@ public unsafe class FortranKernelOrderedTests
                     FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
                     break;
                 case var striped when striped.StartsWith("Striped", StringComparison.Ordinal):
-                    FortranKernel.Simd.MultiplyStriped<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Striped".Length..]));
+                    // A column's rows a vector at a time, and two at a
+                    // time, whatever registers the processor has.
+                    var usePairsOfRows = striped.StartsWith("StripedPairs", StringComparison.Ordinal);
+                    FortranKernel.Simd.MultiplyStriped<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(usePairsOfRows ? "StripedPairs" : "Striped").Length..]), usePairsOfRows);
                     break;
                 case var inPlace when inPlace.StartsWith("InPlace", StringComparison.Ordinal):
                     FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["InPlace".Length..]));
