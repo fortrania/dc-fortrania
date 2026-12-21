@@ -97,8 +97,10 @@ internal sealed partial class ArrayStatementLowering
             hoisted.Add(ToSimple(
                 new Statement.MultiplyMatrices(
                     layout.Left,
+                    layout.LeftRowStride,
                     layout.LeftColumnStride,
                     layout.Right,
+                    layout.RightRowStride,
                     layout.RightColumnStride,
                     ToElementReference(product.Symbol, [.. product.Subscripts.Select(subscript => subscript.First)]),
                     rowsOfFirst is null ? One : extents[0],
@@ -165,11 +167,14 @@ internal sealed partial class ArrayStatementLowering
     }
 
     // The first elements of the two arguments of MATMUL and how far apart
-    // their columns lie, where the kernel can take them: numbers of a type
-    // it has, a real or an integer, the same for both and for what they
-    // give; each an array or a section and not an expression; and each
-    // with the rows of a column one after another. A vector given first is
-    // a row, whose elements may lie any distance apart.
+    // their rows and their columns lie, where the kernel can take them:
+    // numbers of a type it has, a real or an integer, the same for both
+    // and for what they give; and each an array or a section, not an
+    // expression. Wherever a section's elements lie, they lie a whole
+    // number of elements apart along each of its dimensions, a step and
+    // the dimensions it does not run through among what that number is
+    // made of, and below zero where the section runs backwards. A vector
+    // given first is a row, and one given second a column.
     private KernelLayout? GetKernelLayout(Shaped first, Shaped second, DataType type, SourceLocation at)
     {
         if (type is not (DataType.Real or DataType.DoublePrecision or DataType.Integer)
@@ -181,21 +186,21 @@ internal sealed partial class ArrayStatementLowering
             return null;
         }
 
-        static bool IsDownColumns(Shaped shaped) => shaped.Operand.Subscripts[0] is { IsAxis: true, Step: null };
         static int GetDimension(Shaped shaped, int axis) =>
             shaped.Operand.Subscripts.Select((subscript, index) => (subscript, index)).Where(pair => pair.subscript.IsAxis).ElementAt(axis).index;
         Expression ToFirst(Shaped shaped) =>
             ToElementReference(shaped.Operand.Symbol, [.. shaped.Operand.Subscripts.Select(subscript => subscript.First)]);
+        Expression ToStride(Shaped shaped, int axis) => Fold(GetStride(shaped.Operand, GetDimension(shaped, axis)), at);
 
-        Expression? leftColumnStride = first.Axes.Count == 1
-            ? GetStride(first.Operand, GetDimension(first, 0))
-            : IsDownColumns(first) ? GetStride(first.Operand, GetDimension(first, 1)) : null;
-        Expression? rightColumnStride = !IsDownColumns(second)
-            ? null
-            : second.Axes.Count == 1 ? One : GetStride(second.Operand, GetDimension(second, 1));
-        return leftColumnStride is null || rightColumnStride is null
-            ? null
-            : new KernelLayout(ToFirst(first), Fold(leftColumnStride, at), ToFirst(second), Fold(rightColumnStride, at));
+        var isRow = first.Axes.Count == 1;
+        var isColumn = second.Axes.Count == 1;
+        return new KernelLayout(
+            ToFirst(first),
+            isRow ? One : ToStride(first, 0),
+            ToStride(first, isRow ? 0 : 1),
+            ToFirst(second),
+            ToStride(second, 0),
+            isColumn ? One : ToStride(second, 1));
     }
 
     // The turn a loop is at, counted from one.
@@ -354,7 +359,7 @@ internal sealed partial class ArrayStatementLowering
     // An argument that is an array: what it is as written, the array that
     // gives its shape, where that stands in it, and that array worked out
     // where it is written out.
-    private sealed record KernelLayout(Expression Left, Expression LeftColumnStride, Expression Right, Expression RightColumnStride);
+    private sealed record KernelLayout(Expression Left, Expression LeftRowStride, Expression LeftColumnStride, Expression Right, Expression RightRowStride, Expression RightColumnStride);
 
     private sealed record Shaped(Expression Argument, ArrayOperand Operand, Expression Found, ArrayOperand? Made)
     {

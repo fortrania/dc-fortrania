@@ -40,7 +40,7 @@ internal static class NameWalker
         Statement.TakeTemporary take => NamesIn(take.Count).Prepend(take.Name),
         Statement.ReleaseTemporary release => [release.Name],
         Statement.TransferStorage transfer => NamesIn([transfer.Target, transfer.TargetCount, transfer.Source, transfer.SourceCount]),
-        Statement.MultiplyMatrices product => NamesIn([product.Left, product.LeftColumnStride, product.Right, product.RightColumnStride, product.Product, product.Rows, product.Columns, product.Shared]),
+        Statement.MultiplyMatrices product => NamesIn([product.Left, product.LeftRowStride, product.LeftColumnStride, product.Right, product.RightRowStride, product.RightColumnStride, product.Product, product.Rows, product.Columns, product.Shared]),
         Statement.Read read => NamesIn(read.Controls).Concat(NamesIn(read.Items)),
         Statement.Write write => NamesIn(write.Controls).Concat(NamesIn(write.Items)),
         Statement.Print print => NamesIn(print.Format).Concat(NamesIn(print.Items)),

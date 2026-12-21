@@ -99,7 +99,7 @@ internal static partial class SymbolTableBuilder
                     break;
                 case Statement.MultiplyMatrices product:
                     UseAsTarget(product.Product, location);
-                    foreach (var read in (Expression[])[product.Left, product.LeftColumnStride, product.Right, product.RightColumnStride, product.Rows, product.Columns, product.Shared])
+                    foreach (var read in (Expression[])[product.Left, product.LeftRowStride, product.LeftColumnStride, product.Right, product.RightRowStride, product.RightColumnStride, product.Rows, product.Columns, product.Shared])
                     {
                         Use(read, location);
                     }

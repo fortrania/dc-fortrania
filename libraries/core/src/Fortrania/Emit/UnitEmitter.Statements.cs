@@ -211,18 +211,29 @@ internal sealed partial class UnitEmitter
             // The runtime's kernel, given where the matrices lie, by way of the
             // context, whose heap the kernel's workspace comes from.
             case Statement.MultiplyMatrices product:
-                _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(
-                    "_context.MultiplyMatrices",
-                    [
-                        new TreeExpression.AddressOf(Value(product.Left).Node),
-                        Value(product.LeftColumnStride).Node,
-                        new TreeExpression.AddressOf(Value(product.Right).Node),
-                        Value(product.RightColumnStride).Node,
-                        new TreeExpression.AddressOf(Target(product.Product).Node),
-                        Value(product.Rows).Node,
-                        Value(product.Columns).Node,
-                        Value(product.Shared).Node,
-                    ])));
+                // Rows that lie together are given without their steps:
+                // the smallest products are counted in what a call does
+                // before its loops.
+                var isTogether = product.LeftRowStride is Expression.Literal { Text: "1" } && product.RightRowStride is Expression.Literal { Text: "1" };
+                List<TreeExpression> given = [new TreeExpression.AddressOf(Value(product.Left).Node)];
+                if (!isTogether)
+                {
+                    given.Add(Value(product.LeftRowStride).Node);
+                }
+
+                given.Add(Value(product.LeftColumnStride).Node);
+                given.Add(new TreeExpression.AddressOf(Value(product.Right).Node));
+                if (!isTogether)
+                {
+                    given.Add(Value(product.RightRowStride).Node);
+                }
+
+                given.Add(Value(product.RightColumnStride).Node);
+                given.Add(new TreeExpression.AddressOf(Target(product.Product).Node));
+                given.Add(Value(product.Rows).Node);
+                given.Add(Value(product.Columns).Node);
+                given.Add(Value(product.Shared).Node);
+                _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call("_context.MultiplyMatrices", given)));
                 break;
 
             case Statement.LogicalIf logical:

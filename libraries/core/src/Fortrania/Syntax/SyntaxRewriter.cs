@@ -100,8 +100,10 @@ internal static class SyntaxRewriter
             Statement.MultiplyMatrices product => product with
             {
                 Left = rewrite(product.Left),
+                LeftRowStride = rewrite(product.LeftRowStride),
                 LeftColumnStride = rewrite(product.LeftColumnStride),
                 Right = rewrite(product.Right),
+                RightRowStride = rewrite(product.RightRowStride),
                 RightColumnStride = rewrite(product.RightColumnStride),
                 Product = rewrite(product.Product),
                 Rows = rewrite(product.Rows),

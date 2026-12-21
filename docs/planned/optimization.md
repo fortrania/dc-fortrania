@@ -767,16 +767,15 @@ changes as each is built.
 
 ## The kernel takes sections whose rows lie apart
 
-The first of it is built: the kernel takes rows that lie apart, by
-bringing blocks of them together,
-[`docs/design/optimization.md`](../design/optimization.md#matmul-of-arrays-whose-rows-lie-together-is-the-kernels).
-The rest is booked. The lowering sends the kernel arrays whose rows
-lie together, and writes loops for the rest: a section with a step in its first
-dimension, a row given as the second vector, an expression, two types
-of numbers. Those loops are strict arithmetic's, so in a fused process
-one `MATMUL` of a program rounds as the level says and the next as the
-textbook does. Every `MATMUL` of numbers is to be the kernel's, in the
-arithmetic and the order of the process and the level.
+Built for arrays and sections: the kernel takes rows that lie apart,
+and the lowering sends it every section of numbers of one type,
+[`docs/design/optimization.md`](../design/optimization.md#matmul-of-arrays-and-sections-is-the-kernels).
+The rest is booked. The lowering still writes loops for an expression
+given as a matrix and for numbers of two types. Those loops are strict
+arithmetic's, so in a fused process one `MATMUL` of a program rounds as
+the level says and the next as the textbook does. Every `MATMUL` of
+numbers is to be the kernel's, in the arithmetic and the order of the
+process and the level.
 
 - **Splitting a product by its rows changes no bit.** Each element is a
   sum of its own along the shared dimension, whichever rows are worked
@@ -855,8 +854,7 @@ arithmetic and the order of the process and the level.
   - **`Highest` brings blocks together still**: 2.4 at that shape
     with the rows of both matrices apart. Its routine copies blocks of
     the first matrix of itself, and is to read both with the step.
-  - **The lowering is to follow**, and few products are slower for
-    having become the kernel's: a plain loop, which is about what
+  - **Few products are slower for having become the kernel's**: a plain loop, which is about what
     the lowering writes, takes seven times the kernel's time at 8 by 8
     by 8 on rows that lie together, and less than it at 3 by 3 by 3.
 - **A whole copy is not it.** It serves a product of ordinary size and
