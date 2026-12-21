@@ -1111,3 +1111,14 @@ of them.
   kind, and is run by hand against any commit of this one. It is to
   become a check of this repository's own, run at the checkpoints the
   tests on the other byte order are.
+- **A processor with no fused instruction gives the same bits.** Fused
+  arithmetic is the platform's fused operation, for single values and
+  for vectors of each width, which rounds once whether the processor
+  has the instruction or the platform works it out in software. Tried
+  on the first machine with the platform told to use neither the
+  instruction nor vectors wider than 128 bits, and again with none of
+  the processor's instructions: every level gave the hash it gives
+  with them, over eight shapes from 3 by 3 by 3 to sums of 2,100
+  products. How slow that is was not measured; every processor of
+  Arm64 has the instruction, and those of the x64 architecture since
+  about 2013.
