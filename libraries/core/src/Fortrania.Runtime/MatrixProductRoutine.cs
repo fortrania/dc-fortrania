@@ -23,6 +23,12 @@ internal enum MatrixProductRoutine
     /// <summary>Micro-kernels over packed panels, in the textbook's order.</summary>
     Packed,
 
+    /// <summary>A column by a row, where each element is one product: a vector of the column by each value of the row, in strict arithmetic.</summary>
+    ColumnByRow,
+
+    /// <summary>A matrix of one row by a matrix, in the textbook's order: plain loops, the sums of eight columns under way.</summary>
+    RowInOrder,
+
     /// <summary>One element at a time, each sum in an order: where the platform has no vectors.</summary>
     OrderedScalar,
 
@@ -37,6 +43,9 @@ internal enum MatrixProductRoutine
 
     /// <summary>Micro-kernels over packed panels, each sum in an order.</summary>
     OrderedPacked,
+
+    /// <summary>A column by a row, where each element is one product, in fused arithmetic: what every order of one block gives of such a sum.</summary>
+    OrderedColumnByRow,
 
     /// <summary>A block at a time by one of the three above, the blocks added with their rounding errors kept.</summary>
     OrderedCompensated,

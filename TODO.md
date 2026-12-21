@@ -131,7 +131,27 @@ undecided adds it here rather than mentioning it once in a conversation.
       calls built there, and nothing of those may be kept here. Close
       by: the harness in `tools/benchmarks`, taking each library by a
       path it is given and leaving out what is not there, so that
-      whoever has them can take the snapshot again.
+      whoever has them can take the snapshot again. Once the kernel is
+      a library of its own, [`ROADMAP.md`](ROADMAP.md), there are two
+      races, and each is a standing check of speed and of nearness more
+      than a race:
+  - **The library against libraries**, called directly: oneMKL,
+    OpenBLAS, BLIS, and the reference compiler's own routine, which
+    alone keeps the textbook's order and so is what strict arithmetic
+    is set against.
+  - **The runtime against compilers**, through the whole pipeline: the
+    reference compiler and Intel's, each by itself and sent to a
+    library.
+  - **Sets of shapes, each run by itself**: small, medium, large, and
+    the odd ones, thin and lopsided, so that a round of tuning takes
+    the set it works on.
+  - **On hosted runners, by a workflow started by hand.** Times there
+    are compared within one run alone, each contender against the
+    others of its process; a run records the processor it drew and is
+    set beside runs on the like. Which processor is drawn cannot be
+    chosen, vectors of 512 bits among them or not; the narrower ones
+    are what is least measured. What each library's terms allow on
+    such a runner is to be read first.
 
 - [ ] **The arena of local buffers has nothing around it.** The runtime
       has the arena, `StaticLayoutArena`, with its regions and its copies, and

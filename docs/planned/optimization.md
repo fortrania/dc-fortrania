@@ -835,14 +835,34 @@ changes as each is built.
   are taken at once, in those of 128 four and one: to be measured on a
   processor of each, and more columns taken at once where registers
   allow.
-- **A vector by a matrix under strict arithmetic.** Its sums are one
-  after another, which its vectors along the rows do not serve, one
-  row filling one element: 0.20 of the reference compiler's time at 1
-  row by 64 columns by 64 products in the snapshot of 2026-12-20, where
-  the libraries took 0.043 to 0.068, and four times what the lanes take
-  under fused arithmetic. The libraries keep such an order and copy the
-  second matrix so that a row of it lies together, their vectors then
-  going along the product's columns; so may this.
+- **A vector by a matrix under strict arithmetic, further.** Its sums
+  are one after another; eight columns' sums are now under way at
+  once, `docs/design/optimization.md`, and it takes 0.15 of the
+  reference compiler's time at 1 row by 64 columns by 64 products and
+  at 200 columns by 100, where the libraries take 0.039 to 0.067 and
+  the lanes of fused arithmetic 0.044 to 0.053. What is left is vectors
+  across the columns, which want a row of the second matrix lying
+  together: by a copy, which costs as much as the loops do now unless
+  it is made in vectors, or by turning a block of it in registers.
+  Working the products out ahead in vectors along the sums was tried
+  and gained nothing.
+- **A vector by a matrix of many columns, fused.** At 1 row by 200
+  columns by 100 products the lanes took 0.053 of the reference
+  compiler's time in the second race of 2026-12-21, and the libraries
+  0.039 to 0.044; at 64 columns by 64 they are level. Not looked into.
+- **A short matrix by a vector under strict arithmetic, still.** Four
+  vectors of rows at a time brought 16 rows by one column by 16
+  products from 1.4 times the reference compiler's time to 1.1, where
+  OpenBLAS takes 0.85 and the fused lanes 0.97. A product of two
+  columns keeps two stand-ins of its four sums, and is not measured.
+- **What a call costs before its loops, on the smallest products.** A
+  product of 4 rows by one column by 4 takes twice the scalar
+  backend's time, in either arithmetic, and one element of 64 products
+  under strict arithmetic 1.1 to 1.3 times it, where the loop is the
+  scalar backend's own: the plan is made with every call, and the
+  routine found through it. Three routes more cost up to a twentieth
+  on products that take none of them. To be measured apart from the
+  loops, and the plan of a small product made in fewer steps.
 - **Lanes for every product whose sums are short.** Along the rows a
   product of four rows by four columns and more took 1.8 to 3.8 times
   `Normal`'s time in a first routine of one column at a time; with
@@ -859,18 +879,6 @@ changes as each is built.
   tiles' time to 0.52 to 0.92 of it up to 64 rows, and to 1.05 at 128
   rows by 64 products, where it was 1.33. What is left there is not
   looked into; taller, the lanes are not taken.
-- **A column by a row, where nothing is summed.** At 64 by 64 by 1 the
-  kernel took 0.84 to 0.88 of the reference compiler's time in the race
-  of 2026-12-21, strict and fused alike, and oneMKL and OpenBLAS 0.38
-  and 0.41. Each element is one product, so every arithmetic and every
-  order gives one result, and what a sum is set up with is all cost: a
-  loop of its own, a vector of the column by each value of the row,
-  would serve every level.
-- **A short matrix by a vector under strict arithmetic.** At 16 rows by
-  one column by 16 products the plain loops took 1.4 times the
-  reference compiler's time in that race, where the fused lanes took
-  0.89; the loops take four columns at once and such a product has
-  one.
 - **A wide product of short sums, where MKL leads most.** At 1,024 by
   1,020 by 32 the levels took 0.34 to 0.42 of the reference compiler's
   time in the same snapshot and oneMKL 0.21; the prototype was a tenth

@@ -624,6 +624,76 @@ product's shape and not by the length of its sums alone.
   another order fails 288 cases; along the sum, 56; and in the routine
   of two vectors of rows, 205.
 
+## A thin product has loops of its own
+
+A column by a row, a matrix of one row under strict arithmetic, and one
+column of a small product: each was taken by loops made for products
+with more to them. Figures are against the scalar backend in one
+process, in turn, in vectors of 512 bits, before and after.
+
+- **A column by a row sums nothing.** Each element is one product, and
+  every order of one block gives it as that product added to zero:
+  `MultiplyColumnByRow`, a vector of the column by each value of the
+  row, four vectors at a time, in place of the tiles and the plain
+  loops, which begin and end a sum for every element.
+  - **The arithmetic still tells.** A product too small to hold rounds
+    to a zero of its own sign where it is fused with its sum, and to
+    the zero it is added to where it is not; so the loop is built for
+    each arithmetic and adds its zero as a sum does.
+  - **The lanes and `Highest` are not given it**: lanes add such a
+    product to several zeros and lose its sign, and every other order
+    of one block keeps it. Their own routines take them, as before.
+  - **What it gained**: 64 by 64 went from 0.20 to 0.22 of the scalar
+    backend's time to 0.075, strict and fused alike; 200 by 200 from
+    0.20 strict and 0.25 to 0.34 fused to 0.09; 16 by 16 from 0.27 to
+    0.30 to 0.21; and 5 by 7 from 0.83 to 0.91 to 0.53 to 0.60.
+- **One row under strict arithmetic takes eight columns at a time.** A
+  row fills one element of a vector of rows, and a sum taken from end
+  to end waits on its own last addition, so no vector serves it:
+  `MultiplyRowInOrder` is plain loops, one element of the row after
+  another, the sums of eight columns under way, which is about what a
+  processor adds to at once.
+  - **Stand-ins to four or to eight, and no further**: a stand-in's
+    additions take the place of one that is stored, so one column has a
+    loop of one sum, up to four columns one of four.
+  - **A row whose elements lie apart is read where it lies**, a row of
+    a matrix of more rows; nothing is copied.
+  - **What it gained**: 1 row by 64 columns by 64 products went from
+    0.56 of the scalar backend's time to 0.37; 16 columns by 32 from
+    0.70 to 0.42; 200 columns by 100 from the scalar backend's time to
+    0.32, and 500 by 500 to 0.29; one element of 64 products from 2.2
+    times it to 1.1.
+  - **Vectors for the products were tried and left out.** Strict
+    arithmetic rounds a product where it is written, so the products
+    can be worked out ahead in vectors along the sums, stored, and
+    added from there in order. It came to 0.30 at 64 columns by 64
+    where the plain loops come to 0.35, and to 1.7 times the scalar
+    backend on one element where they come to 1.1; it serves strict
+    arithmetic alone, and is several times the code.
+- **One column of a small product takes four vectors of rows at a
+  time**, where its rows fill two and more: `MultiplySmallColumn`.
+  Four columns at a time left three of its four sums to stand-ins, one
+  vector of rows after another.
+  - **What it gained**: a strict product of 16 rows by one column by 16
+    went from 0.40 of the scalar backend's time to 0.28, and by 100
+    products from 0.21 to 0.11. The orders of fused arithmetic that are
+    their parts in turn take it too.
+  - **With fewer rows it is not taken**: it gained nothing there, and
+    its call cost a twentieth to a tenth of such a product's time.
+  - **It is called beside the loops of four columns and not from within
+    them.** A branch to it inside those loops cost a tenth of the time
+    of a product of 16 by 16 by 16, which never takes it.
+- **No bit changes**, each routine giving what the scalar backend gives.
+- **Tested**: against the scalar backend's bytes, strict and fused, for
+  reals of both precisions and integers; a column by a row at each
+  width, with rows that fill no vector; one row with columns that make
+  a group of eight, of four and neither, its elements together and
+  apart; values that are no number, infinite, zeros of either sign and
+  products too small to hold; and every order by the entry on a column
+  by a row of such values. Giving the lanes to the routine of a column
+  by a row fails 5 cases; a wrong vector of rows in the one column,
+  138; a wrong column among four of one row, 8, and among eight, 22.
+
 ## `Highest` keeps every rounding error of a sum
 
 The order `D2`, Ogita, Rump and Oishi's Dot2: the last of the four
@@ -876,6 +946,45 @@ choice not taken, and no more.
     nothing is summed, takes twice oneMKL's time and OpenBLAS's; and a
     strict product of 16 rows by one column by 16 takes 1.4 times what
     the reference compiler writes in line.
+- **Mended since, and raced again** later on 2026-12-21, the same way:
+  a column by a row, one row under strict arithmetic and one column of
+  a small product have loops of their own, [*A thin product has loops
+  of its own*](#a-thin-product-has-loops-of-its-own).
+
+  | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  |---|---|---|---|---|---|---|---|---|
+  | 64 by 64 by 1 | 0.37 | 0.36 | 0.35 | 1.6 | 2.0 | 0.37 | 5.6 | 0.39 |
+  | 16 by 16 by 1 | 0.45 | 0.49 | 0.52 | 1.3 | 3.2 | 0.86 | 39 | 0.44 |
+  | 200 by 200 by 1 | 0.096 | 0.094 | 0.094 | 0.41 | 0.43 | 0.10 | 0.34 | 0.12 |
+  | 16 by 1 by 16 | 1.1 | 0.97 | 0.98 | 1.3 | 2.5 | 1.9 | 4.6 | 0.85 |
+  | 16 by 1 by 100 | 0.57 | 0.35 | 0.31 | 1.1 | 0.87 | 0.62 | 1.8 | 0.43 |
+  | 1 by 64 by 64 | 0.15 | 0.044 | 0.045 | 0.27 | 0.26 | 0.043 | 0.067 | 0.045 |
+  | 1 by 16 by 32 | 0.17 | 0.10 | 0.099 | 0.30 | 0.47 | 0.13 | 0.23 | 0.13 |
+  | 1 by 1 by 64 | 0.58 | 0.42 | 0.43 | 1.2 | 1.6 | 0.81 | 1.5 | 0.89 |
+  | 1 by 200 by 100 | 0.15 | 0.053 | 0.053 | 0.26 | 0.22 | 0.039 | 0.044 | 0.039 |
+  | 64 by 1 by 64 | 0.49 | 0.42 | 0.40 | 1.0 | 0.71 | 0.53 | 1.1 | 0.32 |
+
+  - **A column by a row** went from 0.84 to 0.88 of the reference
+    compiler's time to 0.35 to 0.37 at 64 by 64, which is oneMKL's time
+    and a little under OpenBLAS's; at 200 by 200 the kernel is ahead of
+    both, and at 16 by 16 level with OpenBLAS and at half oneMKL's
+    time.
+  - **A vector by a matrix, strict**, went from 0.19 to 0.15 at 64
+    columns by 64 products, from 0.23 to 0.17 at 16 by 32, and from
+    0.86 to 0.58 on one element. It stays three times behind the
+    libraries, whose sums are not in the textbook's order.
+  - **A short matrix by a vector, strict**, went from 1.4 times the
+    reference compiler's time to 1.1 at 16 rows by 16 products.
+  - **The two races differ by more than this change does.** The fused
+    figures of shapes it left alone read a tenth to a quarter above
+    the first race of the day, one element of 64 products at 0.42
+    where it was 0.33. Set against the code before it in one process,
+    in turn, planning with every call as the pipeline does, the same
+    products took up to a twentieth longer, and none at 64 rows or 64
+    columns; the two passes of this race agree within an eighth.
+  - **Shown by it, and booked**: a vector by a matrix of 200 columns,
+    fused, a third behind the libraries; and what a call costs before
+    its loops on the smallest products.
 - **BLIS is not made for the smallest products**, which it packs as it
   does the large; its figures there say so and nothing else of it.
 - **One contender needed a larger stack than a thread is given**; the
