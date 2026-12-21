@@ -553,7 +553,7 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 | `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About libgfortran, and nearer from 128 products on |
 | `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than libgfortran, but for a tie at sums of 32 to 48 |
 | `Highest` | `D2` | 8 to 11, which is its arithmetic's cost: eleven operations where `Normal` has one | Every digit, on sums that cancel too |
-| The first three, for a matrix of up to 128 rows by a vector and for a vector by a matrix, sums of 8 to 128 products | `S8` | 0.45 to 0.7 | As `Higher` |
+| The first three, for a matrix of up to 128 rows by a vector and for a vector by a matrix, sums of 8 to 128 products, of 16 at least with fewer than 4 rows and of 24 on one element | `S8` | 0.45 to 0.7 | As `Higher` |
 
 A level is a floor, so where one order is both nearer than a level asks
 and faster than its own, every level below takes it: `S8` is the first,
@@ -855,14 +855,17 @@ changes as each is built.
   products from 1.4 times the reference compiler's time to 1.1, where
   OpenBLAS takes 0.85 and the fused lanes 0.97. A product of two
   columns keeps two stand-ins of its four sums, and is not measured.
-- **What a call costs before its loops, on the smallest products.** A
-  product of 4 rows by one column by 4 takes twice the scalar
-  backend's time, in either arithmetic, and one element of 64 products
-  under strict arithmetic 1.1 to 1.3 times it, where the loop is the
-  scalar backend's own: the plan is made with every call, and the
-  routine found through it. Three routes more cost up to a twentieth
-  on products that take none of them. To be measured apart from the
-  loops, and the plan of a small product made in fewer steps.
+- **What is left before the loops of the smallest products.** A
+  product of 3 by 3 by 3 takes 1.15 to 1.25 times a plain loop's time
+  through a context and one of 2 by 2 by 2 1.6 times,
+  `docs/design/optimization.md`: the call through the context, the plan
+  looked up among those kept, and the routine found by the plan. What
+  the translator could do for a product whose sizes it knows, a call
+  that needs no plan or the loops written in line, is not looked into;
+  nor is how such a product stands beside the reference compiler since,
+  which is to be raced.
+- **The shortest sums taken in lanes, on other processors.** 8, 16 and
+  24 products by the shape, measured in vectors of 512 bits alone.
 - **Lanes for every product whose sums are short.** Along the rows a
   product of four rows by four columns and more took 1.8 to 3.8 times
   `Normal`'s time in a first routine of one column at a time; with
