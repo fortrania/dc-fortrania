@@ -162,6 +162,8 @@ internal static class TypeChecker
                     _typer.ResolveType(product.Left, at);
                     _typer.ResolveType(product.Right, at);
                     _typer.ResolveType(product.Product, at);
+                    ExpectInteger(product.LeftRowStride, "The distance between the rows of a matrix", at);
+                    ExpectInteger(product.RightRowStride, "The distance between the rows of a matrix", at);
                     ExpectInteger(product.LeftColumnStride, "The distance between the columns of a matrix", at);
                     ExpectInteger(product.RightColumnStride, "The distance between the columns of a matrix", at);
                     ExpectInteger(product.Rows, "The number of rows of a product of matrices", at);

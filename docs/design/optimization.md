@@ -65,28 +65,32 @@ result at once; a product and a sum are two instructions, never one.
   large product would otherwise run its long loops in code compiled for
   starting quickly.
 
-## `MATMUL` of arrays whose rows lie together is the kernel's
+## `MATMUL` of arrays and sections is the kernel's
 
 `FortranKernel.MultiplyMatrices`, of reals of either precision and of
 integers. The lowering of `MATMUL` in
 [`language-90.md`](language-90.md) calls it where it can take the two: the
-same type for both and for what they give; each an array, a section, or an
-array worked out before, and not an expression; and each with the rows of a
-column one after another, which a vector given first need not have. Every
-other form is the loops the lowering writes, which give strict
-arithmetic's bits whatever arithmetic the process takes: the same as the
-kernel's in a strict process, and other than the kernel's fused ones in
-a fused. [`docs/planned/optimization.md`, *The kernel takes sections
-whose rows lie
+same type for both and for what they give; and each an array, a section,
+or an array worked out before, and not an expression. Every other form
+is the loops the lowering writes, which give strict arithmetic's bits
+whatever arithmetic the process takes: the same as the kernel's in a
+strict process, and other than the kernel's fused ones in a fused.
+[`docs/planned/optimization.md`, *The kernel takes sections whose rows
+lie
 apart*](../planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart),
 has what is to take their place.
 
-- **The kernel takes rows that lie apart too, which the lowering does
-  not send it yet.** `FortranContext.MultiplyMatrices` has a form with
-  a step between the rows of each matrix, below zero for rows taken
-  backwards. Blocks of the rows are brought together in the workspace,
-  half a megabyte of a matrix at a time, and the routine the plan
-  names is run on each.
+- **A section is given by its first element and two distances**, how
+  far apart its rows lie and its columns: a step, the dimensions of a
+  larger array it does not run through, and rows taken backwards, a
+  distance below zero, are all that. The translation writes the call
+  without the rows' distances where both are one, and the smallest
+  products pay nothing for the rest.
+- **Rows that lie apart are brought together.**
+  `FortranContext.MultiplyMatrices` has a form with a step between
+  the rows of each matrix. Blocks of the rows are brought together in
+  the workspace, half a megabyte of a matrix at a time, and the
+  routine the plan names is run on each.
   - **The plan is the whole product's**, and no block is planned as a
     product of its own: an order goes by the whole shape, and so the
     bits are those of the same product of copies.
@@ -129,7 +133,9 @@ has what is to take their place.
     routine, with steps of either sign for each matrix, in blocks
     small enough that a shape is taken in several; with narrower
     vectors and none, single precision and integers; and that a
-    context counts the blocks as the kernel's. A step left out of the
+    context counts the blocks as the kernel's; and a translated
+    program of ten such products writes what the reference compiler's
+    writes. A step left out of the
     bringing together fails 218 cases; a block of the product copied
     to the first rows, 127; a block of rows read from the wrong rows,
     127; the second matrix's block read as it lay before, 23; and the

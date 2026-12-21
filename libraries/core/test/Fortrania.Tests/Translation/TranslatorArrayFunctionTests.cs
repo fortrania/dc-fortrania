@@ -194,32 +194,15 @@ public sealed class TranslatorArrayFunctionTests : IDisposable
     }
 
     [Fact]
-    public void Translate_WhenAMatrixProductIsOfASectionWithAStep_ShouldWorkItOutAsLoops()
+    public void Translate_WhenAMatrixProductIsOfASectionWithAStep_ShouldGiveTheKernelTheStep()
     {
         // Act
         _translation.Translate("arrays.f90", Source).Messages.Where(message => message.IsError).ShouldBeEmpty();
 
-        // Assert: every element starts from nothing and has the products
-        // along the dimension the two share added in order, the rows
-        // innermost so that the arrays are read as their elements lie.
+        // Assert: columns 2 and 3 of the first, and every other row of the
+        // second, whose rows lie two elements apart.
         var unit = ToUnindented(File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "ARRAYS.g.cs")));
-        unit.ShouldContain(ToUnindented(
-            """
-            for (i_27 = 1; i_27 <= 6; i_27 += 1)
-            {
-            t_26[i_27 - 1] = 0;
-            }
-            for (i_25 = 1; i_25 <= n; i_25 += 1)
-            {
-            for (i_24 = 2; i_24 <= 3; i_24 += 1)
-            {
-            for (i_23 = 1; i_23 <= m; i_23 += 1)
-            {
-            t_26[(i_25 - 1) * 3 + i_23 - 1] = t_26[(i_25 - 1) * 3 + i_23 - 1] + (a[i_23 + i_24 * 3 - 4] * b[1 + (i_24 - 2) * 2 + i_25 * 4 - 5]);
-            }
-            }
-            }
-            """));
+        unit.ShouldContain("_context.MultiplyMatrices(&a[3], 1, 3, &b[0], 2, 4, &c[0], 3, 2, 2);");
     }
 
     [Theory]
