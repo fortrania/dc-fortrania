@@ -630,9 +630,20 @@ product's shape and not by the length of its sums alone.
     fewer columns at once.
 - **A product stays one that its parts need not agree with**: the same
   row by the same column gives the bits of `S8` here and of the
-  level's own order in a product of more columns. A plan that chooses
-  by the length alone is what a host that divides a product asks for,
-  [`docs/planned/planner.md`](../planned/planner.md).
+  level's own order in a product of more columns, so the two are not to
+  be compared for equality. The same product of the same shapes is one
+  result on every machine; what is not held is that a thin product is
+  a piece of a wider one.
+  - **Where a part is the whole's**: under strict arithmetic always;
+    at `Highest`, which takes one order whatever the shape; and at the
+    other levels wherever neither product is of one row or one column,
+    so two rows taken together are the whole's two rows.
+  - **A sum written as a loop in the program is none of these**: fused
+    arithmetic is the kernel's routines', and a loop is the textbook's
+    products and additions, each rounded.
+  - **A plan that chooses by the length alone** is what a host that
+    divides a product asks for, and gives a part the whole's bits at
+    every level: [`docs/planned/planner.md`](../planned/planner.md).
 - **Tested**: the scalar backend's stripes define the order; the
   routine against its bytes at every shape of the orders' tests, in
   vectors of each width, and by the entry, which gives every other

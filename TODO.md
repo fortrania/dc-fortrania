@@ -117,6 +117,12 @@ undecided adds it here rather than mentioning it once in a conversation.
       one process to the next, and took each figure against the other
       contenders of its process:
       [`docs/design/optimization.md`](docs/design/optimization.md).
+- [ ] **What `Highest` does on a processor with no fused instruction is
+      not looked into.** It takes a product's own rounding error by the
+      fused operation, one instruction where there is one; the x64
+      processors of before 2013 have none. Close by: reading what the
+      kernel takes there, and whether its bits are those of a processor
+      that has the instruction; the same asked of the other levels.
 - [ ] **That every machine gives a level's bits is checked from outside
       this repository.** A probe kept apart works each product out on
       hosted runners and compares a hash of its bits, run by hand

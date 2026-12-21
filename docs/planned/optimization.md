@@ -939,7 +939,12 @@ arithmetic and the order of the process and the level.
   Loops in line would give strict arithmetic's bits always, being the
   textbook's order; and a fused level's where the sum is one part of
   its order, with the fused operation written out, which is every
-  product small enough to be worth it;
+  product small enough to be worth it. Since the arithmetic is the
+  process's and known only as a program runs, the loops would be a
+  routine of the library's taken in line and not text of the
+  translation: it asks a value that never changes which arithmetic to
+  take, which the platform's compiler settles once, and so the bits
+  stay the library's to say;
   nor is how such a product stands beside the reference compiler since,
   which is to be raced.
 - **The shortest sums taken in lanes, on other processors.** 8, 16 and
