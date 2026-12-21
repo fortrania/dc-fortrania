@@ -55,7 +55,7 @@ works to, are in [`planner.md`](planner.md).
   - **So a routine of fused arithmetic is no variance**: nearer than
     strict arithmetic is nearer than the reference compiler without
     optimization. What it does and how near it came is its design, in
-    `docs/design/optimization.md` when it is built.
+    `docs/design/fused-arithmetic.md` when it is built.
   - **The libraries translated judge it too, by their own tests.**
     Before fused arithmetic becomes the default, every test a library
     translated passes with strict arithmetic passes with the fused one:
@@ -449,9 +449,9 @@ measured by its results and its time alone, and not read.
   rows by 14 columns with blocks of 256 of the shared dimension, a
   block's last part added to the product from the registers, a small
   first matrix read where it lies, and buffers kept from one call to
-  the next, which was the most of the gain: [`docs/design/optimization.md`,
+  the next, which was the most of the gain: [`docs/design/fused-arithmetic.md`,
   *A fused product takes each sum in the order its level
-  names*](../design/optimization.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
+  names*](../design/fused-arithmetic.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
   Left of it: **the second matrix packed eight steps of eight columns
   at once**, turned in the registers, which gained up to 7 parts in a
   hundred.
@@ -482,9 +482,9 @@ Fused arithmetic promises nearness, and a program may ask for more of
 it. Decided: the levels, their names, and that a level is a floor.
 Built: the setting, of the process and of a context, the order as a
 value, and the product of matrices in every order below, with the
-blocks' compensation, [`docs/design/optimization.md`, *A fused product takes
+blocks' compensation, [`docs/design/fused-arithmetic.md`, *A fused product takes
 each sum in the order its level
-names*](../design/optimization.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
+names*](../design/fused-arithmetic.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
 - **The setting is `FORTRANIA_FusedArithmeticAccuracy`**, or
   `Fortrania.FusedArithmeticAccuracy` in the application's settings,
@@ -557,7 +557,7 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 
 A level is a floor, so where one order is both nearer than a level asks
 and faster than its own, every level below takes it: `S8` is the first,
-built, `docs/design/optimization.md`. More such are looked for where a
+built, `docs/design/fused-arithmetic.md`. More such are looked for where a
 product waits on its arithmetic and not on memory, which is where an
 order can be both.
 
@@ -643,7 +643,7 @@ seventh more than parts of 8 for a twenty-fifth less error: left out.
   keeps the order; fused arithmetic takes a sum in parts, of a length it
   chooses by a level. Built for `MATMUL`, in the order its level names,
   where fusing alone came no nearer:
-  [`docs/design/optimization.md`](../design/optimization.md). `SUM` and
+  [`docs/design/fused-arithmetic.md`](../design/fused-arithmetic.md). `SUM` and
   `DOT_PRODUCT` are to take the same orders.
 - **A sum over the images of a coarray**, `CO_SUM` and the like, from
   Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
@@ -888,7 +888,7 @@ What it promises, what it costs and what is left of it:
   vectors of rows at a time, or a block of rows with its lanes kept in
   memory and the columns read down, may carry it further.
 - **Lanes along the sum in narrower vectors.** Built for each width,
-  `docs/design/optimization.md`, and measured in vectors of 512 bits
+  `docs/design/fused-arithmetic.md`, and measured in vectors of 512 bits
   alone. In vectors of 256 bits a sum's lanes fill two and two columns
   are taken at once, in those of 128 four and one: to be measured on a
   processor of each, and more columns taken at once where registers
