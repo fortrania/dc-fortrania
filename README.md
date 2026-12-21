@@ -84,20 +84,37 @@ largest features only.
 
 **One routine of the runtime's kernel is built, the product of two
 matrices, and it stands among compilers and tuned libraries.** The
-kernel is what works over many elements at once. By default it gives
-the textbook's bits, every sum in the order the language defines, and
-on a large product that costs about the reference compiler's time, 1.1
-of it, and on most smaller ones a fifth to three fifths. A program that
-chooses fused arithmetic chooses how near it comes: `Normal` is within
-7 to 30 parts in 100 of the time of oneMKL, BLIS and OpenBLAS on a
-large product, on one thread, and about twice as near the exact result
-as they, or more, from 256 products summed; `High` and `Higher` have the reference
-compiler's error, the least of the others, in 0.66 to 0.92 of its
-time; `Highest` is the nearest of all. Whatever is chosen, every
-machine tried gave the same bits: processors of Intel, AMD, Arm and
-Apple, three operating systems, both byte orders, one of them
-emulated. The times are of one machine on
-2026-12-20, and it is behind on some shapes:
+kernel is what works over many elements at once. What was done to it:
+
+- **The textbook's bits by default**: every sum in the order the
+  language defines, in vectors all the same, since many results are
+  worked on at once and never the terms of one.
+- **Fused arithmetic by choice, at four levels of nearness**: `Normal`,
+  `High`, `Higher` and `Highest`, each an order in which a sum is
+  taken, from parts added in turn to every rounding error kept.
+- **One result on every machine tried**, whatever is chosen:
+  processors of Intel, AMD, Arm and Apple, three operating systems,
+  both byte orders, one of them emulated, and vectors of any width or
+  none.
+- **A large product is packed and taken by micro-kernels**, which a
+  tool writes for vectors of 512, 256 and 128 bits; a smaller one is
+  blocked for the caches and read where it lies.
+- **A small product is plain loops with eight sums under way**, its
+  last rows under a mask, and the smallest go one element at a time by
+  a plan the context keeps.
+- **A thin product has loops of its own**: a matrix by a vector in
+  eight lanes, a vector by a matrix, a column by a row.
+- **Vectors of 512 bits where the processor has them**, which a host
+  or a context may cap.
+- **No memory taken behind the caller's back**: the workspace is the
+  context's heap's, and the product is worked out in the array it is
+  stored to.
+
+On one machine and one thread, fused arithmetic at `Normal` is between
+the time of oneMKL, BLIS and OpenBLAS and 1.4 times it on most shapes,
+and nearer the exact result than they from 256 products summed; strict
+arithmetic costs about the reference compiler's time on a large
+product, and less on smaller ones. It is behind on some shapes.
 [`docs/design/optimization.md`, *Where the kernel stands beside
 compilers and
 libraries*](docs/design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries),
