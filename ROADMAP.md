@@ -283,17 +283,45 @@ it needs.
   to do with FORTRAN. They are to move to a base library,
   `Dracocephalum.Numerics`, in a repository of its own, which knows
   nothing of FORTRAN. Until then they are the runtime's; the move is
-  taken once the kernel has settled. Decided for it:
+  taken after the first rounds of the kernel's tuning, sooner than once
+  it has settled: the kernel's tests are most of the runtime's and are
+  run with every change to the translator, and a library by itself is
+  raced against other libraries with no translation between. Decided
+  for it:
   - **The runtime always stands on it**: there is no runtime without
     the library, and no kernel kept back in the runtime for when it is
     missing.
-  - **What the kernel works by is given to it as values**, a public
-    type of settings that is checked as it is made and never changes
+  - **What the kernel works by is given to it as a plan**, the one
+    [`docs/planned/planner.md`](docs/planned/planner.md) has, read from
+    a file or made in code, checked as it is made and never changed
     after; neither assembly sees into the other. The settings a host
     makes, the `FORTRANIA_` variables and the application's, stay the
-    runtime's to read and to hand over. Variables of the library's own
-    may come later, for speed alone, and only where the runtime hands
-    nothing over.
+    runtime's to read, which makes the plan from them and hands it
+    over. Variables of the library's own may come later, for speed
+    alone, and only where the runtime hands nothing over.
+  - **Arrays of many dimensions are the library's own, and lie column
+    after column.** The platform's package of tensors is not taken as
+    a dependency: it is no part of the platform's base, so a runtime
+    handed out as source could not carry it, and its sums go by the
+    width of the processor's vectors, where a plan promises bits. Its
+    arrays lie row after row, count a step in elements and never
+    backwards, and have no lower bounds, where an array of Fortran
+    needs each of those otherwise. So the library has types of its
+    own, laid out and named as the platform's are wherever that
+    serves, and column after column alone: nothing reads an array the
+    other way, and whoever mixes the two does so knowingly. What is
+    needed is brought over a path at a time from the platform's source,
+    under its licence and named in each file, and each routine only
+    once what it does to the bits is known; a whole library of such
+    arrays is for later.
+  - **One package, its parts in namespaces**: the kernel and planner,
+    the arrays, the complex types, numbers of more precision.
+  - **Tests in two sizes.** Most of the kernel's cases come of crossing
+    every shape with every order and every path; a quick set, taken
+    with every change, crosses the shapes and paths with the orders the
+    levels take, and the whole is run by hand and at checkpoints. What
+    the quick set must keep is found by the faults the tests were
+    proved with.
   - **The runtime can still be handed out as source**: the library's
     source goes in its package as an archive, with a hash of it in the
     assembly. Taking the source from there is the rare case, and is

@@ -411,6 +411,42 @@ the routines of BLAS.
     product goes another way; both under licences that allow taking
     them, attributed. MKL is known from outside alone, by its results
     and its times.
+  - **What OpenBLAS's entry to a product of matrices goes by**, read in
+    its source, in the order it asks:
+    - **A product of one row or of one column goes to its routine for a
+      matrix by a vector**; where the processor has no tuned one, only
+      if the vector's elements lie together.
+    - **A small product goes to kernels that pack nothing**, where a
+      function written for the kind of processor permits: for Intel's
+      Skylake with vectors of 512 bits, in double precision, up to a
+      hundred each way in rows by columns by products; with the first
+      matrix transposed only for a product of 1,200 elements at most
+      and sums of 32 products at least.
+    - **Threads are by how much there is to do**: one up to 262,144
+      products, which is 64 each way; then one more for as much again,
+      up to all there are. Two processors of Arm have a ladder of
+      their own, measured. A matrix by a vector stays on one thread
+      below 460,800 elements.
+    - **All else goes to its packed blocks**, whose sizes are constants
+      for each kind of processor, 512 rows by 256 products for that
+      one, the outermost alone worked out from the cache.
+  - **What that says to the kernel**:
+    - **The steps are the kernel's own**, thin products, then small by
+      how much there is, then packing; the kernel has a column by a row
+      beside, which OpenBLAS gives to its small kernels.
+    - **Its small kernels reach far further**: a hundred each way where
+      the kernel's plain loops end at 16 strict and 24 fused, its small
+      tiles take over, and packing begins near 192. At 16 and at 24
+      each way OpenBLAS takes half the kernel's time, and larger small
+      tiles are booked for it, `docs/planned/optimization.md`.
+    - **Its numbers are choices measured for a kind of processor** and
+      not worked out from what the processor has, which is what an
+      entry of the kernel's holds too.
+    - **About 64 each way for each thread** is where to begin when the
+      kernel has threads.
+    - **It goes by how much there is and not by the shape**, the thin
+      products apart; and by nothing that concerns the order of a sum,
+      so it speaks to what changes speed alone.
   - **How good their routes are is to be judged by a race over a grid
     of shapes**, each contender's order found by its bits against the
     kernel's codes, as BLIS's and MKL's were. Where the kernel is
@@ -435,6 +471,46 @@ the routines of BLAS.
     operations of 512 bits; those of that generation with one unit are
     another entry, as BLIS has them, which takes its tables for
     vectors of 256 bits there.
+
+- **A plan has rules and routes, and the planner has policies.**
+  Booked as the words to keep.
+  - **A rule** says what is taken when something holds, and what it
+    takes is an order or **a route** to a kernel. A static plan's rules
+    ask of the level and the shape; a dynamic plan's may ask of the
+    machine as well, and working those out on a machine leaves a static
+    plan. Nothing more is needed for either.
+  - **A policy** is what the planner itself goes by, the same for every
+    plan and written in code: an entry that matches wins and the
+    platform is trusted otherwise; a field of the topology that is set
+    overrides what is found and can only narrow; one budget of threads,
+    the outermost taking it; a plan that promises less than the context
+    takes is refused. A context of the runtime has policies in the same
+    sense.
+  - **A plan is said of two things**, as it is in FFTW: what is made
+    for one product from its sizes, and the rules it is made from. The
+    second is called the plan's file, or the universal plan, wherever
+    the two could be taken for one another.
+- **What other libraries call these**, as their documents have them:
+
+| Here | Elsewhere |
+|---|---|
+| Planner, plan | FFTW: planner, plan |
+| The file of a plan | FFTW: wisdom, what its planner found on a machine, kept; BLIS: a configuration and its context, the sizes and kernels for a kind of processor |
+| Kernel, micro-kernel, packing, panels | BLIS and OpenBLAS: the same |
+| Tile | BLIS: the register blocksizes; OpenBLAS: unroll |
+| A block's depth, height and width | BLIS: the cache blocksizes; OpenBLAS: `GEMM_Q`, `GEMM_P`, `GEMM_R` |
+| Backend, and the width of its vectors | oneMKL: a code path; BLIS: a sub-configuration; OpenBLAS: a core |
+| Route, rule | OpenBLAS: a function that permits its small kernels; BLIS: thresholds, and a tree of the loops |
+| Topology | hwloc: topology |
+| Entries by family and model | BLIS: its registry of configurations; OpenBLAS: its table from the processor's identity to a core |
+| Levels | oneMKL's vector mathematics: modes of accuracy |
+| Promises | oneMKL: conditional numerical reproducibility; nothing has the three grades |
+| Workspace | LAPACK: `WORK` |
+
+- **FFTW's wisdom is not the word for a plan's file.** Wisdom records
+  what was fastest on a machine, and plans that differ give results
+  that differ; a plan here says what it promises of the bits, which is
+  the part with no name elsewhere.
 
 ## The file of a plan
 
