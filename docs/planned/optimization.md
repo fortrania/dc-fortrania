@@ -952,3 +952,21 @@ What it promises, what it costs and what is left of it:
   1,020 by 32 the levels took 0.34 to 0.42 of the reference compiler's
   time in the same snapshot and oneMKL 0.21; the prototype was a tenth
   to a fifth behind there, and nothing tried explained it.
+- **Sums of `REAL` taken in `DOUBLE PRECISION`, against `D2`.** A
+  product of two values of 24 bits is exact in 53, and a sum there
+  carries 29 bits more than its result: it may come as near as `D2`
+  does for `REAL`, in about twice `Normal`'s time, half the elements to
+  a vector, where `D2` takes several times. Not measured; whether it is
+  `Highest`'s order for `REAL` or a level between is decided by what
+  the measurement shows.
+- **`D2` with more columns of the product at a time.** It takes four,
+  a sum and its error each, and its time is the chain of operations
+  from one product to the next in each sum: eight columns, in vectors
+  of 512 bits, which have the registers, would run twice the chains at
+  once and change no bit.
+- **No order is known between `Higher` and `D2` for `DOUBLE
+  PRECISION`.** An addition's error takes six operations to have
+  exactly where which value is the larger is not known, and a fused
+  product and sum's error is not one value: a correction short of
+  `D2`'s costs nearly what `D2` does and keeps less. By the arithmetic, not
+  measured.
