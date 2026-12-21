@@ -965,3 +965,12 @@ What it promises, what it costs and what is left of it:
   product and sum's error is not one value: a correction short of
   `D2`'s costs nearly what `D2` does and keeps less. By the arithmetic, not
   measured.
+- **`D2` only for the sums that need it, far off.** A sum taken in a
+  level's order with a bound on its error kept beside it, the sum of
+  the products' sizes, two or three operations more for a vector of
+  products where `D2` takes eleven; and `D2` again for the elements
+  whose bound says digits were lost. The result follows from the values
+  alone, so every machine would give the same, but it is an order of
+  its own with its own bits and not a faster `D2`, and where most sums
+  cancel it costs more than `D2` does. An idea, neither looked up nor
+  measured; after threads, which gain more of `D2`'s time for less.
