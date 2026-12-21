@@ -74,6 +74,14 @@ internal static unsafe partial class FortranKernel
             {
                 MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
+            else if (plan.Routine == MatrixProductRoutine.ColumnByRow)
+            {
+                MultiplyColumnByRow<T, TArithmetic>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
+            }
+            else if (plan.Routine == MatrixProductRoutine.RowInOrder)
+            {
+                MultiplyRowInOrder<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, columns, shared);
+            }
             else if (plan.Routine == MatrixProductRoutine.Small)
             {
                 MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, default, plan.Vectors);
@@ -95,6 +103,20 @@ internal static unsafe partial class FortranKernel
             where T : unmanaged, INumber<T>
         {
             var vectors = FortranKernelVectors.ChooseKind<T>(maxVectorBitWidth);
+
+            // A column by a row sums nothing, and a product of one row
+            // fills one element of a vector of rows and no more: each
+            // has a routine of its own.
+            if (shared == 1)
+            {
+                return new(MatrixProductRoutine.ColumnByRow, default, vectors, 0);
+            }
+
+            if (rows == 1 && shared > 1)
+            {
+                return new(MatrixProductRoutine.RowInOrder, default, vectors, 0);
+            }
+
             var lanes = MicroKernelShape.GetLaneCount<T>(vectors);
 
             // The tiles take two vectors of rows at a time and want as

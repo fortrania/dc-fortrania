@@ -91,6 +91,10 @@ internal static unsafe partial class FortranKernel
             {
                 MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
             }
+            else if (plan.Routine == MatrixProductRoutine.OrderedColumnByRow)
+            {
+                MultiplyColumnByRow<T, TArithmetic>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
+            }
             else if (plan.Routine == MatrixProductRoutine.OrderedScalar)
             {
                 Scalar.MultiplyMatrices<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order);
@@ -143,6 +147,13 @@ internal static unsafe partial class FortranKernel
                 var matrix = Align(rows * columns * sizeof(T));
                 var block = PlanOrdered<T>(rows, columns, order.BlockDepth, order with { CompensationBlockCount = 0 }, maxVectorBitWidth);
                 return new(MatrixProductRoutine.OrderedCompensated, order, vectors, (2 * matrix) + block.WorkspaceBytes);
+            }
+
+            // A sum of one product is that product added to zero in every
+            // order of one block, so a column by a row has one routine.
+            if (shared == 1 && IsOneBlock(order, shared))
+            {
+                return new(MatrixProductRoutine.OrderedColumnByRow, order, vectors, 0);
             }
 
             // Plain loops for a very small product: wherever the order is
@@ -365,16 +376,43 @@ internal static unsafe partial class FortranKernel
             }
 
             var part = order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1);
+
+            // The loops take four columns at a time, a vector of rows
+            // shared among them. One column left alone has none to share
+            // it with, and takes four vectors of rows at once instead,
+            // where the rows fill two and more: a routine of its own,
+            // called from here so that the loops of four are the same
+            // code with it and without. With fewer rows it gained
+            // nothing, and its call cost a tenth of such a product's
+            // time.
+            var grouped = columns % 4 == 1 && rows >= 2 * MicroKernelShape.GetLaneCount<T>(kind) ? columns - 1 : columns;
+            var alone = right + (grouped * rightColumnStride);
+            var ofAlone = product + (grouped * rows);
             switch (kind)
             {
                 case MicroKernelShape.VectorKind.Bits512:
-                    MultiplySmall<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
+                    MultiplySmall<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    if (grouped < columns)
+                    {
+                        MultiplySmallColumn<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, alone, ofAlone, rows, shared, part);
+                    }
+
                     break;
                 case MicroKernelShape.VectorKind.Bits256:
-                    MultiplySmall<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
+                    MultiplySmall<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    if (grouped < columns)
+                    {
+                        MultiplySmallColumn<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, alone, ofAlone, rows, shared, part);
+                    }
+
                     break;
                 default:
-                    MultiplySmall<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, part);
+                    MultiplySmall<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, grouped, shared, part);
+                    if (grouped < columns)
+                    {
+                        MultiplySmallColumn<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, alone, ofAlone, rows, shared, part);
+                    }
+
                     break;
             }
         }

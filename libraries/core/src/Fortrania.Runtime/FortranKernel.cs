@@ -86,6 +86,12 @@ internal static unsafe partial class FortranKernel
             case MatrixProductRoutine.Packed:
                 Simd.MultiplyPacked<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
                 break;
+            case MatrixProductRoutine.ColumnByRow:
+                Simd.MultiplyColumnByRow<T, StrictArithmetic<T>>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
+                break;
+            case MatrixProductRoutine.RowInOrder:
+                Simd.MultiplyRowInOrder<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, columns, shared);
+                break;
             case MatrixProductRoutine.OrderedScalar:
                 Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order);
                 break;
@@ -103,6 +109,9 @@ internal static unsafe partial class FortranKernel
                 break;
             case MatrixProductRoutine.OrderedInPlace:
                 Simd.MultiplyOrderedInPlace<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
+                break;
+            case MatrixProductRoutine.OrderedColumnByRow:
+                Simd.MultiplyColumnByRow<T, FusedArithmetic<T>>(left, right, rightColumnStride, product, rows, columns, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedPacked:
                 Simd.MultiplyOrdered<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);

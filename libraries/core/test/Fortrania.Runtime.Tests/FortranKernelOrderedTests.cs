@@ -75,6 +75,11 @@ public unsafe class FortranKernelOrderedTests
         [1, 6, 64, 0, 3],
         [1, 3, 5000, 2, 1],
         [35, 1, 69, 0, 0],
+
+        // A column by a row, where every order of one block gives each
+        // element as one product added to zero.
+        [9, 6, 1, 0, 1],
+        [70, 3, 1, 2, 0],
     ];
 
     public static TheoryData<int, int, int, int, int, string, string> Cases
@@ -96,6 +101,8 @@ public unsafe class FortranKernelOrderedTests
             return data;
         }
     }
+
+    public static TheoryData<string> EachOrder => new(Orders);
 
     public static TheoryData<string, string> OrdersAndVectors
     {
@@ -135,6 +142,21 @@ public unsafe class FortranKernelOrderedTests
 
         // Act & Assert
         AssertSameAsScalar<float, FusedArithmetic<float>>(rows, columns, shared, leftGap, rightGap, order, vectors, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+    }
+
+    [Theory]
+    [MemberData(nameof(EachOrder))]
+    public void MultiplyOrdered_WhenAColumnByARowHasProductsTooSmallToHold_ShouldGiveTheOrdersBits(string order)
+    {
+        // Arrange: a product too small to hold rounds to a zero of its
+        // own sign, which an order keeps or loses by what it adds it to;
+        // the routine of a column by a row is taken only for the orders
+        // that add it to one zero.
+        double[] special = [double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0.0, -0.0, double.Epsilon, -double.Epsilon, 0.5, -0.5, 1e-200, -1e-200, 1.0, -1.0];
+        var random = new Random(7);
+
+        // Act & Assert
+        AssertSameAsScalar<double, FusedArithmetic<double>>(37, 9, 1, 1, 2, order, "Entry", () => special[random.Next(special.Length)]);
     }
 
     [Theory]

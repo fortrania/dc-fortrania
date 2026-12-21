@@ -46,6 +46,41 @@ public unsafe class FortranKernelTests
         [40, 1, 50, 0, 0],
         [520, 3, 70, 1, 0],
         [9, 4100, 3, 0, 0],
+
+        // One column, which the plain loops take four vectors of rows
+        // at a time: rows that fill no vector, fewer vectors than four,
+        // more, and a column left over after four.
+        [16, 1, 16, 0, 0],
+        [12, 1, 20, 1, 0],
+        [3, 1, 5, 0, 0],
+        [35, 5, 9, 0, 2],
+    ];
+
+    // Each way a thin product has a routine of its own: a column by a
+    // row in each kind of vector, and one row with each sum from end to
+    // end; and as the entry chooses.
+    private static readonly string[] ThinPaths = ["entry", "column-512", "column-256", "column-128", "row"];
+
+    // Thin products: a column by a row, with rows that fill no vector and
+    // values of the row apart; and one row, its elements together and
+    // apart, with columns that make no group of eight or of four, one
+    // column, and no element at all.
+    private static readonly int[][] ThinShapeList =
+    [
+        [1, 1, 1, 0, 0],
+        [5, 7, 1, 0, 2],
+        [64, 64, 1, 0, 0],
+        [37, 9, 1, 3, 1],
+        [130, 3, 1, 0, 0],
+        [0, 4, 1, 0, 0],
+        [4, 0, 1, 0, 0],
+        [1, 1, 64, 0, 0],
+        [1, 3, 20, 2, 0],
+        [1, 8, 9, 0, 1],
+        [1, 13, 70, 5, 3],
+        [1, 64, 64, 0, 0],
+        [1, 5, 0, 0, 0],
+        [1, 0, 5, 0, 0],
     ];
 
     public static TheoryData<int, int, int, int, int, string> Shapes
@@ -66,6 +101,26 @@ public unsafe class FortranKernelTests
     }
 
     public static TheoryData<string> EachPath => new(Paths);
+
+    public static TheoryData<int, int, int, int, int, string> ThinShapes
+    {
+        get
+        {
+            var data = new TheoryData<int, int, int, int, int, string>();
+            foreach (var shape in ThinShapeList)
+            {
+                foreach (var path in ThinPaths)
+                {
+                    if (IsTakenBy(path, shape[0], shape[2]))
+                    {
+                        data.Add(shape[0], shape[1], shape[2], shape[3], shape[4], path);
+                    }
+                }
+            }
+
+            return data;
+        }
+    }
 
     [Theory]
     [MemberData(nameof(Shapes))]
@@ -192,6 +247,51 @@ public unsafe class FortranKernelTests
         fusedScalar.ShouldAllBe(element => element == -Math.Pow(2, -60));
     }
 
+    [Theory]
+    [MemberData(nameof(ThinShapes))]
+    public void MultiplyMatrices_WhenTheProductIsThin_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap, string path)
+    {
+        // Arrange
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<double, StrictArithmetic<double>>(rows, columns, shared, leftGap, rightGap, path, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsScalar<float, StrictArithmetic<float>>(rows, columns, shared, leftGap, rightGap, path, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+        AssertSameAsScalar<int, StrictArithmetic<int>>(rows, columns, shared, leftGap, rightGap, path, () => random.Next(-100_000, 100_000));
+    }
+
+    [Theory]
+    [MemberData(nameof(ThinShapes))]
+    public void MultiplyMatrices_WhenFusedAndTheProductIsThin_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, int leftGap, int rightGap, string path)
+    {
+        // Arrange
+        var random = new Random(rows + (31 * columns) + (961 * shared));
+
+        // Act & Assert
+        AssertSameAsScalar<double, FusedArithmetic<double>>(rows, columns, shared, leftGap, rightGap, path, () => (random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-30, 31)));
+        AssertSameAsScalar<float, FusedArithmetic<float>>(rows, columns, shared, leftGap, rightGap, path, () => (float)((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-20, 21))));
+    }
+
+    [Theory]
+    [InlineData(37, 9, 1, "entry")]
+    [InlineData(37, 9, 1, "column-512")]
+    [InlineData(37, 9, 1, "column-256")]
+    [InlineData(37, 9, 1, "column-128")]
+    [InlineData(1, 13, 70, "entry")]
+    [InlineData(1, 13, 70, "row")]
+    public void MultiplyMatrices_WhenTheProductIsThinOfValuesThatAreNoNumberInfiniteZeroOrTooSmallToHold_ShouldGiveTheScalarProductsBits(int rows, int columns, int shared, string path)
+    {
+        // Arrange: among them products too small to hold, which round to
+        // a zero of their own sign where the arithmetic is fused and to
+        // the zero they are added to where it is not.
+        double[] special = [double.NaN, double.PositiveInfinity, double.NegativeInfinity, 0.0, -0.0, double.Epsilon, -double.Epsilon, 0.5, -0.5, 1e-200, -1e-200, -double.MaxValue, 1.0, -1.0];
+        var random = new Random(7);
+
+        // Act & Assert
+        AssertSameAsScalar<double, StrictArithmetic<double>>(rows, columns, shared, 1, 1, path, () => special[random.Next(special.Length)]);
+        AssertSameAsScalar<double, FusedArithmetic<double>>(rows, columns, shared, 1, 1, path, () => special[random.Next(special.Length)]);
+    }
+
     [Fact]
     public void MultiplyMatrices_WhenNothingIsShared_ShouldGiveZeros()
     {
@@ -210,6 +310,15 @@ public unsafe class FortranKernelTests
         // Assert
         product.ShouldAllBe(element => element == 0.0);
     }
+
+    // Whether a product of these sizes is one a thin path's routine takes.
+    private static bool IsTakenBy(string path, int rows, int shared) =>
+        path switch
+        {
+            "entry" => true,
+            "row" => rows == 1,
+            _ => shared == 1,
+        };
 
     // The product of the SIMD backend, by the path given, and the scalar
     // backend's, under one arithmetic, of two matrices filled by what is
@@ -254,6 +363,12 @@ public unsafe class FortranKernelTests
                     break;
                 case "tiled-512" or "tiled-256":
                     FortranKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "tiled-512" ? MicroKernelShape.VectorKind.Bits512 : MicroKernelShape.VectorKind.Bits256);
+                    break;
+                case "column-512" or "column-256" or "column-128":
+                    FortranKernel.Simd.MultiplyColumnByRow<T, TArithmetic>(l, r, rightColumnStride, p, rows, columns, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["column-".Length..]));
+                    break;
+                case "row":
+                    FortranKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared);
                     break;
                 case "packed-512":
                     FortranKernel.Simd.MultiplyPacked<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
