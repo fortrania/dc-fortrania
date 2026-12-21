@@ -117,7 +117,7 @@ internal static unsafe partial class FortranKernel
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedPacked)
             {
-                MultiplyOrdered<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, workspace);
+                MultiplyOrdered<T, TArithmetic>(left, 1, leftColumnStride, right, 1, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, workspace);
             }
             else
             {
@@ -1276,7 +1276,7 @@ internal static unsafe partial class FortranKernel
                 var rest = (int)(rows - vectored);
                 if (isPadding && rest > 0)
                 {
-                    PackLeftPadded(a + vectored, leftColumnStride, padded, rest, lanes, depth);
+                    PackLeftPadded(a + vectored, 1, leftColumnStride, padded, rest, lanes, depth);
                 }
 
                 for (long column = 0; column < columns; column += column < whole ? wide : 1)
@@ -1337,9 +1337,11 @@ internal static unsafe partial class FortranKernel
         /// <summary>Gives the product of two matrices in the order given, by micro-kernels of the kind of vector given.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
         /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
-        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="left">The first element of the first matrix.</param>
+        /// <param name="leftRowStride">How many elements lie from one row of the first matrix to the next: one where they lie together, and any other number, below zero too, where packing is to bring them together.</param>
         /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
-        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="right">The first element of the second matrix.</param>
+        /// <param name="rightRowStride">How many elements lie from one row of the second matrix to the next, as of the first.</param>
         /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
         /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
         /// <param name="rows">How many rows the first matrix and the product have.</param>
@@ -1348,7 +1350,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
         /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
         /// <param name="workspace">Memory of <see cref="GetOrderedWorkspaceBytes{T}"/> bytes, on a line of the cache: the caller's, so that whoever calls says where memory comes from, and may keep it from one call to the next.</param>
-        internal static void MultiplyOrdered<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, byte* workspace)
+        internal static void MultiplyOrdered<T, TArithmetic>(T* left, long leftRowStride, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -1400,7 +1402,7 @@ internal static unsafe partial class FortranKernel
                     var isFirst = first == 0;
                     for (long panelStart = 0; panelStart < width; panelStart += wide)
                     {
-                        PackRightPadded(right + first + ((across + panelStart) * rightColumnStride), rightColumnStride, packedRight + (panelStart * depth), wide, (int)Math.Min(wide, width - panelStart), depth);
+                        PackRightPadded(right + (first * rightRowStride) + ((across + panelStart) * rightColumnStride), rightRowStride, rightColumnStride, packedRight + (panelStart * depth), wide, (int)Math.Min(wide, width - panelStart), depth);
                     }
 
                     for (long top = 0; top < rows; top += blockHeight)
@@ -1408,11 +1410,11 @@ internal static unsafe partial class FortranKernel
                         var height = (int)Math.Min(blockHeight, rows - top);
                         var tiled = height / tall * tall;
                         var rest = height - tiled;
-                        var block = left + top + (first * leftColumnStride);
-                        PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
+                        var block = left + (top * leftRowStride) + (first * leftColumnStride);
+                        PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth);
                         if (rest > 0)
                         {
-                            PackLeftPadded(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
+                            PackLeftPadded(block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
                         }
 
                         for (long panelStart = 0; panelStart < width; panelStart += wide)
@@ -1520,20 +1522,33 @@ internal static unsafe partial class FortranKernel
         // Fewer rows of a block of the first matrix than a tile is tall,
         // copied into one panel as PackLeft copies whole ones, with zeros
         // for the rows the block has not.
-        private static void PackLeftPadded<T>(T* block, long columnStride, T* packed, int height, int tall, int depth)
+        private static void PackLeftPadded<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged
         {
             for (var step = 0; step < depth; step++)
             {
                 var into = new Span<T>(packed + ((long)step * tall), tall);
-                new ReadOnlySpan<T>(block + (step * columnStride), height).CopyTo(into);
+                if (rowStride == 1)
+                {
+                    new ReadOnlySpan<T>(block + (step * columnStride), height).CopyTo(into);
+                }
+                else
+                {
+                    // Rows that lie apart, brought together.
+                    var from = block + (step * columnStride);
+                    for (var row = 0; row < height; row++)
+                    {
+                        into[row] = from[row * rowStride];
+                    }
+                }
+
                 into[height..].Clear();
             }
         }
 
         // As PackRight, of so many columns of the block, with zeros for
         // the columns a panel is wider than the block has left.
-        private static void PackRightPadded<T>(T* block, long columnStride, T* packed, int wide, int valid, int depth)
+        private static void PackRightPadded<T>(T* block, long rowStride, long columnStride, T* packed, int wide, int valid, int depth)
             where T : unmanaged
         {
             for (var step = 0; step < depth; step++)
@@ -1541,7 +1556,7 @@ internal static unsafe partial class FortranKernel
                 var into = packed + ((long)step * wide);
                 for (var column = 0; column < valid; column++)
                 {
-                    into[column] = block[step + (column * columnStride)];
+                    into[column] = block[(step * rowStride) + (column * columnStride)];
                 }
 
                 for (var column = valid; column < wide; column++)

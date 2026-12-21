@@ -12,7 +12,8 @@ public unsafe class FortranKernelRowsApartTests
 {
     // Rows, columns and products summed: the smallest, one element, one
     // column, one row, a column by a row, the plain loops and the tiles,
-    // a sum whose blocks are compensated, and one that is packed.
+    // a sum whose blocks are compensated, and two that are packed, one
+    // of them with rows and a column that its tiles leave.
     private static readonly int[][] ShapeList =
     [
         [3, 3, 3],
@@ -25,6 +26,7 @@ public unsafe class FortranKernelRowsApartTests
         [33, 21, 40],
         [6, 5, 2100],
         [200, 180, 200],
+        [203, 187, 200],
     ];
 
     // How far apart the rows of the first matrix lie, and of the second.
@@ -93,6 +95,117 @@ public unsafe class FortranKernelRowsApartTests
         MemoryMarshal.AsBytes(ofSingle.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedOfSingle.AsSpan())).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("Bits512", "strict")]
+    [InlineData("Bits256", "strict")]
+    [InlineData("Bits128", "strict")]
+    [InlineData("Bits512", "P128.k256")]
+    [InlineData("Bits256", "T16-64.k256")]
+    [InlineData("Bits128", "C8.k256")]
+    [InlineData("Bits512", "C8.k16")]
+    public void MultiplyPacked_WhenRowsLieApart_ShouldGiveTheBytesOfCopies(string vectors, string order)
+    {
+        // Arrange: rows and columns that the tiles of every width leave,
+        // and sums of several blocks; the packed routines of each width,
+        // whatever the platform has.
+        const int Rows = 45;
+        const int Columns = 23;
+        const int Shared = 150;
+        var kind = Enum.Parse<MicroKernelShape.VectorKind>(vectors);
+        var random = new Random(5);
+        var left = new double[Rows * Shared];
+        var right = new double[Shared * Columns];
+        for (var index = 0; index < left.Length; index++)
+        {
+            left[index] = random.NextDouble() - 0.5;
+        }
+
+        for (var index = 0; index < right.Length; index++)
+        {
+            right[index] = random.NextDouble() - 0.5;
+        }
+
+        // Every third row of the first matrix, and the second's backwards
+        // and every other; what lies between is no number.
+        var leftApart = new double[3 * Rows * Shared];
+        var rightApart = new double[2 * Shared * Columns];
+        Array.Fill(leftApart, double.NaN);
+        Array.Fill(rightApart, double.NaN);
+        for (var index = 0; index < left.Length; index++)
+        {
+            leftApart[3 * index] = left[index];
+        }
+
+        for (var index = 0; index < right.Length; index++)
+        {
+            rightApart[(index / Shared * 2 * Shared) + (2 * (Shared - 1 - (index % Shared)))] = right[index];
+        }
+
+        var product = new double[Rows * Columns];
+        var expected = new double[Rows * Columns];
+        var bytes = order == "strict"
+            ? FortranKernel.Simd.GetPackedWorkspaceBytes<double>(Rows, Columns, Shared)
+            : FortranKernel.Simd.GetOrderedWorkspaceBytes<double>(Rows, Columns, Shared, SummationOrder.Parse(order), kind);
+        var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)bytes, 64);
+
+        // Act
+        try
+        {
+            fixed (double* l = left, r = right, la = leftApart, ra = rightApart, p = product, e = expected)
+            {
+                if (order == "strict")
+                {
+                    FortranKernel.Simd.MultiplyPacked<double, StrictArithmetic<double>>(l, 1, Rows, r, 1, Shared, e, Rows, Columns, Shared, kind, workspace);
+                    FortranKernel.Simd.MultiplyPacked<double, StrictArithmetic<double>>(la, 3, 3 * Rows, ra + (2 * (Shared - 1)), -2, 2 * Shared, p, Rows, Columns, Shared, kind, workspace);
+                }
+                else
+                {
+                    FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 1, Rows, r, 1, Shared, e, Rows, Columns, Shared, SummationOrder.Parse(order), kind, workspace);
+                    FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(la, 3, 3 * Rows, ra + (2 * (Shared - 1)), -2, 2 * Shared, p, Rows, Columns, Shared, SummationOrder.Parse(order), kind, workspace);
+                }
+            }
+        }
+        finally
+        {
+            NativeMemory.AlignedFree(workspace);
+        }
+
+        // Assert
+        MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(nameof(FusedArithmeticAccuracy.Normal))]
+    [InlineData(nameof(FusedArithmeticAccuracy.Higher))]
+    public void MultiplyGathered_WhenALongSumsBlocksArePacked_ShouldGiveTheBytesOfCopies(string level)
+    {
+        // Arrange: sums of nine blocks, the last a short one, each block
+        // large enough to be packed where the vectors are of 512 bits.
+        var settings = new FortranKernelSettings(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
+
+        // Act
+        var product = Multiply<double>(settings, 170, 170, 2100, 2, -3, 65_536, out var expected);
+
+        // Assert
+        FortranKernel.PlanMultiplyMatrices<double>(settings, 170, 170, 2100).Routine.ShouldBeOneOf(MatrixProductRoutine.OrderedCompensated, MatrixProductRoutine.OrderedScalar);
+        MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void GetWorkspaceBytes_WhenTheProductIsPacked_ShouldBeThePlans()
+    {
+        // Arrange: packing reads with the step, and brings nothing
+        // together beside.
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, 3000, 3000, 3000);
+
+        // Act
+        var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
+
+        // Assert
+        plan.Routine.ShouldBe(MatrixProductRoutine.Packed);
+        bytes.ShouldBe(plan.WorkspaceBytes);
+    }
+
     [Fact]
     public void MultiplyGathered_WhenTheElementsAreIntegers_ShouldGiveTheBytesOfCopies()
     {
@@ -124,14 +237,16 @@ public unsafe class FortranKernelRowsApartTests
     [Fact]
     public void GetWorkspaceBytes_WhenTheMatricesAreLarge_ShouldGoByTheBlocksAndNotByTheMatrices()
     {
-        // Arrange
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, 3000, 3000, 3000);
+        // Arrange: the level whose routine packs nothing with a step.
+        var settings = new FortranKernelSettings(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 3000, 3000, 3000);
 
         // Act
         var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
 
         // Assert: a block of each matrix and of the product, half a
         // megabyte each, beside what the plan asks for.
+        plan.Routine.ShouldBe(MatrixProductRoutine.Dot2);
         (bytes - plan.WorkspaceBytes).ShouldBeLessThanOrEqualTo(3 * 512 * 1024);
         (bytes - plan.WorkspaceBytes).ShouldBeGreaterThan(0);
     }

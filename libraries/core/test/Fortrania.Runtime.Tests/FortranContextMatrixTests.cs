@@ -142,7 +142,7 @@ public unsafe class FortranContextMatrixTests
     [Theory]
     [InlineData(7, 5, 9)]
     [InlineData(400, 300, 400)]
-    public void MultiplyMatrices_WhenRowsLieApart_ShouldGiveTheProductOfCopiesAndCountItsBlocksAsTheKernels(int rows, int columns, int shared)
+    public void MultiplyMatrices_WhenRowsLieApart_ShouldGiveTheProductOfCopiesAndCountItsWorkspaceAsTheKernels(int rows, int columns, int shared)
     {
         // Arrange: every other row of the first matrix, and the rows of
         // the second backwards.
@@ -184,9 +184,10 @@ public unsafe class FortranContextMatrixTests
             FortranKernel.Scalar.MultiplyMatrices<double, StrictArithmetic<double>>(lt, rows, rt, shared, e, rows, columns, shared);
         }
 
-        // Assert
+        // Assert: blocks are brought together beside what the plan asks
+        // for, but for a packed product, whose packing reads with the step.
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
-        wanted.ShouldBeGreaterThan(plan.WorkspaceBytes);
+        (wanted > plan.WorkspaceBytes).ShouldBe(plan.Routine != MatrixProductRoutine.Packed);
         sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(wanted);
     }
 

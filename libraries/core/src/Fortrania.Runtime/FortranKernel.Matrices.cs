@@ -94,7 +94,7 @@ internal static unsafe partial class FortranKernel
             var plan = PlanStrict<T>(rows, columns, shared, FortranKernelVectors.MaxBitWidth);
             if (plan.Routine == MatrixProductRoutine.Packed)
             {
-                MultiplyPacked<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
+                MultiplyPacked<T, TArithmetic>(left, 1, leftColumnStride, right, 1, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
             else if (plan.Routine == MatrixProductRoutine.Tiny)
             {
@@ -197,9 +197,11 @@ internal static unsafe partial class FortranKernel
         /// <summary>Gives the product of two matrices with blocks of each packed into panels, and micro-kernels over them.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
         /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
-        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="left">The first element of the first matrix.</param>
+        /// <param name="leftRowStride">How many elements lie from one row of the first matrix to the next: one where they lie together, and any other number, below zero too, where packing is to bring them together.</param>
         /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
-        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="right">The first element of the second matrix.</param>
+        /// <param name="rightRowStride">How many elements lie from one row of the second matrix to the next, as of the first.</param>
         /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
         /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
         /// <param name="rows">How many rows the first matrix and the product have.</param>
@@ -207,7 +209,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
         /// <param name="workspace">Memory of <see cref="GetPackedWorkspaceBytes{T}"/> bytes, on a line of the cache: the caller's, so that whoever calls says where memory comes from, and may keep it from one call to the next.</param>
-        internal static void MultiplyPacked<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, MicroKernelShape.VectorKind vectors, byte* workspace)
+        internal static void MultiplyPacked<T, TArithmetic>(T* left, long leftRowStride, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long rows, long columns, long shared, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -243,7 +245,18 @@ internal static unsafe partial class FortranKernel
                     var depth = (int)Math.Min(BlockDepth, shared - first);
                     for (long group = 0; group < whole; group += wide)
                     {
-                        PackRight(right + first + ((across + group) * rightColumnStride), rightColumnStride, packedRight + (group * depth), wide, depth);
+                        PackRight(right + (first * rightRowStride) + ((across + group) * rightColumnStride), rightRowStride, rightColumnStride, packedRight + (group * depth), wide, depth);
+                    }
+
+                    // A column the tiles leave is read as a panel one
+                    // column wide, which one whose rows lie apart is
+                    // packed into.
+                    if (rightRowStride != 1)
+                    {
+                        for (var column = whole; column < width; column++)
+                        {
+                            PackRight(right + (first * rightRowStride) + ((across + column) * rightColumnStride), rightRowStride, rightColumnStride, packedRight + (column * depth), 1, depth);
+                        }
                     }
 
                     for (long top = 0; top < rows; top += BlockHeight)
@@ -251,9 +264,9 @@ internal static unsafe partial class FortranKernel
                         var height = (int)Math.Min(BlockHeight, rows - top);
                         var tiled = height / tall * tall;
                         var vectored = height / lanes * lanes;
-                        var block = left + top + (first * leftColumnStride);
-                        PackLeft(block, leftColumnStride, packedLeft, tiled, tall, depth);
-                        PackLeft(block + tiled, leftColumnStride, packedLeft + ((long)tiled * depth), vectored - tiled, lanes, depth);
+                        var block = left + (top * leftRowStride) + (first * leftColumnStride);
+                        PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth);
+                        PackLeft(block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), vectored - tiled, lanes, depth);
                         for (long group = 0; group < whole; group += wide)
                         {
                             var at = product + top + ((across + group) * rows);
@@ -265,7 +278,7 @@ internal static unsafe partial class FortranKernel
                         // one column wide is packed.
                         for (var column = across + whole; column < across + width; column++)
                         {
-                            var one = right + first + (column * rightColumnStride);
+                            var one = rightRowStride == 1 ? right + first + (column * rightColumnStride) : packedRight + ((column - across) * depth);
                             var at = product + top + (column * rows);
                             AddLeftoverColumns<T, TArithmetic>(vectors, packedLeft, one, at, rows, tiled, depth);
                             AddLeftoverCorner<T, TArithmetic>(vectors, packedLeft + ((long)tiled * depth), one, at + tiled, rows, vectored - tiled, depth);
@@ -275,7 +288,7 @@ internal static unsafe partial class FortranKernel
                         {
                             for (var column = across; column < across + width; column++)
                             {
-                                AddOneElement<T, TArithmetic>(block + row, leftColumnStride, right + first + (column * rightColumnStride), product + top + row + (column * rows), depth);
+                                AddOneElementApart<T, TArithmetic>(block + (row * leftRowStride), leftColumnStride, right + (first * rightRowStride) + (column * rightColumnStride), rightRowStride, product + top + row + (column * rows), depth);
                             }
                         }
                     }
@@ -604,9 +617,15 @@ internal static unsafe partial class FortranKernel
         // panels as tall as a micro-kernel's tile: within a panel, a step of
         // the shared dimension after another, each step the panel's rows one
         // after another, as the micro-kernel reads them.
-        private static void PackLeft<T>(T* block, long columnStride, T* packed, int height, int tall, int depth)
+        private static void PackLeft<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged
         {
+            if (rowStride != 1)
+            {
+                PackLeftApart(block, rowStride, columnStride, packed, height, tall, depth);
+                return;
+            }
+
             for (var panel = 0; panel < height; panel += tall)
             {
                 var into = packed + ((long)panel * depth);
@@ -617,17 +636,39 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        // The same of rows that lie apart, which packing brings together:
+        // an element at a time, where rows that lie together are copied a
+        // panel's worth at once.
+        private static void PackLeftApart<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
+            where T : unmanaged
+        {
+            for (var panel = 0; panel < height; panel += tall)
+            {
+                var into = packed + ((long)panel * depth);
+                for (var step = 0; step < depth; step++)
+                {
+                    var from = block + (panel * rowStride) + (step * columnStride);
+                    for (var row = 0; row < tall; row++)
+                    {
+                        into[row] = from[row * rowStride];
+                    }
+
+                    into += tall;
+                }
+            }
+        }
+
         // So many columns of a block of the second matrix copied into one
         // panel: a step of the shared dimension after another, each step the
         // columns' values one after another, as the micro-kernel reads them.
-        private static void PackRight<T>(T* block, long columnStride, T* packed, long wide, int depth)
+        private static void PackRight<T>(T* block, long rowStride, long columnStride, T* packed, long wide, int depth)
             where T : unmanaged
         {
             for (var step = 0; step < depth; step++)
             {
                 for (long column = 0; column < wide; column++)
                 {
-                    packed[(step * wide) + column] = block[step + (column * columnStride)];
+                    packed[(step * wide) + column] = block[(step * rowStride) + (column * columnStride)];
                 }
             }
         }
@@ -641,6 +682,20 @@ internal static unsafe partial class FortranKernel
             for (long step = 0; step < depth; step++)
             {
                 sum = TArithmetic.MultiplyAdd(left[step * leftColumnStride], right[step], sum);
+            }
+
+            *product = sum;
+        }
+
+        // The same, of a second matrix whose rows lie apart.
+        private static void AddOneElementApart<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightRowStride, T* product, long depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var sum = *product;
+            for (long step = 0; step < depth; step++)
+            {
+                sum = TArithmetic.MultiplyAdd(left[step * leftColumnStride], right[step * rightRowStride], sum);
             }
 
             *product = sum;

@@ -90,6 +90,11 @@ has what is to take their place.
   - **The plan is the whole product's**, and no block is planned as a
     product of its own: an order goes by the whole shape, and so the
     bits are those of the same product of copies.
+  - **A packed product brings nothing together beside**: packing
+    copies a block of each matrix whatever is done, and reads it with
+    the step. A long sum, whose blocks are added with their errors, is
+    taken a block of its depth at a time, each packed or brought
+    together as the product it is.
   - **A block of rows has its part of the product worked out beside
     and copied in**, since a routine stores columns as far apart as it
     has rows; the first matrix that fits one block has none.
@@ -106,7 +111,10 @@ has what is to take their place.
     bringing together fails 218 cases; a block of the product copied
     to the first rows, 127; a block of rows read from the wrong rows,
     127; the second matrix's block read as it lay before, 23; and the
-    blocks laid over one another in the workspace, 7.
+    blocks laid over one another in the workspace, 7. The packed
+    routines of each width are held so too, with rows and a column
+    their tiles leave and sums of several blocks: a step left out of
+    one of their six readings fails 7 to 40 cases.
   - **What it costs, and what is to follow**:
     [`docs/planned/optimization.md`, *The kernel takes sections whose
     rows lie

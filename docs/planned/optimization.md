@@ -830,16 +830,20 @@ arithmetic and the order of the process and the level.
   | 64 by 1 by 64 | 7.5 | 7.5 |
   | 1 by 64 by 64 | 1.0 | 2.3 |
   | 256 by 252 by 256 | 1.0 | 1.1 |
-  | 1,024 by 1,020 by 1,024 | 1.5 to 1.7 | 2.0 |
+  | 1,024 by 1,020 by 1,024 | 1.0 | 1.0 |
 
   - **Bringing together is one element at a time**, about two cycles
     each, where a product of a matrix and a vector takes eight
     elements in less than one: by vectors for a small step, a step of
     two being two vectors read and one made of them, is to be tried.
-  - **A large product packs again for each block**: its routine packs
-    the second matrix for every block of rows it is given, and the
-    first for every block of columns. Packing that reads with a step,
-    above, takes the place of bringing together there.
+  - **A large product costs what one of rows that lie together
+    does**, its packing reading with the step. Fused, at `Normal`, the
+    largest took 1.2 to 1.3 of it, which copying the rows together
+    first cost too: every other row of a matrix lies in twice the
+    memory. A long sum, 512 by 510 by 8,192, took 1.04 to 1.1.
+  - **`Highest` brings blocks together still**: 2.4 at that shape
+    with the rows of both matrices apart. Its routine copies blocks of
+    the first matrix of itself, and is to read both with the step.
   - **The smallest are to be read where they lie**, above: what a
     call does before its loops is most of theirs.
   - **The lowering is to follow those**, so that no product is slower
