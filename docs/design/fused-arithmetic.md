@@ -109,7 +109,10 @@ names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 - **`SummationOrder.Choose` gives a level's order for a product's
   shape**: `P128.k256.c8` for `Normal`; for `High`, `P8.k256.c8` up to
   64 products and `T16-64.k256.c8` above; `C8.k256.c8` for `Higher`;
-  `D2` for `Highest`; and `S8` for the first three where the product is
+  `D2` for `Highest`, which single precision takes another way, [*`Highest`
+  takes the sums of single precision in
+  double*](#highest-takes-the-sums-of-single-precision-in-double); and
+  `S8` for the first three where the product is
   a matrix by a vector, [*A matrix by a vector takes its sums in eight
   lanes*](#a-matrix-by-a-vector-takes-its-sums-in-eight-lanes). It
   takes the level, the rows, the columns and the length, and nothing of
@@ -349,7 +352,7 @@ product's shape and not by the length of its sums alone.
 ## `Highest` keeps every rounding error of a sum
 
 The order `D2`, Ogita, Rump and Oishi's Dot2: the last of the four
-levels.
+levels, as double precision takes it.
 
 - **Each product's own rounding error is worked out**, exactly, by a
   product and a sum in one rounding, the product subtracted from itself
@@ -383,3 +386,49 @@ How fast: 8 to 11 times `Normal`'s time with vectors of 512 bits, 6 to
 the arithmetic costs, and no tile will change it much: a vector of
 products takes eleven operations here to keep its errors, where
 `Normal` takes one.
+
+## `Highest` takes the sums of single precision in double
+
+`FortranKernel.MultiplyWidened`, the routine `Widened`: what `Highest`
+is for `REAL`, on either backend.
+
+- **A product of two singles is exact in a double**, 24 bits by 24 in
+  53, and a sum of them there carries 29 bits more than its result. So
+  the matrices are converted, the doubles' product taken in the order
+  `Normal` has for the product's sizes, and each sum rounded to a single
+  once. The plan's order is that order.
+- **It came nearer than `D2` in singles, and sooner.** Against the
+  doubles' `D2` rounded, on products built so that their sums cancel,
+  it gave the nearest single in all but a few elements in a hundred
+  where `D2` in singles missed up to nine in ten of a product's, and
+  its largest error was the smaller at every shape tried. It takes 1.6
+  to 3.4 times `Normal`'s time for singles from 16 to 1,024 a side,
+  where `D2` took 3.5 to 12; and 2 to 6 below, where planning and
+  converting are most of it, against `D2`'s 3.5 to 5.
+- **A block of rows by a block of columns at a time**, two megabytes of
+  each matrix as doubles, which divides the product by its elements and
+  changes no bit: each block's product is planned for its size in the
+  order of the whole, every routine giving its order's bits. The
+  workspace is the three blocks, of each matrix and of the product,
+  and what the doubles' routine wants: each block as large as the
+  product needs and no larger than two megabytes, so 400 bytes at 3 a
+  side, a quarter of a megabyte at 100, and 4 to 8 megabytes from 512
+  a side on, whatever the matrices. Blocks of half a megabyte took
+  half as long again at 1,024 a side, the doubles' routine being given
+  too little at a time.
+- **Rows that lie apart are read with their step as they are
+  converted**, so a section costs nothing more.
+- **The smallest products are taken where they lie**, an element at a
+  time, up to 64 products whose sums are each one part: converting and
+  planning cost such a product more than its sums.
+- **An overflow is the doubles' sum rounded**: a sum past the largest
+  single is an infinity, as it is past it, and what is no number stays
+  none.
+- **Tested** against the doubles' sums by the scalar backend, each
+  rounded: at shapes from one element to a packed product, in several
+  blocks and in one, in vectors of each width and in none, with rows
+  that lie apart and backwards, and with values that are no number,
+  infinite, or whose product overflows.
+- **A matrix by one vector is left behind**: 5 to 9 times `Normal`'s
+  time, as converting the matrix costs more than its products. A loop
+  that converts as it reads is planned.

@@ -92,6 +92,8 @@ kernel is what works over many elements at once. What was done to it:
 - **Fused arithmetic by choice, at four levels of nearness**: `Normal`,
   `High`, `Higher` and `Highest`, each an order in which a sum is
   taken, from parts added in turn to every rounding error kept.
+- **Single precision at the highest level is summed in double**,
+  which came nearer than keeping the errors in single, and sooner.
 - **One result on every machine tried**, whatever is chosen:
   processors of Intel, AMD, Arm and Apple, three operating systems,
   both byte orders, one of them emulated, and vectors of any width or

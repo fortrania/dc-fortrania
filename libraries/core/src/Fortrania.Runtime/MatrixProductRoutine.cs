@@ -64,4 +64,7 @@ internal enum MatrixProductRoutine
 
     /// <summary>Every product's and every addition's rounding error kept and added at the end: Ogita, Rump and Oishi's Dot2.</summary>
     Dot2,
+
+    /// <summary>Singles with each sum taken in doubles, by whichever of the routines above takes the doubles' product, and rounded to a single once.</summary>
+    Widened,
 }
