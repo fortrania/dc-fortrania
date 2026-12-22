@@ -71,6 +71,53 @@ public class KernelShimTests
     }
 
     [Theory]
+    [InlineData("3 3 2 4")]
+    [InlineData("6 3 2 4 1 1 5")]
+    [InlineData("6 3 2 4 2 3 5")]
+    [InlineData("6 3 2 4 -1 -2 0")]
+    [InlineData("6 3 2 4 -3 1 1")]
+    public void Run_OfSections_ShouldWorkOnTheSameValuesAndGiveTheSameProductAsOfWholeArrays(string sizes)
+    {
+        // Arrange: the checksum of the data and the first value are what
+        // the Fortran shim printed of these lines, built by the reference
+        // compiler, whichever way the matrices lie in their arrays.
+        using var input = new StringReader($"case 1 double uniform lehmer 5 1 {sizes}{Environment.NewLine}values 2 double uniform lehmer 5 0 {sizes}{Environment.NewLine}");
+        using var output = new StringWriter();
+
+        // Act
+        KernelShim.Run(input, output);
+
+        // Assert
+        var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        var outcome = ShimProtocol.ParseAnswer(lines[1], 1, out _).ShouldNotBeNull();
+        outcome.InputChecksum.ShouldBe("590736632.1673695888");
+        outcome.ResultChecksum.ShouldBe("1714913003.1107239999");
+        ShimProtocol.ParseValuesHeader(lines[2], 2, out _).ShouldBe(6);
+        lines[3].ShouldBe("BFC1D81AB9D56228");
+        lines[8].ShouldBe("3FD636AC29939A00");
+    }
+
+    [Theory]
+    [InlineData("6 3 2 4 0 1 0")]
+    [InlineData("6 3 2 4 1 0 0")]
+    [InlineData("6 3 2 4 1 1 -1")]
+    [InlineData("4 3 2 4 1")]
+    public void Run_OfSectionsThatLieNoWay_ShouldAnswerWithAnError(string sizes)
+    {
+        // Arrange
+        using var input = new StringReader($"case 1 double uniform lehmer 5 1 {sizes}{Environment.NewLine}");
+        using var output = new StringWriter();
+
+        // Act
+        KernelShim.Run(input, output);
+
+        // Assert
+        var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        ShimProtocol.ParseAnswer(lines[1], 1, out var failure).ShouldBeNull();
+        failure.ShouldNotBeNull();
+    }
+
+    [Theory]
     [InlineData("case 4 double uniform other 1 1 3 3 3 3", "generator")]
     [InlineData("case 4 double odd lehmer 1 1 3 3 3 3", "kind of data")]
     [InlineData("case 4 quad uniform lehmer 1 1 3 3 3 3", "type")]

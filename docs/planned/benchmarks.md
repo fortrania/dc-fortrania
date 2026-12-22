@@ -174,6 +174,17 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
   what finds rows and columns that fill no vector.
 - **`odd`**: sizes that are multiples of no vector's width, as codes of
   chemistry have them, and the shapes that found a defect here.
+- **`sections`**: the same shapes as whole arrays, as a block of a
+  taller array, with every other row of either matrix or of both, and
+  with the rows backwards. Built. Its first run, one run on one
+  machine: the reference compiler takes six to seven times as long
+  over a product of 100 or 256 a side where the rows of either matrix
+  lie apart, so that the kernel takes a tenth to a twentieth of its
+  time there where it takes a half to four fifths of whole arrays; a
+  block of a taller array costs neither anything to speak of; and a
+  matrix by one vector whose rows lie apart takes the kernel two and
+  a half to three times its time of the whole, which the plan of the
+  kernel has already.
 - **`large`**, and **`accuracy`**.
 - **A scan is one line**: each size is given or follows the range.
 

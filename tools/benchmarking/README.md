@@ -45,6 +45,7 @@ and the preset's, and everything may be said:
     ... run suites/matmul/suite.json --contenders gfortran-O0 --minimum-milliseconds 50
     ... run suites/matmul/suite.json --preset full --time-limit 300
     ... run suites/matmul/suite.json --preset accuracy
+    ... run suites/matmul/suite.json --preset sections
     ... run suites/matmul/suite.json --sets ladder --reference gfortran-loops
 
 `--help` lists the options. A run given a limit of time starts no
@@ -75,6 +76,18 @@ whose compiler is not there fails to build, and the run says so.
 
 The preset `quick` takes the first two of Fortrania's beside the
 reference; `accuracy` and `full` take them all.
+
+A case of `matmul` is three sizes, rows, columns and products summed,
+as `3x4x5`; or six, as `3x4x5x2x-1x8`: then how far apart the rows of
+the first matrix lie in the array it is a section of, and those of the
+second in its own, backwards where below zero, and how many rows more
+the first matrix's array has. Each shim makes the arrays and gives
+`MATMUL`, or the kernel, the sections, as a program gives them. The
+set `sections` has the same shapes in eight ways of lying, the whole
+arrays among them: cases that stand in the same place of their lines
+work on the same values, and what is of no section holds a value no
+product of the data comes near, so that a contender that read it would
+show in its bits.
 
 The kernel's shim is written in C# and calls the kernel as translated
 code does. `matmul.f90` as Fortrania translates it is to be a contender

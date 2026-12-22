@@ -1,7 +1,11 @@
 ! The shim of the suite matmul for whatever builds Fortran: it takes
 ! cases by lines, as the driver's ShimProtocol has them, and gives the
 ! time of the language's own MATMUL, or the values of one product where
-! it is asked for those. Every contender that is a Fortran
+! it is asked for those. A case is three sizes, rows, columns and
+! products summed; or six, with how far apart the rows of each matrix
+! lie in the array they are a section of, backwards where below zero,
+! and how many rows more the first matrix's array has: MATMUL is then
+! given the sections, as a program gives them. Every contender that is a Fortran
 ! compiler, a translator, or a compiler told to hand MATMUL to a library
 ! is this one file built its way.
 !
@@ -28,7 +32,7 @@ program matmul_shim
   character(len=512) :: line
   character(len=32) :: word, type_name, kind_name, generator
   integer :: number, count, status
-  integer(i8) :: seed, minimum, sizes(3)
+  integer(i8) :: seed, minimum, sizes(6)
 
   write (*, '(a)') 'ready lehmer'
   do
@@ -36,17 +40,28 @@ program matmul_shim
     if (status /= 0) exit
     if (line(1:4) == 'quit') exit
     number = 0
-    read (line, *, iostat=status) word, number, type_name, kind_name, generator, seed, minimum, count, sizes
-    if (status /= 0 .or. (word /= 'case' .and. word /= 'values') .or. count /= 3) then
-      write (*, '(a,i0,a)') 'error ', number, ' the line is no case of three sizes'
+    count = 0
+
+    ! Read twice: for how many sizes there are, and then for them. Three
+    ! sizes are a product of whole arrays: rows one apart, and no more
+    ! of them than the matrix has.
+    sizes = (/ 0_i8, 0_i8, 0_i8, 1_i8, 1_i8, 0_i8 /)
+    read (line, *, iostat=status) word, number, type_name, kind_name, generator, seed, minimum, count
+    if (status == 0 .and. (count == 3 .or. count == 6)) then
+      read (line, *, iostat=status) word, number, type_name, kind_name, generator, seed, minimum, count, sizes(1:count)
+    end if
+    if (status /= 0 .or. (word /= 'case' .and. word /= 'values') .or. (count /= 3 .and. count /= 6)) then
+      write (*, '(a,i0,a)') 'error ', number, ' the line is no case of three sizes or of six'
+    else if (sizes(4) == 0 .or. sizes(5) == 0 .or. sizes(6) < 0) then
+      write (*, '(a,i0,a)') 'error ', number, ' rows lie some way apart, and an array has no fewer than its section'
     else if (generator /= 'lehmer') then
       write (*, '(a,i0,a)') 'error ', number, ' the generator is not one this shim has'
     else if (kind_name /= 'uniform' .and. kind_name /= 'wide') then
       write (*, '(a,i0,a)') 'error ', number, ' the kind of data is not one this shim has'
     else if (type_name == 'double') then
-      call run_double(number, word == 'values', kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)))
+      call run_double(number, word == 'values', kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)), int(sizes(4:6)))
     else if (type_name == 'single') then
-      call run_single(number, word == 'values', kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)))
+      call run_single(number, word == 'values', kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)), int(sizes(4:6)))
     else
       write (*, '(a,i0,a)') 'error ', number, ' the type is not one this shim has'
     end if
@@ -130,34 +145,58 @@ contains
     end do
   end subroutine give
 
-  subroutine run_double(number, gives_values, kind_name, seed, minimum, rows, columns, shared)
-    integer, intent(in) :: number, rows, columns, shared
+  subroutine run_double(number, gives_values, kind_name, seed, minimum, rows, columns, shared, lie)
+    integer, intent(in) :: number, rows, columns, shared, lie(3)
     logical, intent(in) :: gives_values
     character(len=*), intent(in) :: kind_name
     integer(i8), intent(in) :: seed, minimum
     real(dp), allocatable :: a(:, :), b(:, :), c(:, :)
     real(dp) :: sink
     integer(i8) :: state, from, to, rate, repetitions, turn, best, of_data(2), of_result(2)
-    integer :: i, j, batch
+    integer :: i, j, batch, lf, ll, ls, rf, rl, rs
+    logical :: whole
 
-    allocate (a(rows, shared), b(shared, columns), c(rows, columns))
+    ! The arrays the matrices are sections of: the first with its rows
+    ! so far apart and so many more, the second with its rows so far
+    ! apart; and where each section starts and ends in its array,
+    ! from its last row to its first where it is read backwards. What
+    ! is of no section holds a value no product of the data comes near,
+    ! so that anything that read it would show.
+    ls = lie(1)
+    rs = lie(2)
+    whole = ls == 1 .and. rs == 1 .and. lie(3) == 0
+    lf = 1
+    if (ls < 0) lf = (rows - 1) * abs(ls) + 1
+    ll = lf + (rows - 1) * ls
+    rf = 1
+    if (rs < 0) rf = (shared - 1) * abs(rs) + 1
+    rl = rf + (shared - 1) * rs
+    allocate (a(rows * abs(ls) + lie(3), shared), b(shared * abs(rs), columns), c(rows, columns))
+    if (.not. whole) then
+      a = 1.0e30
+      b = 1.0e30
+    end if
     state = start(seed)
     of_data = 0
     do j = 1, shared
       do i = 1, rows
-        a(i, j) = draw(state, kind_name)
-        call take(a(i, j), of_data(1), of_data(2))
+        a(lf + (i - 1) * ls, j) = draw(state, kind_name)
+        call take(a(lf + (i - 1) * ls, j), of_data(1), of_data(2))
       end do
     end do
     do j = 1, columns
       do i = 1, shared
-        b(i, j) = draw(state, kind_name)
-        call take(b(i, j), of_data(1), of_data(2))
+        b(rf + (i - 1) * rs, j) = draw(state, kind_name)
+        call take(b(rf + (i - 1) * rs, j), of_data(1), of_data(2))
       end do
     end do
 
     if (gives_values) then
-      c = matmul(a, b)
+      if (whole) then
+        c = matmul(a, b)
+      else
+        c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
+      end if
       call give(number, real(c, dp), rows, columns)
       deallocate (a, b, c)
       return
@@ -173,7 +212,11 @@ contains
     do
       call system_clock(from, rate)
       do turn = 1, repetitions
-        c = matmul(a, b)
+        if (whole) then
+          c = matmul(a, b)
+        else
+          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
+        end if
         sink = sink + c(1, 1)
       end do
       call system_clock(to)
@@ -184,7 +227,11 @@ contains
     do batch = 2, batches
       call system_clock(from, rate)
       do turn = 1, repetitions
-        c = matmul(a, b)
+        if (whole) then
+          c = matmul(a, b)
+        else
+          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
+        end if
         sink = sink + c(1, 1)
       end do
       call system_clock(to)
@@ -202,34 +249,58 @@ contains
     deallocate (a, b, c)
   end subroutine run_double
 
-  subroutine run_single(number, gives_values, kind_name, seed, minimum, rows, columns, shared)
-    integer, intent(in) :: number, rows, columns, shared
+  subroutine run_single(number, gives_values, kind_name, seed, minimum, rows, columns, shared, lie)
+    integer, intent(in) :: number, rows, columns, shared, lie(3)
     logical, intent(in) :: gives_values
     character(len=*), intent(in) :: kind_name
     integer(i8), intent(in) :: seed, minimum
     real(sp), allocatable :: a(:, :), b(:, :), c(:, :)
     real(sp) :: sink
     integer(i8) :: state, from, to, rate, repetitions, turn, best, of_data(2), of_result(2)
-    integer :: i, j, batch
+    integer :: i, j, batch, lf, ll, ls, rf, rl, rs
+    logical :: whole
 
-    allocate (a(rows, shared), b(shared, columns), c(rows, columns))
+    ! The arrays the matrices are sections of: the first with its rows
+    ! so far apart and so many more, the second with its rows so far
+    ! apart; and where each section starts and ends in its array,
+    ! from its last row to its first where it is read backwards. What
+    ! is of no section holds a value no product of the data comes near,
+    ! so that anything that read it would show.
+    ls = lie(1)
+    rs = lie(2)
+    whole = ls == 1 .and. rs == 1 .and. lie(3) == 0
+    lf = 1
+    if (ls < 0) lf = (rows - 1) * abs(ls) + 1
+    ll = lf + (rows - 1) * ls
+    rf = 1
+    if (rs < 0) rf = (shared - 1) * abs(rs) + 1
+    rl = rf + (shared - 1) * rs
+    allocate (a(rows * abs(ls) + lie(3), shared), b(shared * abs(rs), columns), c(rows, columns))
+    if (.not. whole) then
+      a = 1.0e30
+      b = 1.0e30
+    end if
     state = start(seed)
     of_data = 0
     do j = 1, shared
       do i = 1, rows
-        a(i, j) = real(draw(state, kind_name), sp)
-        call take(real(a(i, j), dp), of_data(1), of_data(2))
+        a(lf + (i - 1) * ls, j) = real(draw(state, kind_name), sp)
+        call take(real(a(lf + (i - 1) * ls, j), dp), of_data(1), of_data(2))
       end do
     end do
     do j = 1, columns
       do i = 1, shared
-        b(i, j) = real(draw(state, kind_name), sp)
-        call take(real(b(i, j), dp), of_data(1), of_data(2))
+        b(rf + (i - 1) * rs, j) = real(draw(state, kind_name), sp)
+        call take(real(b(rf + (i - 1) * rs, j), dp), of_data(1), of_data(2))
       end do
     end do
 
     if (gives_values) then
-      c = matmul(a, b)
+      if (whole) then
+        c = matmul(a, b)
+      else
+        c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
+      end if
       call give(number, real(c, dp), rows, columns)
       deallocate (a, b, c)
       return
@@ -240,7 +311,11 @@ contains
     do
       call system_clock(from, rate)
       do turn = 1, repetitions
-        c = matmul(a, b)
+        if (whole) then
+          c = matmul(a, b)
+        else
+          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
+        end if
         sink = sink + c(1, 1)
       end do
       call system_clock(to)
@@ -251,7 +326,11 @@ contains
     do batch = 2, batches
       call system_clock(from, rate)
       do turn = 1, repetitions
-        c = matmul(a, b)
+        if (whole) then
+          c = matmul(a, b)
+        else
+          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
+        end if
         sink = sink + c(1, 1)
       end do
       call system_clock(to)

@@ -100,6 +100,8 @@
 : {
     // After a change: well under a minute.
     "quick": { "sets": [ "quick" ], "contenders": [ "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    // Sections, as a program carves them out of larger arrays.
+    "sections": { "sets": [ "sections" ], "contenders": [ "gfortran-O0", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     // How near each comes to the sums correctly rounded.
     "accuracy": { "sets": [ "accuracy" ] },
     "full": { "sets": [ "quick", "ladder", "families" ], "rounds": 9, "minimumRounds": 5, "minimumMilliseconds": 50, "settleWithin": 0.02 }
