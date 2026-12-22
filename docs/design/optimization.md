@@ -832,10 +832,11 @@ of them.
 
   All agreed. The kernel as it is now was run on the first machine, on
   both of AMD's, on one of Arm's for each system, on Apple's and on the
-  emulated one. The other three rows are of runs before sections were
-  read with their step and before single precision took its highest
-  level in double: a runner's name is given machines of several makes,
-  and which a run has is not chosen.
+  emulated one. The two of Intel's on hosted runners, and the second
+  of Arm's on each system, are of runs before sections were read with
+  their step and before single precision took its highest level in
+  double: a runner's name is given machines of several makes, and
+  which a run has is not chosen.
 - **What that does not show.** The emulated machine took the shapes
   that reach every routine but the packed ones, to keep to the time a
   runner is given, and ran another build of the platform than the
