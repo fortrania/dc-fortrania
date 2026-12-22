@@ -1,0 +1,140 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Shouldly;
+
+namespace Fortrania.Runtime.Tests;
+
+/// <summary>
+/// The copy of a first matrix onto lines of the cache, which the
+/// products read where they lie are given where it pays: it moves values
+/// and changes no bit, wherever the matrix lay.
+/// </summary>
+public unsafe class FortranKernelOnLinesTests
+{
+    public static TheoryData<int, int, int, string, int, int> Products
+    {
+        get
+        {
+            // Rows, columns and products summed of shapes a copy is planned
+            // for, in the plain loops and in the tiles; then the arithmetic,
+            // how far the matrix starts from a line, and how many rows
+            // more than its own lie from a column to the next.
+            var data = new TheoryData<int, int, int, string, int, int>();
+            foreach (var shape in new[] { new[] { 73, 130, 120 }, [100, 128, 90], [64, 140, 130], [150, 160, 150] })
+            {
+                foreach (var arithmetic in new[] { "strict", nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.Higher) })
+                {
+                    foreach (var lie in new[] { new[] { 1, 0 }, [0, 0], [3, 5], [0, 8] })
+                    {
+                        data.Add(shape[0], shape[1], shape[2], arithmetic, lie[0], lie[1]);
+                    }
+                }
+            }
+
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Products))]
+    public void MultiplyMatrices_WhenTheFirstMatrixIsCopiedOntoLines_ShouldGiveTheScalarBackendsBytes(int rows, int columns, int shared, string arithmetic, int offset, int between)
+    {
+        // Arrange
+        var settings = arithmetic == "strict"
+            ? new FortranKernelSettings(IsFused: false, FusedArithmeticAccuracy.Normal, int.MaxValue)
+            : new FortranKernelSettings(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(arithmetic), int.MaxValue);
+
+        foreach (var bits in new[] { int.MaxValue, 256, 128 })
+        {
+            // Act
+            var doubles = Multiply<double>(settings with { MaxVectorBitWidth = bits }, rows, columns, shared, offset, between, out var expectedDoubles, out var hasCopy);
+            var singles = Multiply<float>(settings with { MaxVectorBitWidth = bits }, rows, columns, shared, offset, between, out var expectedSingles, out _);
+
+            // Assert: the shapes are ones a copy is planned for, but the
+            // largest in fused arithmetic, which packs it and so copies it
+            // whatever is done.
+            hasCopy.ShouldBe(rows < 150 || arithmetic == "strict");
+            MemoryMarshal.AsBytes(doubles.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedDoubles.AsSpan())).ShouldBeTrue();
+            MemoryMarshal.AsBytes(singles.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedSingles.AsSpan())).ShouldBeTrue();
+        }
+    }
+
+    [Theory]
+    [InlineData(100, 100, 100, true, true)]
+    [InlineData(100, 95, 100, true, false)]
+    [InlineData(100, 128, 100, false, true)]
+    [InlineData(100, 127, 100, false, false)]
+    [InlineData(63, 128, 100, true, false)]
+    [InlineData(64, 128, 128, true, true)]
+    [InlineData(64, 128, 127, true, false)]
+    [InlineData(8, 200, 600, true, false)]
+    public void PlanMultiplyMatrices_ShouldPlanACopyWhereItPays(long rows, long columns, long shared, bool isFused, bool expected)
+    {
+        // Arrange: enough columns for the arithmetic, a column of eight
+        // lines and more, and a matrix of twice what the first cache holds.
+        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+
+        // Act
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, rows, columns, shared);
+
+        // Assert
+        plan.Routine.ShouldBeOneOf(MatrixProductRoutine.Small, MatrixProductRoutine.Tiled, MatrixProductRoutine.OrderedSmall, MatrixProductRoutine.OrderedInPlace);
+        (plan.WorkspaceBytes > 0).ShouldBe(expected);
+        if (expected)
+        {
+            plan.WorkspaceBytes.ShouldBe((rows + 7) / 8 * 8 * shared * sizeof(double));
+        }
+    }
+
+    // The product as planned, of a first matrix that starts so many
+    // elements from a line and has so many rows more than its own from a
+    // column to the next, with what is no number between its columns and
+    // in the workspace; and what the scalar backend gives of the same.
+    private static T[] Multiply<T>(FortranKernelSettings settings, int rows, int columns, int shared, int offset, int between, out T[] expected, out bool hasCopy)
+        where T : unmanaged, IBinaryFloatingPointIeee754<T>
+    {
+        var plan = FortranKernel.PlanMultiplyMatrices<T>(settings, rows, columns, shared);
+        hasCopy = plan.WorkspaceBytes > 0 && plan.Routine is MatrixProductRoutine.Small or MatrixProductRoutine.Tiled or MatrixProductRoutine.OrderedSmall or MatrixProductRoutine.OrderedInPlace;
+        var stride = rows + between;
+        var random = new Random(rows + (31 * columns) + (977 * shared));
+        var held = (T*)NativeMemory.AlignedAlloc((nuint)(((stride * shared) + offset + 16) * sizeof(T)), 64);
+        var left = held + offset;
+        new Span<T>(held, (stride * shared) + offset + 16).Fill(T.NaN);
+        var together = new T[rows * shared];
+        for (var column = 0; column < shared; column++)
+        {
+            for (var row = 0; row < rows; row++)
+            {
+                together[row + (column * rows)] = left[row + (column * stride)] = T.CreateChecked((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-6, 7)));
+            }
+        }
+
+        var right = new T[shared * columns];
+        for (var index = 0; index < right.Length; index++)
+        {
+            right[index] = T.CreateChecked((random.NextDouble() - 0.5) * Math.Pow(2, random.Next(-6, 7)));
+        }
+
+        var product = new T[rows * columns];
+        expected = new T[rows * columns];
+        var bytes = Math.Max(plan.WorkspaceBytes, 64);
+        var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)bytes, 64);
+        new Span<byte>(workspace, (int)bytes).Fill(0xFF);
+        fixed (T* r = right, p = product, e = expected, t = together)
+        {
+            FortranKernel.MultiplyMatrices(plan, left, stride, r, shared, p, rows, columns, shared, workspace);
+            if (settings.IsFused)
+            {
+                FortranKernel.Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared, plan.Order);
+            }
+            else
+            {
+                FortranKernel.Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared);
+            }
+        }
+
+        NativeMemory.AlignedFree(workspace);
+        NativeMemory.AlignedFree(held);
+        return product;
+    }
+}

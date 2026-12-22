@@ -100,10 +100,13 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyRowInOrder<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, columns, shared, plan.Order.PartLength > 0 ? plan.Order.PartLength : Math.Max(shared, 1));
                 break;
             case MatrixProductRoutine.Small:
+                left = PlaceOnLines(in plan, left, ref leftColumnStride, rows, shared, workspace);
+
                 // One sum from end to end, which is the order nobody set.
                 Simd.MultiplyOrderedSmall<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, default, plan.Vectors);
                 break;
             case MatrixProductRoutine.Tiled:
+                left = PlaceOnLines(in plan, left, ref leftColumnStride, rows, shared, workspace);
                 Simd.MultiplyTiled<T, StrictArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors);
                 break;
             case MatrixProductRoutine.Packed:
@@ -125,12 +128,14 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyOrderedCompensated<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, workspace);
                 break;
             case MatrixProductRoutine.OrderedSmall:
+                left = PlaceOnLines(in plan, left, ref leftColumnStride, rows, shared, workspace);
                 Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedStriped:
                 Simd.MultiplyStriped<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
                 break;
             case MatrixProductRoutine.OrderedInPlace:
+                left = PlaceOnLines(in plan, left, ref leftColumnStride, rows, shared, workspace);
                 Simd.MultiplyOrderedInPlace<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedColumnByRow:
