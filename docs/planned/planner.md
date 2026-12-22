@@ -58,8 +58,13 @@ the routines of BLAS.
   to multiply and add. A first cache of 48 kilobytes or 64, a second
   of a quarter of a megabyte or two, and vectors of 256 bits or 128,
   of which half the reads and a quarter are of two lines and not all,
-  each move where the copy pays. To be worked out from the topology
-  with the other sizes, and measured on the kinds of machine at hand:
+  each move where the copy pays. Until then the copy is planned for
+  vectors of 512 bits alone, which is where a probe on hosted machines
+  found anything to gain, on two processors of Intel's; one of AMD's
+  that has such vectors was among those that gained nothing, so the
+  width is not the whole of it, and the maker is the planner's to
+  know. To be worked out from the topology with the other sizes, and
+  measured on the kinds of machine at hand:
   [`docs/design/optimization.md`, *A first matrix read where it lies
   is copied onto lines of the cache, where that
   pays*](../design/optimization.md#a-first-matrix-read-where-it-lies-is-copied-onto-lines-of-the-cache-where-that-pays).

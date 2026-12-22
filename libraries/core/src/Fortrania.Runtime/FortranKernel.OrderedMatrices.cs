@@ -198,7 +198,7 @@ internal static unsafe partial class FortranKernel
             if (rows * columns * shared <= OrderedSmallVolume
                 && (IsPartsInTurn(order, shared) || (rows * columns <= FewElements && IsOneBlock(order, shared))))
             {
-                return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy));
+                return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
             }
 
             // With registers for eight sums and their rows, the plain
@@ -208,12 +208,12 @@ internal static unsafe partial class FortranKernel
             // theirs at 96 and at 128.
             if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < OrderedPackingVolume && IsPartsInTurn(order, shared))
             {
-                return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy));
+                return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
             }
 
             return rows * columns * shared >= OrderedPackingVolume
                 ? new(MatrixProductRoutine.OrderedPacked, order, vectors, GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, vectors))
-                : new(MatrixProductRoutine.OrderedInPlace, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy));
+                : new(MatrixProductRoutine.OrderedInPlace, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
         }
 
         // The vectors for a product of so few rows that they fill a

@@ -591,6 +591,30 @@ plain loops and the tiles of both kinds of arithmetic.
   the time from 64 kilobytes and 0.73 from 96, the best 0.67 and the
   worst 1.06; in strict arithmetic a median of 0.87 to 0.89, the best
   0.73 and the worst 1.05.
+- **And only for vectors of 512 bits.** What a line costs is the
+  processor's. A probe on hosted machines took the same product with
+  its matrix on lines over the product with it as an array lies, of
+  shapes the kernel does not copy:
+
+  | Processor | Vectors | Fused arithmetic | Strict |
+  |---|---|---|---|
+  | Intel Xeon Gold 6230, the machine measured on | 512 bits | 0.65 to 0.77 | 0.86 to 0.89 |
+  | Intel Xeon Platinum 8370C | 512 bits | 0.70 to 0.82 | 0.90 to 0.95 |
+  | AMD EPYC 7763 | 256 bits | 0.91 to 1.05 | 0.95 to 1.01 |
+  | AMD, family 25 model 17 | 512 bits | 0.93 to 1.00 | 0.97 to 1.02 |
+  | Arm Neoverse-N2, and one a runner of Windows names by its model | 128 bits | 1.00 to 1.02 | 0.99 to 1.01 |
+
+  Of vectors of 256 bits half the reads off the lines are of two, and
+  of 128 a quarter; and what one of two costs is each maker's: the
+  second of AMD's has vectors of 512 bits and gained nothing. Where
+  the kernel did copy, the copy took one to four parts in a hundred
+  and gained the two of Intel's the rest: 0.93 to 0.98. So a plan of
+  narrower vectors asks for no copy, and one of 512 bits on a
+  processor that gains nothing pays those few parts until the planner
+  knows the maker. The row of AMD's first is of a run
+  before the copy was compiled for speed at its first call, which
+  does not touch the shapes that are not copied; a run on Apple's
+  processor found no runner.
 - **Found by the benchmarks' scans**, as a contender's own time that
   stood out from its neighbours' wherever the rows were no multiple of
   eight: [`tools/benchmarking`](../../tools/benchmarking/README.md).

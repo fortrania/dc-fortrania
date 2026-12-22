@@ -50,9 +50,9 @@ public unsafe class FortranKernelOnLinesTests
             var doubles = Multiply<double>(settings with { MaxVectorBitWidth = bits }, rows, columns, shared, offset, between, out var expectedDoubles, out var hasCopy);
             var singles = Multiply<float>(settings with { MaxVectorBitWidth = bits }, rows, columns, shared, offset, between, out var expectedSingles, out _);
 
-            // Assert: the shapes are ones a copy is planned for, but the
-            // largest in fused arithmetic, which packs it and so copies it
-            // whatever is done.
+            // Assert: the shapes are read where they lie, and so copied
+            // here, but the largest in fused arithmetic, which packs it
+            // and so copies it whatever is done.
             hasCopy.ShouldBe(rows < 150 || arithmetic == "strict");
             MemoryMarshal.AsBytes(doubles.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedDoubles.AsSpan())).ShouldBeTrue();
             MemoryMarshal.AsBytes(singles.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedSingles.AsSpan())).ShouldBeTrue();
@@ -73,12 +73,16 @@ public unsafe class FortranKernelOnLinesTests
         // Arrange: enough columns for the arithmetic, a column of eight
         // lines and more, and a matrix of twice what the first cache holds.
         var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var hasLineWideVectors = FortranKernelVectors.ChooseKind<double>(int.MaxValue) == MicroKernelShape.VectorKind.Bits512;
 
         // Act
         var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, rows, columns, shared);
+        var narrower = FortranKernel.PlanMultiplyMatrices<double>(settings with { MaxVectorBitWidth = 256 }, rows, columns, shared);
 
-        // Assert
+        // Assert: and only for vectors that are a line of the cache each.
         plan.Routine.ShouldBeOneOf(MatrixProductRoutine.Small, MatrixProductRoutine.Tiled, MatrixProductRoutine.OrderedSmall, MatrixProductRoutine.OrderedInPlace);
+        narrower.WorkspaceBytes.ShouldBe(0);
+        expected &= hasLineWideVectors;
         (plan.WorkspaceBytes > 0).ShouldBe(expected);
         if (expected)
         {
@@ -93,8 +97,17 @@ public unsafe class FortranKernelOnLinesTests
     private static T[] Multiply<T>(FortranKernelSettings settings, int rows, int columns, int shared, int offset, int between, out T[] expected, out bool hasCopy)
         where T : unmanaged, IBinaryFloatingPointIeee754<T>
     {
+        // A copy is planned for vectors of 512 bits alone, which not
+        // every machine has: here it is asked of every product read
+        // where it lies, so that it is tested whatever the machine.
         var plan = FortranKernel.PlanMultiplyMatrices<T>(settings, rows, columns, shared);
-        hasCopy = plan.WorkspaceBytes > 0 && plan.Routine is MatrixProductRoutine.Small or MatrixProductRoutine.Tiled or MatrixProductRoutine.OrderedSmall or MatrixProductRoutine.OrderedInPlace;
+        hasCopy = plan.Routine is MatrixProductRoutine.Small or MatrixProductRoutine.Tiled or MatrixProductRoutine.OrderedSmall or MatrixProductRoutine.OrderedInPlace;
+        if (hasCopy)
+        {
+            var toALine = 64 / sizeof(T);
+            plan = plan with { WorkspaceBytes = (rows + toALine - 1) / toALine * toALine * shared * sizeof(T) };
+        }
+
         var stride = rows + between;
         var random = new Random(rows + (31 * columns) + (977 * shared));
         var held = (T*)NativeMemory.AlignedAlloc((nuint)(((stride * shared) + offset + 16) * sizeof(T)), 64);

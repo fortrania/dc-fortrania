@@ -164,7 +164,7 @@ internal static unsafe partial class FortranKernel
             // mask and set nothing up.
             if (rows <= 2 * lanes && rows * columns * shared <= SmallVolume)
             {
-                return new(MatrixProductRoutine.Small, default, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForACopy));
+                return new(MatrixProductRoutine.Small, default, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForACopy, vectors));
             }
 
             // With registers for eight sums and their rows the plain loops
@@ -174,14 +174,14 @@ internal static unsafe partial class FortranKernel
             // the tiles': 17 by 5 by 9 took a sixth longer by the loops.
             if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared is > SmallVolume and <= WideVolume)
             {
-                return new(MatrixProductRoutine.Small, default, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForACopy));
+                return new(MatrixProductRoutine.Small, default, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForACopy, vectors));
             }
 
             var tile = GetTile(vectors);
             var volume = vectors == MicroKernelShape.VectorKind.Bits512 ? PackingVolumeWide : PackingVolumeNarrower;
             return rows >= tile.Rows * lanes && columns >= tile.Columns && rows * columns * shared >= volume
                 ? new(MatrixProductRoutine.Packed, default, vectors, GetPackedWorkspaceBytes<T>(rows, columns, shared))
-                : new(MatrixProductRoutine.Tiled, default, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForACopy));
+                : new(MatrixProductRoutine.Tiled, default, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForACopy, vectors));
         }
 
         /// <summary>Gives how many bytes of workspace <see cref="MultiplyPacked{T, TArithmetic}"/> wants for a product of these sizes: a block of each matrix, packed.</summary>
