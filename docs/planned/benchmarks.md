@@ -63,6 +63,19 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
 - **A contender against itself in every run.** If that ratio is not
   near one, the run says so before it says anything else, and what the
   spread of it is sets how small a difference may be called one.
+- **It reads along a scan.** A contender's own time of a case is set
+  against its times of the cases either side, within one round, and
+  what is a quarter more or a fifth less is said; and where its result
+  stops having the reference's bits. Built, and what it was built
+  for: a contender's time against the reference's has the reference's
+  own steps in it, and its fastest times of two cases, taken minutes
+  apart, have the machine's. On its first run it showed the reference
+  compiler's dips where its rows fill its vectors; that the compiler
+  writes a product in line while the three sizes multiply to no more
+  than 30 cubed, where its bits part from strict arithmetic's; and
+  that the kernel is a third slower between 16 and 128 a side where
+  the columns of the first matrix do not start on a line of the cache,
+  [`docs/planned/optimization.md`](optimization.md).
 - **It stops when the ratios have settled**, within a tolerance, or
   when the rounds or the time given are used up.
 - **Everything in a suite's file may be overridden on the command

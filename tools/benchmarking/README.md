@@ -45,6 +45,7 @@ and the preset's, and everything may be said:
     ... run suites/matmul/suite.json --contenders gfortran-O0 --minimum-milliseconds 50
     ... run suites/matmul/suite.json --preset full --time-limit 300
     ... run suites/matmul/suite.json --preset accuracy
+    ... run suites/matmul/suite.json --sets ladder --reference gfortran-loops
 
 `--help` lists the options. A run given a limit of time starts no
 further case once it is used up, and what it has by then is written as
@@ -67,6 +68,7 @@ whose compiler is not there fails to build, and the run says so.
 |---|---|
 | `gfortran` | `matmul.f90` by the reference compiler at `-O3 -march=native`, a product and its sum kept apart: the reference |
 | `gfortran-O0` | the same without optimization |
+| `gfortran-loops` | the same as the textbook's loops alone, in line at every size and one element at a time: slow, and of strict arithmetic's bits throughout |
 | `fortrania-strict` | the runtime's kernel through a context, [`shims/kernel`](suites/matmul/shims/kernel/KernelShim.cs), in strict arithmetic |
 | `fortrania-normal`, `-high`, `-higher`, `-highest` | the same in fused arithmetic, at each of its levels |
 | `exact` | the referee, [`shims/referee`](suites/matmul/shims/referee/RefereeShim.cs): each sum worked out with nothing rounded, and rounded once |
@@ -91,6 +93,27 @@ most. `~` marks a result of other bits than the reference's, `!` data
 that was not the reference's, `x` a failure. The last line is the
 reference against itself, a second copy of it taken as any other
 contender: a difference no larger than that says nothing.
+
+## Reading along a scan
+
+After the table, a run that took scans says what they show:
+
+    Along the scans: a contender's own time of a case over the mean of its times of the cases either side, ...
+      ladder/double, scan 1, nx24x24
+        fortrania-strict: 8x24x24 0.66; 9x24x24 1.35; other bits than gfortran's from 47x24x24
+        gfortran: 11x24x24 1.47; 12x24x24 0.65
+
+- **A time that stands out.** It is the contender's own time, the
+  reference's as any other, set against its times of the cases before
+  and after within one round and the median taken over the rounds;
+  given where it is a quarter more or a fifth less. So what stands out
+  is that contender's, and not the reference's showing through a
+  ratio. Over a whole run a machine's speed moves by more than this
+  looks for, which is why a contender's fastest times of two cases are
+  not set side by side.
+- **Where the bits change.** From which case a contender's result stops
+  having the reference's bits, and from which it has them again: where
+  either of the two changes the order or the rounding of its sums.
 
 ## Reading how near
 

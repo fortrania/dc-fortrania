@@ -32,6 +32,20 @@
       },
       "league": "textbook"
     },
+    // The textbook's loops and nothing more: the product written in line
+    // at every size, a product and its sum kept apart, one element at a
+    // time. Slow, and of a time that follows the sizes with no step in
+    // it, so a yardstick for where another's time has one; and of
+    // strict arithmetic's bits at every size.
+    "gfortran-loops": {
+      "command": "shims/fortran/matmul-gfortran-loops",
+      "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y" },
+      "build": {
+        "command": "gfortran",
+        "arguments": [ "-O2", "-fno-tree-vectorize", "-fno-tree-slp-vectorize", "-ffp-contract=off", "-finline-matmul-limit=2147483647", "-o", "shims/fortran/matmul-gfortran-loops", "shims/fortran/matmul.f90" ]
+      },
+      "league": "textbook"
+    },
     // The runtime's kernel, called through a context as translated code
     // calls it, in strict arithmetic: the textbook's order and rounding.
     "fortrania-strict": {
