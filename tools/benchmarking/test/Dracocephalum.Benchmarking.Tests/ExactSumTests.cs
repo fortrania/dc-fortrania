@@ -138,6 +138,17 @@ public class ExactSumTests
     }
 
     [Fact]
+    public void Multiply_OfSections_ShouldBeTheProductOfTheValuesHoweverTheyLie()
+    {
+        // Act
+        var whole = RefereeShim.Multiply(new ShimCase("double", "wide", "lehmer", 9, 0, [3, 2, 4]));
+        var sections = RefereeShim.Multiply(new ShimCase("double", "wide", "lehmer", 9, 0, [3, 2, 4, -2, 3, 5]));
+
+        // Assert
+        sections.ShouldBe(whole);
+    }
+
+    [Fact]
     public void Multiply_OfSingles_ShouldRoundTheDataFirstAndGiveSingles()
     {
         // Arrange

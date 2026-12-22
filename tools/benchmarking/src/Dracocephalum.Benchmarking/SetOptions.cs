@@ -21,6 +21,15 @@ internal sealed class SetOptions
     /// <summary>Gets the seed of the first case; each case after takes the next.</summary>
     public long Seed { get; init; } = 1;
 
+    /// <summary>
+    /// Gets how the parameters of a case stand together in its name: so
+    /// many, then so many, each group parted from the next by a colon
+    /// where the parameters of a group have an <c>x</c> between them,
+    /// as <c>3x4x5:2x-1x8</c> for groups of three. Whatever the groups
+    /// leave over is a last group; with none given, a name is one group.
+    /// </summary>
+    public IReadOnlyList<int> NameGroups { get; init; } = [];
+
     /// <summary>Gets the cases written out, each its parameters.</summary>
     public IReadOnlyList<IReadOnlyList<long>> Cases { get; init; } = [];
 

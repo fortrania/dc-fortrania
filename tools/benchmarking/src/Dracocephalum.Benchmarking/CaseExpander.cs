@@ -40,8 +40,8 @@ internal static class CaseExpander
         {
             foreach (var type in set.Types)
             {
-                var id = string.Create(CultureInfo.InvariantCulture, $"{name}/{type}/{string.Join('x', each)}");
-                var of = scan == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{name}/{type}, scan {scan}, {string.Join('x', set.Scans[scan - 1].Parameters)}");
+                var id = string.Create(CultureInfo.InvariantCulture, $"{name}/{type}/{FormatParameters(each.Select(value => value.ToString(CultureInfo.InvariantCulture)), set.NameGroups)}");
+                var of = scan == 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{name}/{type}, scan {scan}, {FormatParameters(set.Scans[scan - 1].Parameters, set.NameGroups)}");
                 cases.Add(new BenchmarkCase(id, name, type, set.Kind, set.Generator, seed, each, set.Measure, of, position));
             }
 
@@ -51,6 +51,32 @@ internal static class CaseExpander
         }
 
         return cases;
+    }
+
+    // Parameters as a case's name has them: those of a group with an x
+    // between them, and a colon between groups.
+    private static string FormatParameters(IEnumerable<string> parameters, IReadOnlyList<int> groups)
+    {
+        var all = parameters.ToArray();
+        var parts = new List<string>();
+        var taken = 0;
+        foreach (var size in groups)
+        {
+            if (size <= 0 || taken >= all.Length)
+            {
+                break;
+            }
+
+            parts.Add(string.Join('x', all.Skip(taken).Take(size)));
+            taken += size;
+        }
+
+        if (taken < all.Length)
+        {
+            parts.Add(string.Join('x', all.Skip(taken)));
+        }
+
+        return string.Join(':', parts);
     }
 
     private static long ReadParameter(string set, string parameter, long value)

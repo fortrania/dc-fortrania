@@ -21,9 +21,11 @@ internal static class RefereeShim
     /// <exception cref="ShimException">The case is not one the referee has.</exception>
     internal static IReadOnlyList<double> Multiply(ShimCase asked)
     {
-        if (asked.Parameters.Count != 3)
+        // Six sizes say how the matrices lie in their arrays, which changes
+        // no value of them: the referee works on the values.
+        if (asked.Parameters.Count is not (3 or 6))
         {
-            throw new ShimException("the case is not of three sizes");
+            throw new ShimException("the case is not of three sizes or of six");
         }
 
         if (asked.Kind is not ("uniform" or "wide"))
