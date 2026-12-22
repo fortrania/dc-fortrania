@@ -111,6 +111,14 @@ less a half; the kind `wide` takes a second value for a power of two
 from the minus 20th to the 20th. The first matrix is made first, a
 column after another, then the second.
 
+**A shim written in C# refers to the driver** and is its data and the
+thing it times, no more: `Shim.Run` speaks the lines, `Shim.TimeFastestBatch`
+times, and `LehmerGenerator` and `BitChecksum` are the generator and the
+checksums. [`KernelShim`](suites/matmul/shims/kernel/KernelShim.cs) is
+one. A shim in another language writes its own of each, as
+[`matmul.f90`](suites/matmul/shims/fortran/matmul.f90) does, and the
+checksum of its data says whether they are the same.
+
 ## Adding
 
 - **A case or a scan**: a line of a file under a suite's `sets`. A scan
