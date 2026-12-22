@@ -18,6 +18,19 @@ internal static class SuiteLoader
             : throw new BenchmarkException($"The suite's reference is '{suite.Reference}', which is none of its contenders: {file}");
     }
 
+    /// <summary>Reads what a suite's local file gives, the file of the suite's name with <c>.local</c> before its ending.</summary>
+    /// <param name="suiteFile">The suite's file.</param>
+    /// <param name="cancellationToken">Stops the reading.</param>
+    /// <returns>The local file's values by name; none where there is no such file, which is so on most machines.</returns>
+    /// <exception cref="BenchmarkException">The file is there and cannot be followed.</exception>
+    public static async Task<IReadOnlyDictionary<string, string>> ReadLocalVariablesAsync(string suiteFile, CancellationToken cancellationToken)
+    {
+        var file = Path.ChangeExtension(Path.GetFullPath(suiteFile), ".local" + Path.GetExtension(suiteFile));
+        return File.Exists(file)
+            ? (await ReadAsync<LocalOptions>(file, "suite's local file", cancellationToken).ConfigureAwait(false)).Variables
+            : new Dictionary<string, string>();
+    }
+
     /// <summary>Reads the cases of sets, in the order the sets are named.</summary>
     /// <param name="suiteFile">The suite's file, beside which the folder <c>sets</c> is.</param>
     /// <param name="sets">The sets' names.</param>

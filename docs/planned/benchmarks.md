@@ -185,6 +185,28 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
   matrix by one vector whose rows lie apart takes the kernel two and
   a half to three times its time of the whole, which the plan of the
   kernel has already.
+- **The second compiler and three libraries are contenders**, where a
+  machine has them. Built: the Fortran shim's product is three lines
+  included from one folder or another, the language's or a library's
+  routine, so every such contender is still the one file; and what a
+  machine has is a name in braces, of a local file the repository
+  ignores. Their first runs, on one machine that was not quiet:
+  - **Rows that lie apart cost the libraries nothing to speak of at
+    100 and 256 a side**, where the compiler brings them together
+    before the call: they and the kernel take a twentieth to a tenth
+    of the reference compiler's time there.
+  - **The second compiler's own product is the slowest of all on any
+    section**, eight to ten times the reference compiler's time on a
+    block of a taller array, where on whole arrays it is level.
+  - **A matrix by one vector whose rows lie apart**, the kernel's weak
+    case, is the libraries' worse one: two and a half to six times
+    the reference compiler's time, where the kernel takes about its
+    time.
+  - **The checksums found two faults of the harness's own**: the
+    second compiler, left to round as it likes, made other data of the
+    same seed, and its shim is now built to round as written; and a
+    section of 256 rows it brings together on the stack ended the
+    program, and goes to the heap.
 - **`large`**, and **`accuracy`**.
 - **A scan is one line**: each size is given or follows the range.
 
@@ -253,6 +275,9 @@ a suite of this driver's or a part beside it, is not decided.
 1. A contender built only where its sources changed.
 2. The kinds of data for nearness that the driver makes, and the
    report by condition number.
-3. The second compiler and the libraries, by `gemm.f90`.
+3. A build of the BLIS library that has no cost of its own to every
+   call, which the one at hand has: a third of a millisecond and more,
+   whatever the sizes. Until then its times of small products say
+   nothing of the library.
 4. Runs kept and compared; tables for the design.
 5. The workflow.

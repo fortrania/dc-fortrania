@@ -22,7 +22,12 @@ internal static class SuiteRun
     {
         var suiteFile = Path.GetFullPath(options.SuiteFile);
         var folder = Path.GetDirectoryName(suiteFile) ?? Directory.GetCurrentDirectory();
-        var suite = await SuiteLoader.ReadSuiteAsync(suiteFile, cancellationToken).ConfigureAwait(false);
+        var written = await SuiteLoader.ReadSuiteAsync(suiteFile, cancellationToken).ConfigureAwait(false);
+
+        // What this machine has is put into the contenders, and one that
+        // names what it has not is left out of the run, which says so.
+        var variables = await SuiteLoader.ReadLocalVariablesAsync(suiteFile, cancellationToken).ConfigureAwait(false);
+        var (suite, missing) = ContenderResolver.Resolve(written, variables, Environment.GetEnvironmentVariable);
         var presetName = options.Preset ?? suite.Preset;
         if (!suite.Presets.TryGetValue(presetName, out var preset))
         {
@@ -30,12 +35,22 @@ internal static class SuiteRun
         }
 
         var reference = options.Reference ?? suite.Reference;
+        if (missing.TryGetValue(reference, out var wanted))
+        {
+            throw new BenchmarkException($"The reference '{reference}' names what this machine has not: {wanted}. The suite's local file gives it, or an environment variable of the name.");
+        }
+
+        foreach (var (name, unknown) in missing.Where(one => (options.Contenders ?? preset.Contenders)?.Contains(one.Key, StringComparer.Ordinal) ?? true))
+        {
+            await output.WriteLineAsync($"{name} is left out: this machine has not {unknown}.").ConfigureAwait(false);
+        }
+
         if (!suite.Contenders.ContainsKey(reference) || reference == suite.Referee)
         {
             throw new BenchmarkException($"The reference is to be one of the suite's contenders and not its referee, and '{reference}' is not; the suite has: {string.Join(", ", suite.Contenders.Keys)}");
         }
 
-        var chosen = ChooseContenders(suite, reference, options.Contenders ?? preset.Contenders);
+        var chosen = ChooseContenders(suite, missing, reference, options.Contenders ?? preset.Contenders);
         var cases = await SuiteLoader.ReadCasesAsync(suiteFile, options.Sets ?? preset.Sets, cancellationToken).ConfigureAwait(false);
         if (options.CaseFilter is { } filter)
         {
@@ -175,7 +190,7 @@ internal static class SuiteRun
 
     // The reference and whichever others are asked for, in the order the
     // suite's file has them.
-    private static List<KeyValuePair<string, SuiteOptions.ContenderOptions>> ChooseContenders(SuiteOptions suite, string reference, IReadOnlyList<string>? asked)
+    private static List<KeyValuePair<string, SuiteOptions.ContenderOptions>> ChooseContenders(SuiteOptions suite, IReadOnlyDictionary<string, string> missing, string reference, IReadOnlyList<string>? asked)
     {
         if (asked is null)
         {
@@ -184,7 +199,7 @@ internal static class SuiteRun
 
         foreach (var name in asked)
         {
-            if (!suite.Contenders.ContainsKey(name))
+            if (!suite.Contenders.ContainsKey(name) && !missing.ContainsKey(name))
             {
                 throw new BenchmarkException($"The suite has no contender '{name}'; it has: {string.Join(", ", suite.Contenders.Keys)}");
             }

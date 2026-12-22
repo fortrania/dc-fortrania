@@ -7,7 +7,10 @@
 ! and how many rows more the first matrix's array has: MATMUL is then
 ! given the sections, as a program gives them. Every contender that is a Fortran
 ! compiler, a translator, or a compiler told to hand MATMUL to a library
-! is this one file built its way.
+! is this one file built its way; and so is every library of linear
+! algebra, for which the product is taken from another folder: the
+! product itself is three lines that are included, the language's from
+! the folder matmul and a library's routine from the folder gemm.
 !
 ! It is written in what Fortran 90 has and little more, so that it is
 ! built by all of them: no arguments of the command line, no stream
@@ -29,11 +32,18 @@ program matmul_shim
   ! How many batches of repetitions a case is timed in.
   integer, parameter :: batches = 5
 
+  ! How many steps of the clock a batch is to take at the least. One
+  ! compiler's clock steps by a tenth of a microsecond and another's by
+  ! a millisecond: a batch of fewer steps is timed to within one of
+  ! them and no nearer.
+  integer(i8), parameter :: fewest_steps = 20
+
   character(len=512) :: line
   character(len=32) :: word, type_name, kind_name, generator
   integer :: number, count, status
-  integer(i8) :: seed, minimum, sizes(6)
+  integer(i8) :: seed, minimum, sizes(6), step
 
+  step = measure_step()
   write (*, '(a)') 'ready lehmer'
   do
     read (*, '(a)', iostat=status) line
@@ -115,6 +125,17 @@ contains
     second = mod(mod(second * 127_i8 + upper, modulus) * 127_i8 + lower, modulus)
   end subroutine take
 
+  ! How far the clock steps, in nanoseconds: it is read until it moves.
+  function measure_step() result(nanoseconds)
+    integer(i8) :: nanoseconds, first, next, rate
+    call system_clock(first, rate)
+    do
+      call system_clock(next)
+      if (next /= first) exit
+    end do
+    nanoseconds = max(elapsed(first, next, rate), 1_i8)
+  end function measure_step
+
   ! How long the repetitions took, in nanoseconds, of the clock's counts.
   function elapsed(from, to, rate) result(nanoseconds)
     integer(i8), intent(in) :: from, to, rate
@@ -155,6 +176,7 @@ contains
     integer(i8) :: state, from, to, rate, repetitions, turn, best, of_data(2), of_result(2)
     integer :: i, j, batch, lf, ll, ls, rf, rl, rs
     logical :: whole
+    include 'product_declarations.inc'
 
     ! The arrays the matrices are sections of: the first with its rows
     ! so far apart and so many more, the second with its rows so far
@@ -192,18 +214,15 @@ contains
     end do
 
     if (gives_values) then
-      if (whole) then
-        c = matmul(a, b)
-      else
-        c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
-      end if
+      include 'product_double.inc'
       call give(number, real(c, dp), rows, columns)
       deallocate (a, b, c)
       return
     end if
 
     ! Twice as many repetitions each time, until a batch of them takes a
-    ! fifth of what was asked; then four batches more, and the fastest of
+    ! fifth of what was asked and twenty steps of the clock; then four
+    ! batches more, and the fastest of
     ! the five is what is given: a batch the system took time from is
     ! slower, never faster. An element of each product is read, so that
     ! none is a product nobody looks at.
@@ -212,26 +231,18 @@ contains
     do
       call system_clock(from, rate)
       do turn = 1, repetitions
-        if (whole) then
-          c = matmul(a, b)
-        else
-          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
-        end if
+        include 'product_double.inc'
         sink = sink + c(1, 1)
       end do
       call system_clock(to)
       best = elapsed(from, to, rate)
-      if (best * batches >= minimum) exit
+      if (best * batches >= minimum .and. best >= fewest_steps * step) exit
       repetitions = repetitions * 2
     end do
     do batch = 2, batches
       call system_clock(from, rate)
       do turn = 1, repetitions
-        if (whole) then
-          c = matmul(a, b)
-        else
-          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
-        end if
+        include 'product_double.inc'
         sink = sink + c(1, 1)
       end do
       call system_clock(to)
@@ -259,6 +270,7 @@ contains
     integer(i8) :: state, from, to, rate, repetitions, turn, best, of_data(2), of_result(2)
     integer :: i, j, batch, lf, ll, ls, rf, rl, rs
     logical :: whole
+    include 'product_declarations.inc'
 
     ! The arrays the matrices are sections of: the first with its rows
     ! so far apart and so many more, the second with its rows so far
@@ -296,11 +308,7 @@ contains
     end do
 
     if (gives_values) then
-      if (whole) then
-        c = matmul(a, b)
-      else
-        c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
-      end if
+      include 'product_single.inc'
       call give(number, real(c, dp), rows, columns)
       deallocate (a, b, c)
       return
@@ -311,26 +319,18 @@ contains
     do
       call system_clock(from, rate)
       do turn = 1, repetitions
-        if (whole) then
-          c = matmul(a, b)
-        else
-          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
-        end if
+        include 'product_single.inc'
         sink = sink + c(1, 1)
       end do
       call system_clock(to)
       best = elapsed(from, to, rate)
-      if (best * batches >= minimum) exit
+      if (best * batches >= minimum .and. best >= fewest_steps * step) exit
       repetitions = repetitions * 2
     end do
     do batch = 2, batches
       call system_clock(from, rate)
       do turn = 1, repetitions
-        if (whole) then
-          c = matmul(a, b)
-        else
-          c = matmul(a(lf:ll:ls, :), b(rf:rl:rs, :))
-        end if
+        include 'product_single.inc'
         sink = sink + c(1, 1)
       end do
       call system_clock(to)

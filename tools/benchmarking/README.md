@@ -63,6 +63,17 @@ the suite `matmul` that are built of
 [`matmul.f90`](suites/matmul/shims/fortran/matmul.f90). A contender
 whose compiler is not there fails to build, and the run says so.
 
+**What a suite cannot say for every machine is a name in braces**, as
+`{blis}` for where a library is: its value is the suite's local file's,
+`suite.local.json` beside `suite.json`, or an environment variable's
+of the name. The repository ignores the local file and keeps an
+example of it,
+[`suite.local.example.json`](suites/matmul/suite.local.example.json).
+A contender that names what a machine has not is left out of a run
+there, which says so, and nobody else is stopped by it:
+
+    blis is left out: this machine has not blis.
+
 ## The contenders of `matmul`
 
 | Contender | What it is |
@@ -72,10 +83,27 @@ whose compiler is not there fails to build, and the run says so.
 | `gfortran-loops` | the same as the textbook's loops alone, in line at every size and one element at a time: slow, and of strict arithmetic's bits throughout |
 | `fortrania-strict` | the runtime's kernel through a context, [`shims/kernel`](suites/matmul/shims/kernel/KernelShim.cs), in strict arithmetic |
 | `fortrania-normal`, `-high`, `-higher`, `-highest` | the same in fused arithmetic, at each of its levels |
+| `ifx` | `matmul.f90` by the second compiler, as it is told to be fast with every product and sum rounded as written; wants `{ifx}` |
+| `mkl`, `blis`, `openblas` | a library's routine of the product each, on one thread: the same file with the product taken from [`gemm`](suites/matmul/shims/fortran/gemm/product_double.inc); want `{ifx}`, `{blis}` and `{openblas}` |
 | `exact` | the referee, [`shims/referee`](suites/matmul/shims/referee/RefereeShim.cs): each sum worked out with nothing rounded, and rounded once |
 
 The preset `quick` takes the first two of Fortrania's beside the
-reference; `accuracy` and `full` take them all.
+reference; `accuracy` and `full` take them all; `libraries` and
+`libraries-sections` take the second compiler and the libraries.
+
+Every contender built of Fortran is the one file, and the product in
+it is three lines that are included: the language's `MATMUL` from the
+folder [`matmul`](suites/matmul/shims/fortran/matmul/product_double.inc),
+a library's routine from `gemm`, by which folder the build is given. A
+library's routine is told of a block of a larger array by its leading
+dimension, and of rows that lie apart not at all: those it is handed
+as sections, which the compiler brings together before every call.
+
+A clock steps by what its compiler gives it, a tenth of a microsecond
+for one and a millisecond for another. The shim reads how far its own
+steps and takes no batch of fewer than twenty steps, so a contender of
+a coarse clock takes a tenth of a second and more over a case however
+little is asked of it.
 
 A case of `matmul` is three sizes, rows, columns and products summed,
 as `3x4x5`; or six, as `3x4x5:2x-1x8`: then how far apart the rows of
