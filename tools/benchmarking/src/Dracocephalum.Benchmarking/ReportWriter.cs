@@ -136,6 +136,12 @@ internal static class ReportWriter
 
         output.WriteLine($"{record.Suite}, preset {record.Preset}: each contender's time over that of {record.Reference}, the median of the rounds and their range.");
         output.WriteLine($"{record.Machine.Processor}, {record.Machine.Architecture}, {record.Machine.System}");
+        if (record.MeasuredOn is { Processor: { } processor } on)
+        {
+            var ofCore = on.ProcessorsOfCore.Count > 1 ? $", whose core has {string.Join(" and ", on.ProcessorsOfCore)}" : string.Empty;
+            output.WriteLine($"Every contender on processor {processor}{ofCore}; the driver {(on.IsDriverKeptOff ? "kept off that core" : "wherever the system put it")}.");
+        }
+
         output.WriteLine();
         output.Write("case".PadRight(width));
         output.Write("  " + $"{record.Reference}, ns".PadLeft(16));
@@ -168,6 +174,14 @@ internal static class ReportWriter
         if (hasMarks)
         {
             output.WriteLine("  ~ its result has other bits than the reference's    ! its data was not the reference's    x it failed");
+        }
+
+        var setAside = summaries.Where(summary => summary.Contender != control).GroupBy(summary => summary.Case).Sum(ofCase => ofCase.Max(summary => summary.DisturbedRounds));
+        if (setAside > 0)
+        {
+            output.WriteLine(string.Create(
+                CultureInfo.InvariantCulture,
+                $"  {setAside} rounds of cases were set aside: a contender took {RunSummarizer.DisturbedBy:0.#} times its median of the case and more, which is the machine's doing."));
         }
 
         if (record.HasRunOutOfTime)

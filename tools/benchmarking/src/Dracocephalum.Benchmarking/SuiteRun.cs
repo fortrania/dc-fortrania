@@ -84,6 +84,7 @@ internal static class SuiteRun
         }
 
         var started = timeProvider.GetUtcNow();
+        var measuredOn = MeasuredOn.Anywhere;
         var sessions = new Dictionary<string, IContenderSession>(StringComparer.Ordinal);
         IReadOnlyList<Measurement> measurements = [];
         IReadOnlyList<NearnessMeasurement> nearness = [];
@@ -92,7 +93,21 @@ internal static class SuiteRun
         {
             var core = options.Core ?? suite.Core;
             var caseTimeout = TimeSpan.FromSeconds(Math.Max(1, options.CaseTimeoutSeconds ?? suite.CaseTimeoutSeconds));
-            launcher ??= new ProcessContenderLauncher(folder, core >= 0 && core < Environment.ProcessorCount ? core : null, caseTimeout, timeProvider);
+            if (launcher is null)
+            {
+                // The contenders on one processor, and the driver on none
+                // of that one's core: left where the system puts it, it
+                // may be their neighbour there and share their caches.
+                int? kept = core >= 0 && core < Environment.ProcessorCount ? core : null;
+                if (kept is { } processor)
+                {
+                    var ofCore = CoreTopology.GetProcessorsOfCore(processor);
+                    measuredOn = new MeasuredOn(processor, ofCore, QuietCore.TryKeepDriverOff(ofCore));
+                }
+
+                launcher = new ProcessContenderLauncher(folder, kept, caseTimeout, timeProvider);
+            }
+
             foreach (var (name, contender) in chosen)
             {
                 sessions[name] = await launcher.StartAsync(name, contender, cancellationToken).ConfigureAwait(false);
@@ -141,7 +156,7 @@ internal static class SuiteRun
             }
         }
 
-        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), reference, settings, cases, measurements, hasRunOutOfTime, nearness);
+        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), reference, settings, cases, measurements, hasRunOutOfTime, nearness, measuredOn);
         var results = Path.GetFullPath(options.Results ?? suite.Results, folder);
         Directory.CreateDirectory(results);
         var file = Path.Combine(results, string.Create(CultureInfo.InvariantCulture, $"{suite.Suite}-{presetName}-{started:yyyyMMdd-HHmmss}.json"));

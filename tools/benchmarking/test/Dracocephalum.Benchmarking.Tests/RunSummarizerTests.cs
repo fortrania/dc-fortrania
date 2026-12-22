@@ -7,13 +7,13 @@ public class RunSummarizerTests
     [Fact]
     public void Summarize_ShouldTakeEachRatioWithinItsRoundAndThenTheMedian()
     {
-        // Arrange: the machine is twice as slow in the second round, for both, so the ratio of the round stands.
+        // Arrange: the machine is two fifths slower in the second round, for both, so the ratio of the round stands.
         Measurement[] measurements =
         [
             Measure("a", "reference", 1, 100),
             Measure("a", "other", 1, 150),
-            Measure("a", "reference", 2, 200),
-            Measure("a", "other", 2, 400),
+            Measure("a", "reference", 2, 140),
+            Measure("a", "other", 2, 182),
             Measure("a", "reference", 3, 100),
             Measure("a", "other", 3, 120),
         ];
@@ -24,13 +24,87 @@ public class RunSummarizerTests
         // Assert
         summary.Contender.ShouldBe("other");
         summary.Rounds.ShouldBe(3);
-        summary.Ratio.ShouldBe(1.5);
+        summary.Ratio.ShouldBe(1.3);
         summary.Least.ShouldBe(1.2);
-        summary.Most.ShouldBe(2.0);
+        summary.Most.ShouldBe(1.5);
         summary.NanosecondsEach.ShouldBe(120);
+        summary.DisturbedRounds.ShouldBe(0);
         summary.HasTheReferenceData.ShouldBeTrue();
         summary.HasTheReferenceResult.ShouldBeTrue();
         summary.Failure.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Summarize_WhenAContenderTookFarLongerInOneRound_ShouldSetTheRoundAside()
+    {
+        // Arrange: in the third round the other contender takes three
+        // times its time of the rest and the reference does not, as
+        // something that takes more from the one than from the other
+        // does; the round's ratio is of the machine.
+        Measurement[] measurements =
+        [
+            Measure("a", "reference", 1, 100),
+            Measure("a", "other", 1, 120),
+            Measure("a", "reference", 2, 100),
+            Measure("a", "other", 2, 130),
+            Measure("a", "reference", 3, 100),
+            Measure("a", "other", 3, 390),
+            Measure("a", "reference", 4, 100),
+            Measure("a", "other", 4, 125),
+        ];
+
+        // Act
+        var summary = RunSummarizer.Summarize(measurements, "reference").ShouldHaveSingleItem();
+
+        // Assert
+        summary.DisturbedRounds.ShouldBe(1);
+        summary.Rounds.ShouldBe(3);
+        summary.Most.ShouldBe(1.3);
+        summary.Ratio.ShouldBe(1.25);
+    }
+
+    [Fact]
+    public void Summarize_WhenTheReferenceTookFarLongerInOneRound_ShouldSetTheRoundAsideForEveryContender()
+    {
+        // Arrange
+        Measurement[] measurements =
+        [
+            Measure("a", "reference", 1, 100),
+            Measure("a", "other", 1, 120),
+            Measure("a", "third", 1, 200),
+            Measure("a", "reference", 2, 300),
+            Measure("a", "other", 2, 120),
+            Measure("a", "third", 2, 200),
+            Measure("a", "reference", 3, 100),
+            Measure("a", "other", 3, 120),
+            Measure("a", "third", 3, 200),
+        ];
+
+        // Act
+        var summaries = RunSummarizer.Summarize(measurements, "reference");
+
+        // Assert
+        summaries.ShouldAllBe(summary => summary.DisturbedRounds == 1 && summary.Rounds == 2 && summary.Least == summary.Most);
+    }
+
+    [Fact]
+    public void Summarize_WhenThereAreTooFewRoundsToSayWhichIsOdd_ShouldSetNoneAside()
+    {
+        // Arrange: two rounds, one four times the other: nothing says which of them the machine disturbed.
+        Measurement[] measurements =
+        [
+            Measure("a", "reference", 1, 100),
+            Measure("a", "other", 1, 100),
+            Measure("a", "reference", 2, 100),
+            Measure("a", "other", 2, 400),
+        ];
+
+        // Act
+        var summary = RunSummarizer.Summarize(measurements, "reference").ShouldHaveSingleItem();
+
+        // Assert
+        summary.DisturbedRounds.ShouldBe(0);
+        summary.Rounds.ShouldBe(2);
     }
 
     [Fact]
