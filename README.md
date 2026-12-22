@@ -92,6 +92,12 @@ kernel is what works over many elements at once. What was done to it:
 - **Fused arithmetic by choice, at four levels of nearness**: `Normal`,
   `High`, `Higher` and `Highest`, each an order in which a sum is
   taken, from parts added in turn to every rounding error kept.
+- **Each level has a ceiling on a sum's error, whatever the values and
+  however long the sum**: 135 roundings for `Normal`, 28 for `High`,
+  19 for `Higher` and one for `Highest`, where the textbook's order
+  has as many as the sum has products. [The table by
+  length](docs/design/fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum)
+  is what a level may be chosen by.
 - **Single precision at the highest level is summed in double**,
   which came nearer than keeping the errors in single, and sooner.
 - **One result on every machine tried**, whatever is chosen:

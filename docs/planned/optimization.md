@@ -561,6 +561,17 @@ built, `docs/design/fused-arithmetic.md`. More such are looked for where a
 product waits on its arithmetic and not on memory, which is where an
 order can be both.
 
+Each level's ceiling, the longest chain of a sum in its order, is built
+and tabled, `docs/design/fused-arithmetic.md`. Two things follow it:
+
+- **The benchmarks hold every contender to a ceiling.** The referee has
+  the exact sums and can have the sum of the sizes: a run of nearness
+  then says each contender's error in half units of the sizes, beside
+  the level's ceiling, and a kernel past its own fails the run.
+- **A program asks for a ceiling and is given the level.** The chain is
+  inside the runtime; a way to ask it from outside, or to choose a
+  level by the roundings a program can bear, waits for a caller.
+
 Every level but `Highest` was faster than libgfortran. Tiers of 8 and 64
 came within a twentieth to a tenth of
 the cascade's error at 1.2 to 1.3 times Normal's time, and nearer with
