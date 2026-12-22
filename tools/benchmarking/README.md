@@ -78,7 +78,7 @@ The preset `quick` takes the first two of Fortrania's beside the
 reference; `accuracy` and `full` take them all.
 
 A case of `matmul` is three sizes, rows, columns and products summed,
-as `3x4x5`; or six, as `3x4x5x2x-1x8`: then how far apart the rows of
+as `3x4x5`; or six, as `3x4x5:2x-1x8`: then how far apart the rows of
 the first matrix lie in the array it is a section of, and those of the
 second in its own, backwards where below zero, and how many rows more
 the first matrix's array has. Each shim makes the arrays and gives
@@ -211,7 +211,9 @@ checksum of its data says whether they are the same.
 
 - **A case or a scan**: a line of a file under a suite's `sets`. A scan
   gives a case for every value of its range; a parameter is a number,
-  or `n` where it follows the range.
+  or `n` where it follows the range. A set whose parameters are of
+  several kinds says how many stand together, `"nameGroups": [ 3 ]`,
+  and a case's name then has a colon between the groups.
 - **A contender**: an entry of `suite.json`, with the command that
   builds its shim and what it is run with. One built of a source that
   is there already is its flags and nothing more.

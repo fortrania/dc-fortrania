@@ -10,6 +10,7 @@
   // the second, and of both; and the rows backwards, of the first and
   // of both. Cases of one way of lying work on the same values as those
   // of another only where they stand in the same place of their line.
+  "nameGroups": [ 3 ],
   "generator": "lehmer",
   "kind": "uniform",
   "types": [ "double" ],

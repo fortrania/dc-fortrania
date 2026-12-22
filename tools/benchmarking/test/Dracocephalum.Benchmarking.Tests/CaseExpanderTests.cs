@@ -61,6 +61,41 @@ public class CaseExpanderTests
         cases.Select(@case => @case.Scan).ShouldBe([null, "odd/double, scan 1, nx2"]);
     }
 
+    [Fact]
+    public void Expand_WhenTheSetGroupsItsParameters_ShouldPartTheGroupsInACasesName()
+    {
+        // Arrange: three sizes, and then how the matrices lie.
+        var set = new SetOptions
+        {
+            Generator = "lehmer",
+            Kind = "uniform",
+            NameGroups = [3],
+            Cases = [[3, 4, 5, 2, -1, 8], [3, 4, 5]],
+            Scans = [new SetOptions.ScanOptions { Parameters = ["n", "4", "n", "2", "1", "0"], From = 7, To = 7 }],
+        };
+
+        // Act
+        var cases = CaseExpander.Expand("sections", set);
+
+        // Assert: a case of one group alone has no colon, and a scan is named as its cases are.
+        cases.Select(@case => @case.Id).ShouldBe(["sections/double/3x4x5:2x-1x8", "sections/double/3x4x5", "sections/double/7x4x7:2x1x0"]);
+        cases[2].Scan.ShouldBe("sections/double, scan 1, nx4xn:2x1x0");
+    }
+
+    [Theory]
+    [InlineData(new[] { 2, 2 }, "1x2:3x4:5")]
+    [InlineData(new[] { 9 }, "1x2x3x4x5")]
+    [InlineData(new[] { 1, 0, 3 }, "1:2x3x4x5")]
+    [InlineData(new int[0], "1x2x3x4x5")]
+    public void Expand_ShouldNameWhatTheGroupsLeaveOverAsALastGroup(int[] groups, string expected)
+    {
+        // Arrange
+        var set = new SetOptions { Generator = "lehmer", Kind = "uniform", NameGroups = groups, Cases = [[1, 2, 3, 4, 5]] };
+
+        // Act & Assert
+        CaseExpander.Expand("set", set).ShouldHaveSingleItem().Id.ShouldBe("set/double/" + expected);
+    }
+
     [Theory]
     [InlineData("n", 0)]
     [InlineData("n", -1)]
