@@ -1,0 +1,107 @@
+# benchmarking
+
+Sets programs against each other, in turn, and says how each stands to
+one of them: whatever they are written in.
+
+| | |
+|---|---|
+| Category | `tools/` |
+| Kind | tool |
+| Solution | `Dracocephalum.Benchmarking.slnx` |
+| Projects | `src/Dracocephalum.Benchmarking`, `test/Dracocephalum.Benchmarking.Tests` |
+
+## What it does
+
+A **suite** is one subject, a folder under [`suites`](suites): its
+`suite.json` names the **contenders**, each a small program, a **shim**,
+that takes cases and gives their times; the folder `sets` holds the
+**cases** as data; and a **preset** says how a run is taken. The driver
+knows nothing of what a case is. It builds and starts each shim, has
+every one take each case once a round, in an order drawn afresh and on
+one processor, and gives each contender's time over the reference's,
+round by round. [`docs/planned/benchmarks.md`](../../docs/planned/benchmarks.md)
+has the design and what of it is still to build.
+
+It is named for no product of this repository, as it is none's: it goes
+with the kernel to the kernel's own repository. It stands beside
+[`benchmarks`](../benchmarks/README.md), which sets ways of writing one
+thing against each other inside one process of the platform.
+
+## Run it
+
+    dotnet build Dracocephalum.Benchmarking.slnx --nologo -v:q
+    dotnet test  Dracocephalum.Benchmarking.slnx
+
+From this folder, in `Release`:
+
+    dotnet run -c Release --project src/Dracocephalum.Benchmarking -- run suites/matmul/suite.json
+
+That takes the suite's own preset, `quick`: a dozen cases in a few
+seconds. Whatever the command line does not say is the suite's file's
+and the preset's, and everything may be said:
+
+    ... run suites/matmul/suite.json --preset full
+    ... run suites/matmul/suite.json --sets ladder --cases double/ --rounds 3
+    ... run suites/matmul/suite.json --contenders gfortran-O0 --minimum-milliseconds 50
+    ... run suites/matmul/suite.json --preset full --time-limit 300
+
+`--help` lists the options. A run given a limit of time starts no
+further case once it is used up, and what it has by then is written as
+any run is; a contender that takes longer over one case than
+`--case-timeout` allows, 300 seconds unless given, has failed the case.
+A run is written to `results/`, which the
+repository ignores: runs and the runs kept to compare against stay on
+the machine.
+
+## What it needs
+
+The reference compiler, `gfortran`, on the path, for the contenders of
+the suite `matmul` that are built of
+[`matmul.f90`](suites/matmul/shims/fortran/matmul.f90). A contender
+whose compiler is not there fails to build, and the run says so.
+
+## Reading a run
+
+    case                    gfortran, ns        gfortran-O0
+    quick/double/3x3x3              57.8   6.34 [6.15-6.52]~
+
+The reference's fastest time of the case, then each contender's time
+over the reference's: the median of the rounds, and the least and the
+most. `~` marks a result of other bits than the reference's, `!` data
+that was not the reference's, `x` a failure. The last line is the
+reference against itself, a second copy of it taken as any other
+contender: a difference no larger than that says nothing.
+
+## A shim
+
+A shim says `ready` and the generators it has, then answers each line
+that asks a case:
+
+    ready lehmer
+    case 1 double uniform lehmer 7 5000000 3 3 4 5
+    result 1 6014200 65536 1026820273.1812149003 505491099.301042205
+
+A case is its number, its type, the kind of its data, the generator and
+the seed, how many nanoseconds to keep repeating it at the least, how
+many parameters, and the parameters. A result is the number, the
+nanoseconds of the fastest batch of repetitions, how many repetitions
+that was, a checksum of the data and one of the result. `error`, the
+number and a reason says a case could not be taken, and `quit` ends the
+shim. `ShimProtocol` is the definition.
+
+The generator `lehmer` is 48,271 times the last value modulo two to the
+31st less one, started from the seed: every language works it out alike,
+as no product of it leaves 64 bits. A value is that over the modulus,
+less a half; the kind `wide` takes a second value for a power of two
+from the minus 20th to the 20th. The first matrix is made first, a
+column after another, then the second.
+
+## Adding
+
+- **A case or a scan**: a line of a file under a suite's `sets`. A scan
+  gives a case for every value of its range; a parameter is a number,
+  or `n` where it follows the range.
+- **A contender**: an entry of `suite.json`, with the command that
+  builds its shim and what it is run with. One built of a source that
+  is there already is its flags and nothing more.
+- **A suite**: a folder under `suites` with a `suite.json`.

@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Dracocephalum.Benchmarking/Dracocephalum.Benchmarking.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/Dracocephalum.Benchmarking.Tests/Dracocephalum.Benchmarking.Tests.csproj" />
+  </Folder>
+</Solution>

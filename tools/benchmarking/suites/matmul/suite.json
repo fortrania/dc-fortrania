@@ -1,0 +1,40 @@
+{
+  // The product of two matrices, MATMUL, by whatever gives it.
+  "suite": "matmul",
+  "reference": "gfortran",
+  "results": "../../results",
+  "preset": "quick",
+  "contenders": {
+    // The reference compiler as it is told to be fast, by its own
+    // routine, with a product and its sum kept apart: the only
+    // contender that keeps the textbook's order and rounding at every
+    // size.
+    "gfortran": {
+      "command": "shims/fortran/matmul-gfortran",
+      // Its console is buffered where it is no terminal, and a shim's
+      // answer would wait in the buffer.
+      "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y" },
+      "build": {
+        "command": "gfortran",
+        "arguments": [ "-O3", "-march=native", "-ffp-contract=off", "-o", "shims/fortran/matmul-gfortran", "shims/fortran/matmul.f90" ]
+      },
+      "league": "textbook"
+    },
+    // The same without optimization, which is what a translation's
+    // results are set against for their bits.
+    "gfortran-O0": {
+      "command": "shims/fortran/matmul-gfortran-O0",
+      "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y" },
+      "build": {
+        "command": "gfortran",
+        "arguments": [ "-O0", "-o", "shims/fortran/matmul-gfortran-O0", "shims/fortran/matmul.f90" ]
+      },
+      "league": "textbook"
+    }
+  },
+  "presets": {
+    // After a change: well under a minute.
+    "quick": { "sets": [ "quick" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "full": { "sets": [ "quick", "ladder", "families" ], "rounds": 9, "minimumRounds": 5, "minimumMilliseconds": 50, "settleWithin": 0.02 }
+  }
+}
