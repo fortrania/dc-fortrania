@@ -76,5 +76,56 @@ internal static class ShimProtocol
         throw new BenchmarkException($"A shim answers the case {number} with '{Result} {number}', nanoseconds, repetitions and two checksums, or with '{Error} {number}' and a reason; this one said: {line}");
     }
 
-    private static string[] Split(string line) => line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    /// <summary>Writes the line a shim says when it has started.</summary>
+    /// <param name="generators">The generators the shim has.</param>
+    /// <returns>The line, without its end.</returns>
+    public static string FormatReady(IReadOnlyList<string> generators) =>
+        generators.Count == 0 ? Ready : $"{Ready} {string.Join(' ', generators)}";
+
+    /// <summary>Reads the line that asks a shim for a case.</summary>
+    /// <param name="line">The line.</param>
+    /// <param name="number">The number the answer is to carry: the line's, or none where it has none.</param>
+    /// <returns>The case, or <see langword="null"/> where the line asks none.</returns>
+    public static ShimCase? TryParseCase(string line, out int number)
+    {
+        var words = Split(line);
+        number = words.Length > 1 && int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out var given) ? given : 0;
+        if (words.Length < 8
+            || words[0] != Case
+            || !long.TryParse(words[5], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed)
+            || !long.TryParse(words[6], NumberStyles.None, CultureInfo.InvariantCulture, out var minimum)
+            || !int.TryParse(words[7], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+            || words.Length != 8 + count)
+        {
+            return null;
+        }
+
+        var parameters = new long[count];
+        for (var index = 0; index < count; index++)
+        {
+            if (!long.TryParse(words[8 + index], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out parameters[index]))
+            {
+                return null;
+            }
+        }
+
+        return new ShimCase(words[2], words[3], words[4], seed, minimum, parameters);
+    }
+
+    /// <summary>Writes a shim's answer to a case it took.</summary>
+    /// <param name="number">The number the case was asked under.</param>
+    /// <param name="result">What the shim gives of it.</param>
+    /// <returns>The line, without its end.</returns>
+    public static string FormatResult(int number, ShimResult result) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Result} {number} {result.Nanoseconds} {result.Repetitions} {result.InputChecksum} {result.ResultChecksum}");
+
+    /// <summary>Writes a shim's answer to a case it could not take.</summary>
+    /// <param name="number">The number the case was asked under.</param>
+    /// <param name="reason">Why, in a line.</param>
+    /// <returns>The line, without its end.</returns>
+    public static string FormatError(int number, string reason) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Error} {number} {reason.ReplaceLineEndings(" ")}");
+
+    private static string[] Split(string line) =>
+ line.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }

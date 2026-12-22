@@ -55,7 +55,7 @@ public class KernelShimTests
     [InlineData("case 4 double uniform other 1 1 3 3 3 3", "generator")]
     [InlineData("case 4 double odd lehmer 1 1 3 3 3 3", "kind of data")]
     [InlineData("case 4 quad uniform lehmer 1 1 3 3 3 3", "type")]
-    [InlineData("case 4 double uniform lehmer 1 1 2 3 3", "no case of three sizes")]
+    [InlineData("case 4 double uniform lehmer 1 1 2 3 3", "not of three sizes")]
     public void Run_OfALineItCannotTake_ShouldAnswerWithAnErrorAndGoOn(string line, string reason)
     {
         // Arrange
