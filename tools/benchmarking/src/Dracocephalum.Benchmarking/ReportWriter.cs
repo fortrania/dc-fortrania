@@ -52,6 +52,11 @@ internal static class ReportWriter
             output.WriteLine("  ~ its result has other bits than the reference's    ! its data was not the reference's    x it failed");
         }
 
+        if (record.HasRunOutOfTime)
+        {
+            output.WriteLine("  The run's time ran out before its rounds did: the later cases have fewer rounds, or none.");
+        }
+
         WriteControl(output, [.. summaries.Where(summary => summary.Contender == control && summary.Rounds > 0)], record.Reference);
         foreach (var failure in summaries.Where(summary => summary.Failure is not null))
         {

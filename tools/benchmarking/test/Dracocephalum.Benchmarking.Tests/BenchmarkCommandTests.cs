@@ -27,6 +27,8 @@ public class BenchmarkCommandTests
         options.Results.ShouldBeNull();
         options.OrderSeed.ShouldBeNull();
         options.Core.ShouldBeNull();
+        options.TimeLimitSeconds.ShouldBeNull();
+        options.CaseTimeoutSeconds.ShouldBeNull();
         options.ShouldBuild.ShouldBeTrue();
     }
 
@@ -41,7 +43,7 @@ public class BenchmarkCommandTests
             [
                 "run", "suite.json", "--preset", "full", "--sets", "quick, ladder", "--contenders", "one,two", "--cases", "double/8x",
                 "--rounds", "4", "--minimum-milliseconds", "30", "--settle-within", "0.02", "--results", "kept", "--order-seed", "9",
-                "--build", "never", "--core", "5",
+                "--build", "never", "--core", "5", "--time-limit", "90", "--case-timeout", "20",
             ],
             root,
             out var mistake);
@@ -59,6 +61,8 @@ public class BenchmarkCommandTests
         options.Results.ShouldBe(Path.Combine(root, "kept"));
         options.OrderSeed.ShouldBe(9);
         options.Core.ShouldBe(5);
+        options.TimeLimitSeconds.ShouldBe(90);
+        options.CaseTimeoutSeconds.ShouldBe(20);
         options.ShouldBuild.ShouldBeFalse();
     }
 
@@ -84,6 +88,8 @@ public class BenchmarkCommandTests
     [InlineData("run", "suite.json", "--settle-within", "-0.1")]
     [InlineData("run", "suite.json", "--build", "sometimes")]
     [InlineData("run", "suite.json", "--core", "-2")]
+    [InlineData("run", "suite.json", "--time-limit", "0")]
+    [InlineData("run", "suite.json", "--case-timeout", "soon")]
     public void TryReadRunOptions_WhenTheLineCannotBeFollowed_ShouldSayWhy(params string[] arguments)
     {
         // Act

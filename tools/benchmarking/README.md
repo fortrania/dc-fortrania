@@ -43,8 +43,13 @@ and the preset's, and everything may be said:
     ... run suites/matmul/suite.json --preset full
     ... run suites/matmul/suite.json --sets ladder --cases double/ --rounds 3
     ... run suites/matmul/suite.json --contenders gfortran-O0 --minimum-milliseconds 50
+    ... run suites/matmul/suite.json --preset full --time-limit 300
 
-`--help` lists the options. A run is written to `results/`, which the
+`--help` lists the options. A run given a limit of time starts no
+further case once it is used up, and what it has by then is written as
+any run is; a contender that takes longer over one case than
+`--case-timeout` allows, 300 seconds unless given, has failed the case.
+A run is written to `results/`, which the
 repository ignores: runs and the runs kept to compare against stay on
 the machine.
 

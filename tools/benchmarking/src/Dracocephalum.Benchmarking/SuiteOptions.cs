@@ -27,6 +27,14 @@ internal sealed class SuiteOptions
     /// </summary>
     public int Core { get; init; } = 2;
 
+    /// <summary>
+    /// Gets how many seconds a contender may take over one case beyond
+    /// what it is asked to keep repeating it for, before it is taken to
+    /// have failed the case: making the data of a large case, and one
+    /// repetition of it.
+    /// </summary>
+    public int CaseTimeoutSeconds { get; init; } = 300;
+
     /// <summary>Gets the preset a run takes where it is told none.</summary>
     public string Preset { get; init; } = "quick";
 
@@ -89,5 +97,12 @@ internal sealed class SuiteOptions
         /// may be. Nothing settles at zero, and every round is taken.
         /// </summary>
         public double SettleWithin { get; init; }
+
+        /// <summary>
+        /// Gets how many seconds a run may take before it starts no
+        /// further case; none for as long as it takes. What it has by
+        /// then is written as any run is.
+        /// </summary>
+        public int TimeLimitSeconds { get; init; }
     }
 }

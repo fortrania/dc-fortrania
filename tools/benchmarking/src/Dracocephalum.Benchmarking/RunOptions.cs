@@ -37,6 +37,12 @@ internal sealed class RunOptions
     /// <summary>Gets what the order of the contenders is drawn from, or <see langword="null"/> for one of the clock's.</summary>
     public int? OrderSeed { get; init; }
 
+    /// <summary>Gets how many seconds the run may take before it starts no further case, none for as long as it takes, or <see langword="null"/> for the preset's.</summary>
+    public int? TimeLimitSeconds { get; init; }
+
+    /// <summary>Gets how many seconds a contender may take over one case beyond what it repeats it for, or <see langword="null"/> for the suite's.</summary>
+    public int? CaseTimeoutSeconds { get; init; }
+
     /// <summary>Gets the processor every contender is kept to, below none for wherever the system puts each, or <see langword="null"/> for the suite's.</summary>
     public int? Core { get; init; }
 

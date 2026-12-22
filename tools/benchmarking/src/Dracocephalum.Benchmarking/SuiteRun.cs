@@ -46,7 +46,8 @@ internal static class SuiteRun
             Math.Min(preset.MinimumRounds, options.Rounds ?? preset.Rounds),
             (options.MinimumMilliseconds ?? preset.MinimumMilliseconds) * 1_000_000L,
             options.SettleWithin ?? preset.SettleWithin,
-            options.OrderSeed ?? (int)(timeProvider.GetUtcNow().Ticks % int.MaxValue));
+            options.OrderSeed ?? (int)(timeProvider.GetUtcNow().Ticks % int.MaxValue),
+            (options.TimeLimitSeconds ?? preset.TimeLimitSeconds) is > 0 and var seconds ? TimeSpan.FromSeconds(seconds) : null);
         if (settings.Rounds < 1 || settings.MinimumNanoseconds < 1)
         {
             throw new BenchmarkException("A run takes one round at the least, and a contender repeats a case for a millisecond at the least.");
@@ -67,10 +68,12 @@ internal static class SuiteRun
         var started = timeProvider.GetUtcNow();
         var sessions = new Dictionary<string, IContenderSession>(StringComparer.Ordinal);
         IReadOnlyList<Measurement> measurements;
+        bool hasRunOutOfTime;
         try
         {
             var core = options.Core ?? suite.Core;
-            launcher ??= new ProcessContenderLauncher(folder, core >= 0 && core < Environment.ProcessorCount ? core : null, timeProvider);
+            var caseTimeout = TimeSpan.FromSeconds(Math.Max(1, options.CaseTimeoutSeconds ?? suite.CaseTimeoutSeconds));
+            launcher ??= new ProcessContenderLauncher(folder, core >= 0 && core < Environment.ProcessorCount ? core : null, caseTimeout, timeProvider);
             foreach (var (name, contender) in chosen)
             {
                 sessions[name] = await launcher.StartAsync(name, contender, cancellationToken).ConfigureAwait(false);
@@ -82,12 +85,13 @@ internal static class SuiteRun
             sessions[control] = await launcher.StartAsync(control, suite.Contenders[suite.Reference], cancellationToken).ConfigureAwait(false);
             WarnOfSetsLeftOut(output, cases, sessions);
             await output.WriteLineAsync($"{cases.Count} cases, {sessions.Count - 1} contenders, up to {settings.Rounds} rounds").ConfigureAwait(false);
-            measurements = await BenchmarkRunner.RunAsync(
+            (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
                 cases,
                 sessions,
                 suite.Reference,
                 settings,
                 (round, open) => output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"round {round}: {open} cases still taken")),
+                timeProvider,
                 cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -98,7 +102,7 @@ internal static class SuiteRun
             }
         }
 
-        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), suite.Reference, settings, cases, measurements);
+        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), suite.Reference, settings, cases, measurements, hasRunOutOfTime);
         var results = Path.GetFullPath(options.Results ?? suite.Results, folder);
         Directory.CreateDirectory(results);
         var file = Path.Combine(results, string.Create(CultureInfo.InvariantCulture, $"{suite.Suite}-{presetName}-{started:yyyyMMdd-HHmmss}.json"));

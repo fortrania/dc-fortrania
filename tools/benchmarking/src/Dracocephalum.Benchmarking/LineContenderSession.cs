@@ -18,13 +18,6 @@ internal sealed class LineContenderSession : IContenderSession
     /// </summary>
     internal static readonly TimeSpan DefaultReadyTimeout = TimeSpan.FromSeconds(60);
 
-    /// <summary>
-    /// How long a shim may take over one case beyond what it was asked to
-    /// keep repeating it for: making the data of a large case, and one
-    /// repetition of it, which the shim cannot stop in the middle of.
-    /// </summary>
-    internal static readonly TimeSpan DefaultCaseTimeout = TimeSpan.FromMinutes(5);
-
     // How long a shim told to quit may take to end before it is ended.
     private static readonly TimeSpan ExitGrace = TimeSpan.FromSeconds(2);
 

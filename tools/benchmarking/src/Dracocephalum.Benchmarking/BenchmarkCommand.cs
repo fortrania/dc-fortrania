@@ -27,7 +27,7 @@ internal static class BenchmarkCommand
                         [--contenders <names>] [--cases <text>] [--rounds <number>]
                         [--minimum-milliseconds <number>] [--settle-within <part>]
                         [--results <folder>] [--order-seed <number>] [--build always|never]
-                        [--core <number>|any]
+                        [--core <number>|any] [--time-limit <seconds>] [--case-timeout <seconds>]
 
         run takes a suite: it builds and starts each contender's shim, has every one
         take each case once a round in an order drawn afresh, and gives each one's
@@ -49,11 +49,15 @@ internal static class BenchmarkCommand
           --build                 whether the shims are built first, always unless given
           --core                  the processor every contender is kept to, counted from
                                   none, or any for wherever the system puts each
+          --time-limit            how many seconds the run may take before it starts no
+                                  further case; what it has by then is written as any run
+          --case-timeout          how many seconds a contender may take over one case
+                                  beyond what it repeats it for, 300 unless given
         """;
 
     private static readonly string[] RunOptionNames =
     [
-        "--preset", "--sets", "--contenders", "--cases", "--rounds", "--minimum-milliseconds", "--settle-within", "--results", "--order-seed", "--build", "--core",
+        "--preset", "--sets", "--contenders", "--cases", "--rounds", "--minimum-milliseconds", "--settle-within", "--results", "--order-seed", "--build", "--core", "--time-limit", "--case-timeout",
     ];
 
     /// <summary>Runs what a command line asks.</summary>
@@ -134,7 +138,9 @@ internal static class BenchmarkCommand
 
         if (!TryReadNumber(values, "--rounds", 1, out var rounds, out mistake)
             || !TryReadNumber(values, "--minimum-milliseconds", 1, out var milliseconds, out mistake)
-            || !TryReadNumber(values, "--order-seed", 0, out var seed, out mistake))
+            || !TryReadNumber(values, "--order-seed", 0, out var seed, out mistake)
+            || !TryReadNumber(values, "--time-limit", 1, out var limit, out mistake)
+            || !TryReadNumber(values, "--case-timeout", 1, out var caseTimeout, out mistake))
         {
             return null;
         }
@@ -184,6 +190,8 @@ internal static class BenchmarkCommand
             SettleWithin = settle,
             Results = values.TryGetValue("--results", out var results) ? Path.GetFullPath(results, workingDirectory) : null,
             OrderSeed = seed,
+            TimeLimitSeconds = limit,
+            CaseTimeoutSeconds = caseTimeout,
             Core = core,
             ShouldBuild = build == "always",
         };

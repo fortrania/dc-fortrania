@@ -9,6 +9,7 @@ namespace Dracocephalum.Benchmarking;
 /// <param name="Settings">How it was taken.</param>
 /// <param name="Cases">The cases.</param>
 /// <param name="Measurements">Every measurement, in the order it was taken.</param>
+/// <param name="HasRunOutOfTime">Whether the run's time ran out before its rounds did, so that the later cases have fewer rounds, or none.</param>
 internal sealed record RunRecord(
     string Suite,
     string Preset,
@@ -17,4 +18,5 @@ internal sealed record RunRecord(
     string Reference,
     RunSettings Settings,
     IReadOnlyList<BenchmarkCase> Cases,
-    IReadOnlyList<Measurement> Measurements);
+    IReadOnlyList<Measurement> Measurements,
+    bool HasRunOutOfTime = false);

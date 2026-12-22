@@ -1,4 +1,5 @@
 using FakeItEasy;
+using Microsoft.Extensions.Time.Testing;
 using Shouldly;
 
 namespace Dracocephalum.Benchmarking.Tests;
@@ -20,16 +21,18 @@ public class BenchmarkRunnerTests
         var rounds = new List<(int Round, int Open)>();
 
         // Act
-        var measurements = await BenchmarkRunner.RunAsync(
+        var (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
             [First, Second],
             sessions,
             "reference",
             new RunSettings(3, 3, 1_000, 0, 5),
             (round, open) => rounds.Add((round, open)),
+            TimeProvider.System,
             TestContext.Current.CancellationToken);
 
         // Assert: two cases by two contenders by three rounds, each once.
         measurements.Count.ShouldBe(12);
+        hasRunOutOfTime.ShouldBeFalse();
         measurements.Select(measurement => (measurement.Case, measurement.Contender, measurement.Round)).Distinct().Count().ShouldBe(12);
         measurements.ShouldAllBe(measurement => measurement.Outcome != null && measurement.Failure == null);
         rounds.ShouldBe([(1, 2), (2, 2), (3, 2)]);
@@ -45,10 +48,11 @@ public class BenchmarkRunnerTests
         var sessions = new Dictionary<string, IContenderSession> { ["reference"] = MakeSession(100), ["without"] = without };
 
         // Act
-        var measurements = await BenchmarkRunner.RunAsync([First], sessions, "reference", new RunSettings(2, 2, 1_000, 0, 5), null, TestContext.Current.CancellationToken);
+        var (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync([First], sessions, "reference", new RunSettings(2, 2, 1_000, 0, 5), null, TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Assert
         measurements.Select(measurement => measurement.Contender).Distinct().ShouldBe(["reference"]);
+        hasRunOutOfTime.ShouldBeFalse();
     }
 
     [Fact]
@@ -61,11 +65,12 @@ public class BenchmarkRunnerTests
         var sessions = new Dictionary<string, IContenderSession> { ["reference"] = MakeSession(100), ["failing"] = failing };
 
         // Act
-        var measurements = await BenchmarkRunner.RunAsync([First, Second], sessions, "reference", new RunSettings(1, 1, 1_000, 0, 5), null, TestContext.Current.CancellationToken);
+        var (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync([First, Second], sessions, "reference", new RunSettings(1, 1, 1_000, 0, 5), null, TimeProvider.System, TestContext.Current.CancellationToken);
 
         // Assert: the reference's times stand, of both cases.
         measurements.Count(measurement => measurement.Contender == "reference" && measurement.Outcome is not null).ShouldBe(2);
         measurements.Where(measurement => measurement.Contender == "failing").ShouldAllBe(measurement => measurement.Outcome == null && measurement.Failure == "it fell over");
+        hasRunOutOfTime.ShouldBeFalse();
     }
 
     [Fact]
@@ -76,17 +81,46 @@ public class BenchmarkRunnerTests
         var rounds = new List<(int Round, int Open)>();
 
         // Act: nine rounds at the most, two before a case may settle.
-        var measurements = await BenchmarkRunner.RunAsync(
+        var (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
             [First],
             sessions,
             "reference",
             new RunSettings(9, 2, 1_000, 0.05, 5),
             (round, open) => rounds.Add((round, open)),
+            TimeProvider.System,
             TestContext.Current.CancellationToken);
 
         // Assert
         rounds.ShouldBe([(1, 1), (2, 0)]);
         measurements.Count.ShouldBe(4);
+        hasRunOutOfTime.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenItsTimeRunsOut_ShouldStartNoFurtherCaseAndKeepWhatItHas()
+    {
+        // Arrange: each contender takes a second of a clock the test
+        // moves, and the run may take three: the first case's two
+        // contenders, and the second's, since the limit is asked before
+        // a case and never within one.
+        var clock = new FakeTimeProvider();
+        var sessions = new Dictionary<string, IContenderSession> { ["reference"] = MakeSession(100, clock), ["other"] = MakeSession(100, clock) };
+
+        // Act
+        var (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
+            [First, Second],
+            sessions,
+            "reference",
+            new RunSettings(5, 5, 1_000, 0, 5, TimeSpan.FromSeconds(3)),
+            null,
+            clock,
+            TestContext.Current.CancellationToken);
+
+        // Assert: both cases whole in the first round, and nothing of a second.
+        hasRunOutOfTime.ShouldBeTrue();
+        measurements.Select(measurement => (measurement.Case, measurement.Contender, measurement.Round)).ShouldBe(
+            [(First.Id, "other", 1), (First.Id, "reference", 1), (Second.Id, "other", 1), (Second.Id, "reference", 1)],
+            ignoreOrder: true);
     }
 
     [Fact]
@@ -98,15 +132,18 @@ public class BenchmarkRunnerTests
         await stopping.CancelAsync();
 
         // Act & Assert
-        await Should.ThrowAsync<OperationCanceledException>(() => BenchmarkRunner.RunAsync([First], sessions, "reference", new RunSettings(1, 1, 1_000, 0, 5), null, stopping.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => BenchmarkRunner.RunAsync([First], sessions, "reference", new RunSettings(1, 1, 1_000, 0, 5), null, TimeProvider.System, stopping.Token));
     }
 
-    // A contender that takes every case in so many nanoseconds.
-    private static IContenderSession MakeSession(long nanoseconds)
+    // A contender that takes every case in so many nanoseconds, and a
+    // second of the clock it is given.
+    private static IContenderSession MakeSession(long nanoseconds, FakeTimeProvider? clock = null)
     {
         var session = A.Fake<IContenderSession>(options => options.Strict());
         A.CallTo(() => session.Generators).Returns(["lehmer"]);
-        A.CallTo(() => session.RunAsync(A<BenchmarkCase>._, A<long>._, A<CancellationToken>._)).Returns(new CaseOutcome(nanoseconds, 1, "data", "bits"));
+        A.CallTo(() => session.RunAsync(A<BenchmarkCase>._, A<long>._, A<CancellationToken>._))
+            .Invokes(() => clock?.Advance(TimeSpan.FromSeconds(1)))
+            .Returns(new CaseOutcome(nanoseconds, 1, "data", "bits"));
         return session;
     }
 }

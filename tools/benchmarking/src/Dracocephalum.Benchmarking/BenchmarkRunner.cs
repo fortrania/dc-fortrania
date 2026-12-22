@@ -18,16 +18,20 @@ internal static class BenchmarkRunner
     /// <param name="reference">The reference's name.</param>
     /// <param name="settings">How the run is taken.</param>
     /// <param name="progress">Told each round as it ends: the round, and how many cases are still being taken.</param>
+    /// <param name="timeProvider">The clock the run's limit is counted on.</param>
     /// <param name="cancellationToken">Stops the run.</param>
-    /// <returns>Every measurement, in the order it was taken.</returns>
-    public static async Task<IReadOnlyList<Measurement>> RunAsync(
+    /// <returns>Every measurement, in the order it was taken, and whether the run's time ran out before its rounds did.</returns>
+    public static async Task<(IReadOnlyList<Measurement> Measurements, bool HasRunOutOfTime)> RunAsync(
         IReadOnlyList<BenchmarkCase> cases,
         IReadOnlyDictionary<string, IContenderSession> sessions,
         string reference,
         RunSettings settings,
         Action<int, int>? progress,
+        TimeProvider timeProvider,
         CancellationToken cancellationToken)
     {
+        var started = timeProvider.GetTimestamp();
+
         // Seeded, so that the order of a run is the run's to give again.
         var order = new Random(settings.OrderSeed);
         var measurements = new List<Measurement>();
@@ -37,6 +41,14 @@ internal static class BenchmarkRunner
         {
             foreach (var @case in open)
             {
+                // Asked before a case and never within one: every
+                // contender that takes a case takes it in the same round,
+                // so what a run has when its time is out is whole.
+                if (settings.TimeLimit is { } limit && timeProvider.GetElapsedTime(started) >= limit)
+                {
+                    return (measurements, true);
+                }
+
                 order.Shuffle(names);
                 foreach (var name in names)
                 {
@@ -69,6 +81,6 @@ internal static class BenchmarkRunner
             progress?.Invoke(round, open.Count);
         }
 
-        return measurements;
+        return (measurements, false);
     }
 }
