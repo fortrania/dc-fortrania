@@ -491,9 +491,42 @@ turn, in vectors of 512 bits, by those loops and by its own.
   - **It is called beside the loops of four columns and not from within
     them.** A branch to it inside those loops cost a tenth of the time
     of a product of 16 by 16 by 16, which never takes it.
+- **One vector of rows by five to seven columns has eight sums under
+  way**, where the processor has registers for them, as eight columns
+  and more had: the first column stands in for those not there. Taken
+  four columns at a time, such a product had its last columns to
+  themselves, one to three sums where the processor adds to eight. Found
+  by the benchmarks beside the libraries, at 7 rows by 5 columns.
+  - **What it gained**, against four at a time in one process, in turn:
+    0.61 to 0.72 of the time under fused arithmetic at 1 to 8 rows by 5
+    to 7 columns of 64 to 256 products, 0.77 to 0.89 at 8 to 40; and
+    0.80 to 0.95 under strict, which is level at 8 products.
+- **A sum of several blocks is taken by the plain loops a block at a
+  time**, in a product of no more than 1,024 elements: each block a
+  product of its own by the same loops, the first's the product so far
+  and each later one's kept on the stack and added, as the order has
+  blocks. The tiles took such a product before, since the loops knew
+  one block, and have more to set up for every block of few rows and
+  columns than the block has to do. It is `Normal`'s sums of 257 to
+  1,792 products that gain: the other levels' blocks are not parts in
+  turn, and longer sums have their blocks' additions compensated.
+  - **What it gained**, against the tiles in one process, in turn: 7
+    rows by 5 columns by 300 products, the benchmarks' case, took 0.49
+    of their time; one row or one column by 7, 0.28 and 0.43; 3 by 3,
+    0.28; 9 by 7, 0.37; 12 by 12 and 13 by 13, two thirds; 8 rows by 16
+    to 100 columns, three quarters.
+  - **Level where the rows fill the tiles**: 16, 24 and 32 rows by 4
+    to 32 columns read 1.02 to 1.08, which is within what two runs
+    differ by. One rule was kept for all.
+  - **Beside the libraries**, the case of 7 by 5 by 300 went from 0.27
+    of the reference compiler's time to 0.11, where OpenBLAS took 0.18
+    and oneMKL 0.09 in the same run.
 - **No bit changes**, each routine giving what the scalar backend gives.
 - **Tested**: against the scalar backend's bytes, strict and fused, for
-  reals of both precisions and integers; a column by a row at each
+  reals of both precisions and integers; sums of several blocks by the
+  loops at ten shapes, in seven orders, at each width, with rows by
+  pairs of vectors and without, and what is planned so, what is left to
+  the tiles and what the loops refuse; a column by a row at each
   width, with rows that fill no vector; one row with columns that make
   a group of eight, of four and neither, its elements together and
   apart; values that are no number, infinite, zeros of either sign and

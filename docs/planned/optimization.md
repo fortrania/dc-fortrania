@@ -1023,14 +1023,20 @@ What it promises, what it costs and what is left of it:
   gains a fifth to a third there too. A copy that does not go through
   the second cache would gain it, the matrix copied a few columns at a
   time as the product comes to them; not tried.
-- **A thin product of long sums, behind a library.** By the
-  benchmarks' first run beside the libraries, 7 rows by 5 columns by
-  300 products summed took `Normal` 0.27 of the reference compiler's
-  time, OpenBLAS 0.18 and oneMKL 0.09: three times behind the last,
-  where on most shapes of that run the kernel is level or ahead. One
-  run on a machine that was not quiet; to be measured again, and
-  looked into: one vector of rows under a mask and five sums under
-  way where the processor takes eight.
+- **`High` and `Higher` on rows that fill no vector, in the tiles.**
+  Found beside the thin products that `Normal` now takes by loops: 7
+  rows by 5 columns by 256 products took the two levels 2.2 to 2.7
+  times what 8 rows took them, where `Normal` by the plain loops pays
+  a fifth more. The tiles pad such rows before every block. To
+  look into: the loops that fold tiers and cascades, which today take
+  products of 16 elements and fewer, given more.
+- **The parts of a sum under way together, where a product has few
+  sums.** A level's parts are sums of their own until they are added,
+  so two parts of one element can be under way at once and give the
+  same bits: `Normal`'s two parts of a block, and the eight and
+  sixteen of the levels above. A product of one vector of rows by one
+  to three columns has one to three sums under way where the processor
+  adds to eight. Not measured.
 - **`D2` only for the sums that need it, far off.** A sum taken in a
   level's order with a bound on its error kept beside it, the sum of
   the products' sizes, two or three operations more for a vector of

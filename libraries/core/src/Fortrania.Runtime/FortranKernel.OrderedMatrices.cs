@@ -55,6 +55,11 @@ internal static unsafe partial class FortranKernel
         // theirs at 8 by 8 of 32 and of 128.
         private const long FewElements = 16;
 
+        // How many elements a product may have and take a sum of several
+        // blocks by plain loops, a block at a time: each block's sums but
+        // the first's are kept on the stack before they are added.
+        private const long SmallBlocksElements = 1024;
+
         // The levels a cascade's count of parts can carry to.
         private const int FoldLevels = 64;
 
@@ -195,8 +200,9 @@ internal static unsafe partial class FortranKernel
             // its parts in turn; and for any other order of one block
             // where the product has few elements, since the tiles spend
             // most of such a product's time setting up.
+            var isForLoops = IsPartsInTurn(order, shared) || IsBlocksOfPartsInTurn(order, rows, columns, shared);
             if (rows * columns * shared <= OrderedSmallVolume
-                && (IsPartsInTurn(order, shared) || (rows * columns <= FewElements && IsOneBlock(order, shared))))
+                && (isForLoops || (rows * columns <= FewElements && IsOneBlock(order, shared))))
             {
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
             }
@@ -206,7 +212,7 @@ internal static unsafe partial class FortranKernel
             // tiles up to where packing begins: seven tenths of their
             // time at 32 a side, 0.85 at 64, and a few hundredths under
             // theirs at 96 and at 128.
-            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < OrderedPackingVolume && IsPartsInTurn(order, shared))
+            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < OrderedPackingVolume && isForLoops)
             {
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
             }
@@ -397,6 +403,15 @@ internal static unsafe partial class FortranKernel
             };
         }
 
+        /// <summary>Says whether a sum of this length in this order is several blocks, each its parts added one after another, of a product of few enough elements: what <c>MultiplyOrderedSmall</c> takes a block at a time.</summary>
+        /// <param name="order">The order.</param>
+        /// <param name="rows">How many rows the product has.</param>
+        /// <param name="columns">How many columns the product has.</param>
+        /// <param name="shared">How many products each sum has.</param>
+        /// <returns>Whether the plain loops take it, block after block.</returns>
+        internal static bool IsBlocksOfPartsInTurn(SummationOrder order, long rows, long columns, long shared) =>
+            order.BlockDepth > 0 && shared > order.BlockDepth && rows * columns <= SmallBlocksElements && IsPartsInTurn(order, order.BlockDepth);
+
         /// <summary>Says whether a sum of this length in this order is one part and nothing more: one sum from end to end, as a sum nobody ordered is.</summary>
         /// <param name="order">The order.</param>
         /// <param name="shared">How many products the sum has.</param>
@@ -445,7 +460,8 @@ internal static unsafe partial class FortranKernel
             RequireBlocksInTurn(order, shared);
             if (!IsOneBlock(order, shared))
             {
-                throw new ArgumentException($"The order {order} takes {shared} products in several blocks, which this routine does not do.", nameof(order));
+                MultiplySmallInBlocks<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors, usePairsOfRows);
+                return;
             }
 
             var kind = ChooseSmallKind<T>(vectors, rows);
@@ -485,7 +501,7 @@ internal static unsafe partial class FortranKernel
             // processor with registers for them: two vectors of rows by
             // four columns, or one by eight. With one vector of rows and
             // four columns or fewer there are no more than four to have.
-            var isWide = usePairsOfRows && (rows > MicroKernelShape.GetLaneCount<T>(kind) || grouped >= 8);
+            var isWide = usePairsOfRows && (rows > MicroKernelShape.GetLaneCount<T>(kind) || grouped > 4);
             switch (kind)
             {
                 case MicroKernelShape.VectorKind.Bits512:
@@ -536,6 +552,45 @@ internal static unsafe partial class FortranKernel
                     }
 
                     break;
+            }
+        }
+
+        // A small product whose sums are of several blocks: each block a
+        // product of its own by the same loops, the first's the product so
+        // far and each later one's added to it, as the order has blocks.
+        // The tiles took such a product in three times the loops' time
+        // where it has few rows and columns, having more to set up for
+        // every block than the block has to do.
+        [SkipLocalsInit]
+        private static void MultiplySmallInBlocks<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool usePairsOfRows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var count = rows * columns;
+            if (order.Kind is not (SummationKind.Parts or SummationKind.Tiers or SummationKind.Cascade) || count > SmallBlocksElements)
+            {
+                throw new ArgumentException($"The order {order} over {shared} products of {rows} rows by {columns} columns is not blocks this routine takes in turn.", nameof(order));
+            }
+
+            if (count <= 0)
+            {
+                return;
+            }
+
+            var ofBlock = stackalloc T[(int)count];
+            for (long first = 0; first < shared; first += order.BlockDepth)
+            {
+                var depth = Math.Min(order.BlockDepth, shared - first);
+                MultiplyOrderedSmall<T, TArithmetic>(left + (first * leftColumnStride), leftColumnStride, right + first, rightColumnStride, first == 0 ? product : ofBlock, rows, columns, depth, order, vectors, usePairsOfRows);
+                if (first == 0)
+                {
+                    continue;
+                }
+
+                for (long index = 0; index < count; index++)
+                {
+                    product[index] += ofBlock[index];
+                }
             }
         }
 
