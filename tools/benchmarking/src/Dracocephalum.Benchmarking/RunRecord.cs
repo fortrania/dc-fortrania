@@ -11,6 +11,7 @@ namespace Dracocephalum.Benchmarking;
 /// <param name="Measurements">Every measurement, in the order it was taken.</param>
 /// <param name="HasRunOutOfTime">Whether the run's time ran out before its rounds did, so that the later cases have fewer rounds, or none.</param>
 /// <param name="Nearness">How near each contender's result of each case that asks it came to the referee's; nothing where no case asks.</param>
+/// <param name="MeasuredOn">Where on the machine the contenders were timed; nothing for a run of contenders that are no programs.</param>
 internal sealed record RunRecord(
     string Suite,
     string Preset,
@@ -21,4 +22,5 @@ internal sealed record RunRecord(
     IReadOnlyList<BenchmarkCase> Cases,
     IReadOnlyList<Measurement> Measurements,
     bool HasRunOutOfTime = false,
-    IReadOnlyList<NearnessMeasurement>? Nearness = null);
+    IReadOnlyList<NearnessMeasurement>? Nearness = null,
+    MeasuredOn? MeasuredOn = null);

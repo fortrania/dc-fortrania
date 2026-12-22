@@ -94,6 +94,28 @@ that was not the reference's, `x` a failure. The last line is the
 reference against itself, a second copy of it taken as any other
 contender: a difference no larger than that says nothing.
 
+## A quiet core
+
+Every contender is kept to one logical processor, the third unless
+`--core` says another, and the driver keeps itself off every processor
+of that one's core, as the system says which those are: the other
+thread of a core shares its caches. A run says what it did:
+
+    Every contender on processor 2, whose core has 2 and 3; the driver kept off that core.
+
+That is the run's own neighbour gone, and no more: whatever else the
+system runs may still be put there, and on a virtual machine the host
+decides what the core itself is shared with. So a round in which a
+contender took half as long again as its median of the case, and more,
+is set aside before the ratios are taken, and the run says how many
+were:
+
+    9 rounds of cases were set aside: a contender took 1.5 times its median of the case and more, ...
+
+A neighbour on the core takes more from a contender that moves much
+memory than from one that does not, so such a round's ratios are of
+the machine and not of the contenders.
+
 ## Reading along a scan
 
 After the table, a run that took scans says what they show:

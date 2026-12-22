@@ -11,6 +11,7 @@ namespace Dracocephalum.Benchmarking;
 /// <param name="HasTheReferenceData">Whether its data's checksum was the reference's in every round.</param>
 /// <param name="HasTheReferenceResult">Whether its result's checksum was the reference's in every round: the same bits.</param>
 /// <param name="Failure">What went wrong the first time something did, or <see langword="null"/>.</param>
+/// <param name="DisturbedRounds">How many rounds of the case were set aside, as some contender took far longer in them than in its others: the machine's doing, and of no use to a ratio.</param>
 internal sealed record CaseSummary(
     string Case,
     string Contender,
@@ -21,4 +22,5 @@ internal sealed record CaseSummary(
     double NanosecondsEach,
     bool HasTheReferenceData,
     bool HasTheReferenceResult,
-    string? Failure);
+    string? Failure,
+    int DisturbedRounds = 0);

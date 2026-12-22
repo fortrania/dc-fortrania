@@ -60,6 +60,16 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
   a processor that had slept: the reference against itself came to
   between three quarters and twice its own time, and kept to one
   processor to between 0.9 and 1.05.
+- **The driver off that processor's core, and a disturbed round set
+  aside.** The other thread of a core shares its caches: a neighbour
+  busy there took two to three times as long out of a copy, on the
+  machine measured, and little out of arithmetic alone. So the driver
+  keeps itself off every processor of the core the contenders are on,
+  as the system says which those are; and a round in which a contender
+  took half as long again as its median of the case is set aside
+  before the ratios are taken, with how many were. What a host puts on
+  a virtual machine's core is not the driver's to say, which is why
+  the second is there. Built; a run says where it was timed.
 - **A contender against itself in every run.** If that ratio is not
   near one, the run says so before it says anything else, and what the
   spread of it is sets how small a difference may be called one.
