@@ -5,6 +5,7 @@
 
 using System;
 using System.Globalization;
+using System.Numerics;
 
 namespace Fortrania.Runtime;
 
@@ -120,6 +121,90 @@ internal readonly record struct SummationOrder(
         FusedArithmeticAccuracy.Highest => new(SummationKind.Compensated, 0, 0, 0, 0),
         _ => throw new ArgumentOutOfRangeException(nameof(accuracy), accuracy, null),
     };
+
+    /// <summary>
+    /// Gives the longest chain of a sum of a given length in this order:
+    /// the most operations that round which any one product's share of
+    /// the sum passes through, from the product to the result. It is
+    /// what the order promises of a sum's error, whatever the values:
+    /// no more than the chain times half a unit in the last place of the
+    /// type, of the sum of the products' sizes, to the first order.
+    /// </summary>
+    /// <param name="length">How many products the sum has.</param>
+    /// <returns>
+    /// The chain. For the order that keeps every rounding error it is
+    /// one, the rounding of the result: what that order adds beside is
+    /// of the square of the type's unit, and not of a chain.
+    /// </returns>
+    /// <remarks>
+    /// A product and its addition round once in fused arithmetic, so a
+    /// part of so many products is a chain of as many. Parts, groups and
+    /// blocks added one after another each put an addition on the path
+    /// of the first of them; a cascade puts one for each level a part is
+    /// carried through and one for each sum held beside it at the end;
+    /// lanes put three, for eight of them. Blocks whose additions keep
+    /// their rounding errors put one, the adding of the errors at the
+    /// end, however many they are: which is why a level's chain does not
+    /// go on growing with the sum.
+    /// </remarks>
+    internal long GetLongestChain(long length)
+    {
+        if (length <= 0)
+        {
+            return 0;
+        }
+
+        if (Kind == SummationKind.Compensated)
+        {
+            return 1;
+        }
+
+        if (BlockDepth <= 0 || length <= BlockDepth)
+        {
+            return GetLongestChainOfBlock(length);
+        }
+
+        // The first block's sum is in every addition of a block after it,
+        // and the last block's in one. The last is looked at for itself:
+        // not full, a cascade may hold more sums of it at its end than of
+        // a full block, and so have the longer chain within.
+        var blocks = (length + BlockDepth - 1) / BlockDepth;
+        var ofFirst = GetLongestChainOfBlock(BlockDepth);
+        var ofLast = GetLongestChainOfBlock(length - ((blocks - 1) * BlockDepth));
+
+        // Where the additions keep their errors, each sum is in the one
+        // addition that rounds: that of the errors, at the end.
+        return IsCompensatedOver(length)
+            ? Math.Max(ofFirst, ofLast) + 1
+            : Math.Max(ofFirst + blocks - 1, ofLast + 1);
+    }
+
+    // The longest chain within one block of so many products.
+    private long GetLongestChainOfBlock(long depth)
+    {
+        if (Kind == SummationKind.Stripes)
+        {
+            // The first lane has the most products, and each halving of
+            // the lanes adds once.
+            return ((depth + PartLength - 1) / PartLength) + BitOperations.Log2((uint)PartLength);
+        }
+
+        var part = PartLength > 0 ? Math.Min(PartLength, depth) : depth;
+        var parts = (depth + part - 1) / part;
+        if (Kind == SummationKind.Cascade)
+        {
+            // The first part is carried to the highest level held, and
+            // then added to with each sum held below it.
+            return part + BitOperations.Log2((ulong)parts) + BitOperations.PopCount((ulong)parts) - 1;
+        }
+
+        // Parts added one after another within a group, and groups within
+        // the block: the first part of the first group is in every one.
+        var group = Kind == SummationKind.Tiers && GroupLength > 0 ? Math.Min(GroupLength, depth) : depth;
+        var partsOfGroup = (group + part - 1) / part;
+        var groups = (depth + group - 1) / group;
+        return part + partsOfGroup - 1 + groups - 1;
+    }
 
     /// <summary>Says whether a sum of a given length has its blocks' additions compensated in this order: where it has blocks, and as many as the order compensates from.</summary>
     /// <param name="length">How many products the sum has.</param>

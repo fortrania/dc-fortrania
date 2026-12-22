@@ -432,3 +432,70 @@ is for `REAL`, on either backend.
 - **A matrix by one vector is left behind**: 5 to 9 times `Normal`'s
   time, as converting the matrix costs more than its products. A loop
   that converts as it reads is planned.
+
+## A level has a ceiling: the longest chain of a sum
+
+What a level promises of a sum's error whatever the values, and so
+what a level may be chosen by.
+
+- **The ceiling is the longest chain**: the most operations that round
+  which any one product's share of a sum passes through, from the
+  product to the result. A sum's error is no more than the chain times
+  half a unit in the last place of the type, 1.1e-16 for double
+  precision and 6.0e-8 for single, of the sum of the products' sizes:
+  to the first order, and where nothing underflows. It is the bound of
+  the textbooks, Higham's, read for an order.
+- **A product and its addition round once**, so a part of so many
+  products is a chain of as many. Parts, groups and blocks added one
+  after another each put one addition on the path of the first of
+  them. A cascade puts one for each level a part is carried through
+  and one for each sum held beside it at the end. Eight lanes put
+  three.
+- **The chain does not go on growing with the sum.** Blocks whose
+  additions keep their rounding errors put one rounding on every path,
+  the adding of the errors at the end, however many they are: so a
+  level's chain is longest at seven blocks, the most whose additions
+  are not compensated, and shorter from the eighth on.
+
+| Products in a sum | Strict | `Normal` | `High` | `Higher` | `Highest` |
+| --- | --- | --- | --- | --- | --- |
+| 16 | 16 | 16 | 9 | 9 | 1 |
+| 64 | 64 | 64 | 15 | 11 | 1 |
+| 128 | 128 | 128 | 20 | 12 | 1 |
+| 256 | 256 | 129 | 22 | 13 | 1 |
+| 1,024 | 1,024 | 132 | 25 | 16 | 1 |
+| 1,792, seven blocks | 1,792 | 135 | 28 | 19 | 1 |
+| More than 1,792 | as many | 130 | 23 | 14 to 17 | 1 |
+| **Any number** | as many | **135** | **28** | **19** | **1** |
+
+- **Strict arithmetic has no ceiling**: its sum is one chain from end
+  to end, a product rounded and then each addition, as the language
+  defines it. The table has it to be compared with.
+- **A matrix by a vector and a vector by a matrix, in lanes**, have a
+  chain of 4 to 19 for their sums of 8 to 128 products, which is within
+  each level's ceiling.
+- **`Highest` has the rounding of the result and no chain.** Its error
+  is half a unit in the last place of the sum itself, and beside that
+  the square of the number of products times the type's half unit, of
+  the sizes: at a million products of double precision, 1e-20 of them.
+  In single precision the sum is taken in double, so the error is half
+  a unit of the single result and `Normal`'s chain of double precision
+  beside it.
+- **The ceiling is of the sizes, not of the result.** Where a sum
+  cancels, the result is smaller than the sum of its products' sizes
+  by as much, and its own digits are lost by as much, at every level
+  but `Highest`. And it is a ceiling: roundings fall either way, and
+  what is measured is nearer the square root of the chain.
+- **A cascade's last block is looked at for itself.** A block that is
+  not full may hold more sums at its end than a full one, and so have
+  the longer chain: 248 products at `Higher` have 16 where 256 have 13.
+- **`SummationOrder.GetLongestChain` gives it**, for an order and a
+  length.
+- **Tested**: against a count taken step by step through each order's
+  definition, at every length to 2,600 and some far past, for the
+  levels' orders and a dozen others; each level's chain at the lengths
+  of the table; that no shape passes a level's ceiling and one reaches
+  it; and that no element of products of four shapes at twenty lengths
+  lies farther from its exact sum than its chain allows, on sums that
+  cancel, sums of one sign and factors of many sizes. A chain said too
+  short was caught by the last.
