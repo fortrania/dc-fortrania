@@ -962,7 +962,28 @@ What it promises, what it costs and what is left of it:
   converted each vector of rows as it read it took 1.3 to 2.2 in a
   rough form, in one sum from end to end, which is not the order the
   lanes give such a product. To build in that order. The products
-  below 16 a side likewise, 2 to 6 times.
+  below 16 a side likewise, 2 to 6 times. What it costs is the
+  conversion, which is bound by storing the doubles and not by
+  converting: 0.3 to 0.7 of a nanosecond an element on the machine
+  measured, in the first cache or out of it, where a fused product of a
+  large matrix takes 0.05. So smaller blocks gain nothing, and only a
+  loop that never stores the doubles would; each order a product of one
+  column takes wants such a loop of its own.
+- **`MATMUL` of `COMPLEX`, in two parts.** It is plain loops today.
+  Under fused arithmetic the order of a sum is the kernel's to define,
+  and the real part of a complex product's sum is one sum of reals of
+  twice the length, as the imaginary part is: the first matrix's real
+  parts beside its imaginary ones, negated for the one and not for the
+  other, by the second's real parts over its imaginary ones, or the
+  reverse. So a routine in front of the kernel, which takes the parts
+  apart block by block as singles are converted, gives every level its
+  order and its nearness with the routines built, at four fused
+  operations a complex product. Under strict arithmetic each complex
+  product is formed and rounded before it is added, which no sum of
+  reals gives: that wants the scalar definition, tiles of its own from
+  the generator, and first what the two compilers do in forming the
+  product, measured. The fused part may come at any time; the strict
+  part with the kernel's own repository, [`ROADMAP.md`](../../ROADMAP.md).
 - **Singles are timed against doubles, and not yet against a
   library.** On whole vectors they take 0.45 to 0.65 of the doubles'
   time at every level, twice the elements to a vector. The sizes at
