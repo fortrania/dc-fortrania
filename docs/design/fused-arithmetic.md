@@ -155,7 +155,19 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   products: a tile of 2 vectors of rows by 4 columns, each column of the
   second matrix by an address of its own, and the three shapes that take
   what it leaves. Rows that fill no vector are padded with zeros to one,
-  on the stack, and taken as an edge is.
+  on the stack, and taken as an edge is. They are copied a vector at a
+  time, the last under a mask, and stored as wide as the tile reads
+  them: copied in smaller pieces, every vector the tile first read
+  waited on its pieces, which was about half of what such rows cost
+  over whole ones.
+- **Rows that fill a narrower vector exactly take that vector**: four
+  rows of doubles, or eight of singles, are planned in vectors of 256
+  bits where the processor has 512, and half as many in 128. In the
+  wider they were one vector half of zeros with half the sums under
+  way: by 8 columns and 300 products the narrower took a fifth of the
+  time for the doubles and half for the singles. Rows between keep the
+  wider, which was the faster under its mask, by 1.1 to 1.8. A width
+  changes no bit.
 - **The packed areas are one workspace, the caller's to bring**, [*The
   kernel's workspace is the caller's, and a context takes it from its
   heap*](optimization.md#the-kernels-workspace-is-the-callers-and-a-context-takes-it-from-its-heap).

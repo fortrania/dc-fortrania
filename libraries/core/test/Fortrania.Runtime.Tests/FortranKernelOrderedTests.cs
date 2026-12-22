@@ -364,6 +364,46 @@ public unsafe class FortranKernelOrderedTests
         expected[0].ShouldBe(double.PositiveInfinity);
     }
 
+    [Theory]
+    [InlineData(512, 4, 256)]
+    [InlineData(512, 2, 128)]
+    [InlineData(256, 2, 128)]
+    [InlineData(512, 8, 512)]
+    [InlineData(512, 6, 512)]
+    [InlineData(256, 4, 256)]
+    [InlineData(128, 2, 128)]
+    public void PlanOrdered_OfRowsThatFillANarrowerVector_ShouldTakeTheNarrower(int most, long rows, int expected)
+    {
+        // Four doubles fill a vector of 256 bits and half of one of 512:
+        // the plan takes the one they fill, and the wider for any other
+        // count. Only what the platform has is asked of it.
+        if (!FortranKernelVectors.HasAny<double>(most) || (int)FortranKernelVectors.ChooseKind<double>(most) != most)
+        {
+            return;
+        }
+
+        var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, 8, 300);
+
+        ((int)FortranKernel.Simd.PlanOrdered<double>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData(512, 8, 256)]
+    [InlineData(512, 4, 128)]
+    [InlineData(512, 16, 512)]
+    [InlineData(512, 12, 512)]
+    public void PlanOrdered_OfSinglesThatFillANarrowerVector_ShouldTakeTheNarrower(int most, long rows, int expected)
+    {
+        if (!FortranKernelVectors.HasAny<float>(most) || (int)FortranKernelVectors.ChooseKind<float>(most) != most)
+        {
+            return;
+        }
+
+        var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, 8, 300);
+
+        ((int)FortranKernel.Simd.PlanOrdered<float>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
+    }
+
     [Fact]
     public void MultiplyMatrices_WhenTheOrderIsOneSum_ShouldBeTheSumTakenFromEndToEnd()
     {

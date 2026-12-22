@@ -142,6 +142,8 @@ internal static unsafe partial class FortranKernel
                 return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
             }
 
+            vectors = NarrowToRows<T>(vectors, rows);
+
             if (order.Kind == SummationKind.Stripes)
             {
                 // Eight lanes in one block is what the levels come to and
@@ -212,6 +214,26 @@ internal static unsafe partial class FortranKernel
             return rows * columns * shared >= OrderedPackingVolume
                 ? new(MatrixProductRoutine.OrderedPacked, order, vectors, GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, vectors))
                 : new(MatrixProductRoutine.OrderedInPlace, order, vectors, 0);
+        }
+
+        // The vectors for a product of so few rows that they fill a
+        // narrower vector exactly and a wider one by half or less: the
+        // narrower, whose loops then read the rows where they lie with
+        // every sum they can keep under way. In the wider the rows were
+        // one vector padded with zeros: four rows of doubles by eight
+        // columns took five times as long so, and eight rows of singles
+        // twice. With rows between, the wider was the faster under its
+        // mask, so those keep it. A width changes no bit.
+        private static MicroKernelShape.VectorKind NarrowToRows<T>(MicroKernelShape.VectorKind vectors, long rows)
+        {
+            if (vectors == MicroKernelShape.VectorKind.Bits512 && rows == Vector256<T>.Count)
+            {
+                return MicroKernelShape.VectorKind.Bits256;
+            }
+
+            return vectors != MicroKernelShape.VectorKind.Bits128 && rows == Vector128<T>.Count
+                ? MicroKernelShape.VectorKind.Bits128
+                : vectors;
         }
 
         /// <summary>Gives how many bytes of workspace <see cref="MultiplyOrdered{T, TArithmetic}"/> wants for a product of these sizes in this order.</summary>
@@ -1276,7 +1298,7 @@ internal static unsafe partial class FortranKernel
                 var rest = (int)(rows - vectored);
                 if (isPadding && rest > 0)
                 {
-                    PackLeftPadded(a + vectored, 1, leftColumnStride, padded, rest, lanes, depth);
+                    PackLeftPadded(vectors, a + vectored, 1, leftColumnStride, padded, rest, lanes, depth);
                 }
 
                 for (long column = 0; column < columns; column += column < whole ? wide : 1)
@@ -1414,7 +1436,7 @@ internal static unsafe partial class FortranKernel
                         PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth);
                         if (rest > 0)
                         {
-                            PackLeftPadded(block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
+                            PackLeftPadded(vectors, block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);
                         }
 
                         for (long panelStart = 0; panelStart < width; panelStart += wide)
@@ -1522,9 +1544,35 @@ internal static unsafe partial class FortranKernel
         // Fewer rows of a block of the first matrix than a tile is tall,
         // copied into one panel as PackLeft copies whole ones, with zeros
         // for the rows the block has not.
-        private static void PackLeftPadded<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
-            where T : unmanaged
+        private static void PackLeftPadded<T>(MicroKernelShape.VectorKind vectors, T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
+            where T : unmanaged, INumber<T>
         {
+            // Rows that lie together go a vector at a time, the last under
+            // a mask, and each is stored as wide as the tile reads it:
+            // copied in smaller pieces, every vector the tile first read
+            // waited on its pieces, and a product of four rows took five
+            // times as long as one of eight.
+            if (rowStride == 1)
+            {
+                if (vectors == MicroKernelShape.VectorKind.Bits512 && KernelVector512<T>.HasMasks)
+                {
+                    PackLeftPaddedUnderMask<T, Vector512<T>, KernelVector512<T>>(block, columnStride, packed, height, tall, depth);
+                    return;
+                }
+
+                if (vectors == MicroKernelShape.VectorKind.Bits256 && KernelVector256<T>.HasMasks)
+                {
+                    PackLeftPaddedUnderMask<T, Vector256<T>, KernelVector256<T>>(block, columnStride, packed, height, tall, depth);
+                    return;
+                }
+
+                if (vectors == MicroKernelShape.VectorKind.Bits128 && KernelVector128<T>.HasMasks)
+                {
+                    PackLeftPaddedUnderMask<T, Vector128<T>, KernelVector128<T>>(block, columnStride, packed, height, tall, depth);
+                    return;
+                }
+            }
+
             for (var step = 0; step < depth; step++)
             {
                 var into = new Span<T>(packed + ((long)step * tall), tall);
@@ -1543,6 +1591,40 @@ internal static unsafe partial class FortranKernel
                 }
 
                 into[height..].Clear();
+            }
+        }
+
+        // The same in vectors of one width, which the panel is a whole
+        // number of: what the mask leaves out is not read, and is zero in
+        // what is stored.
+        private static void PackLeftPaddedUnderMask<T, TVector, TWidth>(T* block, long columnStride, T* packed, int height, int tall, int depth)
+            where T : unmanaged, INumber<T>
+            where TVector : unmanaged
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            var lanes = TWidth.Count;
+            var whole = height / lanes * lanes;
+            var mask = TWidth.CreateMask(height - whole);
+            for (var step = 0; step < depth; step++)
+            {
+                var from = block + (step * columnStride);
+                var into = packed + ((long)step * tall);
+                var row = 0;
+                for (; row < whole; row += lanes)
+                {
+                    TWidth.Store(TWidth.Load(from + row), into + row);
+                }
+
+                if (row < height)
+                {
+                    TWidth.Store(TWidth.LoadFirst(from + row, mask), into + row);
+                    row += lanes;
+                }
+
+                for (; row < tall; row += lanes)
+                {
+                    TWidth.Store(default, into + row);
+                }
             }
         }
 

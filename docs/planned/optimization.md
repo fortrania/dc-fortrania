@@ -952,13 +952,25 @@ What it promises, what it costs and what is left of it:
   1,020 by 32 the levels took 0.34 to 0.42 of the reference compiler's
   time in the same snapshot and oneMKL 0.21; the prototype was a tenth
   to a fifth behind there, and nothing tried explained it.
-- **Sums of `REAL` taken in `DOUBLE PRECISION`, against `D2`.** A
+- **Sums of `REAL` taken in `DOUBLE PRECISION`, for `Highest`.** A
   product of two values of 24 bits is exact in 53, and a sum there
-  carries 29 bits more than its result: it may come as near as `D2`
-  does for `REAL`, in about twice `Normal`'s time, half the elements to
-  a vector, where `D2` takes several times. Not measured; whether it is
-  `Highest`'s order for `REAL` or a level between is decided by what
-  the measurement shows.
+  carries 29 bits more than its result. Measured in a prototype, the
+  matrices converted, the doubles' routine run at `Normal` and the
+  product rounded: 1.3 to 2.8 times `Normal`'s time for singles from 3
+  to 1,024 a side, where `D2` takes 3.5 to 12; and at every shape more
+  elements were the single nearest the sum than `D2` gave, where sums
+  cancel too, with a largest error no larger. A matrix by one vector is
+  the exception, 5 to 7 times, as converting the matrix costs more than
+  the product: a loop that converts as it reads took 1.3 to 2.2 in a
+  rough form. To build: `Highest`'s order for `REAL`, converted block
+  by block as rows that lie apart are brought together, since dividing
+  a product by its rows and columns changes no bit; and the loop for
+  one column.
+- **Singles are timed against doubles, and not yet against a
+  library.** On whole vectors they take 0.45 to 0.65 of the doubles'
+  time at every level, twice the elements to a vector. The sizes at
+  which routines change are counted in products and in vectors, so
+  they follow the type; none was measured for singles apart.
 - **No order is known between `Higher` and `D2` for `DOUBLE
   PRECISION`.** An addition's error takes six operations to have
   exactly where which value is the larger is not known, and a fused

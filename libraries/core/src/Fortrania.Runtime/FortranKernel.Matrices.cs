@@ -284,6 +284,15 @@ internal static unsafe partial class FortranKernel
                             AddLeftoverCorner<T, TArithmetic>(vectors, packedLeft + ((long)tiled * depth), one, at + tiled, rows, vectored - tiled, depth);
                         }
 
+                        // The rows that fill no vector, under a mask where
+                        // the platform has one and they lie together: one
+                        // element at a time they took longer than all the
+                        // rest of a product of 199 rows.
+                        if (vectored < height && leftRowStride == 1 && TryAddRowsUnderMask<T, TArithmetic>(vectors, block + vectored, leftColumnStride, right + (first * rightRowStride) + (across * rightColumnStride), rightRowStride, rightColumnStride, product + top + vectored + (across * rows), rows, height - vectored, width, depth))
+                        {
+                            continue;
+                        }
+
                         for (var row = vectored; row < height; row++)
                         {
                             for (var column = across; column < across + width; column++)
@@ -321,6 +330,11 @@ internal static unsafe partial class FortranKernel
             NativeMemory.Clear(product, (nuint)(rows * columns * sizeof(T)));
             var isWide = vectors == MicroKernelShape.VectorKind.Bits512;
 
+            // The rows the last whole vector leaves are taken under a
+            // mask, every column of them, where the platform has one.
+            var narrow = (MicroKernelShape.VectorKind)(Vector<T>.Count * sizeof(T) * 8);
+            var lanes = Vector<T>.Count;
+
             // Each element of the product has the products along the shared
             // dimension added in order: block after block of it, and within a
             // block one after another, whatever rows and columns are worked on
@@ -332,6 +346,12 @@ internal static unsafe partial class FortranKernel
                 {
                     var height = Math.Min(BlockHeight, rows - top);
                     var block = left + top + (first * leftColumnStride);
+                    var whole = height / lanes * lanes;
+                    if (whole < height && TryAddRowsUnderMask<T, TArithmetic>(narrow, block + whole, leftColumnStride, right + first, 1, rightColumnStride, product + top + whole, rows, height - whole, columns, depth))
+                    {
+                        height = whole;
+                    }
+
                     long column = 0;
                     for (; column + 4 <= columns; column += 4)
                     {
@@ -600,6 +620,91 @@ internal static unsafe partial class FortranKernel
         }
 
         // The tile the micro-kernels take for the kind of vector given.
+        // Fewer rows than a vector of this kind holds, every column of
+        // them, with the products of one block added under a mask. Says
+        // whether the platform has the mask: without it nothing is done,
+        // and the rows are the caller's to take one at a time.
+        private static bool TryAddRowsUnderMask<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long productColumnStride, long count, long columns, long depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            if (vectors == MicroKernelShape.VectorKind.Bits512 && KernelVector512<T>.HasMasks)
+            {
+                AddRowsUnderMask<T, TArithmetic, Vector512<T>, KernelVector512<T>>(left, leftColumnStride, right, rightRowStride, rightColumnStride, product, productColumnStride, count, columns, depth);
+                return true;
+            }
+
+            if (vectors == MicroKernelShape.VectorKind.Bits256 && KernelVector256<T>.HasMasks)
+            {
+                AddRowsUnderMask<T, TArithmetic, Vector256<T>, KernelVector256<T>>(left, leftColumnStride, right, rightRowStride, rightColumnStride, product, productColumnStride, count, columns, depth);
+                return true;
+            }
+
+            if (vectors == MicroKernelShape.VectorKind.Bits128 && KernelVector128<T>.HasMasks)
+            {
+                AddRowsUnderMask<T, TArithmetic, Vector128<T>, KernelVector128<T>>(left, leftColumnStride, right, rightRowStride, rightColumnStride, product, productColumnStride, count, columns, depth);
+                return true;
+            }
+
+            return false;
+        }
+
+        // The same in one width: four columns at a time, each element's
+        // products added in the order a single element's are, so the mask
+        // changes no bit. What the mask leaves out is neither read nor
+        // written.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+        private static void AddRowsUnderMask<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long productColumnStride, long count, long columns, long depth)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+            where TVector : unmanaged
+            where TWidth : struct, IKernelVector<TVector, T>
+        {
+            var mask = TWidth.CreateMask(count);
+            long column = 0;
+            for (; column + 4 <= columns; column += 4)
+            {
+                var b0 = right + (column * rightColumnStride);
+                var b1 = b0 + rightColumnStride;
+                var b2 = b1 + rightColumnStride;
+                var b3 = b2 + rightColumnStride;
+                var at = product + (column * productColumnStride);
+                var c0 = TWidth.LoadFirst(at, mask);
+                var c1 = TWidth.LoadFirst(at + productColumnStride, mask);
+                var c2 = TWidth.LoadFirst(at + (2 * productColumnStride), mask);
+                var c3 = TWidth.LoadFirst(at + (3 * productColumnStride), mask);
+                var a = left;
+                for (long step = 0; step < depth; step++, a += leftColumnStride)
+                {
+                    var rowsOfLeft = TWidth.LoadFirst(a, mask);
+                    var from = step * rightRowStride;
+                    c0 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b0[from]), c0);
+                    c1 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b1[from]), c1);
+                    c2 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b2[from]), c2);
+                    c3 = TWidth.MultiplyAdd<TArithmetic>(rowsOfLeft, TWidth.Create(b3[from]), c3);
+                }
+
+                TWidth.StoreFirst(c0, at, mask);
+                TWidth.StoreFirst(c1, at + productColumnStride, mask);
+                TWidth.StoreFirst(c2, at + (2 * productColumnStride), mask);
+                TWidth.StoreFirst(c3, at + (3 * productColumnStride), mask);
+            }
+
+            for (; column < columns; column++)
+            {
+                var b = right + (column * rightColumnStride);
+                var at = product + (column * productColumnStride);
+                var c = TWidth.LoadFirst(at, mask);
+                var a = left;
+                for (long step = 0; step < depth; step++, a += leftColumnStride)
+                {
+                    c = TWidth.MultiplyAdd<TArithmetic>(TWidth.LoadFirst(a, mask), TWidth.Create(b[step * rightRowStride]), c);
+                }
+
+                TWidth.StoreFirst(c, at, mask);
+            }
+        }
+
         private static MicroKernelShape GetTile(MicroKernelShape.VectorKind vectors)
         {
             foreach (var tile in MicroKernelShape.Tiles)
