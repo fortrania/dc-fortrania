@@ -49,6 +49,20 @@ the routines of BLAS.
   machine reports is kept within bounds. Later the nodes of memory of a
   machine of several processors, and devices beside the processor. The
   word is that of hwloc, Portable Hardware Locality.
+- **The sizes by which a copy onto lines of the cache is planned are
+  the planner's.** They are three numbers fixed in the kernel, each of
+  the caches of the one machine measured: a matrix of twice the first
+  cache, 64 kilobytes; a column of eight lines; and 96 columns of the
+  product in fused arithmetic, 128 in strict, which is what a line
+  costs to copy through the second cache against what a vector costs
+  to multiply and add. A first cache of 48 kilobytes or 64, a second
+  of a quarter of a megabyte or two, and vectors of 256 bits or 128,
+  of which half the reads and a quarter are of two lines and not all,
+  each move where the copy pays. To be worked out from the topology
+  with the other sizes, and measured on the kinds of machine at hand:
+  [`docs/design/optimization.md`, *A first matrix read where it lies
+  is copied onto lines of the cache, where that
+  pays*](../design/optimization.md#a-first-matrix-read-where-it-lies-is-copied-onto-lines-of-the-cache-where-that-pays).
 - **What hosted machines report was tried**, by a probe on runners of
   Linux, Windows and macOS on 2026-12-20, each a virtual machine of
   four threads or three:

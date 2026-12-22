@@ -65,7 +65,11 @@ result at once; a product and a sum are two instructions, never one.
 - **Each routine is compiled for speed at its first call**, with
   `MethodImplOptions.AggressiveOptimization`: a routine called once on a
   large product would otherwise run its long loops in code compiled for
-  starting quickly.
+  starting quickly. What copies has it as what multiplies does: the
+  packers, what brings rows together, what converts single precision,
+  and the copy onto lines of the cache. Without it a copy ran as it was
+  first compiled for its first thirty calls and more, and a product of
+  100 a side took half as long again through them.
 
 ## `MATMUL` of arrays and sections is the kernel's
 
