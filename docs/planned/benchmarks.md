@@ -5,7 +5,8 @@ against others: one driver that knows nothing of what it runs, a small
 program around each contender, and cases kept as data. One of the parts
 of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists.
 Built of it: the driver, the lines a shim speaks, the Fortran shim of
-`MATMUL` as the reference compiler builds it, and three sets,
+`MATMUL` as the reference compiler builds it, a shim that calls the
+runtime's kernel, and three sets,
 [`tools/benchmarking`](../../tools/benchmarking/README.md). The rest
 is not. What it is to replace is the timing done by hand for [`docs/design/optimization.md`, *Where the kernel stands
 beside compilers and
@@ -95,11 +96,20 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
   which uses the language's `MATMUL`, for Fortrania's translation, for
   each compiler, and for a compiler told to hand `MATMUL` to a library;
   and `gemm.f90`, which calls a library's routine, for each library.
-- **What the Fortran shim needs is translated today**, lines read from
-  the console and taken apart, `SYSTEM_CLOCK`, allocatable arrays; what
-  it would need that is not, arguments of the command line and files
-  of stream access, it is written without. Anything else it meets is a
-  fault to mend in the translator.
+- **The kernel has a shim of its own, in C#**, which calls it through a
+  context as translated code does: the same generator and checksums as
+  the Fortran shim, which its tests hold it to. It is what goes with
+  the kernel to the kernel's own repository.
+- **`matmul.f90` is not translated yet.** It is written without what it
+  knew the translator has not, arguments of the command line and files
+  of stream access, and met three things more:
+  [`FEATURES.md`](../../FEATURES.md) has each as not yet. Whole numbers
+  of 64 bits, which its generator, its clock and its checksums are in;
+  a procedure inside the program that uses the program's constants,
+  for its kinds; and `TRANSFER` of one value. They are the
+  translator's to take, the file as it is being their test, and the
+  translated shim is then a contender beside the kernel's own: what
+  the two differ by is what the translation adds.
 
 ## Data
 
@@ -189,8 +199,7 @@ a suite of this driver's or a part beside it, is not decided.
 
 ## In order
 
-1. The shim of `matmul.f90` as Fortrania translates it, at each level;
-   and a contender built only where its sources changed.
+1. A contender built only where its sources changed.
 2. The referee, the kinds of data for nearness, the set `accuracy`.
 3. The second compiler and the libraries, by `gemm.f90`.
 4. Runs kept and compared; tables for the design.

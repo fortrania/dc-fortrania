@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>matmul-kernel</AssemblyName>
+    <RootNamespace>Dracocephalum.Benchmarking.Shims.Matmul</RootNamespace>
+    <!-- Every method is compiled once, with full optimization, when it is
+         first called. Left to the runtime, a method starts out unoptimized
+         and is compiled again in the background a while later, which may
+         fall in the middle of a case. -->
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The driver's tests hold this shim to what the Fortran shim gives of
+         the same case. -->
+    <InternalsVisibleTo Include="Dracocephalum.Benchmarking.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- What is timed is the runtime as it is in the tree, so that a change
+         is timed before it is merged: agentics/rules/layout.md, "A component
+         that is never released may reference another by path". -->
+    <ProjectReference Include="../../../../../../libraries/core/src/Fortrania.Runtime/Fortrania.Runtime.csproj" />
+  </ItemGroup>
+
+</Project>

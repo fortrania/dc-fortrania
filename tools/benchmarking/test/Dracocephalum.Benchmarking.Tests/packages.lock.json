@@ -517,6 +517,15 @@
       "benchmark": {
         "type": "Project"
       },
+      "fortrania.runtime": {
+        "type": "Project"
+      },
+      "matmul-kernel": {
+        "type": "Project",
+        "dependencies": {
+          "Fortrania.Runtime": "[0.1.0-dev, )"
+        }
+      },
       "Microsoft.Extensions.Configuration.Binder": {
         "type": "CentralTransitive",
         "requested": "[10.0.14, )",
