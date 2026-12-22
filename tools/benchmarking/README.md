@@ -8,7 +8,7 @@ one of them: whatever they are written in.
 | Category | `tools/` |
 | Kind | tool |
 | Solution | `Dracocephalum.Benchmarking.slnx` |
-| Projects | `src/Dracocephalum.Benchmarking`, `test/Dracocephalum.Benchmarking.Tests` |
+| Projects | `src/Dracocephalum.Benchmarking`, `test/Dracocephalum.Benchmarking.Tests`, `suites/matmul/shims/kernel` |
 
 ## What it does
 
@@ -59,6 +59,21 @@ The reference compiler, `gfortran`, on the path, for the contenders of
 the suite `matmul` that are built of
 [`matmul.f90`](suites/matmul/shims/fortran/matmul.f90). A contender
 whose compiler is not there fails to build, and the run says so.
+
+## The contenders of `matmul`
+
+| Contender | What it is |
+|---|---|
+| `gfortran` | `matmul.f90` by the reference compiler at `-O3 -march=native`, a product and its sum kept apart: the reference |
+| `gfortran-O0` | the same without optimization |
+| `fortrania-strict` | the runtime's kernel through a context, [`shims/kernel`](suites/matmul/shims/kernel/KernelShim.cs), in strict arithmetic |
+| `fortrania-normal` | the same in fused arithmetic at its first level |
+
+The kernel's shim is written in C# and calls the kernel as translated
+code does. `matmul.f90` as Fortrania translates it is to be a contender
+beside it, which shows what the translation adds; the translator does
+not take the file yet,
+[`docs/planned/benchmarks.md`](../../docs/planned/benchmarks.md).
 
 ## Reading a run
 

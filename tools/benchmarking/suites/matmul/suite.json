@@ -30,9 +30,30 @@
         "arguments": [ "-O0", "-o", "shims/fortran/matmul-gfortran-O0", "shims/fortran/matmul.f90" ]
       },
       "league": "textbook"
+    },
+    // The runtime's kernel, called through a context as translated code
+    // calls it, in strict arithmetic: the textbook's order and rounding.
+    "fortrania-strict": {
+      "command": "dotnet",
+      "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
+      "environment": { "FORTRANIA_EnableFusedArithmetic": "0" },
+      "build": {
+        "command": "dotnet",
+        "arguments": [ "build", "shims/kernel", "--configuration", "Release", "--nologo", "--verbosity", "quiet" ]
+      },
+      "league": "textbook"
+    },
+    // The same in fused arithmetic at its first level, whose order is
+    // the kernel's own.
+    "fortrania-normal": {
+      "command": "dotnet",
+      "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
+      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Normal" },
+      "league": "fastest"
     }
   },
-  "presets": {
+  "presets"
+: {
     // After a change: well under a minute.
     "quick": { "sets": [ "quick" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     "full": { "sets": [ "quick", "ladder", "families" ], "rounds": 9, "minimumRounds": 5, "minimumMilliseconds": 50, "settleWithin": 0.02 }

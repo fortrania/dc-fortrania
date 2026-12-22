@@ -12,7 +12,10 @@ internal static class ReportWriter
     {
         var control = record.Reference + BenchmarkRunner.ControlSuffix;
         var summaries = RunSummarizer.Summarize(record.Measurements, record.Reference);
-        var contenders = summaries.Select(summary => summary.Contender).Distinct().Where(name => name != control).ToArray();
+
+        // By name, so that two runs have their columns alike: the order the
+        // contenders were taken in is drawn afresh in every run.
+        var contenders = summaries.Select(summary => summary.Contender).Distinct().Where(name => name != control).Order(StringComparer.Ordinal).ToArray();
         var cases = record.Cases.Select(@case => @case.Id).ToArray();
         var width = Math.Max(4, cases.Length == 0 ? 0 : cases.Max(name => name.Length));
 
