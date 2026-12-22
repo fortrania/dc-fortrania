@@ -97,8 +97,9 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
   each compiler, and for a compiler told to hand `MATMUL` to a library;
   and `gemm.f90`, which calls a library's routine, for each library.
 - **The kernel has a shim of its own, in C#**, which calls it through a
-  context as translated code does: the same generator and checksums as
-  the Fortran shim, which its tests hold it to. It is what goes with
+  context as translated code does. The generator and the checksums it
+  takes from the driver, which has one of each for whatever is written
+  in C#; its tests hold them to what the Fortran shim gives. It is what goes with
   the kernel to the kernel's own repository.
 - **`matmul.f90` is not translated yet.** It is written without what it
   knew the translator has not, arguments of the command line and files

@@ -1,12 +1,17 @@
-namespace Dracocephalum.Benchmarking.Shims.Matmul;
+namespace Dracocephalum.Benchmarking;
 
 /// <summary>
-/// The generator the suite's sets name <c>lehmer</c>: 48,271 times the
-/// last value modulo two to the 31st less one. No product of it leaves
-/// 64 bits, so every language a shim is written in works it out alike,
-/// and the Fortran shim beside this one gives the same values.
+/// The generator a set names <c>lehmer</c>: 48,271 times the last value
+/// modulo two to the 31st less one. No product of it leaves 64 bits, so
+/// every language a shim is written in works it out alike.
 /// </summary>
-internal struct LehmerGenerator
+/// <remarks>
+/// It is the driver's, so that there is one of it for whatever is
+/// written in C#: a shim, which refers to the driver for it, and what the
+/// driver itself makes of a case's data. A shim in another language has
+/// its own, and the checksum of its data says whether it is the same.
+/// </remarks>
+public struct LehmerGenerator
 {
     private const long Modulus = 2147483647;
     private const long Multiplier = 48271;

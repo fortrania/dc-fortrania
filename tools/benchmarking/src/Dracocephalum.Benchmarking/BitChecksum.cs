@@ -1,14 +1,16 @@
 using System.Globalization;
 
-namespace Dracocephalum.Benchmarking.Shims.Matmul;
+namespace Dracocephalum.Benchmarking;
 
 /// <summary>
-/// Two running checksums of the bits of values, as every shim of the
-/// suite takes them: the upper half of a double's bits and then the
-/// lower, each times a small number modulo two to the 31st less one.
-/// What the driver compares is their text.
+/// Two running checksums of the bits of values, as every shim takes
+/// them: the upper half of a double's bits and then the lower, each
+/// times a small number modulo two to the 31st less one, so that no
+/// product leaves 64 bits in any language. What the driver compares is
+/// their text.
 /// </summary>
-internal struct BitChecksum
+/// <remarks>The driver's, for whatever is written in C#, as <see cref="LehmerGenerator"/> is.</remarks>
+public struct BitChecksum
 {
     private const long Modulus = 2147483647;
     private long _first;

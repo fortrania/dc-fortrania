@@ -523,7 +523,8 @@
       "matmul-kernel": {
         "type": "Project",
         "dependencies": {
-          "Fortrania.Runtime": "[0.1.0-dev, )"
+          "Fortrania.Runtime": "[0.1.0-dev, )",
+          "benchmark": "[0.1.0-dev, )"
         }
       },
       "Microsoft.Extensions.Configuration.Binder": {

@@ -25,6 +25,10 @@
          is timed before it is merged: agentics/rules/layout.md, "A component
          that is never released may reference another by path". -->
     <ProjectReference Include="../../../../../../libraries/core/src/Fortrania.Runtime/Fortrania.Runtime.csproj" />
+
+    <!-- The generator and the checksums are the driver's, one of each for
+         whatever is written in C#. -->
+    <ProjectReference Include="../../../../src/Dracocephalum.Benchmarking/Dracocephalum.Benchmarking.csproj" />
   </ItemGroup>
 
 </Project>
