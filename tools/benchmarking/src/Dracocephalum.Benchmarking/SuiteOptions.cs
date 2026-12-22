@@ -52,6 +52,22 @@ internal sealed class SuiteOptions
     /// <summary>Gets the ways a run is taken, by name.</summary>
     public required IReadOnlyDictionary<string, PresetOptions> Presets { get; init; }
 
+    /// <summary>Gives the suite with other contenders in place of its own.</summary>
+    /// <param name="contenders">The contenders, by name.</param>
+    /// <returns>A suite alike in all else.</returns>
+    public SuiteOptions WithContenders(IReadOnlyDictionary<string, ContenderOptions> contenders) => new()
+    {
+        Suite = Suite,
+        Reference = Reference,
+        Referee = Referee,
+        Results = Results,
+        CaseTimeoutSeconds = CaseTimeoutSeconds,
+        Core = Core,
+        Preset = Preset,
+        Contenders = contenders,
+        Presets = Presets,
+    };
+
     /// <summary>One program set against the others, and what it is run with.</summary>
     internal sealed class ContenderOptions
     {

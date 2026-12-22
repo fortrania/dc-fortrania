@@ -1012,6 +1012,14 @@ What it promises, what it costs and what is left of it:
   gains a fifth to a third there too. A copy that does not go through
   the second cache would gain it, the matrix copied a few columns at a
   time as the product comes to them; not tried.
+- **A thin product of long sums, behind a library.** By the
+  benchmarks' first run beside the libraries, 7 rows by 5 columns by
+  300 products summed took `Normal` 0.27 of the reference compiler's
+  time, OpenBLAS 0.18 and oneMKL 0.09: three times behind the last,
+  where on most shapes of that run the kernel is level or ahead. One
+  run on a machine that was not quiet; to be measured again, and
+  looked into: one vector of rows under a mask and five sums under
+  way where the processor takes eight.
 - **`D2` only for the sums that need it, far off.** A sum taken in a
   level's order with a bound on its error kept beside it, the sum of
   the products' sizes, two or three operations more for a vector of

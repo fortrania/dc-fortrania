@@ -17,7 +17,7 @@
       "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y" },
       "build": {
         "command": "gfortran",
-        "arguments": [ "-O3", "-march=native", "-ffp-contract=off", "-o", "shims/fortran/matmul-gfortran", "shims/fortran/matmul.f90" ]
+        "arguments": [ "-O3", "-march=native", "-ffp-contract=off", "-I", "shims/fortran/matmul", "-o", "shims/fortran/matmul-gfortran", "shims/fortran/matmul.f90" ]
       },
       "league": "textbook"
     },
@@ -28,7 +28,7 @@
       "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y" },
       "build": {
         "command": "gfortran",
-        "arguments": [ "-O0", "-o", "shims/fortran/matmul-gfortran-O0", "shims/fortran/matmul.f90" ]
+        "arguments": [ "-O0", "-I", "shims/fortran/matmul", "-o", "shims/fortran/matmul-gfortran-O0", "shims/fortran/matmul.f90" ]
       },
       "league": "textbook"
     },
@@ -42,7 +42,7 @@
       "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y" },
       "build": {
         "command": "gfortran",
-        "arguments": [ "-O2", "-fno-tree-vectorize", "-fno-tree-slp-vectorize", "-ffp-contract=off", "-finline-matmul-limit=2147483647", "-o", "shims/fortran/matmul-gfortran-loops", "shims/fortran/matmul.f90" ]
+        "arguments": [ "-O2", "-fno-tree-vectorize", "-fno-tree-slp-vectorize", "-ffp-contract=off", "-finline-matmul-limit=2147483647", "-I", "shims/fortran/matmul", "-o", "shims/fortran/matmul-gfortran-loops", "shims/fortran/matmul.f90" ]
       },
       "league": "textbook"
     },
@@ -85,6 +85,57 @@
       "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Highest" },
       "league": "fastest"
     },
+    // What follows wants what a suite cannot say for every machine: a
+    // name in braces is a value of suite.local.json beside this file,
+    // which a repository ignores, or an environment variable. A
+    // contender whose name has no value on a machine is left out there.
+    //
+    // The second compiler, by its own product, as it is told to be fast
+    // for this processor with every product and sum rounded as written.
+    // {ifx} is whatever runs it with its environment set. What it makes
+    // of a section before a call goes to the heap: on the stack, where
+    // it puts it unless told, a section of 256 rows ended the program.
+    "ifx": {
+      "command": "shims/fortran/matmul-ifx",
+      "build": {
+        "command": "{ifx}",
+        "arguments": [ "/O3", "/QxHost", "/fp:precise", "/heap-arrays0", "/Ishims/fortran/matmul", "shims/fortran/matmul.f90", "/exe:shims/fortran/matmul-ifx.exe", "/object:shims/fortran/matmul-ifx.obj" ]
+      },
+      "league": "textbook"
+    },
+    // Three libraries of linear algebra, each by its routine of the
+    // product, on one thread. The first is built by the second
+    // compiler, whose library it is, with every product and sum of
+    // the shim rounded as written: left to itself that compiler made
+    // other data of the same seed, which the checksums said; {blis} and {openblas} are each the
+    // library's file to link with.
+    "mkl": {
+      "command": "shims/fortran/matmul-mkl",
+      "environment": { "MKL_NUM_THREADS": "1" },
+      "build": {
+        "command": "{ifx}",
+        "arguments": [ "/O2", "/fp:precise", "/heap-arrays0", "/Qmkl:sequential", "/Ishims/fortran/gemm", "shims/fortran/matmul.f90", "/exe:shims/fortran/matmul-mkl.exe", "/object:shims/fortran/matmul-mkl.obj" ]
+      },
+      "league": "fastest"
+    },
+    "blis": {
+      "command": "shims/fortran/matmul-blis",
+      "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y", "BLIS_NUM_THREADS": "1" },
+      "build": {
+        "command": "gfortran",
+        "arguments": [ "-O2", "-I", "shims/fortran/gemm", "-o", "shims/fortran/matmul-blis", "shims/fortran/matmul.f90", "{blis}" ]
+      },
+      "league": "fastest"
+    },
+    "openblas": {
+      "command": "shims/fortran/matmul-openblas",
+      "environment": { "GFORTRAN_UNBUFFERED_PRECONNECTED": "y", "OPENBLAS_NUM_THREADS": "1" },
+      "build": {
+        "command": "gfortran",
+        "arguments": [ "-O2", "-I", "shims/fortran/gemm", "-o", "shims/fortran/matmul-openblas", "shims/fortran/matmul.f90", "{openblas}" ]
+      },
+      "league": "fastest"
+    },
     // The referee: each element of a product worked out with nothing
     // rounded, and rounded once. It is timed against nobody.
     "exact": {
@@ -102,6 +153,9 @@
     "quick": { "sets": [ "quick" ], "contenders": [ "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     // Sections, as a program carves them out of larger arrays.
     "sections": { "sets": [ "sections" ], "contenders": [ "gfortran-O0", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    // The libraries and the second compiler, where a machine has them.
+    "libraries": { "sets": [ "quick" ], "contenders": [ "ifx", "mkl", "blis", "openblas", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "libraries-sections": { "sets": [ "sections" ], "contenders": [ "ifx", "mkl", "blis", "openblas", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     // How near each comes to the sums correctly rounded.
     "accuracy": { "sets": [ "accuracy" ] },
     "full": { "sets": [ "quick", "ladder", "families" ], "rounds": 9, "minimumRounds": 5, "minimumMilliseconds": 50, "settleWithin": 0.02 }
