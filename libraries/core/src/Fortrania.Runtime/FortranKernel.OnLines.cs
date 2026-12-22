@@ -119,7 +119,7 @@ internal static unsafe partial class FortranKernel
     // past the matrix is read. The rows past the matrix's own in each
     // column of the copy are whatever the workspace held: no routine
     // reads them.
-    [MethodImpl(MethodImplOptions.NoInlining)]
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
     private static T* CopyOntoLines<T>(T* left, ref long leftColumnStride, long rows, long shared, byte* workspace, MicroKernelShape.VectorKind vectors)
         where T : unmanaged
     {

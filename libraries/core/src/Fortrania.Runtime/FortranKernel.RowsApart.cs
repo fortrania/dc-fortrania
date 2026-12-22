@@ -265,6 +265,7 @@ internal static unsafe partial class FortranKernel
     // on. The processor's own instruction for reading elements that lie
     // apart took eight. Which way is chosen here, once: chosen for each
     // column, it cost a short column more than it saved.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Gather<T>(T* source, long rowStride, long columnStride, T* target, long rows, long columns)
         where T : unmanaged
     {
@@ -330,6 +331,7 @@ internal static unsafe partial class FortranKernel
     // matrix's. The rows that fill no vector are taken as a vector that
     // ends with the column's last row, over rows taken already: one at
     // a time they cost a short column most of its time.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void GatherEightBytes(long* source, long rowStride, long columnStride, long* target, long rows, long columns)
     {
         const int Lanes = 4;
@@ -387,6 +389,7 @@ internal static unsafe partial class FortranKernel
     // platform's own shuffle of one vector, each vector's elements were
     // checked and the halves joined, and a column waited on the one
     // before.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void GatherEightBytesWide(long* source, long rowStride, long columnStride, long* target, long rows, long columns)
     {
         const int Lanes = 8;
@@ -439,6 +442,7 @@ internal static unsafe partial class FortranKernel
     }
 
     // Elements of four bytes, eight to a vector, as of eight bytes.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void GatherFourBytes(int* source, long rowStride, long columnStride, int* target, long rows, long columns)
     {
         const int Lanes = 8;

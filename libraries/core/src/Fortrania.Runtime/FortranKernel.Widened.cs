@@ -4,6 +4,7 @@
 #nullable enable
 
 using System;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
@@ -167,6 +168,7 @@ internal static unsafe partial class FortranKernel
 
     // So many rows by so many columns of singles as doubles, one column
     // after another with its rows together.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Widen(MicroKernelShape.VectorKind vectors, float* from, long rowStride, long columnStride, double* to, long rows, long columns)
     {
         for (long column = 0; column < columns; column++)
@@ -214,6 +216,7 @@ internal static unsafe partial class FortranKernel
 
     // So many doubles each rounded to the single nearest it, ties to
     // the even one, as a conversion rounds whatever does it.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void Narrow(MicroKernelShape.VectorKind vectors, double* from, float* to, long count)
     {
         long index = 0;

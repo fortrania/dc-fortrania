@@ -722,6 +722,7 @@ internal static unsafe partial class FortranKernel
         // panels as tall as a micro-kernel's tile: within a panel, a step of
         // the shared dimension after another, each step the panel's rows one
         // after another, as the micro-kernel reads them.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void PackLeft<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged
         {
@@ -744,6 +745,7 @@ internal static unsafe partial class FortranKernel
         // The same of rows that lie apart, which packing brings together:
         // an element at a time, where rows that lie together are copied a
         // panel's worth at once.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void PackLeftApart<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged
         {
@@ -759,6 +761,7 @@ internal static unsafe partial class FortranKernel
         // So many columns of a block of the second matrix copied into one
         // panel: a step of the shared dimension after another, each step the
         // columns' values one after another, as the micro-kernel reads them.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void PackRight<T>(T* block, long rowStride, long columnStride, T* packed, long wide, int depth)
             where T : unmanaged
         {

@@ -1544,6 +1544,7 @@ internal static unsafe partial class FortranKernel
         // Fewer rows of a block of the first matrix than a tile is tall,
         // copied into one panel as PackLeft copies whole ones, with zeros
         // for the rows the block has not.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void PackLeftPadded<T>(MicroKernelShape.VectorKind vectors, T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged, INumber<T>
         {
@@ -1597,6 +1598,7 @@ internal static unsafe partial class FortranKernel
         // The same in vectors of one width, which the panel is a whole
         // number of: what the mask leaves out is not read, and is zero in
         // what is stored.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void PackLeftPaddedUnderMask<T, TVector, TWidth>(T* block, long columnStride, T* packed, int height, int tall, int depth)
             where T : unmanaged, INumber<T>
             where TVector : unmanaged
@@ -1630,6 +1632,7 @@ internal static unsafe partial class FortranKernel
 
         // As PackRight, of so many columns of the block, with zeros for
         // the columns a panel is wider than the block has left.
+        [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void PackRightPadded<T>(T* block, long rowStride, long columnStride, T* packed, int wide, int valid, int depth)
             where T : unmanaged
         {
