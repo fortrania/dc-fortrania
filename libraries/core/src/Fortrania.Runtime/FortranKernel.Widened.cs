@@ -154,6 +154,15 @@ internal static unsafe partial class FortranKernel
         var most = Math.Max(1, blockElements / shared);
         height = Math.Min(rows, most >= 16 ? most / 16 * 16 : most);
         width = Math.Min(columns, most >= 16 ? most / 16 * 16 : most);
+
+        // The block of the product is held to as much: where the sums
+        // are short, blocks of the matrices that large would be of many
+        // rows by many columns, and their product far more than both.
+        if (height * width > blockElements)
+        {
+            width = Math.Max(1, blockElements / height);
+            width = width >= 16 ? width / 16 * 16 : width;
+        }
     }
 
     // So many rows by so many columns of singles as doubles, one column

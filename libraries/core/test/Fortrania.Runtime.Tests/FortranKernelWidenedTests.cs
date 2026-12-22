@@ -92,6 +92,31 @@ public unsafe class FortranKernelWidenedTests
         lower.Routine.ShouldNotBe(MatrixProductRoutine.Widened);
     }
 
+    [Theory]
+    [InlineData(3, 3, 3)]
+    [InlineData(100, 100, 100)]
+    [InlineData(5000, 5000, 8)]
+    [InlineData(300_000, 300_000, 1)]
+    [InlineData(4096, 4096, 4096)]
+    [InlineData(2, 2, 1_000_000)]
+    public void PlanWidened_ShouldAskForNoMoreThanItsBlocksWhateverTheProduct(long rows, long columns, long shared)
+    {
+        // Arrange: three blocks, of each matrix and of the product, none
+        // of more elements than a block may have unless one row or one
+        // column of a matrix is longer; and what the doubles' routine
+        // wants for a block, which is of the blocks' order.
+        var block = FortranKernel.WidenedBlockElements * sizeof(double);
+        var whole = (rows * shared) + (shared * columns) + (rows * columns);
+
+        // Act
+        var bytes = FortranKernel.PlanWidened(hasVectors: true, int.MaxValue, rows, columns, shared, FortranKernel.WidenedBlockElements).WorkspaceBytes;
+
+        // Assert: no more than the blocks allow, and for a small product
+        // no more than a few times the product itself.
+        bytes.ShouldBeLessThanOrEqualTo(Math.Max(3 * block, 2 * shared * sizeof(double)) + (4 * block));
+        bytes.ShouldBeLessThanOrEqualTo((whole * sizeof(double) * 4) + 4096);
+    }
+
     [Fact]
     public void MultiplyMatrices_OfSinglesAtTheHighestLevel_ShouldKeepWhatSinglesLose()
     {

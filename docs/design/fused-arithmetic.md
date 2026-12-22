@@ -409,8 +409,11 @@ is for `REAL`, on either backend.
   each matrix as doubles, which divides the product by its elements and
   changes no bit: each block's product is planned for its size in the
   order of the whole, every routine giving its order's bits. The
-  workspace is the three blocks and what the doubles' routine wants,
-  and does not grow with the matrices. Blocks of half a megabyte took
+  workspace is the three blocks, of each matrix and of the product,
+  and what the doubles' routine wants: each block as large as the
+  product needs and no larger than two megabytes, so 400 bytes at 3 a
+  side, a quarter of a megabyte at 100, and 4 to 8 megabytes from 512
+  a side on, whatever the matrices. Blocks of half a megabyte took
   half as long again at 1,024 a side, the doubles' routine being given
   too little at a time.
 - **Rows that lie apart are read with their step as they are
