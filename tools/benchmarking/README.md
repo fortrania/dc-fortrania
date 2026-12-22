@@ -8,7 +8,7 @@ one of them: whatever they are written in.
 | Category | `tools/` |
 | Kind | tool |
 | Solution | `Dracocephalum.Benchmarking.slnx` |
-| Projects | `src/Dracocephalum.Benchmarking`, `test/Dracocephalum.Benchmarking.Tests`, `suites/matmul/shims/kernel` |
+| Projects | `src/Dracocephalum.Benchmarking`, `test/Dracocephalum.Benchmarking.Tests`, `suites/matmul/shims/kernel`, `suites/matmul/shims/referee` |
 
 ## What it does
 
@@ -44,6 +44,7 @@ and the preset's, and everything may be said:
     ... run suites/matmul/suite.json --sets ladder --cases double/ --rounds 3
     ... run suites/matmul/suite.json --contenders gfortran-O0 --minimum-milliseconds 50
     ... run suites/matmul/suite.json --preset full --time-limit 300
+    ... run suites/matmul/suite.json --preset accuracy
 
 `--help` lists the options. A run given a limit of time starts no
 further case once it is used up, and what it has by then is written as
@@ -67,7 +68,11 @@ whose compiler is not there fails to build, and the run says so.
 | `gfortran` | `matmul.f90` by the reference compiler at `-O3 -march=native`, a product and its sum kept apart: the reference |
 | `gfortran-O0` | the same without optimization |
 | `fortrania-strict` | the runtime's kernel through a context, [`shims/kernel`](suites/matmul/shims/kernel/KernelShim.cs), in strict arithmetic |
-| `fortrania-normal` | the same in fused arithmetic at its first level |
+| `fortrania-normal`, `-high`, `-higher`, `-highest` | the same in fused arithmetic, at each of its levels |
+| `exact` | the referee, [`shims/referee`](suites/matmul/shims/referee/RefereeShim.cs): each sum worked out with nothing rounded, and rounded once |
+
+The preset `quick` takes the first two of Fortrania's beside the
+reference; `accuracy` and `full` take them all.
 
 The kernel's shim is written in C# and calls the kernel as translated
 code does. `matmul.f90` as Fortrania translates it is to be a contender
@@ -87,6 +92,21 @@ that was not the reference's, `x` a failure. The last line is the
 reference against itself, a second copy of it taken as any other
 contender: a difference no larger than that says nothing.
 
+## Reading how near
+
+A set whose file says `"measure": "nearness"` is not timed. Each
+contender works each case out once and gives its values, which are set
+against the referee's:
+
+    case                      fortrania-highest     fortrania-normal             gfortran
+    accuracy/double/8x8x3000           0 0 100%        71 4.63 27%          73 4.31 31%
+
+For each contender: how far its farthest value is from the one
+correctly rounded, how far its values are in the mean, both in steps of
+the case's type from one value to the next, and how many of a hundred
+are the very one. A count and `!` after them is of values that are no
+number or infinite where the referee's is a number, or the other way.
+
 ## A shim
 
 A shim says `ready` and the generators it has, then answers each line
@@ -103,6 +123,16 @@ nanoseconds of the fastest batch of repetitions, how many repetitions
 that was, a checksum of the data and one of the result. `error`, the
 number and a reason says a case could not be taken, and `quit` ends the
 shim. `ShimProtocol` is the definition.
+
+Asked for `values` in place of `case`, a shim works the case out once
+and answers with `values`, the number and how many, and then each value
+of its result on a line of its own, as the bits of a double in sixteen
+digits of base sixteen, whatever the case's type: nothing rounds them
+on the way.
+
+    values 2 double wide lehmer 7 0 3 1 1 2
+    values 2 1
+    C048A7B160000000
 
 The generator `lehmer` is 48,271 times the last value modulo two to the
 31st less one, started from the seed: every language works it out alike,

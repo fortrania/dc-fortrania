@@ -51,6 +51,25 @@ public class KernelShimTests
         second.InputChecksum.ShouldBe(first.InputChecksum);
     }
 
+    [Fact]
+    public void Run_WhenAskedForValues_ShouldGiveTheProduct()
+    {
+        // Arrange: one product of two values, which no order of adding changes.
+        var generator = new LehmerGenerator(77);
+        var left = generator.Draw(isWide: true);
+        var right = generator.Draw(isWide: true);
+        using var input = new StringReader("values 1 double wide lehmer 77 0 3 1 1 1" + Environment.NewLine);
+        using var output = new StringWriter();
+
+        // Act
+        KernelShim.Run(input, output);
+
+        // Assert
+        var lines = output.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        ShimProtocol.ParseValuesHeader(lines[1], 1, out _).ShouldBe(1);
+        ShimProtocol.ParseValue(lines[2]).ShouldBe(left * right);
+    }
+
     [Theory]
     [InlineData("case 4 double uniform other 1 1 3 3 3 3", "generator")]
     [InlineData("case 4 double odd lehmer 1 1 3 3 3 3", "kind of data")]

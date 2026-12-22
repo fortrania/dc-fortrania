@@ -29,7 +29,7 @@ internal static class SuiteRun
             throw new BenchmarkException($"The suite has no preset '{presetName}'; it has: {string.Join(", ", suite.Presets.Keys)}");
         }
 
-        var chosen = ChooseContenders(suite, options.Contenders);
+        var chosen = ChooseContenders(suite, options.Contenders ?? preset.Contenders);
         var cases = await SuiteLoader.ReadCasesAsync(suiteFile, options.Sets ?? preset.Sets, cancellationToken).ConfigureAwait(false);
         if (options.CaseFilter is { } filter)
         {
@@ -53,9 +53,21 @@ internal static class SuiteRun
             throw new BenchmarkException("A run takes one round at the least, and a contender repeats a case for a millisecond at the least.");
         }
 
+        // What asks how near is taken apart from what asks how long: once
+        // each, against the referee.
+        var timed = cases.Where(@case => @case.Measure == CaseMeasure.Time).ToArray();
+        var compared = cases.Where(@case => @case.Measure == CaseMeasure.Nearness).ToArray();
+        var refereeName = compared.Length == 0
+            ? null
+            : suite.Referee ?? throw new BenchmarkException("A set asks how near each contender comes, and the suite names no referee to say what is exact.");
+        if (refereeName is not null && !suite.Contenders.ContainsKey(refereeName))
+        {
+            throw new BenchmarkException($"The suite's referee is '{refereeName}', which is none of its contenders.");
+        }
+
         if (options.ShouldBuild && launcher is null)
         {
-            foreach (var (name, contender) in chosen)
+            foreach (var (name, contender) in refereeName is null ? chosen : [.. chosen, new(refereeName, suite.Contenders[refereeName])])
             {
                 if (contender.Build is { } build)
                 {
@@ -67,8 +79,9 @@ internal static class SuiteRun
 
         var started = timeProvider.GetUtcNow();
         var sessions = new Dictionary<string, IContenderSession>(StringComparer.Ordinal);
-        IReadOnlyList<Measurement> measurements;
-        bool hasRunOutOfTime;
+        IReadOnlyList<Measurement> measurements = [];
+        IReadOnlyList<NearnessMeasurement> nearness = [];
+        var hasRunOutOfTime = false;
         try
         {
             var core = options.Core ?? suite.Core;
@@ -84,15 +97,35 @@ internal static class SuiteRun
             var control = suite.Reference + BenchmarkRunner.ControlSuffix;
             sessions[control] = await launcher.StartAsync(control, suite.Contenders[suite.Reference], cancellationToken).ConfigureAwait(false);
             WarnOfSetsLeftOut(output, cases, sessions);
-            await output.WriteLineAsync($"{cases.Count} cases, {sessions.Count - 1} contenders, up to {settings.Rounds} rounds").ConfigureAwait(false);
-            (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
-                cases,
-                sessions,
-                suite.Reference,
-                settings,
-                (round, open) => output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"round {round}: {open} cases still taken")),
-                timeProvider,
-                cancellationToken).ConfigureAwait(false);
+            if (timed.Length > 0)
+            {
+                await output.WriteLineAsync($"{timed.Length} cases timed, {sessions.Count - 1} contenders, up to {settings.Rounds} rounds").ConfigureAwait(false);
+                (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
+                    timed,
+                    sessions,
+                    suite.Reference,
+                    settings,
+                    (round, open) => output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"round {round}: {open} cases still taken")),
+                    timeProvider,
+                    cancellationToken).ConfigureAwait(false);
+            }
+
+            if (refereeName is not null)
+            {
+                // The control is the reference again, which says nothing
+                // new of how near; and the referee is started last, as it
+                // is timed against nobody.
+                await output.WriteLineAsync($"{compared.Length} cases set against {refereeName}").ConfigureAwait(false);
+                var referee = await launcher.StartAsync(refereeName, suite.Contenders[refereeName], cancellationToken).ConfigureAwait(false);
+                await using (referee.ConfigureAwait(false))
+                {
+                    nearness = await NearnessRunner.RunAsync(
+                        compared,
+                        sessions.Where(session => session.Key != control).ToDictionary(StringComparer.Ordinal),
+                        referee,
+                        cancellationToken).ConfigureAwait(false);
+                }
+            }
         }
         finally
         {
@@ -102,7 +135,7 @@ internal static class SuiteRun
             }
         }
 
-        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), suite.Reference, settings, cases, measurements, hasRunOutOfTime);
+        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), suite.Reference, settings, cases, measurements, hasRunOutOfTime, nearness);
         var results = Path.GetFullPath(options.Results ?? suite.Results, folder);
         Directory.CreateDirectory(results);
         var file = Path.Combine(results, string.Create(CultureInfo.InvariantCulture, $"{suite.Suite}-{presetName}-{started:yyyyMMdd-HHmmss}.json"));
@@ -116,7 +149,7 @@ internal static class SuiteRun
         ReportWriter.Write(output, record);
         await output.WriteLineAsync().ConfigureAwait(false);
         await output.WriteLineAsync($"written to {file}").ConfigureAwait(false);
-        return measurements.All(measurement => measurement.Failure is null);
+        return measurements.All(measurement => measurement.Failure is null) && nearness.All(measurement => measurement.Failure is null);
     }
 
     // The reference and whichever others are asked for, in the order the
@@ -125,7 +158,7 @@ internal static class SuiteRun
     {
         if (asked is null)
         {
-            return [.. suite.Contenders];
+            return [.. suite.Contenders.Where(contender => contender.Key != suite.Referee)];
         }
 
         foreach (var name in asked)
@@ -136,7 +169,7 @@ internal static class SuiteRun
             }
         }
 
-        return [.. suite.Contenders.Where(contender => contender.Key == suite.Reference || asked.Contains(contender.Key, StringComparer.Ordinal))];
+        return [.. suite.Contenders.Where(contender => contender.Key != suite.Referee && (contender.Key == suite.Reference || asked.Contains(contender.Key, StringComparer.Ordinal)))];
     }
 
     // A contender that has not a set's generator is left out of the set,

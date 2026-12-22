@@ -11,4 +11,5 @@ namespace Dracocephalum.Benchmarking;
 /// <param name="Generator">What makes its data from the seed; a contender that has it not is left out of the case.</param>
 /// <param name="Seed">What the generator starts from.</param>
 /// <param name="Parameters">Its parameters, in the order the suite gives them meaning.</param>
-internal sealed record BenchmarkCase(string Id, string Set, string Type, string Kind, string Generator, long Seed, IReadOnlyList<long> Parameters);
+/// <param name="Measure">What is asked of every contender for it.</param>
+internal sealed record BenchmarkCase(string Id, string Set, string Type, string Kind, string Generator, long Seed, IReadOnlyList<long> Parameters, CaseMeasure Measure = CaseMeasure.Time);

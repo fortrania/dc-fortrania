@@ -527,6 +527,12 @@
           "benchmark": "[0.1.0-dev, )"
         }
       },
+      "matmul-referee": {
+        "type": "Project",
+        "dependencies": {
+          "benchmark": "[0.1.0-dev, )"
+        }
+      },
       "Microsoft.Extensions.Configuration.Binder": {
         "type": "CentralTransitive",
         "requested": "[10.0.14, )",

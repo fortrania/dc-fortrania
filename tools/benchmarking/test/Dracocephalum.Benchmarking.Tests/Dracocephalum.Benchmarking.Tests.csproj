@@ -7,6 +7,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Dracocephalum.Benchmarking/Dracocephalum.Benchmarking.csproj" />
     <ProjectReference Include="../../suites/matmul/shims/kernel/Dracocephalum.Benchmarking.Shims.Matmul.csproj" />
+    <ProjectReference Include="../../suites/matmul/shims/referee/Dracocephalum.Benchmarking.Shims.MatmulReferee.csproj" />
   </ItemGroup>
 
 </Project>
