@@ -129,7 +129,9 @@ undecided adds it here rather than mentioning it once in a conversation.
       libraries is not in the repository.** The race of 2026-12-20 was
       run by a harness on a developer's machine, with the libraries it
       calls built there, and nothing of those may be kept here. Close
-      by: the harness in `tools/benchmarks`, taking each library by a
+      by: the driver and shims of
+      [`docs/planned/benchmarks.md`](docs/planned/benchmarks.md), in
+      `tools/benchmarking`, taking each library by a
       path it is given and leaving out what is not there, so that
       whoever has them can take the snapshot again. Once the kernel is
       a library of its own, [`ROADMAP.md`](ROADMAP.md), there are two

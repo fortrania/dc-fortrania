@@ -1,0 +1,188 @@
+# Benchmarks: a driver, shims, and sets of cases
+
+How the kernel, and later whole programs, are to be timed and checked
+against others: one driver that knows nothing of what it runs, a small
+program around each contender, and cases kept as data. One of the parts
+of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists.
+Nothing of it is built. What it is to replace is the timing done by
+hand for [`docs/design/optimization.md`, *Where the kernel stands
+beside compilers and
+libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries).
+
+## Why one of our own
+
+- **The machines measured on are not steady.** The clock of the one the
+  kernel was tuned on moved by up to two times between runs, and only
+  figures taken close together, in turn, held. A tool that runs one
+  command's runs and then the next's brings that back.
+- **No tool found takes separate programs in turn.** Those that time
+  commands run each command's runs one after another and see nothing
+  inside a process; those that take their runs in turn are one
+  language's, in one process. Looked up, 2026-12.
+- **Two defects were found by timing shapes nobody had looked at**, rows
+  that fill no vector and rows that half fill one: a scan over sizes,
+  kept and run again, is what finds the next.
+
+## The parts, and their names
+
+- **A suite** is one subject, `matmul` the first. A new subject is a
+  folder, and no change to the driver.
+- **A contender** is one program and what it is run with: its command,
+  how it is built, its environment, which league it is in and what it
+  supports.
+- **A shim** is the small program around a contender, which takes cases
+  and gives results in the forms below.
+- **A case** is its parameters, `[3, 4, 5]`, a type, and the kind of its
+  data with a seed.
+- **A set** is a list of cases under a name, or scans that give them.
+- **A preset** is how a run is taken: which sets, how many rounds, how
+  long a case may take. `quick` and `full` to begin with.
+- **The driver** reads a suite, builds what has changed, runs the
+  contenders in turn, and writes what they gave. The command is
+  `benchmark`, a verb after it: `run`, `compare` against a run that was
+  kept, `report` for tables.
+
+## The driver
+
+- **It knows nothing of matrices**, nor of Fortrania: a case's
+  parameters are numbers and words it hands on.
+- **Rounds, and the order within a round drawn afresh.** Each contender
+  takes each case once a round. A figure is a ratio of two contenders
+  within a round, and what is reported of it is over the rounds: the
+  median, the least, and how far the rounds spread.
+- **A contender against itself in every run.** If that ratio is not
+  near one, the run says so before it says anything else, and what the
+  spread of it is sets how small a difference may be called one.
+- **It stops when the ratios have settled**, within a tolerance, or
+  when the rounds or the time given are used up.
+- **Everything in a suite's file may be overridden on the command
+  line**: the preset, the sets, the contenders, the rounds, the time;
+  and cases may be chosen by a pattern. A quick run after a change to
+  the kernel is to take well under a minute.
+- **It builds a contender only when its sources changed.**
+- **It writes down the machine with every run**: the processor, its
+  vectors, the system, the commit of each contender. Never the
+  machine's name nor a user's, so that a run may be published as it is.
+- **Each measurement is a record**, with the times of every repetition
+  kept, in a file of the driver's own form; other forms are written
+  from it where a tool wants them.
+
+## A shim, and how the driver speaks to it
+
+- **A shim stays running and is spoken to by lines**: the driver writes
+  a case on a line and reads a line back. So contenders are taken in
+  turn case by case, and none pays for being started or warmed more
+  than once.
+- **The shim times its own work**, and gives nanoseconds and how many
+  repetitions they were of: starting a process and making the data are
+  far more than a small product.
+- **A shim does not judge itself.** It gives its result's bits, or a
+  hash of them where they are many, and a checksum of the data it
+  worked on.
+- **A program that speaks no lines is timed from outside**, a run of it
+  at a time, in turn as the rest: for whole programs, which run long
+  enough for that to be fair.
+- **A shim may be in any language.** Those of Fortran all begin from
+  one source, and a contender is a way of building it: `matmul.f90`,
+  which uses the language's `MATMUL`, for Fortrania's translation, for
+  each compiler, and for a compiler told to hand `MATMUL` to a library;
+  and `gemm.f90`, which calls a library's routine, for each library.
+- **What the Fortran shim needs is translated today**, lines read from
+  the console and taken apart, `SYSTEM_CLOCK`, allocatable arrays; what
+  it would need that is not, arguments of the command line and files
+  of stream access, it is written without. Anything else it meets is a
+  fault to mend in the translator.
+
+## Data
+
+- **A case's data has a kind and a seed**, and a set says which
+  generator makes it. A set is taken by the contenders that have its
+  generator: one that has not is left out of it, and the run says so.
+- **A shim makes large data itself, from the seed**: the two matrices
+  of a product of 512 by 510 by 8,192 are 67 megabytes, and a set of
+  such would be gigabytes kept. The generator for sets that Fortran
+  takes part in is one every language works out alike without a
+  number wrapping round: 48,271 times the last value, modulo two to
+  the 31st less one.
+- **The driver makes what only it can, as files**, for small cases:
+  data built to a condition number wants an exact sum to build it. For
+  Fortran they are unformatted sequential files.
+- **The checksum is the proof**: every contender's is compared, however
+  the data came to be.
+- **Kinds to begin with**: values of one size; values over many powers
+  of two; and for nearness the ones the literature has, a dot product
+  built to a condition number after Ogita, Rump and Oishi, a wave whose
+  halves cancel, a few large values among small ones, signs in turn
+  over the whole range, and what is no number at the first, the middle
+  and the last place.
+
+## Sets, to begin with
+
+- **`quick`**: a dozen cases that reach every routine, for after every
+  change.
+- **`families`**: each of the three sizes either small or taken over a
+  range, the seven ways that gives, as the BLIS project's tests of
+  small matrices have them: 6, 8 and 4 for small, and ranges to 400,
+  800 and 6,400 by how many sizes are large.
+- **`ladder`**: every size from 1 to 64 and then every fourth, which is
+  what finds rows and columns that fill no vector.
+- **`odd`**: sizes that are multiples of no vector's width, as codes of
+  chemistry have them, and the shapes that found a defect here.
+- **`large`**, and **`accuracy`**.
+- **A scan is one line**: each size is given or follows the range.
+
+## Nearness
+
+- **A referee beside the driver** works out each sum exactly, and how
+  far a contender's is from it in units of the last place. It is told
+  the truth of some cases by how they were built, which cancel exactly
+  and leave one product, so that a fault it shares with a contender
+  shows.
+- **Reported as the median over a set, with the spread**, and against
+  the condition number the data came to, not the one asked for.
+
+## What is kept, and what is published
+
+- **Runs and the runs kept to compare against stay on the machine**, in
+  a folder the repository ignores.
+- **What is published is chosen**: tables written by `report` from a
+  run picked for it, into the design.
+
+## Other machines
+
+- **A workflow started by hand**, with the preset and the sets as what
+  it is given, and a limit of time: never on a change, nor by a clock.
+- **A hosted runner's figures are ratios within a job and no more.** A
+  runner has four cores, 16 gigabytes and 14 of disk; its time moves by
+  a few parts in a hundred to a fifth from run to run, and one name is
+  given machines of several makes. What may be called a difference
+  there is what the contender against itself allows.
+- **Compilers and libraries are installed by the workflow** and never
+  kept in a repository. Whether their terms allow each use is read in
+  the licence that comes with each, before a figure is published.
+
+## Where it lives
+
+`tools/benchmarking`, one component: the driver, named
+`Dracocephalum.Benchmarking` as it is no part of Fortrania, with its
+tests; `suites/matmul` with the suite's file, its sets and its shims;
+and the folder of results, ignored. It goes with the kernel to the
+kernel's own repository, [`ROADMAP.md`](../../ROADMAP.md), where the
+suites of whole Fortran programs are to be as well: their cases stay
+what they are, and a contender is how a program is built.
+
+It stands beside [`tools/benchmarks`](../../tools/benchmarks/README.md)
+and does not replace it. That one sets ways of writing one thing
+against each other inside one process of the platform, which is how a
+choice in the runtime or the emitter is decided; this one sets whole
+programs against each other, whatever they are written in.
+
+## In order
+
+1. The driver, the lines a shim speaks, the shims of `matmul.f90` for
+   Fortrania and the reference compiler, the sets `quick`, `families`
+   and `ladder`; times alone.
+2. The referee, the kinds of data for nearness, the set `accuracy`.
+3. The second compiler and the libraries, by `gemm.f90`.
+4. Runs kept and compared; tables for the design.
+5. The workflow.
