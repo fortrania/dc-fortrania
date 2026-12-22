@@ -983,3 +983,11 @@ What it promises, what it costs and what is left of it:
   its own with its own bits and not a faster `D2`, and where most sums
   cancel it costs more than `D2` does. An idea, neither looked up nor
   measured; after threads, which gain more of `D2`'s time for less.
+- **The size of a block as a context's setting, later.** Two sizes
+  are fixed in the kernel: two megabytes for a block of singles
+  converted to doubles, and half a megabyte for a block of rows that
+  lie apart brought together. Both trade memory a context keeps for
+  speed and change no bit, so a host could set them for a context as
+  it sets the widest vector: less where memory is short, more where
+  products are large. Not needed yet; with the planner's sizes for
+  other processors, which are of the same kind.
