@@ -22,7 +22,8 @@ each tile, the three that take what it leaves, and the routines that
 choose among them, as C#, into
 `libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs`;
 and, from its other lists, the micro-kernels that take a sum in an
-order, into `FortranKernel.OrderedMicroKernels.g.cs` beside it.
+order, into `FortranKernel.OrderedMicroKernels.g.cs` beside it, those
+that read one vector of rows under a mask among them.
 
 Each file is kept in the tree, read and reviewed as any other, and the
 runtime builds it as it builds the rest: nothing runs this tool as a
