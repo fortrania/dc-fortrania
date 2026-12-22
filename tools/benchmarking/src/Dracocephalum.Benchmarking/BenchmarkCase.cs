@@ -12,4 +12,16 @@ namespace Dracocephalum.Benchmarking;
 /// <param name="Seed">What the generator starts from.</param>
 /// <param name="Parameters">Its parameters, in the order the suite gives them meaning.</param>
 /// <param name="Measure">What is asked of every contender for it.</param>
-internal sealed record BenchmarkCase(string Id, string Set, string Type, string Kind, string Generator, long Seed, IReadOnlyList<long> Parameters, CaseMeasure Measure = CaseMeasure.Time);
+/// <param name="Scan">The scan it is of, by the set, which of the set's scans, and the type; <see langword="null"/> for a case written out.</param>
+/// <param name="ScanPosition">Where in its scan it stands, from none: the cases either side of it are the ones before and after.</param>
+internal sealed record BenchmarkCase(
+    string Id,
+    string Set,
+    string Type,
+    string Kind,
+    string Generator,
+    long Seed,
+    IReadOnlyList<long> Parameters,
+    CaseMeasure Measure = CaseMeasure.Time,
+    string? Scan = null,
+    int ScanPosition = 0);

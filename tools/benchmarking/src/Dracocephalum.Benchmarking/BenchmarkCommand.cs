@@ -23,7 +23,7 @@ internal static class BenchmarkCommand
         """
         Sets programs against each other, in turn, and says how each stands to one of them.
 
-          benchmark run <suite's file> [--preset <name>] [--sets <names>]
+          benchmark run <suite's file> [--preset <name>] [--sets <names>] [--reference <name>]
                         [--contenders <names>] [--cases <text>] [--rounds <number>]
                         [--minimum-milliseconds <number>] [--settle-within <part>]
                         [--results <folder>] [--order-seed <number>] [--build always|never]
@@ -38,6 +38,8 @@ internal static class BenchmarkCommand
 
           --preset                the way the run is taken, the suite's own unless given
           --sets                  the sets to take, by name with commas between
+          --reference             the contender every other's time is given against,
+                                  the suite's own unless given
           --contenders            the contenders to take beside the reference
           --cases                 the text a case's name is to hold: 'double/8x' say
           --rounds                the most rounds
@@ -57,7 +59,7 @@ internal static class BenchmarkCommand
 
     private static readonly string[] RunOptionNames =
     [
-        "--preset", "--sets", "--contenders", "--cases", "--rounds", "--minimum-milliseconds", "--settle-within", "--results", "--order-seed", "--build", "--core", "--time-limit", "--case-timeout",
+        "--preset", "--sets", "--reference", "--contenders", "--cases", "--rounds", "--minimum-milliseconds", "--settle-within", "--results", "--order-seed", "--build", "--core", "--time-limit", "--case-timeout",
     ];
 
     /// <summary>Runs what a command line asks.</summary>
@@ -183,6 +185,7 @@ internal static class BenchmarkCommand
             SuiteFile = Path.GetFullPath(arguments[1], workingDirectory),
             Preset = values.GetValueOrDefault("--preset"),
             Sets = SplitNames(values.GetValueOrDefault("--sets")),
+            Reference = values.GetValueOrDefault("--reference"),
             Contenders = SplitNames(values.GetValueOrDefault("--contenders")),
             CaseFilter = values.GetValueOrDefault("--cases"),
             Rounds = rounds,

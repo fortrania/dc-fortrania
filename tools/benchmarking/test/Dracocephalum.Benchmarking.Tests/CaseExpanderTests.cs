@@ -35,6 +35,10 @@ public class CaseExpanderTests
 
         // Assert: 2, 5 and 8; the range's end is taken only where a step lands on it.
         cases.Select(@case => @case.Id).ShouldBe(["ladder/double/2x8x2", "ladder/double/5x8x5", "ladder/double/8x8x8"]);
+
+        // Each knows its scan and where in it it stands, for what is read along a scan.
+        cases.Select(@case => @case.Scan).Distinct().ShouldBe(["ladder/double, scan 1, nx8xn"]);
+        cases.Select(@case => @case.ScanPosition).ShouldBe([0, 1, 2]);
     }
 
     [Fact]
@@ -54,6 +58,7 @@ public class CaseExpanderTests
 
         // Assert
         cases.Select(@case => @case.Id).ShouldBe(["odd/double/1x1x1", "odd/double/5x2"]);
+        cases.Select(@case => @case.Scan).ShouldBe([null, "odd/double, scan 1, nx2"]);
     }
 
     [Theory]

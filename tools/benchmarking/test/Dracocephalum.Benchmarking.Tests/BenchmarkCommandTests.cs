@@ -19,6 +19,7 @@ public class BenchmarkCommandTests
         options.SuiteFile.ShouldBe(Path.Combine(root, "suite.json"));
         options.Preset.ShouldBeNull();
         options.Sets.ShouldBeNull();
+        options.Reference.ShouldBeNull();
         options.Contenders.ShouldBeNull();
         options.CaseFilter.ShouldBeNull();
         options.Rounds.ShouldBeNull();
@@ -41,7 +42,7 @@ public class BenchmarkCommandTests
         // Act
         var options = BenchmarkCommand.TryReadRunOptions(
             [
-                "run", "suite.json", "--preset", "full", "--sets", "quick, ladder", "--contenders", "one,two", "--cases", "double/8x",
+                "run", "suite.json", "--preset", "full", "--sets", "quick, ladder", "--reference", "other", "--contenders", "one,two", "--cases", "double/8x",
                 "--rounds", "4", "--minimum-milliseconds", "30", "--settle-within", "0.02", "--results", "kept", "--order-seed", "9",
                 "--build", "never", "--core", "5", "--time-limit", "90", "--case-timeout", "20",
             ],
@@ -53,6 +54,7 @@ public class BenchmarkCommandTests
         options.ShouldNotBeNull();
         options.Preset.ShouldBe("full");
         options.Sets.ShouldBe(["quick", "ladder"]);
+        options.Reference.ShouldBe("other");
         options.Contenders.ShouldBe(["one", "two"]);
         options.CaseFilter.ShouldBe("double/8x");
         options.Rounds.ShouldBe(4);

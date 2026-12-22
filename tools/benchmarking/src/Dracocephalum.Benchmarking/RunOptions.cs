@@ -16,6 +16,9 @@ internal sealed class RunOptions
     /// <summary>Gets the sets to take in place of the preset's, or <see langword="null"/>.</summary>
     public IReadOnlyList<string>? Sets { get; init; }
 
+    /// <summary>Gets the contender every other's time is given against, or <see langword="null"/> for the suite's.</summary>
+    public string? Reference { get; init; }
+
     /// <summary>Gets the contenders to take beside the reference, or <see langword="null"/> for all of them.</summary>
     public IReadOnlyList<string>? Contenders { get; init; }
 

@@ -995,6 +995,19 @@ What it promises, what it costs and what is left of it:
   product and sum's error is not one value: a correction short of
   `D2`'s costs nearly what `D2` does and keeps less. By the arithmetic, not
   measured.
+- **A first matrix whose columns start on no line of the cache, read
+  where it lies.** Found by the benchmarks' scans. A vector of 512 bits
+  is a line of the cache, so where the rows are no whole number of
+  vectors every column after the first starts within a line, and
+  every vector read of it is of two lines. A product of 73 by 80 by 80
+  took 0.69 of its time at `Normal` with the same 73 rows laid 80
+  apart, and 0.85 under strict arithmetic; 100 a side 0.82 and 0.92;
+  50 a side and less, which the first cache holds, 0.96 and more.
+  Likewise a matrix that starts within a line, 1.06 to 1.22. To
+  build: where a product is read where it lies, has more than the
+  first cache holds and its columns are not on lines, the first
+  matrix copied once with its columns on lines, which costs one pass
+  over it against as many as the product has columns.
 - **`D2` only for the sums that need it, far off.** A sum taken in a
   level's order with a bound on its error kept beside it, the sum of
   the products' sizes, two or three operations more for a vector of

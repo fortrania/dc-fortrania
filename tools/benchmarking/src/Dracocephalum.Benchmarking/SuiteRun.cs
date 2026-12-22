@@ -29,7 +29,13 @@ internal static class SuiteRun
             throw new BenchmarkException($"The suite has no preset '{presetName}'; it has: {string.Join(", ", suite.Presets.Keys)}");
         }
 
-        var chosen = ChooseContenders(suite, options.Contenders ?? preset.Contenders);
+        var reference = options.Reference ?? suite.Reference;
+        if (!suite.Contenders.ContainsKey(reference) || reference == suite.Referee)
+        {
+            throw new BenchmarkException($"The reference is to be one of the suite's contenders and not its referee, and '{reference}' is not; the suite has: {string.Join(", ", suite.Contenders.Keys)}");
+        }
+
+        var chosen = ChooseContenders(suite, reference, options.Contenders ?? preset.Contenders);
         var cases = await SuiteLoader.ReadCasesAsync(suiteFile, options.Sets ?? preset.Sets, cancellationToken).ConfigureAwait(false);
         if (options.CaseFilter is { } filter)
         {
@@ -94,8 +100,8 @@ internal static class SuiteRun
 
             // The reference a second time, as any other contender: what
             // it comes to against itself is what the run can tell apart.
-            var control = suite.Reference + BenchmarkRunner.ControlSuffix;
-            sessions[control] = await launcher.StartAsync(control, suite.Contenders[suite.Reference], cancellationToken).ConfigureAwait(false);
+            var control = reference + BenchmarkRunner.ControlSuffix;
+            sessions[control] = await launcher.StartAsync(control, suite.Contenders[reference], cancellationToken).ConfigureAwait(false);
             WarnOfSetsLeftOut(output, cases, sessions);
             if (timed.Length > 0)
             {
@@ -103,7 +109,7 @@ internal static class SuiteRun
                 (measurements, hasRunOutOfTime) = await BenchmarkRunner.RunAsync(
                     timed,
                     sessions,
-                    suite.Reference,
+                    reference,
                     settings,
                     (round, open) => output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"round {round}: {open} cases still taken")),
                     timeProvider,
@@ -135,7 +141,7 @@ internal static class SuiteRun
             }
         }
 
-        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), suite.Reference, settings, cases, measurements, hasRunOutOfTime, nearness);
+        var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), reference, settings, cases, measurements, hasRunOutOfTime, nearness);
         var results = Path.GetFullPath(options.Results ?? suite.Results, folder);
         Directory.CreateDirectory(results);
         var file = Path.Combine(results, string.Create(CultureInfo.InvariantCulture, $"{suite.Suite}-{presetName}-{started:yyyyMMdd-HHmmss}.json"));
@@ -154,7 +160,7 @@ internal static class SuiteRun
 
     // The reference and whichever others are asked for, in the order the
     // suite's file has them.
-    private static List<KeyValuePair<string, SuiteOptions.ContenderOptions>> ChooseContenders(SuiteOptions suite, IReadOnlyList<string>? asked)
+    private static List<KeyValuePair<string, SuiteOptions.ContenderOptions>> ChooseContenders(SuiteOptions suite, string reference, IReadOnlyList<string>? asked)
     {
         if (asked is null)
         {
@@ -169,7 +175,7 @@ internal static class SuiteRun
             }
         }
 
-        return [.. suite.Contenders.Where(contender => contender.Key != suite.Referee && (contender.Key == suite.Reference || asked.Contains(contender.Key, StringComparer.Ordinal)))];
+        return [.. suite.Contenders.Where(contender => contender.Key != suite.Referee && (contender.Key == reference || asked.Contains(contender.Key, StringComparer.Ordinal)))];
     }
 
     // A contender that has not a set's generator is left out of the set,

@@ -13,6 +13,7 @@ internal static class ReportWriter
         if (record.Measurements.Count > 0)
         {
             WriteTimes(output, record);
+            WriteScans(output, record);
         }
 
         if (record.Nearness is { Count: > 0 } nearness)
@@ -62,6 +63,44 @@ internal static class ReportWriter
             output.WriteLine($"  {failure.Contender}, {failure.Case}: {failure.Failure}");
         }
     }
+
+    // What the scans show: where a contender's own time stands out from
+    // its times of the cases either side, and where its bits change.
+    private static void WriteScans(TextWriter output, RunRecord record)
+    {
+        if (!record.Cases.Any(@case => @case.Scan is not null))
+        {
+            return;
+        }
+
+        var findings = ScanAnalyzer.Analyze(record.Cases, record.Measurements, record.Reference);
+        output.WriteLine();
+        output.WriteLine("Along the scans: a contender's own time of a case over the mean of its times of the cases either side,");
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"within a round, where it is {ScanAnalyzer.StandsOutFrom:F2} or more or {1 / ScanAnalyzer.StandsOutFrom:F2} or less; and where its bits change."));
+        if (findings.Count == 0)
+        {
+            output.WriteLine("  Nothing stands out, and no contender's bits change.");
+            return;
+        }
+
+        foreach (var ofScan in findings.GroupBy(finding => finding.Scan))
+        {
+            output.WriteLine($"  {ofScan.Key}");
+            foreach (var ofContender in ofScan.GroupBy(finding => finding.Contender))
+            {
+                var parts = ofContender.Select(finding => finding.HasTheReferenceResult switch
+                {
+                    null => string.Create(CultureInfo.InvariantCulture, $"{GetLast(finding.Case)} {finding.AgainstNeighbours:F2}"),
+                    true => $"{record.Reference}'s bits again from {GetLast(finding.Case)}",
+                    false => $"other bits than {record.Reference}'s from {GetLast(finding.Case)}",
+                });
+                output.WriteLine($"    {ofContender.Key}: {string.Join("; ", parts)}");
+            }
+        }
+    }
+
+    // A case's name without its set and type, which its scan's line has.
+    private static string GetLast(string @case) => @case[(@case.LastIndexOf('/') + 1)..];
 
     private static string FormatNearness(NearnessMeasurement? measurement)
     {
