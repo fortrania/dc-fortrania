@@ -812,8 +812,9 @@ of them.
   by a probe run on the hosted runners of the repository's host: for
   strict arithmetic and for each level of fused, with a context held to
   vectors of none, 128, 256 and 512 bits, in double and in single
-  precision, over shapes that reach every routine, it works each
-  product out and hashes its bits. Two things are held: that every
+  precision, over shapes that reach every routine, with the rows of
+  each matrix together and apart as a section with a step has them, it
+  works each product out and hashes its bits. Two things are held: that every
   width gives one hash on one machine, and that every machine gives the
   same.
 
@@ -829,8 +830,13 @@ of them.
   | Apple M1 | macOS |
   | s390x, emulated, which keeps the most significant byte first | Linux |
 
-  All agreed, over three runs, at the commits of the kernel as it took
-  its lanes and as it is now.
+  All agreed. The kernel as it is now was run on the first machine, on
+  both of AMD's, on one of Arm's for each system, on Apple's and on the
+  emulated one. The two of Intel's on hosted runners, and the second
+  of Arm's on each system, are of runs before sections were read with
+  their step and before single precision took its highest level in
+  double: a runner's name is given machines of several makes, and
+  which a run has is not chosen.
 - **What that does not show.** The emulated machine took the shapes
   that reach every routine but the packed ones, to keep to the time a
   runner is given, and ran another build of the platform than the
