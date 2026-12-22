@@ -161,6 +161,68 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        /// <summary>Adds the sums of one block, taken in parts and tiers, to one vector of rows of the product, of which the first matrix has only the first, read under a mask where they lie, by the micro-kernel for the kind of vector given; only where the processor has masks for it.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static void AddTiersInPlaceUnderMask<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            switch (vectors, isOneColumnWide)
+            {
+                case (MicroKernelShape.VectorKind.Bits512, false):
+                    AddTiersInPlace1By4Of512UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits512, true):
+                    AddTiersInPlace1By1Of512UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits256, false):
+                    AddTiersInPlace1By4Of256UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits256, true):
+                    AddTiersInPlace1By1Of256UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits128, false):
+                    AddTiersInPlace1By4Of128UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits128, true):
+                    AddTiersInPlace1By1Of128UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(vectors));
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken as a cascade, to one vector of rows of the product, of which the first matrix has only the first, read under a mask where they lie, by the micro-kernel for the kind of vector given; only where the processor has masks for it.</summary>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static void AddCascadeInPlaceUnderMask<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            switch (vectors, isOneColumnWide)
+            {
+                case (MicroKernelShape.VectorKind.Bits512, false):
+                    AddCascadeInPlace1By4Of512UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits512, true):
+                    AddCascadeInPlace1By1Of512UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits256, false):
+                    AddCascadeInPlace1By4Of256UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits256, true):
+                    AddCascadeInPlace1By1Of256UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits128, false):
+                    AddCascadeInPlace1By4Of128UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                case (MicroKernelShape.VectorKind.Bits128, true):
+                    AddCascadeInPlace1By1Of128UnderMask<T, TArithmetic>(left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+                    return;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(vectors));
+            }
+        }
+
         /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 2 vectors of rows by 14 columns, in <c>Vector512&lt;T&gt;</c>: <c>Tiers2By14Of512</c>.</summary>
         /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
         /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
@@ -2224,6 +2286,355 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 1 vector of rows by 4 columns, in <c>Vector512&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>TiersInPlace1By4Of512UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">How many steps a group of parts holds; the block's depth, for parts alone.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 8 vectors: the sums of a group, then of the block.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddTiersInPlace1By4Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector512<T>.Count;
+            var mask = KernelVector512<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var gathered = scratch + (4 * lanes);
+            var right0 = right;
+            var right1 = right0 + rightColumnStride;
+            var right2 = right1 + rightColumnStride;
+            var right3 = right2 + rightColumnStride;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                for (var outer = 0; outer < depth; outer += group)
+                {
+                    var end = Math.Min(depth, outer + group);
+                    for (var first = outer; first < end; first += part)
+                    {
+                        var last = Math.Min(end, first + part);
+                        var s0x0 = Vector512<T>.Zero;
+                        var s0x1 = Vector512<T>.Zero;
+                        var s0x2 = Vector512<T>.Zero;
+                        var s0x3 = Vector512<T>.Zero;
+                        for (var step = first; step < last; step++, a += leftStepStride)
+                        {
+                            var a0 = KernelVector512<T>.LoadFirst(a, mask);
+                            var b0 = Vector512.Create(right0[step]);
+                            s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                            var b1 = Vector512.Create(right1[step]);
+                            s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                            var b2 = Vector512.Create(right2[step]);
+                            s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                            var b3 = Vector512.Create(right3[step]);
+                            s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                        }
+
+                        if (last < end)
+                        {
+                            if (first == outer)
+                            {
+                                s0x0.Store(scratch + (0 * lanes));
+                                s0x1.Store(scratch + (1 * lanes));
+                                s0x2.Store(scratch + (2 * lanes));
+                                s0x3.Store(scratch + (3 * lanes));
+                            }
+                            else
+                            {
+                                (Vector512.Load(scratch + (0 * lanes)) + s0x0).Store(scratch + (0 * lanes));
+                                (Vector512.Load(scratch + (1 * lanes)) + s0x1).Store(scratch + (1 * lanes));
+                                (Vector512.Load(scratch + (2 * lanes)) + s0x2).Store(scratch + (2 * lanes));
+                                (Vector512.Load(scratch + (3 * lanes)) + s0x3).Store(scratch + (3 * lanes));
+                            }
+                        }
+                        else if (end < depth)
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector512.Load(scratch + (0 * lanes)) + s0x0;
+                                (outer == 0 ? ofGroup : Vector512.Load(gathered + (0 * lanes)) + ofGroup).Store(gathered + (0 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x1 : Vector512.Load(scratch + (1 * lanes)) + s0x1;
+                                (outer == 0 ? ofGroup : Vector512.Load(gathered + (1 * lanes)) + ofGroup).Store(gathered + (1 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x2 : Vector512.Load(scratch + (2 * lanes)) + s0x2;
+                                (outer == 0 ? ofGroup : Vector512.Load(gathered + (2 * lanes)) + ofGroup).Store(gathered + (2 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x3 : Vector512.Load(scratch + (3 * lanes)) + s0x3;
+                                (outer == 0 ? ofGroup : Vector512.Load(gathered + (3 * lanes)) + ofGroup).Store(gathered + (3 * lanes));
+                            }
+                        }
+                        else
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector512.Load(scratch + (0 * lanes)) + s0x0;
+                                var ofBlock = outer == 0 ? ofGroup : Vector512.Load(gathered + (0 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector512.Load(at) + ofBlock).Store(at);
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x1 : Vector512.Load(scratch + (1 * lanes)) + s0x1;
+                                var ofBlock = outer == 0 ? ofGroup : Vector512.Load(gathered + (1 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector512.Load(at + (1 * productStride)) + ofBlock).Store(at + (1 * productStride));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x2 : Vector512.Load(scratch + (2 * lanes)) + s0x2;
+                                var ofBlock = outer == 0 ? ofGroup : Vector512.Load(gathered + (2 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector512.Load(at + (2 * productStride)) + ofBlock).Store(at + (2 * productStride));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x3 : Vector512.Load(scratch + (3 * lanes)) + s0x3;
+                                var ofBlock = outer == 0 ? ofGroup : Vector512.Load(gathered + (3 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector512.Load(at + (3 * productStride)) + ofBlock).Store(at + (3 * productStride));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts folded in pairs, as a counter in binary carries, to tiles of 1 vector of rows by 4 columns, in <c>Vector512&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>CascadeInPlace1By4Of512UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">Not used: a cascade has no groups.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 4 vectors for each level the block's parts can carry to.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddCascadeInPlace1By4Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector512<T>.Count;
+            var mask = KernelVector512<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var level = (long)4 * lanes;
+            var right0 = right;
+            var right1 = right0 + rightColumnStride;
+            var right2 = right1 + rightColumnStride;
+            var right3 = right2 + rightColumnStride;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                var count = 0;
+                for (var first = 0; first < depth; first += part)
+                {
+                    var last = Math.Min(depth, first + part);
+                    var s0x0 = Vector512<T>.Zero;
+                    var s0x1 = Vector512<T>.Zero;
+                    var s0x2 = Vector512<T>.Zero;
+                    var s0x3 = Vector512<T>.Zero;
+                    for (var step = first; step < last; step++, a += leftStepStride)
+                    {
+                        var a0 = KernelVector512<T>.LoadFirst(a, mask);
+                        var b0 = Vector512.Create(right0[step]);
+                        s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                        var b1 = Vector512.Create(right1[step]);
+                        s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                        var b2 = Vector512.Create(right2[step]);
+                        s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                        var b3 = Vector512.Create(right3[step]);
+                        s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                    }
+
+                    var held = scratch;
+                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)
+                    {
+                        s0x0 = Vector512.Load(held + (0 * lanes)) + s0x0;
+                        s0x1 = Vector512.Load(held + (1 * lanes)) + s0x1;
+                        s0x2 = Vector512.Load(held + (2 * lanes)) + s0x2;
+                        s0x3 = Vector512.Load(held + (3 * lanes)) + s0x3;
+                    }
+
+                    s0x0.Store(held + (0 * lanes));
+                    s0x1.Store(held + (1 * lanes));
+                    s0x2.Store(held + (2 * lanes));
+                    s0x3.Store(held + (3 * lanes));
+                    count++;
+                }
+
+                var top = BitOperations.Log2((uint)count);
+                for (var sum = 0; sum < 4; sum++)
+                {
+                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    for (var below = top - 1; below >= 0; below--)
+                    {
+                        if (((count >> below) & 1) == 1)
+                        {
+                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                        }
+                    }
+
+                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
+                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 1 vector of rows by 1 column, in <c>Vector512&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>TiersInPlace1By1Of512UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">How many steps a group of parts holds; the block's depth, for parts alone.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 2 vectors: the sums of a group, then of the block.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddTiersInPlace1By1Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector512<T>.Count;
+            var mask = KernelVector512<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var gathered = scratch + (1 * lanes);
+            var right0 = right;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                for (var outer = 0; outer < depth; outer += group)
+                {
+                    var end = Math.Min(depth, outer + group);
+                    for (var first = outer; first < end; first += part)
+                    {
+                        var last = Math.Min(end, first + part);
+                        var s0x0 = Vector512<T>.Zero;
+                        for (var step = first; step < last; step++, a += leftStepStride)
+                        {
+                            var a0 = KernelVector512<T>.LoadFirst(a, mask);
+                            var b0 = Vector512.Create(right0[step]);
+                            s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                        }
+
+                        if (last < end)
+                        {
+                            if (first == outer)
+                            {
+                                s0x0.Store(scratch + (0 * lanes));
+                            }
+                            else
+                            {
+                                (Vector512.Load(scratch + (0 * lanes)) + s0x0).Store(scratch + (0 * lanes));
+                            }
+                        }
+                        else if (end < depth)
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector512.Load(scratch + (0 * lanes)) + s0x0;
+                                (outer == 0 ? ofGroup : Vector512.Load(gathered + (0 * lanes)) + ofGroup).Store(gathered + (0 * lanes));
+                            }
+                        }
+                        else
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector512.Load(scratch + (0 * lanes)) + s0x0;
+                                var ofBlock = outer == 0 ? ofGroup : Vector512.Load(gathered + (0 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector512.Load(at) + ofBlock).Store(at);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts folded in pairs, as a counter in binary carries, to tiles of 1 vector of rows by 1 column, in <c>Vector512&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>CascadeInPlace1By1Of512UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">Not used: a cascade has no groups.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 1 vectors for each level the block's parts can carry to.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddCascadeInPlace1By1Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector512<T>.Count;
+            var mask = KernelVector512<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var level = (long)1 * lanes;
+            var right0 = right;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                var count = 0;
+                for (var first = 0; first < depth; first += part)
+                {
+                    var last = Math.Min(depth, first + part);
+                    var s0x0 = Vector512<T>.Zero;
+                    for (var step = first; step < last; step++, a += leftStepStride)
+                    {
+                        var a0 = KernelVector512<T>.LoadFirst(a, mask);
+                        var b0 = Vector512.Create(right0[step]);
+                        s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                    }
+
+                    var held = scratch;
+                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)
+                    {
+                        s0x0 = Vector512.Load(held + (0 * lanes)) + s0x0;
+                    }
+
+                    s0x0.Store(held + (0 * lanes));
+                    count++;
+                }
+
+                var top = BitOperations.Log2((uint)count);
+                for (var sum = 0; sum < 1; sum++)
+                {
+                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    for (var below = top - 1; below >= 0; below--)
+                    {
+                        if (((count >> below) & 1) == 1)
+                        {
+                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                        }
+                    }
+
+                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
+                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                }
+            }
+        }
+
         /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 2 vectors of rows by 4 columns, in <c>Vector256&lt;T&gt;</c>, the second matrix read where it lies: <c>TiersInPlace2By4Of256</c>.</summary>
         /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
         /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
@@ -2995,6 +3406,355 @@ internal static unsafe partial class FortranKernel
             }
         }
 
+        /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 1 vector of rows by 4 columns, in <c>Vector256&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>TiersInPlace1By4Of256UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">How many steps a group of parts holds; the block's depth, for parts alone.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 8 vectors: the sums of a group, then of the block.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddTiersInPlace1By4Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector256<T>.Count;
+            var mask = KernelVector256<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var gathered = scratch + (4 * lanes);
+            var right0 = right;
+            var right1 = right0 + rightColumnStride;
+            var right2 = right1 + rightColumnStride;
+            var right3 = right2 + rightColumnStride;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                for (var outer = 0; outer < depth; outer += group)
+                {
+                    var end = Math.Min(depth, outer + group);
+                    for (var first = outer; first < end; first += part)
+                    {
+                        var last = Math.Min(end, first + part);
+                        var s0x0 = Vector256<T>.Zero;
+                        var s0x1 = Vector256<T>.Zero;
+                        var s0x2 = Vector256<T>.Zero;
+                        var s0x3 = Vector256<T>.Zero;
+                        for (var step = first; step < last; step++, a += leftStepStride)
+                        {
+                            var a0 = KernelVector256<T>.LoadFirst(a, mask);
+                            var b0 = Vector256.Create(right0[step]);
+                            s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                            var b1 = Vector256.Create(right1[step]);
+                            s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                            var b2 = Vector256.Create(right2[step]);
+                            s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                            var b3 = Vector256.Create(right3[step]);
+                            s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                        }
+
+                        if (last < end)
+                        {
+                            if (first == outer)
+                            {
+                                s0x0.Store(scratch + (0 * lanes));
+                                s0x1.Store(scratch + (1 * lanes));
+                                s0x2.Store(scratch + (2 * lanes));
+                                s0x3.Store(scratch + (3 * lanes));
+                            }
+                            else
+                            {
+                                (Vector256.Load(scratch + (0 * lanes)) + s0x0).Store(scratch + (0 * lanes));
+                                (Vector256.Load(scratch + (1 * lanes)) + s0x1).Store(scratch + (1 * lanes));
+                                (Vector256.Load(scratch + (2 * lanes)) + s0x2).Store(scratch + (2 * lanes));
+                                (Vector256.Load(scratch + (3 * lanes)) + s0x3).Store(scratch + (3 * lanes));
+                            }
+                        }
+                        else if (end < depth)
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector256.Load(scratch + (0 * lanes)) + s0x0;
+                                (outer == 0 ? ofGroup : Vector256.Load(gathered + (0 * lanes)) + ofGroup).Store(gathered + (0 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x1 : Vector256.Load(scratch + (1 * lanes)) + s0x1;
+                                (outer == 0 ? ofGroup : Vector256.Load(gathered + (1 * lanes)) + ofGroup).Store(gathered + (1 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x2 : Vector256.Load(scratch + (2 * lanes)) + s0x2;
+                                (outer == 0 ? ofGroup : Vector256.Load(gathered + (2 * lanes)) + ofGroup).Store(gathered + (2 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x3 : Vector256.Load(scratch + (3 * lanes)) + s0x3;
+                                (outer == 0 ? ofGroup : Vector256.Load(gathered + (3 * lanes)) + ofGroup).Store(gathered + (3 * lanes));
+                            }
+                        }
+                        else
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector256.Load(scratch + (0 * lanes)) + s0x0;
+                                var ofBlock = outer == 0 ? ofGroup : Vector256.Load(gathered + (0 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector256.Load(at) + ofBlock).Store(at);
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x1 : Vector256.Load(scratch + (1 * lanes)) + s0x1;
+                                var ofBlock = outer == 0 ? ofGroup : Vector256.Load(gathered + (1 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector256.Load(at + (1 * productStride)) + ofBlock).Store(at + (1 * productStride));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x2 : Vector256.Load(scratch + (2 * lanes)) + s0x2;
+                                var ofBlock = outer == 0 ? ofGroup : Vector256.Load(gathered + (2 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector256.Load(at + (2 * productStride)) + ofBlock).Store(at + (2 * productStride));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x3 : Vector256.Load(scratch + (3 * lanes)) + s0x3;
+                                var ofBlock = outer == 0 ? ofGroup : Vector256.Load(gathered + (3 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector256.Load(at + (3 * productStride)) + ofBlock).Store(at + (3 * productStride));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts folded in pairs, as a counter in binary carries, to tiles of 1 vector of rows by 4 columns, in <c>Vector256&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>CascadeInPlace1By4Of256UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">Not used: a cascade has no groups.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 4 vectors for each level the block's parts can carry to.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddCascadeInPlace1By4Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector256<T>.Count;
+            var mask = KernelVector256<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var level = (long)4 * lanes;
+            var right0 = right;
+            var right1 = right0 + rightColumnStride;
+            var right2 = right1 + rightColumnStride;
+            var right3 = right2 + rightColumnStride;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                var count = 0;
+                for (var first = 0; first < depth; first += part)
+                {
+                    var last = Math.Min(depth, first + part);
+                    var s0x0 = Vector256<T>.Zero;
+                    var s0x1 = Vector256<T>.Zero;
+                    var s0x2 = Vector256<T>.Zero;
+                    var s0x3 = Vector256<T>.Zero;
+                    for (var step = first; step < last; step++, a += leftStepStride)
+                    {
+                        var a0 = KernelVector256<T>.LoadFirst(a, mask);
+                        var b0 = Vector256.Create(right0[step]);
+                        s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                        var b1 = Vector256.Create(right1[step]);
+                        s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                        var b2 = Vector256.Create(right2[step]);
+                        s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                        var b3 = Vector256.Create(right3[step]);
+                        s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                    }
+
+                    var held = scratch;
+                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)
+                    {
+                        s0x0 = Vector256.Load(held + (0 * lanes)) + s0x0;
+                        s0x1 = Vector256.Load(held + (1 * lanes)) + s0x1;
+                        s0x2 = Vector256.Load(held + (2 * lanes)) + s0x2;
+                        s0x3 = Vector256.Load(held + (3 * lanes)) + s0x3;
+                    }
+
+                    s0x0.Store(held + (0 * lanes));
+                    s0x1.Store(held + (1 * lanes));
+                    s0x2.Store(held + (2 * lanes));
+                    s0x3.Store(held + (3 * lanes));
+                    count++;
+                }
+
+                var top = BitOperations.Log2((uint)count);
+                for (var sum = 0; sum < 4; sum++)
+                {
+                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    for (var below = top - 1; below >= 0; below--)
+                    {
+                        if (((count >> below) & 1) == 1)
+                        {
+                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                        }
+                    }
+
+                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
+                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 1 vector of rows by 1 column, in <c>Vector256&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>TiersInPlace1By1Of256UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">How many steps a group of parts holds; the block's depth, for parts alone.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 2 vectors: the sums of a group, then of the block.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddTiersInPlace1By1Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector256<T>.Count;
+            var mask = KernelVector256<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var gathered = scratch + (1 * lanes);
+            var right0 = right;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                for (var outer = 0; outer < depth; outer += group)
+                {
+                    var end = Math.Min(depth, outer + group);
+                    for (var first = outer; first < end; first += part)
+                    {
+                        var last = Math.Min(end, first + part);
+                        var s0x0 = Vector256<T>.Zero;
+                        for (var step = first; step < last; step++, a += leftStepStride)
+                        {
+                            var a0 = KernelVector256<T>.LoadFirst(a, mask);
+                            var b0 = Vector256.Create(right0[step]);
+                            s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                        }
+
+                        if (last < end)
+                        {
+                            if (first == outer)
+                            {
+                                s0x0.Store(scratch + (0 * lanes));
+                            }
+                            else
+                            {
+                                (Vector256.Load(scratch + (0 * lanes)) + s0x0).Store(scratch + (0 * lanes));
+                            }
+                        }
+                        else if (end < depth)
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector256.Load(scratch + (0 * lanes)) + s0x0;
+                                (outer == 0 ? ofGroup : Vector256.Load(gathered + (0 * lanes)) + ofGroup).Store(gathered + (0 * lanes));
+                            }
+                        }
+                        else
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector256.Load(scratch + (0 * lanes)) + s0x0;
+                                var ofBlock = outer == 0 ? ofGroup : Vector256.Load(gathered + (0 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector256.Load(at) + ofBlock).Store(at);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts folded in pairs, as a counter in binary carries, to tiles of 1 vector of rows by 1 column, in <c>Vector256&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>CascadeInPlace1By1Of256UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">Not used: a cascade has no groups.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 1 vectors for each level the block's parts can carry to.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddCascadeInPlace1By1Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector256<T>.Count;
+            var mask = KernelVector256<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var level = (long)1 * lanes;
+            var right0 = right;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                var count = 0;
+                for (var first = 0; first < depth; first += part)
+                {
+                    var last = Math.Min(depth, first + part);
+                    var s0x0 = Vector256<T>.Zero;
+                    for (var step = first; step < last; step++, a += leftStepStride)
+                    {
+                        var a0 = KernelVector256<T>.LoadFirst(a, mask);
+                        var b0 = Vector256.Create(right0[step]);
+                        s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                    }
+
+                    var held = scratch;
+                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)
+                    {
+                        s0x0 = Vector256.Load(held + (0 * lanes)) + s0x0;
+                    }
+
+                    s0x0.Store(held + (0 * lanes));
+                    count++;
+                }
+
+                var top = BitOperations.Log2((uint)count);
+                for (var sum = 0; sum < 1; sum++)
+                {
+                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    for (var below = top - 1; below >= 0; below--)
+                    {
+                        if (((count >> below) & 1) == 1)
+                        {
+                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                        }
+                    }
+
+                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
+                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                }
+            }
+        }
+
         /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 2 vectors of rows by 4 columns, in <c>Vector128&lt;T&gt;</c>, the second matrix read where it lies: <c>TiersInPlace2By4Of128</c>.</summary>
         /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
         /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
@@ -3734,6 +4494,355 @@ internal static unsafe partial class FortranKernel
                     for (var step = first; step < last; step++, a += leftStepStride)
                     {
                         var a0 = Vector128.Load(a);
+                        var b0 = Vector128.Create(right0[step]);
+                        s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                    }
+
+                    var held = scratch;
+                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)
+                    {
+                        s0x0 = Vector128.Load(held + (0 * lanes)) + s0x0;
+                    }
+
+                    s0x0.Store(held + (0 * lanes));
+                    count++;
+                }
+
+                var top = BitOperations.Log2((uint)count);
+                for (var sum = 0; sum < 1; sum++)
+                {
+                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    for (var below = top - 1; below >= 0; below--)
+                    {
+                        if (((count >> below) & 1) == 1)
+                        {
+                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                        }
+                    }
+
+                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
+                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 1 vector of rows by 4 columns, in <c>Vector128&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>TiersInPlace1By4Of128UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">How many steps a group of parts holds; the block's depth, for parts alone.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 8 vectors: the sums of a group, then of the block.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddTiersInPlace1By4Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var mask = KernelVector128<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var gathered = scratch + (4 * lanes);
+            var right0 = right;
+            var right1 = right0 + rightColumnStride;
+            var right2 = right1 + rightColumnStride;
+            var right3 = right2 + rightColumnStride;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                for (var outer = 0; outer < depth; outer += group)
+                {
+                    var end = Math.Min(depth, outer + group);
+                    for (var first = outer; first < end; first += part)
+                    {
+                        var last = Math.Min(end, first + part);
+                        var s0x0 = Vector128<T>.Zero;
+                        var s0x1 = Vector128<T>.Zero;
+                        var s0x2 = Vector128<T>.Zero;
+                        var s0x3 = Vector128<T>.Zero;
+                        for (var step = first; step < last; step++, a += leftStepStride)
+                        {
+                            var a0 = KernelVector128<T>.LoadFirst(a, mask);
+                            var b0 = Vector128.Create(right0[step]);
+                            s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                            var b1 = Vector128.Create(right1[step]);
+                            s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                            var b2 = Vector128.Create(right2[step]);
+                            s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                            var b3 = Vector128.Create(right3[step]);
+                            s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                        }
+
+                        if (last < end)
+                        {
+                            if (first == outer)
+                            {
+                                s0x0.Store(scratch + (0 * lanes));
+                                s0x1.Store(scratch + (1 * lanes));
+                                s0x2.Store(scratch + (2 * lanes));
+                                s0x3.Store(scratch + (3 * lanes));
+                            }
+                            else
+                            {
+                                (Vector128.Load(scratch + (0 * lanes)) + s0x0).Store(scratch + (0 * lanes));
+                                (Vector128.Load(scratch + (1 * lanes)) + s0x1).Store(scratch + (1 * lanes));
+                                (Vector128.Load(scratch + (2 * lanes)) + s0x2).Store(scratch + (2 * lanes));
+                                (Vector128.Load(scratch + (3 * lanes)) + s0x3).Store(scratch + (3 * lanes));
+                            }
+                        }
+                        else if (end < depth)
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector128.Load(scratch + (0 * lanes)) + s0x0;
+                                (outer == 0 ? ofGroup : Vector128.Load(gathered + (0 * lanes)) + ofGroup).Store(gathered + (0 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x1 : Vector128.Load(scratch + (1 * lanes)) + s0x1;
+                                (outer == 0 ? ofGroup : Vector128.Load(gathered + (1 * lanes)) + ofGroup).Store(gathered + (1 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x2 : Vector128.Load(scratch + (2 * lanes)) + s0x2;
+                                (outer == 0 ? ofGroup : Vector128.Load(gathered + (2 * lanes)) + ofGroup).Store(gathered + (2 * lanes));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x3 : Vector128.Load(scratch + (3 * lanes)) + s0x3;
+                                (outer == 0 ? ofGroup : Vector128.Load(gathered + (3 * lanes)) + ofGroup).Store(gathered + (3 * lanes));
+                            }
+                        }
+                        else
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector128.Load(scratch + (0 * lanes)) + s0x0;
+                                var ofBlock = outer == 0 ? ofGroup : Vector128.Load(gathered + (0 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector128.Load(at) + ofBlock).Store(at);
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x1 : Vector128.Load(scratch + (1 * lanes)) + s0x1;
+                                var ofBlock = outer == 0 ? ofGroup : Vector128.Load(gathered + (1 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector128.Load(at + (1 * productStride)) + ofBlock).Store(at + (1 * productStride));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x2 : Vector128.Load(scratch + (2 * lanes)) + s0x2;
+                                var ofBlock = outer == 0 ? ofGroup : Vector128.Load(gathered + (2 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector128.Load(at + (2 * productStride)) + ofBlock).Store(at + (2 * productStride));
+                            }
+                            {
+                                var ofGroup = first == outer ? s0x3 : Vector128.Load(scratch + (3 * lanes)) + s0x3;
+                                var ofBlock = outer == 0 ? ofGroup : Vector128.Load(gathered + (3 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector128.Load(at + (3 * productStride)) + ofBlock).Store(at + (3 * productStride));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts folded in pairs, as a counter in binary carries, to tiles of 1 vector of rows by 4 columns, in <c>Vector128&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>CascadeInPlace1By4Of128UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">Not used: a cascade has no groups.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 4 vectors for each level the block's parts can carry to.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddCascadeInPlace1By4Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var mask = KernelVector128<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var level = (long)4 * lanes;
+            var right0 = right;
+            var right1 = right0 + rightColumnStride;
+            var right2 = right1 + rightColumnStride;
+            var right3 = right2 + rightColumnStride;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                var count = 0;
+                for (var first = 0; first < depth; first += part)
+                {
+                    var last = Math.Min(depth, first + part);
+                    var s0x0 = Vector128<T>.Zero;
+                    var s0x1 = Vector128<T>.Zero;
+                    var s0x2 = Vector128<T>.Zero;
+                    var s0x3 = Vector128<T>.Zero;
+                    for (var step = first; step < last; step++, a += leftStepStride)
+                    {
+                        var a0 = KernelVector128<T>.LoadFirst(a, mask);
+                        var b0 = Vector128.Create(right0[step]);
+                        s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                        var b1 = Vector128.Create(right1[step]);
+                        s0x1 = TArithmetic.MultiplyAdd(a0, b1, s0x1);
+                        var b2 = Vector128.Create(right2[step]);
+                        s0x2 = TArithmetic.MultiplyAdd(a0, b2, s0x2);
+                        var b3 = Vector128.Create(right3[step]);
+                        s0x3 = TArithmetic.MultiplyAdd(a0, b3, s0x3);
+                    }
+
+                    var held = scratch;
+                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)
+                    {
+                        s0x0 = Vector128.Load(held + (0 * lanes)) + s0x0;
+                        s0x1 = Vector128.Load(held + (1 * lanes)) + s0x1;
+                        s0x2 = Vector128.Load(held + (2 * lanes)) + s0x2;
+                        s0x3 = Vector128.Load(held + (3 * lanes)) + s0x3;
+                    }
+
+                    s0x0.Store(held + (0 * lanes));
+                    s0x1.Store(held + (1 * lanes));
+                    s0x2.Store(held + (2 * lanes));
+                    s0x3.Store(held + (3 * lanes));
+                    count++;
+                }
+
+                var top = BitOperations.Log2((uint)count);
+                for (var sum = 0; sum < 4; sum++)
+                {
+                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    for (var below = top - 1; below >= 0; below--)
+                    {
+                        if (((count >> below) & 1) == 1)
+                        {
+                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                        }
+                    }
+
+                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
+                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts, the parts of a group added one after another and the groups likewise, to tiles of 1 vector of rows by 1 column, in <c>Vector128&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>TiersInPlace1By1Of128UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">How many steps a group of parts holds; the block's depth, for parts alone.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 2 vectors: the sums of a group, then of the block.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddTiersInPlace1By1Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var mask = KernelVector128<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var gathered = scratch + (1 * lanes);
+            var right0 = right;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                for (var outer = 0; outer < depth; outer += group)
+                {
+                    var end = Math.Min(depth, outer + group);
+                    for (var first = outer; first < end; first += part)
+                    {
+                        var last = Math.Min(end, first + part);
+                        var s0x0 = Vector128<T>.Zero;
+                        for (var step = first; step < last; step++, a += leftStepStride)
+                        {
+                            var a0 = KernelVector128<T>.LoadFirst(a, mask);
+                            var b0 = Vector128.Create(right0[step]);
+                            s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
+                        }
+
+                        if (last < end)
+                        {
+                            if (first == outer)
+                            {
+                                s0x0.Store(scratch + (0 * lanes));
+                            }
+                            else
+                            {
+                                (Vector128.Load(scratch + (0 * lanes)) + s0x0).Store(scratch + (0 * lanes));
+                            }
+                        }
+                        else if (end < depth)
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector128.Load(scratch + (0 * lanes)) + s0x0;
+                                (outer == 0 ? ofGroup : Vector128.Load(gathered + (0 * lanes)) + ofGroup).Store(gathered + (0 * lanes));
+                            }
+                        }
+                        else
+                        {
+                            {
+                                var ofGroup = first == outer ? s0x0 : Vector128.Load(scratch + (0 * lanes)) + s0x0;
+                                var ofBlock = outer == 0 ? ofGroup : Vector128.Load(gathered + (0 * lanes)) + ofGroup;
+                                (isFirst ? ofBlock : Vector128.Load(at) + ofBlock).Store(at);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Adds the sums of one block, taken in parts folded in pairs, as a counter in binary carries, to tiles of 1 vector of rows by 1 column, in <c>Vector128&lt;T&gt;</c>, the second matrix read where it lies, and of the first the first rows of a vector alone, under a mask: <c>CascadeInPlace1By1Of128UnderMask</c>.</summary>
+        /// <param name="left">The block of the first matrix, at the first tile's rows.</param>
+        /// <param name="leftTileStride">How many elements lie from one tile's rows of it to the next tile's.</param>
+        /// <param name="leftStepStride">How many elements lie from one step of the shared dimension to the next.</param>
+        /// <param name="right">The block of the second matrix where it lies, at the first of the tile's columns.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product's tiles, whose columns lie <paramref name="productStride"/> elements apart.</param>
+        /// <param name="productStride">How many elements lie from one column of the product to the next.</param>
+        /// <param name="height">How many rows to take, a whole number of tiles.</param>
+        /// <param name="depth">How many steps of the shared dimension the block holds, at least one.</param>
+        /// <param name="part">How many steps a part sums.</param>
+        /// <param name="group">Not used: a cascade has no groups.</param>
+        /// <param name="isFirst">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>
+        /// <param name="scratch">Room for 1 vectors for each level the block's parts can carry to.</param>
+        /// <param name="rows">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>
+        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+        internal static void AddCascadeInPlace1By1Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            var lanes = Vector128<T>.Count;
+            var mask = KernelVector128<T>.CreateMask(rows);
+            var tall = 1 * lanes;
+            var level = (long)1 * lanes;
+            var right0 = right;
+            for (var row = 0; row + tall <= height; row += tall, left += leftTileStride)
+            {
+                var at = product + row;
+                var a = left;
+                var count = 0;
+                for (var first = 0; first < depth; first += part)
+                {
+                    var last = Math.Min(depth, first + part);
+                    var s0x0 = Vector128<T>.Zero;
+                    for (var step = first; step < last; step++, a += leftStepStride)
+                    {
+                        var a0 = KernelVector128<T>.LoadFirst(a, mask);
                         var b0 = Vector128.Create(right0[step]);
                         s0x0 = TArithmetic.MultiplyAdd(a0, b0, s0x0);
                     }

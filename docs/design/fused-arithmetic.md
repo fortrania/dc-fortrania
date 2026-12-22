@@ -157,12 +157,28 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
 - **A small product is read where it lies**, below 128 by 128 by 128
   products: a tile of 2 vectors of rows by 4 columns, each column of the
   second matrix by an address of its own, and the three shapes that take
-  what it leaves. Rows that fill no vector are padded with zeros to one,
-  on the stack, and taken as an edge is. They are copied a vector at a
-  time, the last under a mask, and stored as wide as the tile reads
-  them: copied in smaller pieces, every vector the tile first read
-  waited on its pieces, which was about half of what such rows cost
-  over whole ones.
+  what it leaves.
+- **Rows that fill no vector are read under a mask where they lie**,
+  where the processor has one for such vectors, by micro-kernels of
+  one vector of rows written for it: the tile's columns, and one. Their
+  sums are a whole vector's, stored in a tile apart and copied out as
+  an edge is.
+  - **Before, they were padded with zeros to a vector, on the stack,
+    for every block**, and that copy was the cost: a vector read and a
+    vector stored for each step, beside four products and sums, where
+    a part's sums wait on nothing of the part before.
+  - **What it gained**, a vector of rows less one against a whole
+    vector of the same storage, in one process, in turn, at 4 to 16
+    columns of 64 to 1,000 products: padded, 1.5 to 2.6 times the
+    whole vector's time in vectors of 512 bits and 1.2 to 2.2 in 256,
+    most at the fewest columns; under a mask, 1.0 to 1.1, with one
+    reading of 1.25. `High` and `Higher` alike.
+  - **Where the processor has no mask they are padded still**, a
+    vector at a time and stored as wide as the tile reads them: copied
+    in smaller pieces, every vector the tile first read waited on its
+    pieces.
+  - **Found by the benchmarks**, beside a thin product: `Higher`, the
+    default, is every product's level that nobody chose.
 - **Rows that fill a narrower vector exactly take that vector**: four
   rows of doubles, or eight of singles, are planned in vectors of 256
   bits where the processor has 512, and half as many in 128. In the

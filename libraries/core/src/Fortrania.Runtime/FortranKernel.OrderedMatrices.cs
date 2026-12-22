@@ -1302,10 +1302,29 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
         /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
+        internal static void MultiplyOrderedInPlace<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T> =>
+            MultiplyOrderedInPlace<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors, useMasks: true);
+
+        /// <summary>Gives the product of two matrices in the order given, by small tiles that read both matrices where they lie, the rows that fill no vector read under a mask or padded as it is told.</summary>
+        /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
+        /// <typeparam name="TArithmetic">The arithmetic each product and sum is taken in.</typeparam>
+        /// <param name="left">The first element of the first matrix, whose rows lie one after another.</param>
+        /// <param name="leftColumnStride">How many elements lie from one column of the first matrix to the next.</param>
+        /// <param name="right">The first element of the second matrix, whose rows lie one after another.</param>
+        /// <param name="rightColumnStride">How many elements lie from one column of the second matrix to the next.</param>
+        /// <param name="product">The first element of the product, whose elements lie one after another, column after column; it shares no storage with either matrix.</param>
+        /// <param name="rows">How many rows the first matrix and the product have.</param>
+        /// <param name="columns">How many columns the second matrix and the product have.</param>
+        /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
+        /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
+        /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
+        /// <param name="useMasks">Whether the rows that fill no vector are read under a mask, where the processor has one for such vectors. The tests take both, whatever the processor.</param>
         // What is taken of the stack is written before it is read, so it is
         // not cleared first: clearing it was a part of a small product's time.
         [SkipLocalsInit]
-        internal static void MultiplyOrderedInPlace<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
+        internal static void MultiplyOrderedInPlace<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool useMasks)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -1335,11 +1354,16 @@ internal static unsafe partial class FortranKernel
             var scratch = stackalloc T[levels * tile.Rows * wide * lanes];
             var held = stackalloc T[64];
 
-            // The rows no vector takes are padded to one vector with zeros,
-            // block by block, and their tile of the product taken apart, so
-            // that a vector serves them too; where a block is too deep for
-            // the stack, an element at a time.
-            var isPadding = (long)lanes * deepest <= PaddedLimit;
+            // The rows no vector takes are read under a mask where they
+            // lie, where the processor has one, and their tile of the
+            // product taken apart, so that a vector serves them too. Where
+            // it has none they are padded to one vector with zeros first,
+            // block by block: a copy that took as long as the sums of a
+            // product of four columns, and half as long as those of eight.
+            // And where a block is too deep for the stack, an element at a
+            // time.
+            var isMasked = useMasks && HasMasks<T>(vectors);
+            var isPadding = !isMasked && (long)lanes * deepest <= PaddedLimit;
             var padded = stackalloc T[isPadding ? lanes * deepest : 1];
             var edge = stackalloc T[lanes * wide];
             var tiled = (int)(rows / tall * tall);
@@ -1377,7 +1401,7 @@ internal static unsafe partial class FortranKernel
                     }
 
                     var columnsTaken = isOneColumn ? 1 : wide;
-                    if (isPadding)
+                    if (isMasked || isPadding)
                     {
                         if (!isFirst)
                         {
@@ -1388,7 +1412,15 @@ internal static unsafe partial class FortranKernel
                             }
                         }
 
-                        AddOrderedInPlace<T, TArithmetic>(isCascade, vectors, true, isOneColumn, padded, 0, lanes, b, rightColumnStride, edge, lanes, lanes, depth, part, group, isFirst, scratch);
+                        if (isMasked)
+                        {
+                            AddOrderedInPlaceUnderMask<T, TArithmetic>(isCascade, vectors, isOneColumn, a + vectored, 0, leftColumnStride, b, rightColumnStride, edge, lanes, lanes, depth, part, group, isFirst, scratch, rest);
+                        }
+                        else
+                        {
+                            AddOrderedInPlace<T, TArithmetic>(isCascade, vectors, true, isOneColumn, padded, 0, lanes, b, rightColumnStride, edge, lanes, lanes, depth, part, group, isFirst, scratch);
+                        }
+
                         for (var across = 0; across < columnsTaken; across++)
                         {
                             new ReadOnlySpan<T>(edge + (across * lanes), rest).CopyTo(new Span<T>(at + vectored + (across * rows), rest));
@@ -1568,6 +1600,36 @@ internal static unsafe partial class FortranKernel
                 AddTiersInPlace<T, TArithmetic>(vectors, isOneVectorTall, isOneColumnWide, left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch);
             }
         }
+
+        // The same for one vector of rows of which the first matrix has
+        // only the first, read under a mask.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void AddOrderedInPlaceUnderMask<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
+            where T : unmanaged, INumber<T>
+            where TArithmetic : struct, IFortranArithmetic<T>
+        {
+            if (isCascade)
+            {
+                AddCascadeInPlaceUnderMask<T, TArithmetic>(vectors, isOneColumnWide, left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+            }
+            else
+            {
+                AddTiersInPlaceUnderMask<T, TArithmetic>(vectors, isOneColumnWide, left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch, rows);
+            }
+        }
+
+        // Whether the processor reads a vector's first elements alone, in
+        // vectors of the kind given.
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static bool HasMasks<T>(MicroKernelShape.VectorKind vectors)
+            where T : unmanaged, INumber<T> =>
+            vectors switch
+            {
+                MicroKernelShape.VectorKind.Bits512 => KernelVector512<T>.HasMasks,
+                MicroKernelShape.VectorKind.Bits256 => KernelVector256<T>.HasMasks,
+                MicroKernelShape.VectorKind.Bits128 => KernelVector128<T>.HasMasks,
+                _ => false,
+            };
 
         // A tile that the product's edge cuts, in rows or in columns: taken
         // whole in a tile of its own, by the micro-kernel that takes every

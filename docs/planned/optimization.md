@@ -1023,13 +1023,13 @@ What it promises, what it costs and what is left of it:
   gains a fifth to a third there too. A copy that does not go through
   the second cache would gain it, the matrix copied a few columns at a
   time as the product comes to them; not tried.
-- **`High` and `Higher` on rows that fill no vector, in the tiles.**
-  Found beside the thin products that `Normal` now takes by loops: 7
-  rows by 5 columns by 256 products took the two levels 2.2 to 2.7
-  times what 8 rows took them, where `Normal` by the plain loops pays
-  a fifth more. The tiles pad such rows before every block. To
-  look into: the loops that fold tiers and cascades, which today take
-  products of 16 elements and fewer, given more.
+- **The loops that fold tiers and cascades, against the tiles.**
+  Measured beside the rows read under a mask: the loops took 1.5 to 2
+  times the tiles' time at 7 and 8 rows by 4 to 16 columns of 64 to
+  1,000 products; half of it at 3 by 3 by 100; and 1.2 times it at 4
+  by 4 by 128, which is the loops' today. They keep what a cascade
+  holds in memory and have four sums under way. The line between the
+  two, at 16 elements, is to be drawn again.
 - **The parts of a sum under way together, where a product has few
   sums.** A level's parts are sums of their own until they are added,
   so two parts of one element can be under way at once and give the

@@ -35,6 +35,13 @@ internal static class OrderedMicroKernelSource
 
     private const string InPlaceArguments = "left, leftTileStride, leftStepStride, right, rightColumnStride, product, productStride, height, depth, part, group, isFirst, scratch";
 
+    // What a micro-kernel that reads its rows under a mask takes beside.
+    private const string UnderMaskParameter = ", int rows";
+
+    private const string UnderMaskArgument = ", rows";
+
+    private const string UnderMaskSuffix = "UnderMask";
+
     /// <summary>Writes the file of micro-kernels for the tiles given.</summary>
     /// <param name="tiles">The shapes of the tiles that read packed panels.</param>
     /// <param name="inPlaceTiles">The shapes of the tiles that read both matrices where they lie, each with the shapes of what it leaves written after it.</param>
@@ -74,6 +81,10 @@ internal static class OrderedMicroKernelSource
         WriteInPlaceDispatch(Line, inPlace, "Tiers", "in parts and tiers");
         Line();
         WriteInPlaceDispatch(Line, inPlace, "Cascade", "as a cascade");
+        Line();
+        WriteUnderMaskDispatch(Line, inPlace, "Tiers", "in parts and tiers");
+        Line();
+        WriteUnderMaskDispatch(Line, inPlace, "Cascade", "as a cascade");
         foreach (var tile in list)
         {
             Line();
@@ -90,6 +101,16 @@ internal static class OrderedMicroKernelSource
                 WriteTiers(Line, shape, isInPlace: true);
                 Line();
                 WriteCascade(Line, shape, isInPlace: true);
+            }
+
+            // Rows that fill no vector, read under a mask where they lie:
+            // one vector of them, by the tile's columns and by one.
+            foreach (var shape in new[] { tile.LeftoverRows, tile.LeftoverCorner })
+            {
+                Line();
+                WriteTiers(Line, shape, isInPlace: true, isUnderMask: true);
+                Line();
+                WriteCascade(Line, shape, isInPlace: true, isUnderMask: true);
             }
         }
 
@@ -152,22 +173,52 @@ internal static class OrderedMicroKernelSource
         line("        }");
     }
 
+    // A routine that calls the micro-kernel of one kind that reads one
+    // vector of rows under a mask, for the kind of vector given: by the
+    // tile's columns, or by one.
+    private static void WriteUnderMaskDispatch(Action<string> line, List<MicroKernelShape> tiles, string kind, string how)
+    {
+        line($"        /// <summary>Adds the sums of one block, taken {how}, to one vector of rows of the product, of which the first matrix has only the first, read under a mask where they lie, by the micro-kernel for the kind of vector given; only where the processor has masks for it.</summary>");
+        line("        [MethodImpl(MethodImplOptions.AggressiveInlining)]");
+        line($"        internal static void Add{kind}InPlace{UnderMaskSuffix}<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneColumnWide, {InPlaceParameters}{UnderMaskParameter})");
+        line("            where T : unmanaged, INumber<T>");
+        line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        line("        {");
+        line("            switch (vectors, isOneColumnWide)");
+        line("            {");
+        foreach (var tile in tiles)
+        {
+            foreach (var (shape, wide) in new[] { (tile.LeftoverRows, "false"), (tile.LeftoverCorner, "true") })
+            {
+                line($"                case (MicroKernelShape.VectorKind.{tile.Vectors}, {wide}):");
+                line($"                    Add{kind}InPlace{shape.Name}{UnderMaskSuffix}<T, TArithmetic>({InPlaceArguments}{UnderMaskArgument});");
+                line("                    return;");
+            }
+        }
+
+        line("                default:");
+        line("                    throw new ArgumentOutOfRangeException(nameof(vectors));");
+        line("            }");
+        line("        }");
+    }
+
     // Parts and tiers: each part summed from nothing in the registers; the
     // parts of a group added one after another, and the groups of a block
     // likewise, both kept in the scratch; a group's last part and a
     // block's go on from the registers, and never by way of the scratch.
-    private static void WriteTiers(Action<string> line, MicroKernelShape shape, bool isInPlace)
+    private static void WriteTiers(Action<string> line, MicroKernelShape shape, bool isInPlace, bool isUnderMask = false)
     {
         var vector = GetSpelling(shape);
         var sums = shape.Rows * shape.Columns;
-        WriteHeading(line, shape, vector, "Tiers", "in parts, the parts of a group added one after another and the groups likewise", isInPlace);
+        WriteHeading(line, shape, vector, "Tiers", "in parts, the parts of a group added one after another and the groups likewise", isInPlace, isUnderMask);
         line("        /// <param name=\"part\">How many steps a part sums.</param>");
         line("        /// <param name=\"group\">How many steps a group of parts holds; the block's depth, for parts alone.</param>");
         line("        /// <param name=\"isFirst\">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>");
         line($"        /// <param name=\"scratch\">Room for {2 * sums} vectors: the sums of a group, then of the block.</param>");
-        WriteSignature(line, shape, "Tiers", isInPlace);
+        WriteSignature(line, shape, "Tiers", isInPlace, isUnderMask);
         line("        {");
         line($"            var lanes = {vector.Type}.Count;");
+        WriteMask(line, vector, isUnderMask);
         line($"            var tall = {shape.Rows} * lanes;");
         line($"            var gathered = scratch + ({sums} * lanes);");
         WriteColumns(line, shape, isInPlace);
@@ -186,7 +237,7 @@ internal static class OrderedMicroKernelSource
         line("                    for (var first = outer; first < end; first += part)");
         line("                    {");
         line("                        var last = Math.Min(end, first + part);");
-        WritePart(line, shape, vector, "                        ", isInPlace);
+        WritePart(line, shape, vector, "                        ", isInPlace, isUnderMask);
         line(string.Empty);
         line("                        if (last < end)");
         line("                        {");
@@ -237,18 +288,19 @@ internal static class OrderedMicroKernelSource
     // folded into the sums held of as many parts, as a counter in binary
     // carries, the earlier first; what is held at the block's end added
     // from the longest held to the shortest.
-    private static void WriteCascade(Action<string> line, MicroKernelShape shape, bool isInPlace)
+    private static void WriteCascade(Action<string> line, MicroKernelShape shape, bool isInPlace, bool isUnderMask = false)
     {
         var vector = GetSpelling(shape);
         var sums = shape.Rows * shape.Columns;
-        WriteHeading(line, shape, vector, "Cascade", "in parts folded in pairs, as a counter in binary carries", isInPlace);
+        WriteHeading(line, shape, vector, "Cascade", "in parts folded in pairs, as a counter in binary carries", isInPlace, isUnderMask);
         line("        /// <param name=\"part\">How many steps a part sums.</param>");
         line("        /// <param name=\"group\">Not used: a cascade has no groups.</param>");
         line("        /// <param name=\"isFirst\">Whether the block is the sum's first, whose sums are stored and not added to the product.</param>");
         line($"        /// <param name=\"scratch\">Room for {sums} vectors for each level the block's parts can carry to.</param>");
-        WriteSignature(line, shape, "Cascade", isInPlace);
+        WriteSignature(line, shape, "Cascade", isInPlace, isUnderMask);
         line("        {");
         line($"            var lanes = {vector.Type}.Count;");
+        WriteMask(line, vector, isUnderMask);
         line($"            var tall = {shape.Rows} * lanes;");
         line($"            var level = (long){sums} * lanes;");
         WriteColumns(line, shape, isInPlace);
@@ -265,7 +317,7 @@ internal static class OrderedMicroKernelSource
         line("                for (var first = 0; first < depth; first += part)");
         line("                {");
         line("                    var last = Math.Min(depth, first + part);");
-        WritePart(line, shape, vector, "                    ", isInPlace);
+        WritePart(line, shape, vector, "                    ", isInPlace, isUnderMask);
         line(string.Empty);
         line("                    var held = scratch;");
         line("                    for (var bits = count; (bits & 1) == 1; bits >>= 1, held += level)");
@@ -296,9 +348,9 @@ internal static class OrderedMicroKernelSource
         line("        }");
     }
 
-    private static void WriteHeading(Action<string> line, MicroKernelShape shape, VectorSpelling vector, string kind, string how, bool isInPlace)
+    private static void WriteHeading(Action<string> line, MicroKernelShape shape, VectorSpelling vector, string kind, string how, bool isInPlace, bool isUnderMask)
     {
-        line($"        /// <summary>Adds the sums of one block, taken {how}, to tiles of {Count(shape.Rows, "vector")} of rows by {Count(shape.Columns, "column")}, in <c>{Escape(vector.Type)}</c>{(isInPlace ? ", the second matrix read where it lies" : string.Empty)}: <c>{kind}{(isInPlace ? "InPlace" : string.Empty)}{shape.Name}</c>.</summary>");
+        line($"        /// <summary>Adds the sums of one block, taken {how}, to tiles of {Count(shape.Rows, "vector")} of rows by {Count(shape.Columns, "column")}, in <c>{Escape(vector.Type)}</c>{(isInPlace ? ", the second matrix read where it lies" : string.Empty)}{(isUnderMask ? ", and of the first the first rows of a vector alone, under a mask" : string.Empty)}: <c>{kind}{(isInPlace ? "InPlace" : string.Empty)}{shape.Name}{(isUnderMask ? UnderMaskSuffix : string.Empty)}</c>.</summary>");
         line("        /// <param name=\"left\">The block of the first matrix, at the first tile's rows.</param>");
         line("        /// <param name=\"leftTileStride\">How many elements lie from one tile's rows of it to the next tile's.</param>");
         line("        /// <param name=\"leftStepStride\">How many elements lie from one step of the shared dimension to the next.</param>");
@@ -318,16 +370,21 @@ internal static class OrderedMicroKernelSource
         line("        /// <param name=\"depth\">How many steps of the shared dimension the block holds, at least one.</param>");
     }
 
-    private static void WriteSignature(Action<string> line, MicroKernelShape shape, string kind, bool isInPlace)
+    private static void WriteSignature(Action<string> line, MicroKernelShape shape, string kind, bool isInPlace, bool isUnderMask)
     {
+        if (isUnderMask)
+        {
+            line("        /// <param name=\"rows\">How many rows the first matrix has of the vector, fewer than it holds: the rest are read as nothing, and no memory past them is touched. The product is given a whole vector all the same.</param>");
+        }
+
         line("        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]");
-        line($"        internal static void Add{kind}{(isInPlace ? "InPlace" : string.Empty)}{shape.Name}<T, TArithmetic>({(isInPlace ? InPlaceParameters : Parameters)})");
+        line($"        internal static void Add{kind}{(isInPlace ? "InPlace" : string.Empty)}{shape.Name}{(isUnderMask ? UnderMaskSuffix : string.Empty)}<T, TArithmetic>({(isInPlace ? InPlaceParameters : Parameters)}{(isUnderMask ? UnderMaskParameter : string.Empty)})");
         line("            where T : unmanaged, INumber<T>");
         line("            where TArithmetic : struct, IFortranArithmetic<T>");
     }
 
     // One part: its sums begun at nothing, and the products of its steps added.
-    private static void WritePart(Action<string> line, MicroKernelShape shape, VectorSpelling vector, string indent, bool isInPlace)
+    private static void WritePart(Action<string> line, MicroKernelShape shape, VectorSpelling vector, string indent, bool isInPlace, bool isUnderMask)
     {
         ForEachSum(shape, (sum, _) => line($"{indent}var {sum} = {vector.Type}.Zero;"));
         line(isInPlace
@@ -336,7 +393,9 @@ internal static class OrderedMicroKernelSource
         line($"{indent}{{");
         for (var vectorRow = 0; vectorRow < shape.Rows; vectorRow++)
         {
-            line($"{indent}    var a{vectorRow} = {vector.Load}({(vectorRow == 0 ? "a" : $"a + ({vectorRow} * lanes)")});");
+            line(isUnderMask
+                ? $"{indent}    var a{vectorRow} = Kernel{vector.Type}.LoadFirst(a, mask);"
+                : $"{indent}    var a{vectorRow} = {vector.Load}({(vectorRow == 0 ? "a" : $"a + ({vectorRow} * lanes)")});");
         }
 
         for (var column = 0; column < shape.Columns; column++)
@@ -351,6 +410,15 @@ internal static class OrderedMicroKernelSource
         }
 
         line($"{indent}}}");
+    }
+
+    // The mask of the rows the first matrix has, where they are read under one.
+    private static void WriteMask(Action<string> line, VectorSpelling vector, bool isUnderMask)
+    {
+        if (isUnderMask)
+        {
+            line($"            var mask = Kernel{vector.Type}.CreateMask(rows);");
+        }
     }
 
     // The tile's columns of the second matrix, where it is read in place:

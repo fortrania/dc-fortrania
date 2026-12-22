@@ -38,7 +38,7 @@ public unsafe class FortranKernelOrderedTests
     // where they lie, of each kind of vector; by plain loops, where the
     // sum is short enough for its order to allow them; or as its entry
     // chooses.
-    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "SmallBits512", "SmallBits256", "SmallBits128", "SmallWideBits512", "SmallWideBits256", "SmallWideBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Row", "Entry"];
+    private static readonly string[] Vectors = ["Bits512", "Bits256", "Bits128", "InPlaceBits512", "InPlaceBits256", "InPlaceBits128", "InPlacePaddedBits512", "InPlacePaddedBits256", "InPlacePaddedBits128", "SmallBits512", "SmallBits256", "SmallBits128", "SmallWideBits512", "SmallWideBits256", "SmallWideBits128", "StripedBits512", "StripedBits256", "StripedBits128", "StripedPairsBits512", "StripedPairsBits256", "StripedPairsBits128", "Dot2Bits512", "Dot2Bits256", "Row", "Entry"];
 
     // Rows, columns, shared, and how much further apart than they need the
     // columns of the first matrix and of the second lie.
@@ -555,7 +555,10 @@ public unsafe class FortranKernelOrderedTests
                     FortranKernel.Simd.MultiplyStriped<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(usePairsOfRows ? "StripedPairs" : "Striped").Length..]), usePairsOfRows);
                     break;
                 case var inPlace when inPlace.StartsWith("InPlace", StringComparison.Ordinal):
-                    FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors["InPlace".Length..]));
+                    // The rows that fill no vector under a mask, where the
+                    // processor has one, and padded, whatever it has.
+                    var isPadded = inPlace.StartsWith("InPlacePadded", StringComparison.Ordinal);
+                    FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isPadded ? "InPlacePadded" : "InPlace").Length..]), !isPadded);
                     break;
                 default:
                     FortranKernel.Simd.MultiplyOrdered<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors), workspace);
