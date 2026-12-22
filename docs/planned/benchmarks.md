@@ -4,8 +4,10 @@ How the kernel, and later whole programs, are to be timed and checked
 against others: one driver that knows nothing of what it runs, a small
 program around each contender, and cases kept as data. One of the parts
 of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists.
-Nothing of it is built. What it is to replace is the timing done by
-hand for [`docs/design/optimization.md`, *Where the kernel stands
+Built of it: the driver, the lines a shim speaks, the Fortran shim of
+`MATMUL` as the reference compiler builds it, and three sets,
+[`tools/benchmarking`](../../tools/benchmarking/README.md). The rest
+is not. What it is to replace is the timing done by hand for [`docs/design/optimization.md`, *Where the kernel stands
 beside compilers and
 libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries).
 
@@ -50,6 +52,12 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
   takes each case once a round. A figure is a ratio of two contenders
   within a round, and what is reported of it is over the rounds: the
   median, the least, and how far the rounds spread.
+- **Every contender on one processor.** They work in turn and never at
+  once, so one serves them all and stays awake and at speed from one to
+  the next. Left to the system, a shim that had waited its turn woke on
+  a processor that had slept: the reference against itself came to
+  between three quarters and twice its own time, and kept to one
+  processor to between 0.9 and 1.05.
 - **A contender against itself in every run.** If that ratio is not
   near one, the run says so before it says anything else, and what the
   spread of it is sets how small a difference may be called one.
@@ -181,9 +189,8 @@ a suite of this driver's or a part beside it, is not decided.
 
 ## In order
 
-1. The driver, the lines a shim speaks, the shims of `matmul.f90` for
-   Fortrania and the reference compiler, the sets `quick`, `families`
-   and `ladder`; times alone.
+1. The shim of `matmul.f90` as Fortrania translates it, at each level;
+   and a contender built only where its sources changed.
 2. The referee, the kinds of data for nearness, the set `accuracy`.
 3. The second compiler and the libraries, by `gemm.f90`.
 4. Runs kept and compared; tables for the design.

@@ -1,0 +1,21 @@
+{
+  // Each of the three sizes either small or taken over a range: the
+  // seven ways that gives, as the BLIS project's tests of small
+  // matrices have them, with 6 rows, 8 columns and 4 products summed
+  // for small. The ranges are theirs, to 400 where all three are large,
+  // 800 where two are and 6,400 where one is, in steps eight times
+  // theirs.
+  "generator": "lehmer",
+  "kind": "uniform",
+  "types": [ "double" ],
+  "seed": 5000,
+  "scans": [
+    { "parameters": [ "n", "n", "n" ], "from": 16, "to": 400, "step": 16 },
+    { "parameters": [ "n", "n", "4" ], "from": 32, "to": 800, "step": 32 },
+    { "parameters": [ "n", "8", "n" ], "from": 32, "to": 800, "step": 32 },
+    { "parameters": [ "6", "n", "n" ], "from": 32, "to": 800, "step": 32 },
+    { "parameters": [ "6", "8", "n" ], "from": 256, "to": 6400, "step": 256 },
+    { "parameters": [ "6", "n", "4" ], "from": 256, "to": 6400, "step": 256 },
+    { "parameters": [ "n", "8", "4" ], "from": 256, "to": 6400, "step": 256 }
+  ]
+}

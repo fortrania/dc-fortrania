@@ -1,0 +1,98 @@
+using System.Globalization;
+
+namespace Dracocephalum.Benchmarking;
+
+/// <summary>Writes what a run found as a table a person reads: a line for each case, a column for each contender.</summary>
+internal static class ReportWriter
+{
+    /// <summary>Writes the table.</summary>
+    /// <param name="output">Where it is written.</param>
+    /// <param name="record">The run.</param>
+    public static void Write(TextWriter output, RunRecord record)
+    {
+        var control = record.Reference + BenchmarkRunner.ControlSuffix;
+        var summaries = RunSummarizer.Summarize(record.Measurements, record.Reference);
+        var contenders = summaries.Select(summary => summary.Contender).Distinct().Where(name => name != control).ToArray();
+        var cases = record.Cases.Select(@case => @case.Id).ToArray();
+        var width = Math.Max(4, cases.Length == 0 ? 0 : cases.Max(name => name.Length));
+
+        output.WriteLine($"{record.Suite}, preset {record.Preset}: each contender's time over that of {record.Reference}, the median of the rounds and their range.");
+        output.WriteLine($"{record.Machine.Processor}, {record.Machine.Architecture}, {record.Machine.System}");
+        output.WriteLine();
+        output.Write("case".PadRight(width));
+        output.Write("  " + $"{record.Reference}, ns".PadLeft(16));
+        foreach (var contender in contenders)
+        {
+            output.Write("  " + contender.PadLeft(24));
+        }
+
+        output.WriteLine();
+        var hasMarks = false;
+        foreach (var @case in cases)
+        {
+            output.Write(@case.PadRight(width));
+            var ofReference = record.Measurements
+                .Where(measurement => measurement.Case == @case && measurement.Contender == record.Reference && measurement.Outcome is not null)
+                .Select(measurement => measurement.Outcome?.NanosecondsEach ?? double.NaN)
+                .DefaultIfEmpty(double.NaN)
+                .Min();
+            output.Write("  " + FormatNanoseconds(ofReference).PadLeft(16));
+            foreach (var contender in contenders)
+            {
+                var summary = summaries.FirstOrDefault(each => each.Case == @case && each.Contender == contender);
+                output.Write("  " + FormatSummary(summary, ref hasMarks).PadLeft(24));
+            }
+
+            output.WriteLine();
+        }
+
+        output.WriteLine();
+        if (hasMarks)
+        {
+            output.WriteLine("  ~ its result has other bits than the reference's    ! its data was not the reference's    x it failed");
+        }
+
+        WriteControl(output, [.. summaries.Where(summary => summary.Contender == control && summary.Rounds > 0)], record.Reference);
+        foreach (var failure in summaries.Where(summary => summary.Failure is not null))
+        {
+            output.WriteLine($"  {failure.Contender}, {failure.Case}: {failure.Failure}");
+        }
+    }
+
+    // The reference against itself: what the run can tell apart.
+    private static void WriteControl(TextWriter output, IReadOnlyList<CaseSummary> ofControl, string reference)
+    {
+        if (ofControl.Count == 0)
+        {
+            output.WriteLine($"  {reference} was not run against itself, so nothing says how small a difference this run can tell.");
+            return;
+        }
+
+        var least = ofControl.Min(summary => summary.Ratio);
+        var most = ofControl.Max(summary => summary.Ratio);
+        output.WriteLine(string.Create(
+            CultureInfo.InvariantCulture,
+            $"  {reference} against itself: {least:F2} to {most:F2} over the cases. A difference no larger says nothing."));
+    }
+
+    private static string FormatSummary(CaseSummary? summary, ref bool hasMarks)
+    {
+        if (summary is null)
+        {
+            return "-";
+        }
+
+        if (summary.Rounds == 0)
+        {
+            hasMarks = true;
+            return "x";
+        }
+
+        var marks = (summary.HasTheReferenceResult ? string.Empty : "~") + (summary.HasTheReferenceData ? string.Empty : "!") + (summary.Failure is null ? string.Empty : "x");
+        hasMarks |= marks.Length > 0;
+        return string.Create(CultureInfo.InvariantCulture, $"{summary.Ratio:F2} [{summary.Least:F2}-{summary.Most:F2}]{marks}");
+    }
+
+    private static string FormatNanoseconds(double nanoseconds) =>
+        double.IsNaN(nanoseconds) ? "-" : nanoseconds.ToString(nanoseconds < 100 ? "F1" : "N0", CultureInfo.InvariantCulture);
+}

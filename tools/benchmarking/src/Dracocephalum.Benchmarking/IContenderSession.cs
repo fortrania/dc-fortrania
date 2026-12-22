@@ -1,0 +1,16 @@
+namespace Dracocephalum.Benchmarking;
+
+/// <summary>A contender that has started and takes cases until it is disposed of.</summary>
+internal interface IContenderSession : IAsyncDisposable
+{
+    /// <summary>Gets the generators the contender has: a case of another is not for it.</summary>
+    IReadOnlyList<string> Generators { get; }
+
+    /// <summary>Has the contender take a case once.</summary>
+    /// <param name="case">The case.</param>
+    /// <param name="minimumNanoseconds">How long it is to keep repeating the case, at the least.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>What it gave.</returns>
+    /// <exception cref="BenchmarkException">The contender said the case failed, did not answer as a shim does, or did not answer in time.</exception>
+    Task<CaseOutcome> RunAsync(BenchmarkCase @case, long minimumNanoseconds, CancellationToken cancellationToken);
+}

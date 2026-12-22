@@ -1,0 +1,215 @@
+using System.Globalization;
+
+namespace Dracocephalum.Benchmarking;
+
+/// <summary>
+/// The command line of the driver: reads what it is asked, and runs it.
+/// It ends with zero where every contender gave a time of every case,
+/// one where something failed, and two where it was asked what it cannot
+/// follow.
+/// </summary>
+internal static class BenchmarkCommand
+{
+    /// <summary>What the driver ends with where every contender gave a time of every case.</summary>
+    public const int Completed = 0;
+
+    /// <summary>What it ends with where a contender failed a case, or the run could not be taken.</summary>
+    public const int Failed = 1;
+
+    /// <summary>What it ends with where the command line is not one it follows.</summary>
+    public const int Misused = 2;
+
+    private const string Usage =
+        """
+        Sets programs against each other, in turn, and says how each stands to one of them.
+
+          benchmark run <suite's file> [--preset <name>] [--sets <names>]
+                        [--contenders <names>] [--cases <text>] [--rounds <number>]
+                        [--minimum-milliseconds <number>] [--settle-within <part>]
+                        [--results <folder>] [--order-seed <number>] [--build always|never]
+                        [--core <number>|any]
+
+        run takes a suite: it builds and starts each contender's shim, has every one
+        take each case once a round in an order drawn afresh, and gives each one's
+        time over the reference's, round by round. The reference is run a second time
+        against itself, which says how small a difference the run can tell.
+
+        Whatever is not given is the suite's file's and the preset's.
+
+          --preset                the way the run is taken, the suite's own unless given
+          --sets                  the sets to take, by name with commas between
+          --contenders            the contenders to take beside the reference
+          --cases                 the text a case's name is to hold: 'double/8x' say
+          --rounds                the most rounds
+          --minimum-milliseconds  how long a contender repeats a case each time
+          --settle-within         the part of their median a case's ratios may range
+                                  over for it to be taken no further; 0 takes every round
+          --results               the folder the run is written to
+          --order-seed            what the order of the contenders is drawn from
+          --build                 whether the shims are built first, always unless given
+          --core                  the processor every contender is kept to, counted from
+                                  none, or any for wherever the system puts each
+        """;
+
+    private static readonly string[] RunOptionNames =
+    [
+        "--preset", "--sets", "--contenders", "--cases", "--rounds", "--minimum-milliseconds", "--settle-within", "--results", "--order-seed", "--build", "--core",
+    ];
+
+    /// <summary>Runs what a command line asks.</summary>
+    /// <param name="arguments">The command line.</param>
+    /// <param name="output">Where what is found is written.</param>
+    /// <param name="error">Where what went wrong is written.</param>
+    /// <param name="workingDirectory">The folder a path that is not full is taken from.</param>
+    /// <param name="timeProvider">The clock.</param>
+    /// <param name="cancellationToken">Stops the run.</param>
+    /// <returns><see cref="Completed"/>, <see cref="Failed"/> or <see cref="Misused"/>.</returns>
+    public static async Task<int> RunAsync(
+        IReadOnlyList<string> arguments,
+        TextWriter output,
+        TextWriter error,
+        string workingDirectory,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        if (arguments.Count == 0 || arguments[0] is "--help" or "-h")
+        {
+            await output.WriteLineAsync(Usage).ConfigureAwait(false);
+            return arguments.Count == 0 ? Misused : Completed;
+        }
+
+        if (arguments[0] != "run")
+        {
+            await error.WriteLineAsync($"'{arguments[0]}' is not a command; the command is run.").ConfigureAwait(false);
+            return Misused;
+        }
+
+        if (TryReadRunOptions(arguments, workingDirectory, out var mistake) is not { } options)
+        {
+            await error.WriteLineAsync(mistake).ConfigureAwait(false);
+            return Misused;
+        }
+
+        try
+        {
+            return await SuiteRun.RunAsync(options, null, output, timeProvider, cancellationToken).ConfigureAwait(false) ? Completed : Failed;
+        }
+        catch (BenchmarkException exception)
+        {
+            await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return Failed;
+        }
+    }
+
+    /// <summary>Reads the options of the run command.</summary>
+    /// <param name="arguments">The command line, the command first.</param>
+    /// <param name="workingDirectory">The folder a path that is not full is taken from.</param>
+    /// <param name="mistake">What is wrong with the command line, where something is.</param>
+    /// <returns>The options, or <see langword="null"/> where the command line cannot be followed.</returns>
+    internal static RunOptions? TryReadRunOptions(IReadOnlyList<string> arguments, string workingDirectory, out string mistake)
+    {
+        if (arguments.Count < 2 || arguments[1].StartsWith("--", StringComparison.Ordinal))
+        {
+            mistake = "run needs a suite's file, before any option.";
+            return null;
+        }
+
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var index = 2; index < arguments.Count; index += 2)
+        {
+            if (Array.IndexOf(RunOptionNames, arguments[index]) < 0)
+            {
+                mistake = $"'{arguments[index]}' is not an option of run.";
+                return null;
+            }
+
+            if (index + 1 == arguments.Count)
+            {
+                mistake = $"{arguments[index]} is given nothing.";
+                return null;
+            }
+
+            values[arguments[index]] = arguments[index + 1];
+        }
+
+        if (!TryReadNumber(values, "--rounds", 1, out var rounds, out mistake)
+            || !TryReadNumber(values, "--minimum-milliseconds", 1, out var milliseconds, out mistake)
+            || !TryReadNumber(values, "--order-seed", 0, out var seed, out mistake))
+        {
+            return null;
+        }
+
+        double? settle = null;
+        if (values.TryGetValue("--settle-within", out var part))
+        {
+            if (!double.TryParse(part, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var given) || given is < 0 or >= 1)
+            {
+                mistake = $"--settle-within is {part}; it is a part of one, as 0.02, and 0 for every round.";
+                return null;
+            }
+
+            settle = given;
+        }
+
+        int? core = null;
+        if (values.TryGetValue("--core", out var where))
+        {
+            if (where == "any")
+            {
+                core = -1;
+            }
+            else if (!TryReadNumber(values, "--core", 0, out core, out mistake))
+            {
+                return null;
+            }
+        }
+
+        var build = values.GetValueOrDefault("--build", "always");
+        if (build is not ("always" or "never"))
+        {
+            mistake = $"--build is {build}; it is always or never.";
+            return null;
+        }
+
+        mistake = string.Empty;
+        return new RunOptions
+        {
+            SuiteFile = Path.GetFullPath(arguments[1], workingDirectory),
+            Preset = values.GetValueOrDefault("--preset"),
+            Sets = SplitNames(values.GetValueOrDefault("--sets")),
+            Contenders = SplitNames(values.GetValueOrDefault("--contenders")),
+            CaseFilter = values.GetValueOrDefault("--cases"),
+            Rounds = rounds,
+            MinimumMilliseconds = milliseconds,
+            SettleWithin = settle,
+            Results = values.TryGetValue("--results", out var results) ? Path.GetFullPath(results, workingDirectory) : null,
+            OrderSeed = seed,
+            Core = core,
+            ShouldBuild = build == "always",
+        };
+    }
+
+    private static string[]? SplitNames(string? names) =>
+        names?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    // A whole number an option is given, no less than the least it may
+    // be; nothing where the option is not given.
+    private static bool TryReadNumber(Dictionary<string, string> values, string option, int least, out int? number, out string mistake)
+    {
+        number = null;
+        mistake = string.Empty;
+        if (!values.TryGetValue(option, out var text))
+        {
+            return true;
+        }
+
+        if (!int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var given) || given < least)
+        {
+            mistake = $"{option} is {text}; it is a whole number, {least} or more.";
+            return false;
+        }
+
+        number = given;
+        return true;
+    }
+}
