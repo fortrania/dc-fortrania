@@ -39,6 +39,17 @@ public class SuiteFilesTests
             var cases = await SuiteLoader.ReadCasesAsync(path, preset.Sets, TestContext.Current.CancellationToken);
             cases.ShouldNotBeEmpty($"the preset {name}");
             cases.Select(@case => @case.Id).ShouldBeUnique();
+
+            // A set that asks how near wants a referee, which is a contender.
+            if (cases.Any(@case => @case.Measure == CaseMeasure.Nearness))
+            {
+                suite.Contenders.ShouldContainKey(suite.Referee.ShouldNotBeNull($"the preset {name}"));
+            }
+
+            foreach (var contender in preset.Contenders ?? [])
+            {
+                suite.Contenders.ShouldContainKey(contender, $"the preset {name}");
+            }
         }
     }
 

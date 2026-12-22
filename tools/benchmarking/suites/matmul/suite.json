@@ -2,6 +2,7 @@
   // The product of two matrices, MATMUL, by whatever gives it.
   "suite": "matmul",
   "reference": "gfortran",
+  "referee": "exact",
   "results": "../../results",
   "preset": "quick",
   "contenders": {
@@ -50,12 +51,43 @@
       "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
       "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Normal" },
       "league": "fastest"
+    },
+    // The levels above it, each nearer and slower.
+    "fortrania-high": {
+      "command": "dotnet",
+      "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
+      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "High" },
+      "league": "fastest"
+    },
+    "fortrania-higher": {
+      "command": "dotnet",
+      "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
+      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Higher" },
+      "league": "fastest"
+    },
+    "fortrania-highest": {
+      "command": "dotnet",
+      "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
+      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Highest" },
+      "league": "fastest"
+    },
+    // The referee: each element of a product worked out with nothing
+    // rounded, and rounded once. It is timed against nobody.
+    "exact": {
+      "command": "dotnet",
+      "arguments": [ "shims/referee/bin/Release/net10.0/matmul-referee.dll" ],
+      "build": {
+        "command": "dotnet",
+        "arguments": [ "build", "shims/referee", "--configuration", "Release", "--nologo", "--verbosity", "quiet" ]
+      }
     }
   },
   "presets"
 : {
     // After a change: well under a minute.
-    "quick": { "sets": [ "quick" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "quick": { "sets": [ "quick" ], "contenders": [ "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    // How near each comes to the sums correctly rounded.
+    "accuracy": { "sets": [ "accuracy" ] },
     "full": { "sets": [ "quick", "ladder", "families" ], "rounds": 9, "minimumRounds": 5, "minimumMilliseconds": 50, "settleWithin": 0.02 }
   }
 }

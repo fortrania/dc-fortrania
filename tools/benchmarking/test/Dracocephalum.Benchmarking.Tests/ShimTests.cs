@@ -61,6 +61,34 @@ public class ShimTests
     }
 
     [Fact]
+    public void Run_WhenAskedForValues_ShouldGiveEachOnALineOfItsOwn()
+    {
+        // Arrange
+        using var input = new StringReader(Lines("values 4 double wide lehmer 7 0 1 9", "case 5 double wide lehmer 7 10 1 9"));
+        using var output = new StringWriter();
+
+        // Act
+        Shim.Run(input, output, ["lehmer"], _ => new ShimResult(1, 1, "a", "b"), @case => [1.0, -2.5, @case.Parameters[0]]);
+
+        // Assert: the bits of each double, and then the next line is answered as any.
+        Split(output).ShouldBe(["ready lehmer", "values 4 3", "3FF0000000000000", "C004000000000000", "4022000000000000", "result 5 1 1 a b"]);
+    }
+
+    [Fact]
+    public void Run_WhenAskedForValuesItHasNot_ShouldSaySo()
+    {
+        // Arrange
+        using var input = new StringReader(Lines("values 4 double wide lehmer 7 0 1 9"));
+        using var output = new StringWriter();
+
+        // Act
+        Shim.Run(input, output, ["lehmer"], _ => new ShimResult(1, 1, "a", "b"));
+
+        // Assert
+        Split(output).ShouldBe(["ready lehmer", "error 4 this shim gives no values"]);
+    }
+
+    [Fact]
     public void TimeFastestBatch_ShouldDoubleTheRepetitionsUntilABatchIsLongEnoughAndThenTakeFourMore()
     {
         // Arrange: nothing takes as long as an hour, so the repetitions

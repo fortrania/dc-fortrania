@@ -1,6 +1,7 @@
 ! The shim of the suite matmul for whatever builds Fortran: it takes
 ! cases by lines, as the driver's ShimProtocol has them, and gives the
-! time of the language's own MATMUL. Every contender that is a Fortran
+! time of the language's own MATMUL, or the values of one product where
+! it is asked for those. Every contender that is a Fortran
 ! compiler, a translator, or a compiler told to hand MATMUL to a library
 ! is this one file built its way.
 !
@@ -36,16 +37,16 @@ program matmul_shim
     if (line(1:4) == 'quit') exit
     number = 0
     read (line, *, iostat=status) word, number, type_name, kind_name, generator, seed, minimum, count, sizes
-    if (status /= 0 .or. word /= 'case' .or. count /= 3) then
+    if (status /= 0 .or. (word /= 'case' .and. word /= 'values') .or. count /= 3) then
       write (*, '(a,i0,a)') 'error ', number, ' the line is no case of three sizes'
     else if (generator /= 'lehmer') then
       write (*, '(a,i0,a)') 'error ', number, ' the generator is not one this shim has'
     else if (kind_name /= 'uniform' .and. kind_name /= 'wide') then
       write (*, '(a,i0,a)') 'error ', number, ' the kind of data is not one this shim has'
     else if (type_name == 'double') then
-      call run_double(number, kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)))
+      call run_double(number, word == 'values', kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)))
     else if (type_name == 'single') then
-      call run_single(number, kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)))
+      call run_single(number, word == 'values', kind_name, seed, minimum, int(sizes(1)), int(sizes(2)), int(sizes(3)))
     else
       write (*, '(a,i0,a)') 'error ', number, ' the type is not one this shim has'
     end if
@@ -113,8 +114,25 @@ contains
       of_data(1), '.', of_data(2), of_result(1), '.', of_result(2)
   end subroutine report
 
-  subroutine run_double(number, kind_name, seed, minimum, rows, columns, shared)
+  ! The values of a product, each on a line of its own: the bits of a
+  ! double, sixteen digits of base sixteen, which nothing rounds.
+  subroutine give(number, c, rows, columns)
+    integer, intent(in) :: number, rows, columns
+    real(dp), intent(in) :: c(rows, columns)
+    integer(i8) :: bits
+    integer :: i, j
+    write (*, '(a,i0,1x,i0)') 'values ', number, rows * columns
+    do j = 1, columns
+      do i = 1, rows
+        bits = transfer(c(i, j), bits)
+        write (*, '(z16.16)') bits
+      end do
+    end do
+  end subroutine give
+
+  subroutine run_double(number, gives_values, kind_name, seed, minimum, rows, columns, shared)
     integer, intent(in) :: number, rows, columns, shared
+    logical, intent(in) :: gives_values
     character(len=*), intent(in) :: kind_name
     integer(i8), intent(in) :: seed, minimum
     real(dp), allocatable :: a(:, :), b(:, :), c(:, :)
@@ -137,6 +155,13 @@ contains
         call take(b(i, j), of_data(1), of_data(2))
       end do
     end do
+
+    if (gives_values) then
+      c = matmul(a, b)
+      call give(number, real(c, dp), rows, columns)
+      deallocate (a, b, c)
+      return
+    end if
 
     ! Twice as many repetitions each time, until a batch of them takes a
     ! fifth of what was asked; then four batches more, and the fastest of
@@ -177,8 +202,9 @@ contains
     deallocate (a, b, c)
   end subroutine run_double
 
-  subroutine run_single(number, kind_name, seed, minimum, rows, columns, shared)
+  subroutine run_single(number, gives_values, kind_name, seed, minimum, rows, columns, shared)
     integer, intent(in) :: number, rows, columns, shared
+    logical, intent(in) :: gives_values
     character(len=*), intent(in) :: kind_name
     integer(i8), intent(in) :: seed, minimum
     real(sp), allocatable :: a(:, :), b(:, :), c(:, :)
@@ -201,6 +227,13 @@ contains
         call take(real(b(i, j), dp), of_data(1), of_data(2))
       end do
     end do
+
+    if (gives_values) then
+      c = matmul(a, b)
+      call give(number, real(c, dp), rows, columns)
+      deallocate (a, b, c)
+      return
+    end if
 
     repetitions = 1
     sink = 0.0_sp

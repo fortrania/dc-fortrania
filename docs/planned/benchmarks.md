@@ -6,7 +6,8 @@ program around each contender, and cases kept as data. One of the parts
 of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists.
 Built of it: the driver, the lines a shim speaks, the Fortran shim of
 `MATMUL` as the reference compiler builds it, a shim that calls the
-runtime's kernel, and three sets,
+runtime's kernel, the referee and how near each contender comes to it,
+and four sets,
 [`tools/benchmarking`](../../tools/benchmarking/README.md). The rest
 is not. What it is to replace is the timing done by hand for [`docs/design/optimization.md`, *Where the kernel stands
 beside compilers and
@@ -155,13 +156,25 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
 
 ## Nearness
 
-- **A referee beside the driver** works out each sum exactly, and how
-  far a contender's is from it in units of the last place. It is told
-  the truth of some cases by how they were built, which cancel exactly
-  and leave one product, so that a fault it shares with a contender
-  shows.
-- **Reported as the median over a set, with the spread**, and against
-  the condition number the data came to, not the one asked for.
+- **The referee is a contender**, a shim that gives each value of a
+  case correctly rounded: for `matmul`, each sum kept as one whole
+  number of as many digits as it needs, and rounded once to the case's
+  type. So the driver wants nothing of what a case is here either. It
+  asks each contender for the values of its result, a line each, the
+  bits of a double; and counts how far each is from the referee's in
+  steps of the type from one value to the next. Built.
+- **What it showed first**, of sums of 8 to 5,000 products of values
+  over forty powers of two, in both precisions: the highest level of
+  fused arithmetic gave the value correctly rounded for every element
+  of every case; the levels below it and the reference compiler were
+  some steps off in the mean and up to hundreds at the farthest, in
+  the order of the levels where the sums are long.
+- **Still to build**: data that cancels to a condition number asked
+  for, which only the driver can make and so is handed to the shims;
+  cases whose truth is known by how they were built, so that a fault
+  the referee shares with a contender shows; and the report against
+  the condition number the data came to, as a median over a set with
+  its spread.
 
 ## What is kept, and what is published
 
@@ -204,7 +217,8 @@ a suite of this driver's or a part beside it, is not decided.
 ## In order
 
 1. A contender built only where its sources changed.
-2. The referee, the kinds of data for nearness, the set `accuracy`.
+2. The kinds of data for nearness that the driver makes, and the
+   report by condition number.
 3. The second compiler and the libraries, by `gemm.f90`.
 4. Runs kept and compared; tables for the design.
 5. The workflow.

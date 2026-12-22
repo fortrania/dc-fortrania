@@ -123,6 +123,33 @@ internal sealed class LineContenderSession : IContenderSession
     }
 
     /// <inheritdoc/>
+    public async Task<IReadOnlyList<double>> GetValuesAsync(BenchmarkCase @case, CancellationToken cancellationToken)
+    {
+        var number = ++_asked;
+        try
+        {
+            await _process.StandardInput.WriteLineAsync(ShimProtocol.FormatValuesRequest(number, @case).AsMemory(), cancellationToken).ConfigureAwait(false);
+            await _process.StandardInput.FlushAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException exception)
+        {
+            throw new BenchmarkException($"The contender '{_name}' has ended and takes no more cases.", exception);
+        }
+
+        var doing = $"over the values of the case {@case.Id}";
+        var header = await ReadLineAsync(_name, _process, _caseTimeout, _timeProvider, doing, cancellationToken).ConfigureAwait(false);
+        var count = ShimProtocol.ParseValuesHeader(header, number, out var failure)
+            ?? throw new BenchmarkException($"The contender '{_name}' gave no values of the case {@case.Id}: {failure}");
+        var values = new double[count];
+        for (var index = 0; index < count; index++)
+        {
+            values[index] = ShimProtocol.ParseValue(await ReadLineAsync(_name, _process, _caseTimeout, _timeProvider, doing, cancellationToken).ConfigureAwait(false));
+        }
+
+        return values;
+    }
+
+    /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
         try

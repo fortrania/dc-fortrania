@@ -10,13 +10,89 @@ internal static class ReportWriter
     /// <param name="record">The run.</param>
     public static void Write(TextWriter output, RunRecord record)
     {
+        if (record.Measurements.Count > 0)
+        {
+            WriteTimes(output, record);
+        }
+
+        if (record.Nearness is { Count: > 0 } nearness)
+        {
+            if (record.Measurements.Count > 0)
+            {
+                output.WriteLine();
+            }
+
+            WriteNearness(output, record, nearness);
+        }
+    }
+
+    // How near each contender came: a line for each case, and for each
+    // contender how far its worst value and its mean are from the one
+    // correctly rounded, in steps of the type, and how many of a
+    // hundred are that one.
+    private static void WriteNearness(TextWriter output, RunRecord record, IReadOnlyList<NearnessMeasurement> nearness)
+    {
+        var contenders = nearness.Select(measurement => measurement.Contender).Distinct().Order(StringComparer.Ordinal).ToArray();
+        var cases = nearness.Select(measurement => measurement.Case).Distinct().ToArray();
+        var width = Math.Max(4, cases.Max(name => name.Length));
+        output.WriteLine($"{record.Suite}, preset {record.Preset}: how far each contender's values are from the ones correctly rounded, in steps of the type:");
+        output.WriteLine("the farthest, the mean, and how many of a hundred are the very one.");
+        output.WriteLine();
+        output.Write("case".PadRight(width));
+        foreach (var contender in contenders)
+        {
+            output.Write("  " + contender.PadLeft(24));
+        }
+
+        output.WriteLine();
+        foreach (var @case in cases)
+        {
+            output.Write(@case.PadRight(width));
+            foreach (var contender in contenders)
+            {
+                output.Write("  " + FormatNearness(nearness.FirstOrDefault(each => each.Case == @case && each.Contender == contender)).PadLeft(24));
+            }
+
+            output.WriteLine();
+        }
+
+        output.WriteLine();
+        foreach (var failure in nearness.Where(measurement => measurement.Failure is not null).DistinctBy(measurement => (measurement.Contender, measurement.Failure)))
+        {
+            output.WriteLine($"  {failure.Contender}, {failure.Case}: {failure.Failure}");
+        }
+    }
+
+    private static string FormatNearness(NearnessMeasurement? measurement)
+    {
+        if (measurement is null)
+        {
+            return "-";
+        }
+
+        if (measurement.Failure is not null || measurement.Count == 0)
+        {
+            return "x";
+        }
+
+        var wrong = measurement.Wrong == 0 ? string.Empty : string.Create(CultureInfo.InvariantCulture, $" {measurement.Wrong}!");
+        return string.Create(
+            CultureInfo.InvariantCulture,
+            $"{FormatSteps(measurement.MostSteps)} {FormatSteps(measurement.MeanSteps)} {100.0 * measurement.Exact / measurement.Count:F0}%{wrong}");
+    }
+
+    private static string FormatSteps(double steps) =>
+        double.IsNaN(steps) ? "-" : steps.ToString(steps < 100 ? "0.##" : "0.#e0", CultureInfo.InvariantCulture);
+
+    private static void WriteTimes(TextWriter output, RunRecord record)
+    {
         var control = record.Reference + BenchmarkRunner.ControlSuffix;
         var summaries = RunSummarizer.Summarize(record.Measurements, record.Reference);
 
         // By name, so that two runs have their columns alike: the order the
         // contenders were taken in is drawn afresh in every run.
         var contenders = summaries.Select(summary => summary.Contender).Distinct().Where(name => name != control).Order(StringComparer.Ordinal).ToArray();
-        var cases = record.Cases.Select(@case => @case.Id).ToArray();
+        var cases = record.Cases.Where(@case => @case.Measure == CaseMeasure.Time).Select(@case => @case.Id).ToArray();
         var width = Math.Max(4, cases.Length == 0 ? 0 : cases.Max(name => name.Length));
 
         output.WriteLine($"{record.Suite}, preset {record.Preset}: each contender's time over that of {record.Reference}, the median of the rounds and their range.");

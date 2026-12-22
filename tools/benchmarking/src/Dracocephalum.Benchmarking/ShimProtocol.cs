@@ -11,7 +11,10 @@ namespace Dracocephalum.Benchmarking;
 /// A shim says <c>ready</c> and the generators it has when it has
 /// started. The driver then writes a case on a line, and the shim
 /// answers with a <c>result</c> or an <c>error</c>; and <c>quit</c> ends
-/// it.
+/// it. Asked for a case's <c>values</c>, a shim works it out once and
+/// answers with <c>values</c>, how many, and then each on a line of its
+/// own: the bits of a double, sixteen digits of base sixteen, which
+/// every language writes and none rounds.
 /// </remarks>
 internal static class ShimProtocol
 {
@@ -22,6 +25,7 @@ internal static class ShimProtocol
     private const string Case = "case";
     private const string Result = "result";
     private const string Error = "error";
+    private const string Values = "values";
 
     /// <summary>Writes the line that asks a shim for a case.</summary>
     /// <param name="number">The number the answer is to carry, so that an answer to another line is known for one.</param>
@@ -76,6 +80,64 @@ internal static class ShimProtocol
         throw new BenchmarkException($"A shim answers the case {number} with '{Result} {number}', nanoseconds, repetitions and two checksums, or with '{Error} {number}' and a reason; this one said: {line}");
     }
 
+    /// <summary>Writes the line that asks a shim for the values of a case's result.</summary>
+    /// <param name="number">The number the answer is to carry.</param>
+    /// <param name="case">The case.</param>
+    /// <returns>The line, without its end: a case's, with another first word and no time to repeat it for.</returns>
+    public static string FormatValuesRequest(int number, BenchmarkCase @case) =>
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"{Values} {number} {@case.Type} {@case.Kind} {@case.Generator} {@case.Seed} 0 {@case.Parameters.Count} {string.Join(' ', @case.Parameters)}");
+
+    /// <summary>Reads the first line of a shim's answer to a request for values.</summary>
+    /// <param name="line">The line.</param>
+    /// <param name="number">The number the request was made under.</param>
+    /// <param name="failure">What the shim said went wrong, where it said so.</param>
+    /// <returns>How many lines of values follow, or <see langword="null"/> where the shim gave an error.</returns>
+    /// <exception cref="BenchmarkException">The line is no answer to that request.</exception>
+    public static int? ParseValuesHeader(string line, int number, out string? failure)
+    {
+        var words = Split(line);
+        var expected = number.ToString(CultureInfo.InvariantCulture);
+        if (words.Length >= 2 && words[0] == Error && words[1] == expected)
+        {
+            failure = words.Length > 2 ? string.Join(' ', words[2..]) : "The shim gave an error and no reason.";
+            return null;
+        }
+
+        failure = null;
+        return words.Length == 3 && words[0] == Values && words[1] == expected && int.TryParse(words[2], NumberStyles.None, CultureInfo.InvariantCulture, out var count)
+            ? count
+            : throw new BenchmarkException($"A shim answers a request for the values of {number} with '{Values} {number}' and how many, or with '{Error} {number}' and a reason; this one said: {line}");
+    }
+
+    /// <summary>Reads one value of a shim's answer.</summary>
+    /// <param name="line">The line: the bits of a double, sixteen digits of base sixteen.</param>
+    /// <returns>The value.</returns>
+    /// <exception cref="BenchmarkException">The line is no such number.</exception>
+    public static double ParseValue(string line) =>
+        line.Trim() is { Length: 16 } digits && ulong.TryParse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var bits)
+            ? BitConverter.UInt64BitsToDouble(bits)
+            : throw new BenchmarkException($"A value is the bits of a double, sixteen digits of base sixteen, and a shim gave: {line}");
+
+    /// <summary>Writes the first line of a shim's answer to a request for values.</summary>
+    /// <param name="number">The number the request was made under.</param>
+    /// <param name="count">How many lines of values follow.</param>
+    /// <returns>The line, without its end.</returns>
+    public static string FormatValuesHeader(int number, int count) =>
+        string.Create(CultureInfo.InvariantCulture, $"{Values} {number} {count}");
+
+    /// <summary>Writes one value of a shim's answer.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns>The line, without its end.</returns>
+    public static string FormatValue(double value) =>
+        BitConverter.DoubleToUInt64Bits(value).ToString("X16", CultureInfo.InvariantCulture);
+
+    /// <summary>Says whether a line asks for a case's values and not for its time.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns>Whether its first word is the one that asks for values.</returns>
+    public static bool IsValuesRequest(string line) => Split(line) is [Values, ..];
+
     /// <summary>Writes the line a shim says when it has started.</summary>
     /// <param name="generators">The generators the shim has.</param>
     /// <returns>The line, without its end.</returns>
@@ -91,7 +153,7 @@ internal static class ShimProtocol
         var words = Split(line);
         number = words.Length > 1 && int.TryParse(words[1], NumberStyles.None, CultureInfo.InvariantCulture, out var given) ? given : 0;
         if (words.Length < 8
-            || words[0] != Case
+            || words[0] is not (Case or Values)
             || !long.TryParse(words[5], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seed)
             || !long.TryParse(words[6], NumberStyles.None, CultureInfo.InvariantCulture, out var minimum)
             || !int.TryParse(words[7], NumberStyles.None, CultureInfo.InvariantCulture, out var count)

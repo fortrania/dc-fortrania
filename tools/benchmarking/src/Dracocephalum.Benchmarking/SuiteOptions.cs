@@ -17,6 +17,14 @@ internal sealed class SuiteOptions
     /// </summary>
     public required string Reference { get; init; }
 
+    /// <summary>
+    /// Gets the contender that gives each value of a case correctly
+    /// rounded, which every other's result is set against in a set that
+    /// asks how near; <see langword="null"/> where the suite has none. It
+    /// is timed against nobody.
+    /// </summary>
+    public string? Referee { get; init; }
+
     /// <summary>Gets the folder runs are written to, which a repository ignores.</summary>
     public string Results { get; init; } = "results";
 
@@ -81,6 +89,9 @@ internal sealed class SuiteOptions
     {
         /// <summary>Gets the sets it takes, each a file of the suite's <c>sets</c> folder by its name.</summary>
         public required IReadOnlyList<string> Sets { get; init; }
+
+        /// <summary>Gets the contenders it takes beside the reference, or <see langword="null"/> for all of them.</summary>
+        public IReadOnlyList<string>? Contenders { get; init; }
 
         /// <summary>Gets the most rounds it takes.</summary>
         public int Rounds { get; init; } = 7;

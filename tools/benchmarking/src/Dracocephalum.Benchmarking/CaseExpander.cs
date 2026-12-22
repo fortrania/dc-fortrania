@@ -38,7 +38,7 @@ internal static class CaseExpander
             foreach (var type in set.Types)
             {
                 var id = string.Create(CultureInfo.InvariantCulture, $"{name}/{type}/{string.Join('x', each)}");
-                cases.Add(new BenchmarkCase(id, name, type, set.Kind, set.Generator, seed, each));
+                cases.Add(new BenchmarkCase(id, name, type, set.Kind, set.Generator, seed, each, set.Measure));
             }
 
             // The types of one case share its seed, so that they work on

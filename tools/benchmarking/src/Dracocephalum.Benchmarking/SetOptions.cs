@@ -12,6 +12,9 @@ internal sealed class SetOptions
     /// <summary>Gets the kind of the cases' data, a word the suite's shims agree on.</summary>
     public required string Kind { get; init; }
 
+    /// <summary>Gets what is asked of every contender for the set's cases: their time unless given.</summary>
+    public CaseMeasure Measure { get; init; }
+
     /// <summary>Gets the types of value each case is taken in, a case for each.</summary>
     public IReadOnlyList<string> Types { get; init; } = ["double"];
 

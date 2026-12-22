@@ -13,4 +13,11 @@ internal interface IContenderSession : IAsyncDisposable
     /// <returns>What it gave.</returns>
     /// <exception cref="BenchmarkException">The contender said the case failed, did not answer as a shim does, or did not answer in time.</exception>
     Task<CaseOutcome> RunAsync(BenchmarkCase @case, long minimumNanoseconds, CancellationToken cancellationToken);
+
+    /// <summary>Has the contender work a case out once and give its result.</summary>
+    /// <param name="case">The case.</param>
+    /// <param name="cancellationToken">Stops the wait.</param>
+    /// <returns>The values of its result, each as a double whatever the case's type.</returns>
+    /// <exception cref="BenchmarkException">The contender gives no values, said the case failed, did not answer as a shim does, or did not answer in time.</exception>
+    Task<IReadOnlyList<double>> GetValuesAsync(BenchmarkCase @case, CancellationToken cancellationToken);
 }

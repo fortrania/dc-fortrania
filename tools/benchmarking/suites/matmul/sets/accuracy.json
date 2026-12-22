@@ -1,0 +1,15 @@
+{
+  // How near: sums from a few products to five thousand, of values over
+  // forty powers of two, so that products of very different sizes meet
+  // in one sum and what an order of adding loses shows. Each contender's
+  // result is set against the referee's, once.
+  "measure": "nearness",
+  "generator": "lehmer",
+  "kind": "wide",
+  "types": [ "double", "single" ],
+  "seed": 9000,
+  "cases": [
+    [ 8, 8, 8 ], [ 20, 20, 20 ], [ 40, 40, 40 ], [ 16, 16, 100 ], [ 16, 16, 300 ], [ 8, 8, 1000 ], [ 8, 8, 3000 ], [ 4, 4, 5000 ],
+    [ 64, 1, 64 ], [ 300, 1, 300 ], [ 1, 16, 300 ], [ 1, 1, 2000 ], [ 33, 21, 600 ]
+  ]
+}

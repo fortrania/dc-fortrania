@@ -25,10 +25,10 @@ internal static unsafe class KernelShim
     {
         using var io = new FortranIO(new FortranIOOptions(), FortranHeap.Native, [], null);
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
-        return Shim.Run(input, output, ["lehmer"], asked => Take(context, asked));
+        return Shim.Run(input, output, ["lehmer"], asked => Take(context, asked, shouldGiveValues: false).Result, asked => Take(context, asked, shouldGiveValues: true).Values);
     }
 
-    private static ShimResult Take(FortranContext context, ShimCase asked)
+    private static (ShimResult Result, IReadOnlyList<double> Values) Take(FortranContext context, ShimCase asked, bool shouldGiveValues)
     {
         if (asked.Parameters.Count != 3)
         {
@@ -43,13 +43,14 @@ internal static unsafe class KernelShim
         var (rows, columns, shared) = ((int)asked.Parameters[0], (int)asked.Parameters[1], (int)asked.Parameters[2]);
         return asked.Type switch
         {
-            "double" => Time<double>(context, asked, rows, columns, shared),
-            "single" => Time<float>(context, asked, rows, columns, shared),
+            "double" => Time<double>(context, asked, rows, columns, shared, shouldGiveValues),
+            "single" => Time<float>(context, asked, rows, columns, shared, shouldGiveValues),
             _ => throw new ShimException("the type is not one this shim has"),
         };
     }
 
-    private static ShimResult Time<T>(FortranContext context, ShimCase asked, int rows, int columns, int shared)
+    // The product timed, or worked out once and its values given.
+    private static (ShimResult Result, IReadOnlyList<double> Values) Time<T>(FortranContext context, ShimCase asked, int rows, int columns, int shared, bool shouldGiveValues)
         where T : unmanaged, INumber<T>
     {
         var left = (T*)NativeMemory.AlignedAlloc((nuint)((long)rows * shared * sizeof(T)), 64);
@@ -74,6 +75,18 @@ internal static unsafe class KernelShim
                 ofData.Take(double.CreateTruncating(right[index]));
             }
 
+            if (shouldGiveValues)
+            {
+                context.MultiplyMatrices(left, rows, right, shared, product, rows, columns, shared);
+                var values = new double[(long)rows * columns];
+                for (var index = 0; index < values.Length; index++)
+                {
+                    values[index] = double.CreateTruncating(product[index]);
+                }
+
+                return (default, values);
+            }
+
             var (nanoseconds, repetitions) = Shim.TimeFastestBatch(asked.MinimumNanoseconds, turns =>
             {
                 for (long turn = 0; turn < turns; turn++)
@@ -88,7 +101,7 @@ internal static unsafe class KernelShim
                 ofResult.Take(double.CreateTruncating(product[index]));
             }
 
-            return new ShimResult(nanoseconds, repetitions, ofData.ToString(), ofResult.ToString());
+            return (new ShimResult(nanoseconds, repetitions, ofData.ToString(), ofResult.ToString()), []);
         }
         finally
         {

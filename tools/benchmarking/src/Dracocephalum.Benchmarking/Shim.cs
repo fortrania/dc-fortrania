@@ -18,7 +18,17 @@ public static class Shim
     /// <param name="generators">The generators the shim has; a case of another is refused before <paramref name="take"/> is asked.</param>
     /// <param name="take">What takes a case and gives its result, or throws a <see cref="ShimException"/> where it cannot.</param>
     /// <returns>Zero, for the process to end with.</returns>
-    public static int Run(TextReader input, TextWriter output, IReadOnlyList<string> generators, Func<ShimCase, ShimResult> take)
+    public static int Run(TextReader input, TextWriter output, IReadOnlyList<string> generators, Func<ShimCase, ShimResult> take) =>
+        Run(input, output, generators, take, null);
+
+    /// <summary>Takes cases from the driver, and gives the values of a case's result where it is asked for them.</summary>
+    /// <param name="input">Where the driver's lines come from, the console's input.</param>
+    /// <param name="output">Where the answers go, the console's output.</param>
+    /// <param name="generators">The generators the shim has.</param>
+    /// <param name="take">What takes a case and gives its result, or throws a <see cref="ShimException"/> where it cannot.</param>
+    /// <param name="give">What works a case out once and gives the values of its result, each as a double; <see langword="null"/> for a shim that gives none.</param>
+    /// <returns>Zero, for the process to end with.</returns>
+    public static int Run(TextReader input, TextWriter output, IReadOnlyList<string> generators, Func<ShimCase, ShimResult> take, Func<ShimCase, IReadOnlyList<double>>? give)
     {
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(output);
@@ -30,7 +40,11 @@ public static class Shim
         output.Flush();
         while (input.ReadLine() is { } line && line != ShimProtocol.Quit)
         {
-            output.WriteLine(Answer(line, generators, take));
+            foreach (var answer in Answer(line, generators, take, give))
+            {
+                output.WriteLine(answer);
+            }
+
             output.Flush();
         }
 
@@ -85,26 +99,38 @@ public static class Shim
         return readNanoseconds() - started;
     }
 
-    // The answer to a line: a result, or an error and why.
-    private static string Answer(string line, IReadOnlyList<string> generators, Func<ShimCase, ShimResult> take)
+    // The answer to a line: a result, or the values of one, or an error
+    // and why.
+    private static IEnumerable<string> Answer(string line, IReadOnlyList<string> generators, Func<ShimCase, ShimResult> take, Func<ShimCase, IReadOnlyList<double>>? give)
     {
         if (ShimProtocol.TryParseCase(line, out var number) is not { } asked)
         {
-            return ShimProtocol.FormatError(number, "the line is no case");
+            return [ShimProtocol.FormatError(number, "the line is no case")];
         }
 
         if (!generators.Contains(asked.Generator, StringComparer.Ordinal))
         {
-            return ShimProtocol.FormatError(number, "the generator is not one this shim has");
+            return [ShimProtocol.FormatError(number, "the generator is not one this shim has")];
         }
 
         try
         {
-            return ShimProtocol.FormatResult(number, take(asked));
+            if (!ShimProtocol.IsValuesRequest(line))
+            {
+                return [ShimProtocol.FormatResult(number, take(asked))];
+            }
+
+            if (give is null)
+            {
+                return [ShimProtocol.FormatError(number, "this shim gives no values")];
+            }
+
+            var values = give(asked);
+            return [ShimProtocol.FormatValuesHeader(number, values.Count), .. values.Select(ShimProtocol.FormatValue)];
         }
         catch (ShimException exception)
         {
-            return ShimProtocol.FormatError(number, exception.Message);
+            return [ShimProtocol.FormatError(number, exception.Message)];
         }
     }
 }
