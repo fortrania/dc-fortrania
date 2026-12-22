@@ -554,6 +554,55 @@ it, against a plain loop written in C#, in one process, in turn.
   for a column of one row, 112; and the smallest taken one element at a
   time whatever their order, 9.
 
+## A first matrix read where it lies is copied onto lines of the cache, where that pays
+
+`FortranKernel.PlaceOnLines`, for the products that are not packed: the
+plain loops and the tiles of both kinds of arithmetic.
+
+- **A vector of 512 bits is a line of the cache.** Where the rows of
+  the first matrix are no whole number of vectors, every column after
+  the first starts within a line, and every vector read of it is of
+  two lines; likewise where the matrix itself starts within one. A
+  product of 73 by 80 by 80 took 0.69 of its time in fused arithmetic
+  with the same 73 rows laid 80 apart, and 0.85 in strict; 100 a side
+  0.82 and 0.92; and 50 a side, which the first cache holds, 0.96 and
+  more.
+- **So the matrix is copied once, with its columns on lines**, into
+  the workspace, and the routine reads the copy. Copying moves values
+  and changes no bit. A matrix that is on lines as it lies is read
+  where it lies.
+- **The copy is no cheap pass, and it is planned only where it is
+  spread thin.** It goes through the second cache, 6 to 17 cycles a
+  line where a vector multiplied and added takes half of one, and its
+  cost moved by two and a half times from one moment to the next on
+  the machine measured, which the arithmetic's did not. Planned where
+  the product has 96 columns and more in fused arithmetic and 128 in
+  strict, which gains less of the lines; a column of the matrix is
+  eight lines and more; and the matrix is twice the first cache and
+  more. With fewer columns, shorter columns or a smaller matrix the
+  copy took up to three times the product's time at its worst.
+- **What it gains**, each product with the copy against the same
+  without, in one process and in turn, over some 300 shapes whose
+  matrix lay off the lines: in fused arithmetic a median of 0.76 of
+  the time from 64 kilobytes and 0.73 from 96, the best 0.67 and the
+  worst 1.06; in strict arithmetic a median of 0.87 to 0.89, the best
+  0.73 and the worst 1.05.
+- **Found by the benchmarks' scans**, as a contender's own time that
+  stood out from its neighbours' wherever the rows were no multiple of
+  eight: [`tools/benchmarking`](../../tools/benchmarking/README.md).
+- **Tested** against the scalar backend's bytes, in strict arithmetic
+  and two levels of fused, both precisions and each width of vector,
+  with the matrix on a line and off it, its columns its own rows apart
+  and further, and what is no number between its columns and in the
+  workspace; and that a copy is planned where the three conditions
+  hold and not where one fails.
+- **Not given it**: a product whose rows lie apart, which is brought
+  together off the lines and then copied again; single precision's
+  highest level, whose doubles are written off the lines likewise; and
+  the blocks of a long sum that is compensated. Each has a copy
+  already that could be made on lines in the first place:
+  [`docs/planned/optimization.md`](../planned/optimization.md).
+
 ## The kernel takes vectors of 512 bits where the processor has them
 
 - **The platform's preference is not the processor's ability.** On
