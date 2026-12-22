@@ -230,8 +230,18 @@ around micro-kernels the runtime's generator writes:
   bits, 12 sums, as fast as larger tiles in vectors of 256 bits and
   within the 16 registers of a processor that has no more. Each tile has three more: one vector by as
   many columns, for the rows the tiles leave; as many vectors by one
-  column, for the columns; and one by one, for what both leave. Rows past
-  the last whole vector are taken one element at a time.
+  column, for the columns; and one by one, for what both leave.
+- **Rows past the last whole vector are taken under a mask**, every
+  column of them, four columns at a time, where the platform has masks
+  and the rows lie together; the tiles that read the matrices where
+  they lie take theirs so too. Each element's products are added in the
+  order a single element's are, so the mask changes no bit. One element
+  at a time, as they were, the 7 such rows of a product of 199 by 200 by
+  200 took longer than all the rest of it: two and a half to four times
+  the time of the product of 200 rows beside it, which the two now
+  share. Singles met it oftenest, 16 to a vector of 512 bits, and it is
+  what a first timing of them found: 200 rows of singles took four
+  times 200 of doubles, and now take 0.6 of it.
 - **They are written by a tool, not by hand**: `tools/microkernels`
   writes them from the list into `FortranKernel.MicroKernels.g.cs`, with
   the routines that choose among them by the kind of vector, and its
