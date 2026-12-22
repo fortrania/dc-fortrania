@@ -35,6 +35,15 @@ namespace Fortrania.Runtime;
 /// and columns of eight lines: there it gained at nine shapes in ten,
 /// and lost a twentieth at the worst.
 /// </para>
+/// <para>
+/// And only where the plan's vectors are of 512 bits, each a whole line,
+/// so that every one read off the lines is of two. On hosted machines a
+/// product off the lines took 0.70 to 0.82 of its time on them on another
+/// processor of Intel's with such vectors; on two of AMD's, with vectors
+/// of 256 bits, 0.93 and more; and on two of Arm's, with vectors of 128,
+/// the same. There the copy gained nothing and cost one to four parts
+/// in a hundred.
+/// </para>
 /// </remarks>
 internal static unsafe partial class FortranKernel
 {
@@ -72,10 +81,11 @@ internal static unsafe partial class FortranKernel
     /// <param name="columns">How many columns the second matrix and the product have.</param>
     /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
     /// <param name="fewestColumns">The fewest columns of the product for a copy to pay in the arithmetic planned for.</param>
+    /// <param name="vectors">The vectors the plan takes: a copy is planned for those of 512 bits alone.</param>
     /// <returns>The bytes, a whole number of lines of the cache.</returns>
-    internal static long GetOnLinesWorkspaceBytes<T>(long rows, long columns, long shared, long fewestColumns)
+    internal static long GetOnLinesWorkspaceBytes<T>(long rows, long columns, long shared, long fewestColumns, MicroKernelShape.VectorKind vectors)
         where T : unmanaged =>
-        columns >= fewestColumns && rows * sizeof(T) >= FewestColumnBytesForACopy && rows * shared * sizeof(T) >= FewestBytesForACopy
+        vectors == MicroKernelShape.VectorKind.Bits512 && columns >= fewestColumns && rows * sizeof(T) >= FewestColumnBytesForACopy && rows * shared * sizeof(T) >= FewestBytesForACopy
             ? GetRowsOnLines<T>(rows) * shared * sizeof(T)
             : 0;
 
