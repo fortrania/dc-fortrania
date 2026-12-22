@@ -51,6 +51,15 @@ internal static unsafe partial class FortranKernel
         if (settings.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
             var order = SummationOrder.Choose(settings.Accuracy, rows, columns, (int)Math.Min(shared, int.MaxValue));
+
+            // The highest level takes singles' sums in doubles, which
+            // came nearer than every rounding error kept in singles and
+            // sooner, on either backend alike.
+            if (typeof(T) == typeof(float) && order.Kind == SummationKind.Compensated)
+            {
+                return PlanWidened(hasVectors, settings.MaxVectorBitWidth, rows, columns, shared, WidenedBlockElements);
+            }
+
             return hasVectors ? Simd.PlanOrdered<T>(rows, columns, shared, order, settings.MaxVectorBitWidth) : new(MatrixProductRoutine.OrderedScalar, order, default, 0);
         }
 
@@ -129,6 +138,9 @@ internal static unsafe partial class FortranKernel
                 break;
             case MatrixProductRoutine.OrderedPacked:
                 Simd.MultiplyOrdered<T, FusedArithmetic<T>>(left, 1, leftColumnStride, right, 1, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);
+                break;
+            case MatrixProductRoutine.Widened:
+                MultiplyWidened(in plan, (float*)left, 1, leftColumnStride, (float*)right, 1, rightColumnStride, (float*)product, rows, columns, shared, WidenedBlockElements, workspace);
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(plan), plan.Routine, null);

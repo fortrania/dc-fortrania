@@ -90,7 +90,7 @@ internal static unsafe partial class FortranKernel
         // A packed product needs no more than its plan asks, its packing
         // reading with the step; nor one taken an element at a time,
         // which is read where it lies.
-        if (plan.Routine is MatrixProductRoutine.Packed or MatrixProductRoutine.OrderedPacked or MatrixProductRoutine.Scalar or MatrixProductRoutine.Tiny or MatrixProductRoutine.OrderedTiny)
+        if (plan.Routine is MatrixProductRoutine.Packed or MatrixProductRoutine.OrderedPacked or MatrixProductRoutine.Scalar or MatrixProductRoutine.Tiny or MatrixProductRoutine.OrderedTiny or MatrixProductRoutine.Widened)
         {
             return plan.WorkspaceBytes;
         }
@@ -161,6 +161,14 @@ internal static unsafe partial class FortranKernel
         if (plan.Routine == MatrixProductRoutine.OrderedPacked)
         {
             Simd.MultiplyOrdered<T, FusedArithmetic<T>>(left, leftRowStride, leftColumnStride, right, rightRowStride, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);
+            return;
+        }
+
+        // Singles summed in doubles are converted block by block
+        // whatever is done, and read with the step as they are.
+        if (plan.Routine == MatrixProductRoutine.Widened)
+        {
+            MultiplyWidened(in plan, (float*)left, leftRowStride, leftColumnStride, (float*)right, rightRowStride, rightColumnStride, (float*)product, rows, columns, shared, WidenedBlockElements, workspace);
             return;
         }
 

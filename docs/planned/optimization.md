@@ -952,20 +952,17 @@ What it promises, what it costs and what is left of it:
   1,020 by 32 the levels took 0.34 to 0.42 of the reference compiler's
   time in the same snapshot and oneMKL 0.21; the prototype was a tenth
   to a fifth behind there, and nothing tried explained it.
-- **Sums of `REAL` taken in `DOUBLE PRECISION`, for `Highest`.** A
-  product of two values of 24 bits is exact in 53, and a sum there
-  carries 29 bits more than its result. Measured in a prototype, the
-  matrices converted, the doubles' routine run at `Normal` and the
-  product rounded: 1.3 to 2.8 times `Normal`'s time for singles from 3
-  to 1,024 a side, where `D2` takes 3.5 to 12; and at every shape more
-  elements were the single nearest the sum than `D2` gave, where sums
-  cancel too, with a largest error no larger. A matrix by one vector is
-  the exception, 5 to 7 times, as converting the matrix costs more than
-  the product: a loop that converts as it reads took 1.3 to 2.2 in a
-  rough form. To build: `Highest`'s order for `REAL`, converted block
-  by block as rows that lie apart are brought together, since dividing
-  a product by its rows and columns changes no bit; and the loop for
-  one column.
+- **A matrix of `REAL` by one vector at `Highest`, converted as it is
+  read.** `Highest` takes the sums of `REAL` in `DOUBLE PRECISION`,
+  built: [`docs/design/fused-arithmetic.md`, *`Highest` takes the sums
+  of single precision in
+  double*](../design/fused-arithmetic.md#highest-takes-the-sums-of-single-precision-in-double).
+  A matrix by one vector takes 5 to 9 times `Normal`'s time there, as
+  converting the matrix costs more than its products; a loop that
+  converted each vector of rows as it read it took 1.3 to 2.2 in a
+  rough form, in one sum from end to end, which is not the order the
+  lanes give such a product. To build in that order. The products
+  below 16 a side likewise, 2 to 6 times.
 - **Singles are timed against doubles, and not yet against a
   library.** On whole vectors they take 0.45 to 0.65 of the doubles'
   time at every level, twice the elements to a vector. The sizes at
