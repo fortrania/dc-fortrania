@@ -822,6 +822,53 @@ What it promises, what it costs and what is left of it:
   two, taking each another way. What the lowering's loops take on such
   a product now is not measured.
 
+## What the benchmarks' ladder found beside the libraries
+
+The ladder of 316 shapes in double precision, with oneMKL and OpenBLAS
+on one thread beside the kernel's strict arithmetic, `Normal` and
+`Higher`; one run, on a machine that was not quiet, the reference
+compiler against itself reading 0.81 to 1.62, and before the first
+item below was mended. Medians, of a level's
+time over the faster library's, and of `Higher`'s over `Normal`'s, by
+the side of a cube:
+
+| A side | `Normal` over the library | `Higher` over the library | Strict over the library | `Higher` over `Normal` |
+| --- | --- | --- | --- | --- |
+| 1 to 4 | 0.61 | 0.61 | 0.58 | 1.00 |
+| 5 to 8 | 1.17 | 1.17 | 1.29 | 1.00 |
+| 9 to 16 | 1.21 | 1.39 | 1.53 | 1.09 |
+| 17 to 32 | 1.14 | 1.71 | 1.71 | 1.45 |
+| 33 to 64 | 1.18 | 2.17 | 1.86 | 1.85 |
+| 65 to 128 | 1.20 | 1.88 | 2.11 | 1.54 |
+| 129 to 192 | 1.43 | 1.85 | 2.13 | 1.27 |
+| 193 to 256 | 1.27 | 1.60 | 2.10 | 1.25 |
+
+`Normal` was level with the faster library or ahead in 25 of the 316,
+and in 45 of the 72 sections. The libraries are free of the language's
+order and of any other; strict arithmetic is not, and is in the table
+to be seen, not to be closed. What follows, by what it would gain:
+
+- **`Higher` over `Normal` at 17 to 128 a side.** The end of a
+  cascade's block is mended, `docs/design/fused-arithmetic.md`, and
+  took a sixth off at 32 to 64 a side. Left, measured against
+  `Normal`'s plain loops in one process:
+  - **Parts of 8 cost the plain loops 1.2 to 1.45 times parts of 128**,
+    and parts of 4 1.5 to 2: about the same for each part, whatever
+    its length. A part's sums are begun and added to the totals, and
+    its loop left. To try: a part of 8 written out, with no loop.
+  - **The tiles cost 1.1 to 1.67 times the loops in the same order**
+    up to 64 a side, most at the shortest sums, and nothing at 256
+    products. `Normal` takes the loops there, and the levels above the
+    tiles. To try: loops that fold tiers and cascades with eight sums
+    under way; those there are have four, and took 2.2 to 3 times.
+- **129 to 192 a side, where packing begins**: `Normal` 1.43 times the
+  faster library, 1.5 to 1.9 at 132 to 168. To look into: the volume
+  packing begins at, and the tile, measured for a machine before the
+  loops took the sizes below.
+- **Short sums**: 24 by 24 by 2 to 8 products took `Normal` 1.45 to
+  1.7 times the faster library.
+- **5 to 16 a side**: a fifth behind, OpenBLAS the faster there.
+
 ## Measurements still to make
 
 - **The reference build at `-O3`** for the comparison of the libraries

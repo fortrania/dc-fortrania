@@ -329,20 +329,32 @@ internal static class OrderedMicroKernelSource
         line("                    count++;");
         line("                }");
         line(string.Empty);
+
+        // What is held at the end, a level at a time for every sum of the
+        // tile: asked sum by sum, each level was asked about as often as
+        // the tile has sums, which a short block felt.
         line("                var top = BitOperations.Log2((uint)count);");
-        line($"                for (var sum = 0; sum < {sums}; sum++)");
         line("                {");
-        line($"                    var ofBlock = {vector.Load}(scratch + (top * level) + (sum * lanes));");
+        line("                    var held = scratch + (top * level);");
+        ForEachSum(shape, (sum, index) => line($"                    var t{sum[1..]} = {vector.Load}(held + ({index} * lanes));"));
         line("                    for (var below = top - 1; below >= 0; below--)");
         line("                    {");
         line("                        if (((count >> below) & 1) == 1)");
         line("                        {");
-        line($"                            ofBlock = ofBlock + {vector.Load}(scratch + (below * level) + (sum * lanes));");
+        line("                            held = scratch + (below * level);");
+        ForEachSum(shape, (sum, index) => line($"                            t{sum[1..]} = t{sum[1..]} + {vector.Load}(held + ({index} * lanes));"));
         line("                        }");
         line("                    }");
         line(string.Empty);
-        line($"                    var place = at + ((sum % {shape.Rows}) * lanes) + ((sum / {shape.Rows}) * productStride);");
-        line($"                    (isFirst ? ofBlock : {vector.Load}(place) + ofBlock).Store(place);");
+        for (var column = 0; column < shape.Columns; column++)
+        {
+            for (var vectorRow = 0; vectorRow < shape.Rows; vectorRow++)
+            {
+                var place = Place(vectorRow, column);
+                line($"                    (isFirst ? t{vectorRow}x{column} : {vector.Load}({place}) + t{vectorRow}x{column}).Store({place});");
+            }
+        }
+
         line("                }");
         line("            }");
         line("        }");

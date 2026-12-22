@@ -830,19 +830,100 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 28; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
+                    var t1x0 = Vector512.Load(held + (1 * lanes));
+                    var t0x1 = Vector512.Load(held + (2 * lanes));
+                    var t1x1 = Vector512.Load(held + (3 * lanes));
+                    var t0x2 = Vector512.Load(held + (4 * lanes));
+                    var t1x2 = Vector512.Load(held + (5 * lanes));
+                    var t0x3 = Vector512.Load(held + (6 * lanes));
+                    var t1x3 = Vector512.Load(held + (7 * lanes));
+                    var t0x4 = Vector512.Load(held + (8 * lanes));
+                    var t1x4 = Vector512.Load(held + (9 * lanes));
+                    var t0x5 = Vector512.Load(held + (10 * lanes));
+                    var t1x5 = Vector512.Load(held + (11 * lanes));
+                    var t0x6 = Vector512.Load(held + (12 * lanes));
+                    var t1x6 = Vector512.Load(held + (13 * lanes));
+                    var t0x7 = Vector512.Load(held + (14 * lanes));
+                    var t1x7 = Vector512.Load(held + (15 * lanes));
+                    var t0x8 = Vector512.Load(held + (16 * lanes));
+                    var t1x8 = Vector512.Load(held + (17 * lanes));
+                    var t0x9 = Vector512.Load(held + (18 * lanes));
+                    var t1x9 = Vector512.Load(held + (19 * lanes));
+                    var t0x10 = Vector512.Load(held + (20 * lanes));
+                    var t1x10 = Vector512.Load(held + (21 * lanes));
+                    var t0x11 = Vector512.Load(held + (22 * lanes));
+                    var t1x11 = Vector512.Load(held + (23 * lanes));
+                    var t0x12 = Vector512.Load(held + (24 * lanes));
+                    var t1x12 = Vector512.Load(held + (25 * lanes));
+                    var t0x13 = Vector512.Load(held + (26 * lanes));
+                    var t1x13 = Vector512.Load(held + (27 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector512.Load(held + (1 * lanes));
+                            t0x1 = t0x1 + Vector512.Load(held + (2 * lanes));
+                            t1x1 = t1x1 + Vector512.Load(held + (3 * lanes));
+                            t0x2 = t0x2 + Vector512.Load(held + (4 * lanes));
+                            t1x2 = t1x2 + Vector512.Load(held + (5 * lanes));
+                            t0x3 = t0x3 + Vector512.Load(held + (6 * lanes));
+                            t1x3 = t1x3 + Vector512.Load(held + (7 * lanes));
+                            t0x4 = t0x4 + Vector512.Load(held + (8 * lanes));
+                            t1x4 = t1x4 + Vector512.Load(held + (9 * lanes));
+                            t0x5 = t0x5 + Vector512.Load(held + (10 * lanes));
+                            t1x5 = t1x5 + Vector512.Load(held + (11 * lanes));
+                            t0x6 = t0x6 + Vector512.Load(held + (12 * lanes));
+                            t1x6 = t1x6 + Vector512.Load(held + (13 * lanes));
+                            t0x7 = t0x7 + Vector512.Load(held + (14 * lanes));
+                            t1x7 = t1x7 + Vector512.Load(held + (15 * lanes));
+                            t0x8 = t0x8 + Vector512.Load(held + (16 * lanes));
+                            t1x8 = t1x8 + Vector512.Load(held + (17 * lanes));
+                            t0x9 = t0x9 + Vector512.Load(held + (18 * lanes));
+                            t1x9 = t1x9 + Vector512.Load(held + (19 * lanes));
+                            t0x10 = t0x10 + Vector512.Load(held + (20 * lanes));
+                            t1x10 = t1x10 + Vector512.Load(held + (21 * lanes));
+                            t0x11 = t0x11 + Vector512.Load(held + (22 * lanes));
+                            t1x11 = t1x11 + Vector512.Load(held + (23 * lanes));
+                            t0x12 = t0x12 + Vector512.Load(held + (24 * lanes));
+                            t1x12 = t1x12 + Vector512.Load(held + (25 * lanes));
+                            t0x13 = t0x13 + Vector512.Load(held + (26 * lanes));
+                            t1x13 = t1x13 + Vector512.Load(held + (27 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector512.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
+                    (isFirst ? t0x1 : Vector512.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t1x1 : Vector512.Load(at + (1 * lanes) + (1 * productStride)) + t1x1).Store(at + (1 * lanes) + (1 * productStride));
+                    (isFirst ? t0x2 : Vector512.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t1x2 : Vector512.Load(at + (1 * lanes) + (2 * productStride)) + t1x2).Store(at + (1 * lanes) + (2 * productStride));
+                    (isFirst ? t0x3 : Vector512.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
+                    (isFirst ? t1x3 : Vector512.Load(at + (1 * lanes) + (3 * productStride)) + t1x3).Store(at + (1 * lanes) + (3 * productStride));
+                    (isFirst ? t0x4 : Vector512.Load(at + (4 * productStride)) + t0x4).Store(at + (4 * productStride));
+                    (isFirst ? t1x4 : Vector512.Load(at + (1 * lanes) + (4 * productStride)) + t1x4).Store(at + (1 * lanes) + (4 * productStride));
+                    (isFirst ? t0x5 : Vector512.Load(at + (5 * productStride)) + t0x5).Store(at + (5 * productStride));
+                    (isFirst ? t1x5 : Vector512.Load(at + (1 * lanes) + (5 * productStride)) + t1x5).Store(at + (1 * lanes) + (5 * productStride));
+                    (isFirst ? t0x6 : Vector512.Load(at + (6 * productStride)) + t0x6).Store(at + (6 * productStride));
+                    (isFirst ? t1x6 : Vector512.Load(at + (1 * lanes) + (6 * productStride)) + t1x6).Store(at + (1 * lanes) + (6 * productStride));
+                    (isFirst ? t0x7 : Vector512.Load(at + (7 * productStride)) + t0x7).Store(at + (7 * productStride));
+                    (isFirst ? t1x7 : Vector512.Load(at + (1 * lanes) + (7 * productStride)) + t1x7).Store(at + (1 * lanes) + (7 * productStride));
+                    (isFirst ? t0x8 : Vector512.Load(at + (8 * productStride)) + t0x8).Store(at + (8 * productStride));
+                    (isFirst ? t1x8 : Vector512.Load(at + (1 * lanes) + (8 * productStride)) + t1x8).Store(at + (1 * lanes) + (8 * productStride));
+                    (isFirst ? t0x9 : Vector512.Load(at + (9 * productStride)) + t0x9).Store(at + (9 * productStride));
+                    (isFirst ? t1x9 : Vector512.Load(at + (1 * lanes) + (9 * productStride)) + t1x9).Store(at + (1 * lanes) + (9 * productStride));
+                    (isFirst ? t0x10 : Vector512.Load(at + (10 * productStride)) + t0x10).Store(at + (10 * productStride));
+                    (isFirst ? t1x10 : Vector512.Load(at + (1 * lanes) + (10 * productStride)) + t1x10).Store(at + (1 * lanes) + (10 * productStride));
+                    (isFirst ? t0x11 : Vector512.Load(at + (11 * productStride)) + t0x11).Store(at + (11 * productStride));
+                    (isFirst ? t1x11 : Vector512.Load(at + (1 * lanes) + (11 * productStride)) + t1x11).Store(at + (1 * lanes) + (11 * productStride));
+                    (isFirst ? t0x12 : Vector512.Load(at + (12 * productStride)) + t0x12).Store(at + (12 * productStride));
+                    (isFirst ? t1x12 : Vector512.Load(at + (1 * lanes) + (12 * productStride)) + t1x12).Store(at + (1 * lanes) + (12 * productStride));
+                    (isFirst ? t0x13 : Vector512.Load(at + (13 * productStride)) + t0x13).Store(at + (13 * productStride));
+                    (isFirst ? t1x13 : Vector512.Load(at + (1 * lanes) + (13 * productStride)) + t1x13).Store(at + (1 * lanes) + (13 * productStride));
                 }
             }
         }
@@ -1164,19 +1245,52 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 12; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
+                    var t1x0 = Vector256.Load(held + (1 * lanes));
+                    var t2x0 = Vector256.Load(held + (2 * lanes));
+                    var t0x1 = Vector256.Load(held + (3 * lanes));
+                    var t1x1 = Vector256.Load(held + (4 * lanes));
+                    var t2x1 = Vector256.Load(held + (5 * lanes));
+                    var t0x2 = Vector256.Load(held + (6 * lanes));
+                    var t1x2 = Vector256.Load(held + (7 * lanes));
+                    var t2x2 = Vector256.Load(held + (8 * lanes));
+                    var t0x3 = Vector256.Load(held + (9 * lanes));
+                    var t1x3 = Vector256.Load(held + (10 * lanes));
+                    var t2x3 = Vector256.Load(held + (11 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector256.Load(held + (1 * lanes));
+                            t2x0 = t2x0 + Vector256.Load(held + (2 * lanes));
+                            t0x1 = t0x1 + Vector256.Load(held + (3 * lanes));
+                            t1x1 = t1x1 + Vector256.Load(held + (4 * lanes));
+                            t2x1 = t2x1 + Vector256.Load(held + (5 * lanes));
+                            t0x2 = t0x2 + Vector256.Load(held + (6 * lanes));
+                            t1x2 = t1x2 + Vector256.Load(held + (7 * lanes));
+                            t2x2 = t2x2 + Vector256.Load(held + (8 * lanes));
+                            t0x3 = t0x3 + Vector256.Load(held + (9 * lanes));
+                            t1x3 = t1x3 + Vector256.Load(held + (10 * lanes));
+                            t2x3 = t2x3 + Vector256.Load(held + (11 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 3) * lanes) + ((sum / 3) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector256.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
+                    (isFirst ? t2x0 : Vector256.Load(at + (2 * lanes)) + t2x0).Store(at + (2 * lanes));
+                    (isFirst ? t0x1 : Vector256.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t1x1 : Vector256.Load(at + (1 * lanes) + (1 * productStride)) + t1x1).Store(at + (1 * lanes) + (1 * productStride));
+                    (isFirst ? t2x1 : Vector256.Load(at + (2 * lanes) + (1 * productStride)) + t2x1).Store(at + (2 * lanes) + (1 * productStride));
+                    (isFirst ? t0x2 : Vector256.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t1x2 : Vector256.Load(at + (1 * lanes) + (2 * productStride)) + t1x2).Store(at + (1 * lanes) + (2 * productStride));
+                    (isFirst ? t2x2 : Vector256.Load(at + (2 * lanes) + (2 * productStride)) + t2x2).Store(at + (2 * lanes) + (2 * productStride));
+                    (isFirst ? t0x3 : Vector256.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
+                    (isFirst ? t1x3 : Vector256.Load(at + (1 * lanes) + (3 * productStride)) + t1x3).Store(at + (1 * lanes) + (3 * productStride));
+                    (isFirst ? t2x3 : Vector256.Load(at + (2 * lanes) + (3 * productStride)) + t2x3).Store(at + (2 * lanes) + (3 * productStride));
                 }
             }
         }
@@ -1498,19 +1612,52 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 12; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
+                    var t1x0 = Vector128.Load(held + (1 * lanes));
+                    var t2x0 = Vector128.Load(held + (2 * lanes));
+                    var t0x1 = Vector128.Load(held + (3 * lanes));
+                    var t1x1 = Vector128.Load(held + (4 * lanes));
+                    var t2x1 = Vector128.Load(held + (5 * lanes));
+                    var t0x2 = Vector128.Load(held + (6 * lanes));
+                    var t1x2 = Vector128.Load(held + (7 * lanes));
+                    var t2x2 = Vector128.Load(held + (8 * lanes));
+                    var t0x3 = Vector128.Load(held + (9 * lanes));
+                    var t1x3 = Vector128.Load(held + (10 * lanes));
+                    var t2x3 = Vector128.Load(held + (11 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector128.Load(held + (1 * lanes));
+                            t2x0 = t2x0 + Vector128.Load(held + (2 * lanes));
+                            t0x1 = t0x1 + Vector128.Load(held + (3 * lanes));
+                            t1x1 = t1x1 + Vector128.Load(held + (4 * lanes));
+                            t2x1 = t2x1 + Vector128.Load(held + (5 * lanes));
+                            t0x2 = t0x2 + Vector128.Load(held + (6 * lanes));
+                            t1x2 = t1x2 + Vector128.Load(held + (7 * lanes));
+                            t2x2 = t2x2 + Vector128.Load(held + (8 * lanes));
+                            t0x3 = t0x3 + Vector128.Load(held + (9 * lanes));
+                            t1x3 = t1x3 + Vector128.Load(held + (10 * lanes));
+                            t2x3 = t2x3 + Vector128.Load(held + (11 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 3) * lanes) + ((sum / 3) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector128.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
+                    (isFirst ? t2x0 : Vector128.Load(at + (2 * lanes)) + t2x0).Store(at + (2 * lanes));
+                    (isFirst ? t0x1 : Vector128.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t1x1 : Vector128.Load(at + (1 * lanes) + (1 * productStride)) + t1x1).Store(at + (1 * lanes) + (1 * productStride));
+                    (isFirst ? t2x1 : Vector128.Load(at + (2 * lanes) + (1 * productStride)) + t2x1).Store(at + (2 * lanes) + (1 * productStride));
+                    (isFirst ? t0x2 : Vector128.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t1x2 : Vector128.Load(at + (1 * lanes) + (2 * productStride)) + t1x2).Store(at + (1 * lanes) + (2 * productStride));
+                    (isFirst ? t2x2 : Vector128.Load(at + (2 * lanes) + (2 * productStride)) + t2x2).Store(at + (2 * lanes) + (2 * productStride));
+                    (isFirst ? t0x3 : Vector128.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
+                    (isFirst ? t1x3 : Vector128.Load(at + (1 * lanes) + (3 * productStride)) + t1x3).Store(at + (1 * lanes) + (3 * productStride));
+                    (isFirst ? t2x3 : Vector128.Load(at + (2 * lanes) + (3 * productStride)) + t2x3).Store(at + (2 * lanes) + (3 * productStride));
                 }
             }
         }
@@ -1770,19 +1917,40 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 8; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
+                    var t1x0 = Vector512.Load(held + (1 * lanes));
+                    var t0x1 = Vector512.Load(held + (2 * lanes));
+                    var t1x1 = Vector512.Load(held + (3 * lanes));
+                    var t0x2 = Vector512.Load(held + (4 * lanes));
+                    var t1x2 = Vector512.Load(held + (5 * lanes));
+                    var t0x3 = Vector512.Load(held + (6 * lanes));
+                    var t1x3 = Vector512.Load(held + (7 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector512.Load(held + (1 * lanes));
+                            t0x1 = t0x1 + Vector512.Load(held + (2 * lanes));
+                            t1x1 = t1x1 + Vector512.Load(held + (3 * lanes));
+                            t0x2 = t0x2 + Vector512.Load(held + (4 * lanes));
+                            t1x2 = t1x2 + Vector512.Load(held + (5 * lanes));
+                            t0x3 = t0x3 + Vector512.Load(held + (6 * lanes));
+                            t1x3 = t1x3 + Vector512.Load(held + (7 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector512.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
+                    (isFirst ? t0x1 : Vector512.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t1x1 : Vector512.Load(at + (1 * lanes) + (1 * productStride)) + t1x1).Store(at + (1 * lanes) + (1 * productStride));
+                    (isFirst ? t0x2 : Vector512.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t1x2 : Vector512.Load(at + (1 * lanes) + (2 * productStride)) + t1x2).Store(at + (1 * lanes) + (2 * productStride));
+                    (isFirst ? t0x3 : Vector512.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
+                    (isFirst ? t1x3 : Vector512.Load(at + (1 * lanes) + (3 * productStride)) + t1x3).Store(at + (1 * lanes) + (3 * productStride));
                 }
             }
         }
@@ -1972,19 +2140,28 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 4; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
+                    var t0x1 = Vector512.Load(held + (1 * lanes));
+                    var t0x2 = Vector512.Load(held + (2 * lanes));
+                    var t0x3 = Vector512.Load(held + (3 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
+                            t0x1 = t0x1 + Vector512.Load(held + (1 * lanes));
+                            t0x2 = t0x2 + Vector512.Load(held + (2 * lanes));
+                            t0x3 = t0x3 + Vector512.Load(held + (3 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
+                    (isFirst ? t0x1 : Vector512.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t0x2 : Vector512.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t0x3 : Vector512.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
                 }
             }
         }
@@ -2130,19 +2307,22 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 2; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
+                    var t1x0 = Vector512.Load(held + (1 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector512.Load(held + (1 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector512.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
                 }
             }
         }
@@ -2269,19 +2449,19 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 1; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
                 }
             }
         }
@@ -2475,19 +2655,28 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 4; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
+                    var t0x1 = Vector512.Load(held + (1 * lanes));
+                    var t0x2 = Vector512.Load(held + (2 * lanes));
+                    var t0x3 = Vector512.Load(held + (3 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
+                            t0x1 = t0x1 + Vector512.Load(held + (1 * lanes));
+                            t0x2 = t0x2 + Vector512.Load(held + (2 * lanes));
+                            t0x3 = t0x3 + Vector512.Load(held + (3 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
+                    (isFirst ? t0x1 : Vector512.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t0x2 : Vector512.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t0x3 : Vector512.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
                 }
             }
         }
@@ -2618,19 +2807,19 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 1; sum++)
                 {
-                    var ofBlock = Vector512.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector512.Load(held + (0 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector512.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector512.Load(held + (0 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector512.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector512.Load(at) + t0x0).Store(at);
                 }
             }
         }
@@ -2890,19 +3079,40 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 8; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
+                    var t1x0 = Vector256.Load(held + (1 * lanes));
+                    var t0x1 = Vector256.Load(held + (2 * lanes));
+                    var t1x1 = Vector256.Load(held + (3 * lanes));
+                    var t0x2 = Vector256.Load(held + (4 * lanes));
+                    var t1x2 = Vector256.Load(held + (5 * lanes));
+                    var t0x3 = Vector256.Load(held + (6 * lanes));
+                    var t1x3 = Vector256.Load(held + (7 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector256.Load(held + (1 * lanes));
+                            t0x1 = t0x1 + Vector256.Load(held + (2 * lanes));
+                            t1x1 = t1x1 + Vector256.Load(held + (3 * lanes));
+                            t0x2 = t0x2 + Vector256.Load(held + (4 * lanes));
+                            t1x2 = t1x2 + Vector256.Load(held + (5 * lanes));
+                            t0x3 = t0x3 + Vector256.Load(held + (6 * lanes));
+                            t1x3 = t1x3 + Vector256.Load(held + (7 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector256.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
+                    (isFirst ? t0x1 : Vector256.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t1x1 : Vector256.Load(at + (1 * lanes) + (1 * productStride)) + t1x1).Store(at + (1 * lanes) + (1 * productStride));
+                    (isFirst ? t0x2 : Vector256.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t1x2 : Vector256.Load(at + (1 * lanes) + (2 * productStride)) + t1x2).Store(at + (1 * lanes) + (2 * productStride));
+                    (isFirst ? t0x3 : Vector256.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
+                    (isFirst ? t1x3 : Vector256.Load(at + (1 * lanes) + (3 * productStride)) + t1x3).Store(at + (1 * lanes) + (3 * productStride));
                 }
             }
         }
@@ -3092,19 +3302,28 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 4; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
+                    var t0x1 = Vector256.Load(held + (1 * lanes));
+                    var t0x2 = Vector256.Load(held + (2 * lanes));
+                    var t0x3 = Vector256.Load(held + (3 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
+                            t0x1 = t0x1 + Vector256.Load(held + (1 * lanes));
+                            t0x2 = t0x2 + Vector256.Load(held + (2 * lanes));
+                            t0x3 = t0x3 + Vector256.Load(held + (3 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
+                    (isFirst ? t0x1 : Vector256.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t0x2 : Vector256.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t0x3 : Vector256.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
                 }
             }
         }
@@ -3250,19 +3469,22 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 2; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
+                    var t1x0 = Vector256.Load(held + (1 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector256.Load(held + (1 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector256.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
                 }
             }
         }
@@ -3389,19 +3611,19 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 1; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
                 }
             }
         }
@@ -3595,19 +3817,28 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 4; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
+                    var t0x1 = Vector256.Load(held + (1 * lanes));
+                    var t0x2 = Vector256.Load(held + (2 * lanes));
+                    var t0x3 = Vector256.Load(held + (3 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
+                            t0x1 = t0x1 + Vector256.Load(held + (1 * lanes));
+                            t0x2 = t0x2 + Vector256.Load(held + (2 * lanes));
+                            t0x3 = t0x3 + Vector256.Load(held + (3 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
+                    (isFirst ? t0x1 : Vector256.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t0x2 : Vector256.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t0x3 : Vector256.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
                 }
             }
         }
@@ -3738,19 +3969,19 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 1; sum++)
                 {
-                    var ofBlock = Vector256.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector256.Load(held + (0 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector256.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector256.Load(held + (0 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector256.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector256.Load(at) + t0x0).Store(at);
                 }
             }
         }
@@ -4010,19 +4241,40 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 8; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
+                    var t1x0 = Vector128.Load(held + (1 * lanes));
+                    var t0x1 = Vector128.Load(held + (2 * lanes));
+                    var t1x1 = Vector128.Load(held + (3 * lanes));
+                    var t0x2 = Vector128.Load(held + (4 * lanes));
+                    var t1x2 = Vector128.Load(held + (5 * lanes));
+                    var t0x3 = Vector128.Load(held + (6 * lanes));
+                    var t1x3 = Vector128.Load(held + (7 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector128.Load(held + (1 * lanes));
+                            t0x1 = t0x1 + Vector128.Load(held + (2 * lanes));
+                            t1x1 = t1x1 + Vector128.Load(held + (3 * lanes));
+                            t0x2 = t0x2 + Vector128.Load(held + (4 * lanes));
+                            t1x2 = t1x2 + Vector128.Load(held + (5 * lanes));
+                            t0x3 = t0x3 + Vector128.Load(held + (6 * lanes));
+                            t1x3 = t1x3 + Vector128.Load(held + (7 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector128.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
+                    (isFirst ? t0x1 : Vector128.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t1x1 : Vector128.Load(at + (1 * lanes) + (1 * productStride)) + t1x1).Store(at + (1 * lanes) + (1 * productStride));
+                    (isFirst ? t0x2 : Vector128.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t1x2 : Vector128.Load(at + (1 * lanes) + (2 * productStride)) + t1x2).Store(at + (1 * lanes) + (2 * productStride));
+                    (isFirst ? t0x3 : Vector128.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
+                    (isFirst ? t1x3 : Vector128.Load(at + (1 * lanes) + (3 * productStride)) + t1x3).Store(at + (1 * lanes) + (3 * productStride));
                 }
             }
         }
@@ -4212,19 +4464,28 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 4; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
+                    var t0x1 = Vector128.Load(held + (1 * lanes));
+                    var t0x2 = Vector128.Load(held + (2 * lanes));
+                    var t0x3 = Vector128.Load(held + (3 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
+                            t0x1 = t0x1 + Vector128.Load(held + (1 * lanes));
+                            t0x2 = t0x2 + Vector128.Load(held + (2 * lanes));
+                            t0x3 = t0x3 + Vector128.Load(held + (3 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
+                    (isFirst ? t0x1 : Vector128.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t0x2 : Vector128.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t0x3 : Vector128.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
                 }
             }
         }
@@ -4370,19 +4631,22 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 2; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
+                    var t1x0 = Vector128.Load(held + (1 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
+                            t1x0 = t1x0 + Vector128.Load(held + (1 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 2) * lanes) + ((sum / 2) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
+                    (isFirst ? t1x0 : Vector128.Load(at + (1 * lanes)) + t1x0).Store(at + (1 * lanes));
                 }
             }
         }
@@ -4509,19 +4773,19 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 1; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
                 }
             }
         }
@@ -4715,19 +4979,28 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 4; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
+                    var t0x1 = Vector128.Load(held + (1 * lanes));
+                    var t0x2 = Vector128.Load(held + (2 * lanes));
+                    var t0x3 = Vector128.Load(held + (3 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
+                            t0x1 = t0x1 + Vector128.Load(held + (1 * lanes));
+                            t0x2 = t0x2 + Vector128.Load(held + (2 * lanes));
+                            t0x3 = t0x3 + Vector128.Load(held + (3 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
+                    (isFirst ? t0x1 : Vector128.Load(at + (1 * productStride)) + t0x1).Store(at + (1 * productStride));
+                    (isFirst ? t0x2 : Vector128.Load(at + (2 * productStride)) + t0x2).Store(at + (2 * productStride));
+                    (isFirst ? t0x3 : Vector128.Load(at + (3 * productStride)) + t0x3).Store(at + (3 * productStride));
                 }
             }
         }
@@ -4858,19 +5131,19 @@ internal static unsafe partial class FortranKernel
                 }
 
                 var top = BitOperations.Log2((uint)count);
-                for (var sum = 0; sum < 1; sum++)
                 {
-                    var ofBlock = Vector128.Load(scratch + (top * level) + (sum * lanes));
+                    var held = scratch + (top * level);
+                    var t0x0 = Vector128.Load(held + (0 * lanes));
                     for (var below = top - 1; below >= 0; below--)
                     {
                         if (((count >> below) & 1) == 1)
                         {
-                            ofBlock = ofBlock + Vector128.Load(scratch + (below * level) + (sum * lanes));
+                            held = scratch + (below * level);
+                            t0x0 = t0x0 + Vector128.Load(held + (0 * lanes));
                         }
                     }
 
-                    var place = at + ((sum % 1) * lanes) + ((sum / 1) * productStride);
-                    (isFirst ? ofBlock : Vector128.Load(place) + ofBlock).Store(place);
+                    (isFirst ? t0x0 : Vector128.Load(at) + t0x0).Store(at);
                 }
             }
         }
