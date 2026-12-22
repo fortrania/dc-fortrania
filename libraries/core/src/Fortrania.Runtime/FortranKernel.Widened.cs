@@ -192,6 +192,19 @@ internal static unsafe partial class FortranKernel
                 }
             }
 
+            // One at a time, as rows that lie apart are and the rows a
+            // vector leaves: by the instruction that converts a vector
+            // where there is one, since the one for a single value keeps
+            // what its register held and so waits on the conversion
+            // before it, which took two to three times as long.
+            if (Sse2.IsSupported)
+            {
+                for (; row < rows; row++)
+                {
+                    target[row] = Sse2.ConvertToVector128Double(Vector128.CreateScalarUnsafe(source[row * rowStride])).ToScalar();
+                }
+            }
+
             for (; row < rows; row++)
             {
                 target[row] = source[row * rowStride];
