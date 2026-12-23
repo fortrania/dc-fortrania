@@ -96,11 +96,11 @@ are to be of one suite and against one reference.
       later:   preset libraries, ...; gfortran against itself 0.91 to 1.22
 
     contender          cases  faster  slower  the middle change  other bits
-    fortrania-normal      12       4       1               0.97           0
+    fortrania-medium      12       4       1               0.97           0
     openblas              12       1       1               0.98           0
 
     Faster by 0.1 and more, the two runs' rounds apart:
-      fortrania-normal  quick/double/7x5x300       0.27 to   0.11    0.42
+      fortrania-medium  quick/double/7x5x300       0.27 to   0.11    0.42
       openblas          quick/double/100x17x600    0.58 to   0.38    0.65 *
 
       * every contender of the case moved the same way: it may be gfortran's time that changed, ...
@@ -132,8 +132,8 @@ there, which says so, and nobody else is stopped by it:
 | `gfortran` | `matmul.f90` by the reference compiler at `-O3 -march=native`, a product and its sum kept apart: the reference |
 | `gfortran-O0` | the same without optimization |
 | `gfortran-loops` | the same as the textbook's loops alone, in line at every size and one element at a time: slow, and of strict arithmetic's bits throughout |
-| `fortrania-strict` | the runtime's kernel through a context, [`shims/kernel`](suites/matmul/shims/kernel/KernelShim.cs), in strict arithmetic |
-| `fortrania-normal`, `-high`, `-higher`, `-highest` | the same in fused arithmetic, at each of its levels |
+| `fortrania-basic` | the runtime's kernel through a context, [`shims/kernel`](suites/matmul/shims/kernel/KernelShim.cs), in strict arithmetic |
+| `fortrania-medium`, `-high`, `-higher`, `-highest` | the same in fused arithmetic, at each of its levels |
 | `ifx` | `matmul.f90` by the second compiler, as it is told to be fast with every product and sum rounded as written; wants `{ifx}` |
 | `mkl`, `blis`, `openblas` | a library's routine of the product each, on one thread: the same file with the product taken from [`gemm`](suites/matmul/shims/fortran/gemm/product_double.inc); want `{ifx}`, `{blis}` and `{openblas}` |
 | `exact` | the referee, [`shims/referee`](suites/matmul/shims/referee/RefereeShim.cs): each sum worked out with nothing rounded, and rounded once |
@@ -214,7 +214,7 @@ After the table, a run that took scans says what they show:
 
     Along the scans: a contender's own time of a case over the mean of its times of the cases either side, ...
       ladder/double, scan 1, nx24x24
-        fortrania-strict: 8x24x24 0.66; 9x24x24 1.35; other bits than gfortran's from 47x24x24
+        fortrania-basic: 8x24x24 0.66; 9x24x24 1.35; other bits than gfortran's from 47x24x24
         gfortran: 11x24x24 1.47; 12x24x24 0.65
 
 - **A time that stands out.** It is the contender's own time, the
@@ -235,7 +235,7 @@ A set whose file says `"measure": "nearness"` is not timed. Each
 contender works each case out once and gives its values, which are set
 against the referee's:
 
-    case                      fortrania-highest     fortrania-normal             gfortran
+    case                      fortrania-highest     fortrania-medium             gfortran
     accuracy/double/8x8x3000           0 0 100%        71 4.63 27%          73 4.31 31%
 
 For each contender: how far its farthest value is from the one

@@ -24,11 +24,13 @@ namespace Fortrania.Runtime;
 /// choose; the backend says what works them out, and is the platform's, by
 /// the vectors it has and uses. Every backend gives an arithmetic's bits,
 /// which the tests hold <see cref="Simd"/> to, against <see cref="Scalar"/>.
-/// Strict arithmetic, the default, gives the textbook's bits, every
-/// operation rounded where the program writes it and every sum taken in
-/// the definition's order; fused arithmetic, which the process chooses by
-/// <see cref="FortranArithmetic"/>, rounds a product and its sum once. What
-/// else a routine works by is its context's, <see cref="KernelOptions"/>.
+/// Strict arithmetic gives the textbook's bits, every operation rounded
+/// where the program writes it and every sum taken in the definition's
+/// order: it is the level <see cref="ArithmeticAccuracy.Basic"/>. Fused
+/// arithmetic, which every level above it takes, rounds a product and
+/// its sum once, and takes a sum in the order its level names. The level
+/// is the kernel's options', <see cref="KernelOptions"/>, with what else
+/// a routine works by.
 /// <c>docs/planned/optimization.md</c> has both kinds of arithmetic and
 /// the rule between them. A routine takes addresses and lengths, holds
 /// nothing, and knows no context.
@@ -46,11 +48,13 @@ internal static unsafe partial class MatrixProduct
         where T : unmanaged, INumber<T>
     {
         // The settings are read here and nowhere after, so no loop sees
-        // them; integers have nothing to fuse, and keep to the strict.
+        // them. The first level is strict arithmetic, the plain loop's;
+        // integers have nothing to fuse and no order to gain by, and keep
+        // to it at every level.
         var hasVectors = KernelVectors.HasAny<T>(settings.MaxVectorBitWidth);
-        if (settings.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
+        if (settings.ArithmeticAccuracy != ArithmeticAccuracy.Basic && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
-            var order = SummationOrder.Choose(settings.Accuracy, rows, columns, (int)Math.Min(shared, int.MaxValue));
+            var order = SummationOrder.Choose(settings.ArithmeticAccuracy, rows, columns, (int)Math.Min(shared, int.MaxValue));
 
             // The highest level takes singles' sums in doubles, which
             // came nearer than every rounding error kept in singles and

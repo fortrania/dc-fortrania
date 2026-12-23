@@ -47,17 +47,16 @@ products are exact, keep to strict arithmetic whatever is chosen.
   order as a value, and the routines of the textbook's order know
   nothing of parts. A constant of the arithmetic's structure that the
   loops asked, tried first, left every routine holding both orders.
-- **The switch is read once, as the routine is entered**:
-  `FortranArithmetic.IsFused`, from the application's setting
-  `Fortrania.EnableFusedArithmetic` and else the environment variable
-  `FORTRANIA_EnableFusedArithmetic`, declared a feature switch of the
-  platform's. The routine then calls the backend's routine built for the
-  arithmetic, whose loops never see the switch.
-- **What is set against the reference compiler says strict**, so that
-  fused arithmetic becoming the default changes none of it: the runtime's
-  tests and the translator's, by their projects' settings, a test holding
-  that the setting wins over the environment; and the programs the
-  conformance tool translates, by the project it writes for each.
+- **Which arithmetic a product takes is its level's**, `ArithmeticAccuracy`:
+  `Basic` is strict arithmetic, the plain loop's result to the bit, and
+  every level above it fused. The planner reads the level once, as a
+  product is planned, and the plan names the backend's routine built
+  for the arithmetic, whose loops never see a setting.
+- **What is set against the reference compiler says `Basic`**, since a
+  kernel takes `Higher` where nobody says: the runtime's tests and the
+  translator's, by their projects' settings, a test holding that the
+  setting wins over the environment; and the programs the conformance
+  tool translates, by the project it writes for each.
 - **Tested**: under fused arithmetic as under strict, the SIMD backend
   gives the scalar backend's bytes, at every shape the kernel's tests
   take and over values of every kind, with vectors of either width and
@@ -84,20 +83,23 @@ plans. Built: the setting and the order's value, which the product of
 matrices takes, [*A fused product takes each sum in the order its level
 names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
-- **The level is `FortranArithmetic.Accuracy`**, read once beside the
-  switch and from the same two places: the application's setting
-  `Fortrania.FusedArithmeticAccuracy`, and where that is unset or empty
-  the environment variable `FORTRANIA_FusedArithmeticAccuracy`. `Normal`,
-  `High`, `Higher`, which is the default, or `Highest`, in any case. A
+- **The level is `ArithmeticAccuracy`**, five of them: `Basic`, the
+  plain loop's, and `Medium`, `High`, `Higher` and `Highest` above it.
+  It is the kernel's options', and `Higher` where nobody says. The
+  runtime reads what the process names once, on its own side:
+  the application's setting `Fortrania.KernelArithmeticAccuracy`, and
+  where that is unset or empty the environment variable
+  `FORTRANIA_KernelArithmeticAccuracy`, in any case. A
   context may say its own, [*The kernel takes vectors of 512 bits where
   the processor has
   them*](optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them).
 - **A level is named, and a name that is none stops the first routine
   that asks**, saying which of the two held it. A misspelt level taken
   for the default would give other bits than were asked for and say
-  nothing. A number is refused too, though the levels have numbers, -2
-  to 1, to keep their order: a number in a setting would promise that
-  they never change. Each name is compared whole, since the platform's
+  nothing. A number is refused too, though the levels have numbers to
+  keep their order, 0 for `Basic` and 2 to 5 above it with one kept
+  free between: a setting names a level, and the numbers are for
+  programs compiled against them, for which they are never changed. Each name is compared whole, since the platform's
   own reading of an enumeration takes numbers and lists of names.
 - **The order is `SummationOrder`**, five numbers: the kind, of parts,
   tiers, a cascade, stripes or compensated; the length of a part; of a group; the
@@ -107,7 +109,7 @@ names*](#a-fused-product-takes-each-sum-in-the-order-its-level-names).
   length with a sign or a space, tiers whose group is not a whole
   number of parts, a suffix twice or out of its place.
 - **`SummationOrder.Choose` gives a level's order for a product's
-  shape**: `P128.k256.c8` for `Normal`; for `High`, `P8.k256.c8` up to
+  shape**: `P128.k256.c8` for `Medium`; for `High`, `P8.k256.c8` up to
   64 products and `T16-64.k256.c8` above; `C8.k256.c8` for `Higher`;
   `D2` for `Highest`, which single precision takes another way, [*`Highest`
   takes the sums of single precision in
@@ -149,8 +151,8 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   asked about as often as the tile has sums, and a short block felt it:
   the whole of what a cascade cost over tiers of parts as long. Found
   by the benchmarks' ladder, where `Higher`, the default, took 1.85
-  times `Normal`'s time at 33 to 64 a side.
-  - **What it gained**, `Higher`'s time over `Normal`'s as each is
+  times `Medium`'s time at 33 to 64 a side.
+  - **What it gained**, `Higher`'s time over `Medium`'s as each is
     planned, in one process, in turn, the old build and the new run one
     after another three times: from 1.84 to 1.58 at 32 a side, 1.70 to
     1.45 at 48, 1.59 to 1.35 at 64, 1.42 to 1.32 at 100, and 1.26 to
@@ -174,11 +176,11 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   bits**, and at 128 a side in narrower ones. The 128 was found for the
   tiles, and stood when the plain loops took the sizes below it and a
   first matrix was copied onto the cache's lines. Found by the
-  benchmarks' ladder, where `Normal` was furthest behind the libraries
+  benchmarks' ladder, where `Medium` was furthest behind the libraries
   from 129 to 192 a side.
   - **What it gained**, a level's time over strict arithmetic's of the
     same product, each as planned, in one process, in turn, the old
-    build and the new one after another three times. `Normal`: 0.76 to
+    build and the new one after another three times. `Medium`: 0.76 to
     0.59 at 132 a side, 0.73 to 0.57 at 147, 0.69 to 0.59 at 160, 0.61
     to 0.56 at 175; 0.78 to 0.62 at 100 by 100 by 400, 0.93 to 0.63 at
     64 by 64 by 1,000, and 0.72 to 0.57 at 100 by 400 by 100.
@@ -235,10 +237,10 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   are no number, infinite, or zeros of either sign; the tiers' cases
   fail where the definition forgets its groups. And each level against
   the exact referee: no further than strict arithmetic over the tests,
-  `High` within four fifths of `Normal`'s error at a thousand products,
+  `High` within four fifths of `Medium`'s error at a thousand products,
   `Higher` as near as `High`.
 - **What a level costs**: on a large product `High` takes about 1.1
-  times `Normal`'s time and `Higher` about 1.3, by the figures of
+  times `Medium`'s time and `Higher` about 1.3, by the figures of
   [*Where the kernel stands beside compilers and
   libraries*](optimization.md#where-the-kernel-stands-beside-compilers-and-libraries).
   The orders' machinery, the tiles' sums set up and a tile at an edge
@@ -281,13 +283,13 @@ Every level but `Highest` asks it from eight blocks on, 2,048 products:
   went round it would be given blocks added one after another in
   silence.
 - **Tested**: orders compensated from two and three blocks, and
-  `Normal`'s own, against the scalar backend's bytes, with every kind of
+  `Medium`'s own, against the scalar backend's bytes, with every kind of
   value; a sum that overflows gives the infinity, which fails with the
   check taken out; and each level's mean error at 4,096 products within
   three quarters of what it is without.
 
 How much it costs, as a ratio of time to the same order without,
-vectors of 512 bits: 1.11 to 1.16 for `Normal`, 1.05 to 1.3 for `High`,
+vectors of 512 bits: 1.11 to 1.16 for `Medium`, 1.05 to 1.3 for `High`,
 1.01 to 1.1 for `Higher`, at 2,048 to 8,192 products summed.
 
 ## A matrix by a vector takes its sums in eight lanes
@@ -317,7 +319,7 @@ product's shape and not by the length of its sums alone.
 - **It is nearer than the levels ask there.** The mean error over the
   size of the products, values from 0 to 1:
 
-  | Products summed | `Normal`'s parts | `High` | `Higher` | `S8` |
+  | Products summed | `Medium`'s parts | `High` | `Higher` | `S8` |
   |---|---|---|---|---|
   | 8 | 7.0e-17 | 7.0e-17 | 7.0e-17 | 6.1e-17 |
   | 32 | 1.25e-16 | 6.7e-17 | 6.5e-17 | 6.2e-17 |
@@ -335,7 +337,7 @@ product's shape and not by the length of its sums alone.
 - **It is faster than any other there**, since a product of one column
   has one sum for each row, and parts keep one under way for a vector
   of rows, which waits out each operation before the next. Eight lanes
-  are eight sums under way. Against `Normal`'s parts, one process, in
+  are eight sums under way. Against `Medium`'s parts, one process, in
   turn: 16 rows by 16, 0.68 of the time; 64 by 64, 0.50; 128 by 64,
   0.54.
 - **A column's rows are taken two vectors at a time where the processor
@@ -350,7 +352,7 @@ product's shape and not by the length of its sums alone.
   taken is the entry's to say and the routine's to be told, so that
   the tests take both ways on any processor.
 - **Taller products keep their orders.** At 200 to 300 rows the lanes
-  took about `Normal`'s time, and from 384 rows a fifth more, up to 1.7
+  took about `Medium`'s time, and from 384 rows a fifth more, up to 1.7
   times at 512 rows, where the columns of the first matrix lie a whole
   number of pages apart: such a product waits on memory, and eight
   lanes read eight columns at once. That limit is of the machine
@@ -379,7 +381,7 @@ product's shape and not by the length of its sums alone.
     them, which a vector's elements stored to memory serve.
   - **It has no limit on its columns**, each being a sum of its own of
     two runs of elements that lie together.
-  - **Against `Normal`'s parts, which it took the place of**, one
+  - **Against `Medium`'s parts, which it took the place of**, one
     process, in turn, in vectors of 512 bits: 0.27 of their time at 1
     row by 64 columns by 64 products, 0.35 at 200 columns by 100
     products, 0.46 at 16 by 32, 0.33 on one element of 64, and 0.78 at
@@ -441,11 +443,11 @@ levels, as double precision takes it.
   `Higher`'s on values of one sign and within half where they cancel,
   and a largest error no larger.
 
-How fast: 8 to 11 times `Normal`'s time with vectors of 512 bits, 6 to
+How fast: 8 to 11 times `Medium`'s time with vectors of 512 bits, 6 to
 10 with those the platform chooses; 3 to 4 at 8 by 8 by 8. That is what
 the arithmetic costs, and no tile will change it much: a vector of
 products takes eleven operations here to keep its errors, where
-`Normal` takes one.
+`Medium` takes one.
 
 ## `Highest` takes the sums of single precision in double
 
@@ -455,14 +457,14 @@ is for `REAL`, on either backend.
 - **A product of two singles is exact in a double**, 24 bits by 24 in
   53, and a sum of them there carries 29 bits more than its result. So
   the matrices are converted, the doubles' product taken in the order
-  `Normal` has for the product's sizes, and each sum rounded to a single
+  `Medium` has for the product's sizes, and each sum rounded to a single
   once. The plan's order is that order.
 - **It came nearer than `D2` in singles, and sooner.** Against the
   doubles' `D2` rounded, on products built so that their sums cancel,
   it gave the nearest single in all but a few elements in a hundred
   where `D2` in singles missed up to nine in ten of a product's, and
   its largest error was the smaller at every shape tried. It takes 1.6
-  to 3.4 times `Normal`'s time for singles from 16 to 1,024 a side,
+  to 3.4 times `Medium`'s time for singles from 16 to 1,024 a side,
   where `D2` took 3.5 to 12; and 2 to 6 below, where planning and
   converting are most of it, against `D2`'s 3.5 to 5.
 - **A block of rows by a block of columns at a time**, two megabytes of
@@ -489,7 +491,7 @@ is for `REAL`, on either backend.
   blocks and in one, in vectors of each width and in none, with rows
   that lie apart and backwards, and with values that are no number,
   infinite, or whose product overflows.
-- **A matrix by one vector is left behind**: 5 to 9 times `Normal`'s
+- **A matrix by one vector is left behind**: 5 to 9 times `Medium`'s
   time, as converting the matrix costs more than its products. A loop
   that converts as it reads is planned.
 
@@ -517,7 +519,7 @@ what a level may be chosen by.
   level's chain is longest at seven blocks, the most whose additions
   are not compensated, and shorter from the eighth on.
 
-| Products in a sum | Strict | `Normal` | `High` | `Higher` | `Highest` |
+| Products in a sum | Strict | `Medium` | `High` | `Higher` | `Highest` |
 | --- | --- | --- | --- | --- | --- |
 | 16 | 16 | 16 | 9 | 9 | 1 |
 | 64 | 64 | 64 | 15 | 11 | 1 |
@@ -539,7 +541,7 @@ what a level may be chosen by.
   the square of the number of products times the type's half unit, of
   the sizes: at a million products of double precision, 1e-20 of them.
   In single precision the sum is taken in double, so the error is half
-  a unit of the single result and `Normal`'s chain of double precision
+  a unit of the single result and `Medium`'s chain of double precision
   beside it.
 - **The ceiling is of the sizes, not of the result.** Where a sum
   cancels, the result is smaller than the sum of its products' sizes

@@ -77,17 +77,17 @@ public unsafe class FortranKernelWidenedTests
     public void PlanMultiplyMatrices_OfSinglesAtTheHighestLevel_ShouldSumInDoubles()
     {
         // Arrange
-        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var settings = new KernelOptions(ArithmeticAccuracy.Highest, int.MaxValue);
 
         // Act
         var singles = MatrixProduct.PlanMultiplyMatrices<float>(settings, 20, 20, 20);
         var doubles = MatrixProduct.PlanMultiplyMatrices<double>(settings, 20, 20, 20);
-        var lower = MatrixProduct.PlanMultiplyMatrices<float>(settings with { Accuracy = FusedArithmeticAccuracy.Higher }, 20, 20, 20);
+        var lower = MatrixProduct.PlanMultiplyMatrices<float>(settings with { ArithmeticAccuracy = ArithmeticAccuracy.Higher }, 20, 20, 20);
 
         // Assert: the doubles keep every rounding error, and no other
         // level of the singles is taken in doubles.
         singles.Routine.ShouldBe(MatrixProductRoutine.Widened);
-        singles.Order.ShouldBe(SummationOrder.Choose(FusedArithmeticAccuracy.Normal, 20, 20, 20));
+        singles.Order.ShouldBe(SummationOrder.Choose(ArithmeticAccuracy.Medium, 20, 20, 20));
         doubles.Routine.ShouldBe(MatrixProductRoutine.Dot2);
         lower.Routine.ShouldNotBe(MatrixProductRoutine.Widened);
     }
@@ -125,7 +125,7 @@ public unsafe class FortranKernelWidenedTests
         float[] left = [4096f, 1f, -4096f];
         float[] right = [4096f, 0.5f, 4096f];
         var product = new float[1];
-        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var settings = new KernelOptions(ArithmeticAccuracy.Highest, int.MaxValue);
         var plan = MatrixProduct.PlanMultiplyMatrices<float>(settings, 1, 1, 3);
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(plan.WorkspaceBytes, 64), 64);
 

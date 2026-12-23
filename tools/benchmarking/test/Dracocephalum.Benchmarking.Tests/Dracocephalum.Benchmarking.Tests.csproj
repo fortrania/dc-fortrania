@@ -10,4 +10,9 @@
     <ProjectReference Include="../../suites/matmul/shims/referee/Dracocephalum.Benchmarking.Shims.MatmulReferee.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The kernel's shim is held here to checksums that are the reference compiler's: the plain loop's level, whatever a kernel takes where nobody says. -->
+    <RuntimeHostConfigurationOption Include="Fortrania.KernelArithmeticAccuracy" Value="Basic" />
+  </ItemGroup>
+
 </Project>

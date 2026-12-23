@@ -85,10 +85,10 @@ internal readonly record struct SummationOrder(
     /// faster than any other there. Every other product takes what its
     /// length alone asks.
     /// </remarks>
-    internal static SummationOrder Choose(FusedArithmeticAccuracy accuracy, long rows, long columns, int length) =>
+    internal static SummationOrder Choose(ArithmeticAccuracy accuracy, long rows, long columns, int length) =>
         ((columns == 1 && rows is >= 1 and <= TallestInLanes) || (rows == 1 && columns >= 1))
         && length >= GetShortestInLanes(rows, columns) && length <= LongestInLanes
-        && accuracy is FusedArithmeticAccuracy.Normal or FusedArithmeticAccuracy.High or FusedArithmeticAccuracy.Higher
+        && accuracy is ArithmeticAccuracy.Medium or ArithmeticAccuracy.High or ArithmeticAccuracy.Higher
             ? new(SummationKind.Stripes, Lanes, 0, 0, 0)
             : Choose(accuracy, length);
 
@@ -108,18 +108,21 @@ internal readonly record struct SummationOrder(
     /// <param name="accuracy">The level asked for.</param>
     /// <param name="length">How many products the sum has.</param>
     /// <returns>The order: the same for the same level and length on every machine.</returns>
-    internal static SummationOrder Choose(FusedArithmeticAccuracy accuracy, int length) => accuracy switch
+    internal static SummationOrder Choose(ArithmeticAccuracy accuracy, int length) => accuracy switch
     {
-        FusedArithmeticAccuracy.Normal => new(SummationKind.Parts, 128, 0, Depth, CompensatedFrom),
+        ArithmeticAccuracy.Medium => new(SummationKind.Parts, 128, 0, Depth, CompensatedFrom),
 
         // The best part is as long as the square root of what it divides:
         // 16 in groups of 64, and 8 where the sum is shorter than a group.
-        FusedArithmeticAccuracy.High => length <= 64
+        ArithmeticAccuracy.High => length <= 64
             ? new(SummationKind.Parts, 8, 0, Depth, CompensatedFrom)
             : new(SummationKind.Tiers, 16, 64, Depth, CompensatedFrom),
-        FusedArithmeticAccuracy.Higher => new(SummationKind.Cascade, 8, 0, Depth, CompensatedFrom),
-        FusedArithmeticAccuracy.Highest => new(SummationKind.Compensated, 0, 0, 0, 0),
-        _ => throw new ArgumentOutOfRangeException(nameof(accuracy), accuracy, null),
+        ArithmeticAccuracy.Higher => new(SummationKind.Cascade, 8, 0, Depth, CompensatedFrom),
+        ArithmeticAccuracy.Highest => new(SummationKind.Compensated, 0, 0, 0, 0),
+
+        // The first level has no order of its own: its sum is the plain
+        // loop's, in strict arithmetic, which is planned apart.
+        _ => throw new ArgumentOutOfRangeException(nameof(accuracy), accuracy, "The level names no order of a sum: the first is the plain loop's, and any other is none there is."),
     };
 
     /// <summary>

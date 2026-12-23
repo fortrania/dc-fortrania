@@ -41,47 +41,47 @@ public unsafe class SummationOrderChainTests
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 16, 16)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 64, 64)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 128, 128)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 256, 129)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1024, 132)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1792, 135)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1793, 130)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1_000_000, 130)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 16, 9)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 64, 15)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 256, 22)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1024, 25)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1792, 28)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1_000_000, 23)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 16, 9)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 64, 11)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 248, 16)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 256, 13)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1024, 16)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1792, 19)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1_000_000, 14)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 16, 1)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 1_000_000, 1)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 16, 16)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 64, 64)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 128, 128)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 256, 129)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 1024, 132)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 1792, 135)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 1793, 130)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 1_000_000, 130)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 16, 9)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 64, 15)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 256, 22)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1024, 25)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1792, 28)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1_000_000, 23)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 16, 9)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 64, 11)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 248, 16)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 256, 13)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 1024, 16)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 1792, 19)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 1_000_000, 14)]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 16, 1)]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 1_000_000, 1)]
     public void GetLongestChain_OfALevelsOrder_ShouldBeTheLevelsCeilingAtThatLength(string level, int length, long expected)
     {
         // Arrange
-        var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(level), length);
+        var order = SummationOrder.Choose(Enum.Parse<ArithmeticAccuracy>(level), length);
 
         // Act and assert
         order.GetLongestChain(length).ShouldBe(expected);
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 135)]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 28)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 19)]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 1)]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 135)]
+    [InlineData(nameof(ArithmeticAccuracy.High), 28)]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 19)]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 1)]
     public void GetLongestChain_OfALevelsOrder_ShouldNeverPassTheLevelsCeilingWhateverTheShape(string level, long ceiling)
     {
         // Arrange: whole arrays, a matrix by a vector and a vector by a matrix, which take lanes.
-        var accuracy = Enum.Parse<FusedArithmeticAccuracy>(level);
+        var accuracy = Enum.Parse<ArithmeticAccuracy>(level);
         long longest = 0;
 
         // Act
@@ -98,14 +98,14 @@ public unsafe class SummationOrderChainTests
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal))]
-    [InlineData(nameof(FusedArithmeticAccuracy.High))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest))]
+    [InlineData(nameof(ArithmeticAccuracy.Medium))]
+    [InlineData(nameof(ArithmeticAccuracy.High))]
+    [InlineData(nameof(ArithmeticAccuracy.Higher))]
+    [InlineData(nameof(ArithmeticAccuracy.Highest))]
     public void MultiplyMatrices_ShouldLieNoFartherFromTheExactSumsThanTheChainAllows(string level)
     {
         // Arrange: sums that cancel, sums of one sign, and factors of many sizes.
-        var accuracy = Enum.Parse<FusedArithmeticAccuracy>(level);
+        var accuracy = Enum.Parse<ArithmeticAccuracy>(level);
         var random = new Random(20261223);
         foreach (var length in (int[])[1, 2, 7, 8, 9, 16, 31, 64, 65, 127, 128, 129, 248, 256, 257, 504, 1000, 1792, 1793, 2600])
         {

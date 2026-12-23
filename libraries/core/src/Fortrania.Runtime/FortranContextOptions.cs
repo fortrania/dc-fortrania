@@ -171,11 +171,13 @@ sealed class FortranContextOptions
     public sealed class KernelOptions
     {
         /// <summary>
-        /// Gets or sets the level the kernel's fused arithmetic is held to
-        /// for this context, where the process takes fused arithmetic;
-        /// unset, the process's level.
+        /// Gets or sets how carefully the kernel takes its arithmetic for
+        /// this context: <see cref="Fortrania.Runtime.ArithmeticAccuracy.Basic"/>
+        /// for the plain loop's result to the bit, and each level above
+        /// it for a nearer one in an order of the kernel's. Unset, the
+        /// process's level, and where that is unset too the kernel's own.
         /// </summary>
-        public FusedArithmeticAccuracy? FusedArithmeticAccuracy { get; set; }
+        public ArithmeticAccuracy? ArithmeticAccuracy { get; set; }
 
         /// <summary>
         /// Gets or sets the most bits a vector of the kernel's may have for

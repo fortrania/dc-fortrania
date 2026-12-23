@@ -135,7 +135,7 @@ internal static class SuiteRunner
               </ItemGroup>
               <ItemGroup>
                 <!-- Set against the reference compiler: strict arithmetic, whatever the default becomes. -->
-                <RuntimeHostConfigurationOption Include="Fortrania.EnableFusedArithmetic" Value="false" />
+                <RuntimeHostConfigurationOption Include="Fortrania.KernelArithmeticAccuracy" Value="Basic" />
               </ItemGroup>
             </Project>
             """,

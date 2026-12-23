@@ -86,14 +86,14 @@ largest features only.
 matrices, and it stands among compilers and tuned libraries.** The
 kernel is what works over many elements at once. What was done to it:
 
-- **The textbook's bits by default**: every sum in the order the
-  language defines, in vectors all the same, since many results are
-  worked on at once and never the terms of one.
-- **Fused arithmetic by choice, at four levels of nearness**: `Normal`,
-  `High`, `Higher` and `Highest`, each an order in which a sum is
-  taken, from parts added in turn to every rounding error kept.
+- **Five levels of how carefully arithmetic is taken, chosen as a
+  program runs**: `Basic`, the plain loop's result to the bit, in
+  vectors all the same, since many results are worked on at once and
+  never the terms of one; and `Medium`, `High`, `Higher` and `Highest`,
+  each an order in which a sum is taken, from parts added in turn to
+  every rounding error kept. `Higher` where nobody says.
 - **Each level has a ceiling on a sum's error, whatever the values and
-  however long the sum**: 135 roundings for `Normal`, 28 for `High`,
+  however long the sum**: 135 roundings for `Medium`, 28 for `High`,
   19 for `Higher` and one for `Highest`, where the textbook's order
   has as many as the sum has products. [The table by
   length](docs/design/fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum)
@@ -118,7 +118,7 @@ kernel is what works over many elements at once. What was done to it:
   context's heap's, and the product is worked out in the array it is
   stored to.
 
-On one machine and one thread, fused arithmetic at `Normal` is between
+On one machine and one thread, fused arithmetic at `Medium` is between
 the time of oneMKL, BLIS and OpenBLAS and 1.4 times it on most shapes,
 and nearer the exact result than they from 256 products summed; strict
 arithmetic costs about the reference compiler's time on a large

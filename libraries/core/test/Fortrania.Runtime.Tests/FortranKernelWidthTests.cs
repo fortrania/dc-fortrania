@@ -24,7 +24,7 @@ public unsafe class FortranKernelWidthTests
         const int Columns = 150;
         const int Shared = 2048;
         const int Guard = 4096;
-        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, most);
+        var settings = new KernelOptions(ArithmeticAccuracy.Medium, most);
         var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, Rows, Columns, Shared);
         var random = new Random(7);
         var left = new double[Rows * Shared];

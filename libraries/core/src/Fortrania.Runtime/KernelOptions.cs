@@ -11,12 +11,11 @@ namespace Fortrania.Runtime;
 /// takes it with a routine's sizes, so that no routine of the kernel asks
 /// the process anything.
 /// </summary>
-/// <param name="IsFused">Whether the kernel's routines take fused arithmetic, a product and its sum rounded once.</param>
-/// <param name="Accuracy">The level fused arithmetic is held to.</param>
-/// <param name="MaxVectorBitWidth">The most bits a vector may have; the largest number there is, for every width the processor has.</param>
+/// <param name="ArithmeticAccuracy">How carefully arithmetic is taken; <see cref="Fortrania.Runtime.ArithmeticAccuracy.Higher"/> where nobody says.</param>
+/// <param name="MaxVectorBitWidth">The most bits a vector may have; the largest number there is, for every width the processor has, where nobody says.</param>
 /// <remarks>
 /// Where its parts come from is not the kernel's to know: whoever makes
 /// a kernel says them, and the kernel reads no setting and no environment
 /// variable. <c>docs/design/optimization.md</c> has what each does.
 /// </remarks>
-internal readonly record struct KernelOptions(bool IsFused, FusedArithmeticAccuracy Accuracy, int MaxVectorBitWidth);
+internal sealed record KernelOptions(ArithmeticAccuracy ArithmeticAccuracy = ArithmeticAccuracy.Higher, int MaxVectorBitWidth = int.MaxValue);

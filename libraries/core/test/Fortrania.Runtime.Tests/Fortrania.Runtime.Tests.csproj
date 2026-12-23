@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <!-- Results here are set against the reference compiler's: strict arithmetic, whatever the default becomes. -->
-    <RuntimeHostConfigurationOption Include="Fortrania.EnableFusedArithmetic" Value="false" />
+    <RuntimeHostConfigurationOption Include="Fortrania.KernelArithmeticAccuracy" Value="Basic" />
   </ItemGroup>
 
 </Project>

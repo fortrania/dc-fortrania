@@ -381,7 +381,7 @@ public unsafe class FortranKernelOrderedTests
             return;
         }
 
-        foreach (var level in (FusedArithmeticAccuracy[])[FusedArithmeticAccuracy.Normal, FusedArithmeticAccuracy.Higher])
+        foreach (var level in (ArithmeticAccuracy[])[ArithmeticAccuracy.Medium, ArithmeticAccuracy.Higher])
         {
             var order = SummationOrder.Choose(level, side, side, (int)side);
 
@@ -411,7 +411,7 @@ public unsafe class FortranKernelOrderedTests
             return;
         }
 
-        var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, 8, 300);
+        var order = SummationOrder.Choose(ArithmeticAccuracy.Medium, rows, 8, 300);
 
         ((int)MatrixProduct.Simd.PlanOrdered<double>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
     }
@@ -428,7 +428,7 @@ public unsafe class FortranKernelOrderedTests
             return;
         }
 
-        var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, 8, 300);
+        var order = SummationOrder.Choose(ArithmeticAccuracy.Medium, rows, 8, 300);
 
         ((int)MatrixProduct.Simd.PlanOrdered<float>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
     }

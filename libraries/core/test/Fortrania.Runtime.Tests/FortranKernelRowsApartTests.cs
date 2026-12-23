@@ -32,7 +32,7 @@ public unsafe class FortranKernelRowsApartTests
     // How far apart the rows of the first matrix lie, and of the second.
     private static readonly int[][] StrideList = [[2, 1], [1, 3], [-1, 2], [3, -2], [-2, -1]];
 
-    private static readonly string[] Arithmetics = ["strict", nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.High), nameof(FusedArithmeticAccuracy.Higher), nameof(FusedArithmeticAccuracy.Highest)];
+    private static readonly string[] Arithmetics = ["strict", nameof(ArithmeticAccuracy.Medium), nameof(ArithmeticAccuracy.High), nameof(ArithmeticAccuracy.Higher), nameof(ArithmeticAccuracy.Highest)];
 
     public static TheoryData<int, int, int, int, int, string> Products
     {
@@ -61,8 +61,8 @@ public unsafe class FortranKernelRowsApartTests
         // Arrange: blocks small enough that every shape but the smallest
         // is taken in several, and the blocks the kernel takes of itself.
         var settings = arithmetic == "strict"
-            ? new KernelOptions(IsFused: false, FusedArithmeticAccuracy.Normal, int.MaxValue)
-            : new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(arithmetic), int.MaxValue);
+            ? new KernelOptions(ArithmeticAccuracy.Basic, int.MaxValue)
+            : new KernelOptions(Enum.Parse<ArithmeticAccuracy>(arithmetic), int.MaxValue);
         long[] blocks = [rows * shared > 10_000 ? 4096 : 48, 65_536];
 
         foreach (var blockElements in blocks)
@@ -84,7 +84,7 @@ public unsafe class FortranKernelRowsApartTests
     public void MultiplyGathered_WhenTheVectorsAreNarrowerOrNone_ShouldGiveTheBytesOfCopies(int bits, bool isFused)
     {
         // Arrange
-        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Higher, bits);
+        var settings = new KernelOptions(isFused ? ArithmeticAccuracy.Higher : ArithmeticAccuracy.Basic, bits);
 
         // Act
         var product = Multiply<double>(settings, 33, 21, 40, 2, 3, 48, out var expected);
@@ -175,13 +175,13 @@ public unsafe class FortranKernelRowsApartTests
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher))]
+    [InlineData(nameof(ArithmeticAccuracy.Medium))]
+    [InlineData(nameof(ArithmeticAccuracy.Higher))]
     public void MultiplyGathered_WhenALongSumsBlocksArePacked_ShouldGiveTheBytesOfCopies(string level)
     {
         // Arrange: sums of nine blocks, the last a short one, each block
         // large enough to be packed where the vectors are of 512 bits.
-        var settings = new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
+        var settings = new KernelOptions(Enum.Parse<ArithmeticAccuracy>(level), int.MaxValue);
 
         // Act
         var product = Multiply<double>(settings, 170, 170, 2100, 2, -3, 65_536, out var expected);
@@ -234,7 +234,7 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: as many rows as products in each sum, so that both
         // matrices have runs of the length brought together.
-        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var settings = new KernelOptions(isFused ? ArithmeticAccuracy.Medium : ArithmeticAccuracy.Basic, int.MaxValue);
 
         // Act
         var ofDouble = Multiply<double>(settings, length, 3, length, step, step, 65_536, out var expectedOfDouble);
@@ -255,7 +255,7 @@ public unsafe class FortranKernelRowsApartTests
     public void GetWorkspaceBytes_WhenTheProductIsTakenAnElementAtATime_ShouldBeNone(bool isFused)
     {
         // Arrange: the smallest products are read where they lie.
-        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var settings = new KernelOptions(isFused ? ArithmeticAccuracy.Medium : ArithmeticAccuracy.Basic, int.MaxValue);
         var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 3, 3, 3);
 
         // Act
@@ -297,7 +297,7 @@ public unsafe class FortranKernelRowsApartTests
     public void GetWorkspaceBytes_WhenTheMatricesAreLarge_ShouldGoByTheBlocksAndNotByTheMatrices()
     {
         // Arrange: the level whose routine packs nothing with a step.
-        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var settings = new KernelOptions(ArithmeticAccuracy.Highest, int.MaxValue);
         var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 3000, 3000, 3000);
 
         // Act

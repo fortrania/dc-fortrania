@@ -63,7 +63,7 @@ public unsafe class FortranKernelSmallBlocksTests
     public void PlanMultiplyMatrices_OfAThinProductOfSeveralBlocks_ShouldTakeThePlainLoopsAndGiveTheScalarBackendsBits(int rows, int columns, int shared)
     {
         // Arrange: the default level but one, whose blocks are parts in turn.
-        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var settings = new KernelOptions(ArithmeticAccuracy.Medium, int.MaxValue);
         var left = MakeValues<double>(rows * shared, 1);
         var right = MakeValues<double>(shared * columns, 2);
         var product = new double[rows * columns];
@@ -91,7 +91,7 @@ public unsafe class FortranKernelSmallBlocksTests
     public void PlanOrdered_OfSeveralBlocksAndMoreElementsThanTheLoopsKeep_ShouldLeaveItToTheTiles(int rows, int columns, int shared)
     {
         // Arrange
-        var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, shared);
+        var order = SummationOrder.Choose(ArithmeticAccuracy.Medium, shared);
 
         // Act
         var plan = MatrixProduct.Simd.PlanOrdered<double>(rows, columns, shared, order, int.MaxValue);

@@ -17,31 +17,31 @@ public class FortranKernelSettingsTests
 
         // Assert
         settings.ShouldBe(FortranContextOptionsExtensions.OfProcess);
-        settings.ShouldBe(new KernelOptions(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, FortranContextOptionsExtensions.MaxVectorBitWidth));
+        settings.ShouldBe(new KernelOptions(FortranContextOptionsExtensions.ArithmeticAccuracy ?? new KernelOptions().ArithmeticAccuracy, FortranContextOptionsExtensions.MaxVectorBitWidth));
     }
 
     [Fact]
-    public void From_WhenTheOptionsSay_ShouldTakeTheirsAndLeaveTheArithmeticTheProcesss()
+    public void From_WhenTheOptionsSay_ShouldTakeTheirs()
     {
         // Arrange
-        var options = new FortranContextOptions.KernelOptions { FusedArithmeticAccuracy = FusedArithmeticAccuracy.Normal, MaxVectorBitWidth = 256 };
+        var options = new FortranContextOptions.KernelOptions { ArithmeticAccuracy = ArithmeticAccuracy.Medium, MaxVectorBitWidth = 256 };
 
         // Act
         var settings = options.ToKernelOptions();
 
         // Assert
-        settings.ShouldBe(new KernelOptions(FortranArithmetic.IsFused, FusedArithmeticAccuracy.Normal, 256));
+        settings.ShouldBe(new KernelOptions(ArithmeticAccuracy.Medium, 256));
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), "P128.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedSmall))]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), "T16-64.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedInPlace))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), "C8.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedInPlace))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), "D2", nameof(MatrixProductRoutine.Dot2), nameof(MatrixProductRoutine.Dot2))]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), "P128.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedSmall))]
+    [InlineData(nameof(ArithmeticAccuracy.High), "T16-64.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedInPlace))]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), "C8.k256.c8", nameof(MatrixProductRoutine.OrderedInPlace), nameof(MatrixProductRoutine.OrderedInPlace))]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), "D2", nameof(MatrixProductRoutine.Dot2), nameof(MatrixProductRoutine.Dot2))]
     public void PlanMultiplyMatrices_WhenTheSettingsNameALevel_ShouldPlanItsOrder(string level, string code, string routine, string routineWithThirtyTwoRegisters)
     {
-        // Arrange: fused, whatever this process takes.
-        var settings = new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
+        // Arrange: a level above the first, whatever this process names.
+        var settings = new KernelOptions(Enum.Parse<ArithmeticAccuracy>(level), int.MaxValue);
 
         // Act
         var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 60, 50, 100);
@@ -59,7 +59,7 @@ public class FortranKernelSettingsTests
     public void PlanMultiplyMatrices_WhenTheSettingsAllowNoVector_ShouldPlanTheScalarBackend(bool isFused, string routine)
     {
         // Arrange
-        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Higher, 127);
+        var settings = new KernelOptions(isFused ? ArithmeticAccuracy.Higher : ArithmeticAccuracy.Basic, 127);
 
         // Act
         var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
@@ -77,7 +77,7 @@ public class FortranKernelSettingsTests
     public void PlanMultiplyMatrices_WhenTheSettingsCapAVectorsBits_ShouldPlanVectorsNoWider(int bits)
     {
         // Arrange
-        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, bits);
+        var settings = new KernelOptions(ArithmeticAccuracy.Medium, bits);
 
         // Act
         var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 400, 300, 400);

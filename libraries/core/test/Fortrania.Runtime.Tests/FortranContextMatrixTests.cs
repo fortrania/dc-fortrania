@@ -218,7 +218,7 @@ public unsafe class FortranContextMatrixTests
         var fewerThanNone = new FortranContextOptions();
         fewerThanNone.Kernel.MaxVectorBitWidth = -1;
         var noLevel = new FortranContextOptions();
-        noLevel.Kernel.FusedArithmeticAccuracy = (FusedArithmeticAccuracy)7;
+        noLevel.Kernel.ArithmeticAccuracy = (ArithmeticAccuracy)7;
 
         // Act & Assert
         Should.Throw<ArgumentOutOfRangeException>(() => new FortranContext(fewerThanNone, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO()));

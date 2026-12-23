@@ -10,14 +10,15 @@ compilers were measured to do, and the kernel's plan in
 [`docs/planned/language-90.md`, *Speed, afterwards: the
 kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
-## The kernel's routines give the textbook's bits by default, as fast as that allows
+## The kernel's routines give the textbook's bits at their first level, as fast as that allows
 
 The kernel is `MatrixProduct`, internal to the runtime: the routines that
 work over many elements at once, behind `Fortran`, the runtime's core,
 which is what generated code calls. Not a kernel of SPICE's, which is a
-file of data. Its routines take strict arithmetic unless the process
-chooses fused, below: every operation rounded where the program writes
-it, and every sum taken from nothing in the definition's order. So under
+file of data. At their first level, `Basic`, its routines take strict
+arithmetic: every operation rounded where the program writes it, and
+every sum taken from nothing in the definition's order. The levels
+above it take fused arithmetic, below. So under
 it they work on many results at once and never on the terms of one
 result at once; a product and a sum are two instructions, never one.
 
@@ -326,7 +327,7 @@ one, further down.
 - **A short sum's order is its parts added one after another**: one
   block; within it one group of tiers; or a cascade of three parts at
   most, which a cascade folds in that very order. `IsPartsInTurn` says
-  so of an order and a length: up to 256 products at `Normal`, 64 at
+  so of an order and a length: up to 256 products at `Medium`, 64 at
   `High`, 24 at `Higher`.
 - **Such a product needs no tile, no scratch and no padding**, which
   were most of its time: `MultiplyOrderedSmall` is loops, a vector of
@@ -363,7 +364,7 @@ one, further down.
   group, or folded into the sums held as a counter in binary carries, as
   the scalar backend has it. The small tiles spend most of such a
   product's time setting up: by them `Higher`'s cascade took four to
-  six times `Normal`'s time on one element of 32 products or more,
+  six times `Medium`'s time on one element of 32 products or more,
   about a microsecond, and by these loops 1.3 to 1.9 times. From 8 by
   8 elements the tiles are the faster for those orders, and keep them.
 - **Strict arithmetic takes the same loops**, where the product has few
@@ -409,7 +410,7 @@ one, further down.
     processor slows its clock under vectors of 512 bits, and gave
     about 1.2 such operations for each cycle so counted where its two
     units would give 2.
-  - **What it gained**, through a context: `Normal` took 20 to 28
+  - **What it gained**, through a context: `Medium` took 20 to 28
     hundredths less from 16 to 32 a side, half the time at 4 rows by
     64 by 64, and two thirds of it at 100 by 100 by 10; strict
     arithmetic, which has two operations for each product and was
@@ -508,7 +509,7 @@ turn, in vectors of 512 bits, by those loops and by its own.
   and each later one's kept on the stack and added, as the order has
   blocks. The tiles took such a product before, since the loops knew
   one block, and have more to set up for every block of few rows and
-  columns than the block has to do. It is `Normal`'s sums of 257 to
+  columns than the block has to do. It is `Medium`'s sums of 257 to
   1,792 products that gain: the other levels' blocks are not parts in
   turn, and longer sums have their blocks' additions compensated.
   - **What it gained**, against the tiles in one process, in turn: 7
@@ -568,7 +569,7 @@ it, against a plain loop written in C#, in one process, in turn.
   where the plan wants none.
 - **Where it stands**, time over the plain loop's:
 
-  | Rows by columns by products summed | Strict | `Normal` | `Higher` |
+  | Rows by columns by products summed | Strict | `Medium` | `Higher` |
   |---|---|---|---|
   | 2 by 2 by 2 | 1.6 | 1.6 | 1.6 |
   | 3 by 3 by 3 | 1.15 | 1.25 | 1.2 |
@@ -701,10 +702,11 @@ plain loops and the tiles of both kinds of arithmetic.
   It changes speed and never a bit. The libraries it is set beside can
   be held to narrower vectors only for a whole process, by a variable
   read as they start.
-- **A context says the same for itself, and the level of fused
-  arithmetic**: `FortranContextOptions.Kernel` has
-  `MaxVectorBitWidth` and `FusedArithmeticAccuracy`, each left unset
-  for what the process says above.
+- **A context says the same for itself, and the level of the
+  kernel's arithmetic**: `FortranContextOptions.Kernel` has
+  `MaxVectorBitWidth` and `ArithmeticAccuracy`, each left unset
+  for what the process says above, and where the process says nothing
+  for the kernel's own choice.
   - **Settled as the context is made, and the same for its life**:
     `KernelOptions`, which the planner takes with a routine's
     sizes, so that no routine of the kernel asks the process anything.
@@ -717,8 +719,8 @@ plain loops and the tiles of both kinds of arithmetic.
     name nothing of the runtime. It is the line the kernel is to be
     taken out along, into a library of its own.
   - **The kernel is entered by one class, `Kernel`**, made of its
-    `KernelOptions`: whether arithmetic is fused, the level, and the
-    most bits a vector may have. It gives plans, and what plans give;
+    `KernelOptions`: the level of its arithmetic, and the most bits a
+    vector may have. It gives plans, and what plans give;
     a level that is none there is, or fewer bits than none, it refuses
     as it is made. A context holds one. Beside it the runtime's own
     files name the options and a plan, and nothing else of the kernel,
@@ -800,7 +802,7 @@ gained against the choice not taken, and no more.
   not one.
 - **Time, over the reference compiler's**, which is 1:
 
-  | Rows by columns by products summed | Strict | `Normal` | `High` | `Higher` | `Highest` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  | Rows by columns by products summed | Strict | `Medium` | `High` | `Higher` | `Highest` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
   |---|---|---|---|---|---|---|---|---|---|---|
   | 256 by 252 by 256 | 1.1 | 0.65 | 0.71 | 0.83 | 6.4 | 1.5 | 0.60 | 0.53 | 0.58 | 0.55 |
   | 1,024 by 1,020 by 32 | 0.49 | 0.38 | 0.34 | 0.42 | 3.1 | 0.89 | 0.49 | 0.21 | 0.29 | 0.32 |
@@ -811,7 +813,7 @@ gained against the choice not taken, and no more.
   of its products, a product of 32 rows by 28 columns, values from 0 to
   1, against each sum worked out exactly:
 
-  | Products summed | Strict | `Normal` | `High` | `Higher` | `Highest` | gfortran | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  | Products summed | Strict | `Medium` | `High` | `Higher` | `Highest` | gfortran | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
   |---|---|---|---|---|---|---|---|---|---|---|---|
   | 32 | 1.2e-16 | 1.2e-16 | 6.8e-17 | 6.3e-17 | 4.1e-17 | 6.1e-17 | 1.2e-16 | 1.2e-16 | 1.2e-16 | 1.2e-16 | 1.2e-16 |
   | 256 | 3.3e-16 | 1.7e-16 | 6.9e-17 | 6.4e-17 | 4.2e-17 | 7.5e-17 | 3.3e-16 | 3.3e-16 | 3.3e-16 | 3.3e-16 | 3.3e-16 |
@@ -825,7 +827,7 @@ gained against the choice not taken, and no more.
   loops, which take 1.5 to 1.7; it is the only column that gives the
   textbook's bits, and its error is the textbook's, growing with the
   length of a sum.
-- **`Normal` is within 7 to 30 parts in 100 of the libraries** on the
+- **`Medium` is within 7 to 30 parts in 100 of the libraries** on the
   large products: 0.60 against 0.52 to 0.56 on the square one, 0.72
   against 0.55 to 0.61 on the deepest. From 256 products it is nearer
   than oneMKL, BLIS and OpenBLAS, by 2 times or so and by up to 6; at
@@ -837,7 +839,7 @@ gained against the choice not taken, and no more.
 - **The thin shapes**, on 2026-12-21, the same machine, contenders
   and way, three configurations of the kernel:
 
-  | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  | Rows by columns by products summed | Strict | `Medium` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
   |---|---|---|---|---|---|---|---|---|
   | 64 by 64 by 1 | 0.37 | 0.36 | 0.35 | 1.6 | 2.0 | 0.37 | 5.6 | 0.39 |
   | 16 by 16 by 1 | 0.45 | 0.49 | 0.52 | 1.3 | 3.2 | 0.86 | 39 | 0.44 |
@@ -867,7 +869,7 @@ gained against the choice not taken, and no more.
     race says where the kernel stands.
 - **The small cubes**, on 2026-12-22, the same way:
 
-  | Rows by columns by products summed | Strict | `Normal` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
+  | Rows by columns by products summed | Strict | `Medium` | `Higher` | ifx | ifx, to its library | oneMKL | BLIS | OpenBLAS |
   |---|---|---|---|---|---|---|---|---|
   | 3 by 3 by 3 | 0.91 | 0.85 | 0.88 | 1.4 | 3.8 | 3.5 | 120 | 0.97 |
   | 8 by 8 by 8 | 0.32 | 0.29 | 0.30 | 0.49 | 1.6 | 0.91 | 29 | 0.31 |
@@ -882,7 +884,7 @@ gained against the choice not taken, and no more.
 
   - **A product of 3 by 3** is ahead of what the reference compiler
     writes in line and of every library.
-  - **`Normal` from 8 to 64 a side** is between OpenBLAS's time and 1.4
+  - **`Medium` from 8 to 64 a side** is between OpenBLAS's time and 1.4
     times it, and level with oneMKL or ahead of it up to 32.
   - **`Higher` from 32 a side, and strict arithmetic throughout**, are
     further behind: `Higher`'s sums there are more than its parts in
@@ -891,11 +893,11 @@ gained against the choice not taken, and no more.
 - **Where the kernel is behind**, each booked in
   [`docs/planned/optimization.md`, *Measurements still to
   make*](../planned/optimization.md#measurements-still-to-make):
-  - **`Normal` from 12 to 64 a side**: up to 1.4 times OpenBLAS's
+  - **`Medium` from 12 to 64 a side**: up to 1.4 times OpenBLAS's
     time, and 1.5 at 100 by 100 by 10.
   - **`High` and `Higher` where a sum is more than their parts in
     turn**, and strict arithmetic on small cubes: 1.5 to 2 times
-    `Normal`'s time from 32 a side.
+    `Medium`'s time from 32 a side.
   - **A vector by a matrix under strict arithmetic**: three times the
     libraries' time.
   - **A vector by a matrix of many columns, fused**: a third behind at
@@ -989,12 +991,19 @@ of one machine.
 
 Of the arithmetic and its levels:
 
-- **The textbook's bits by default.** Strict arithmetic takes about
-  twice the time of the libraries of linear algebra from 33 a side,
-  which sum in any order and fuse.
+- **A loop a program wrote keeps its order, always.** Its sums gain
+  nothing from an order of the kernel's, and a single sum little from
+  vectors, which wait on its last addition. Relaxing the order is an
+  idea and no plan: `docs/planned/optimization.md`.
+- **`Basic` is one setting away and not where a kernel begins.** It
+  is the plain loop's result, and takes about twice the time of the
+  libraries of linear algebra from 33 a side, which sum in any order
+  and fuse; and it is slower than `Higher`, by a quarter where it was
+  measured. A product of the language's own is no longer the reference
+  compiler's bit for bit unless a program asks.
 - **`Higher` is the level nobody chose.** It takes 1.2 to 1.6 times
-  `Normal`'s time, most at 32 to 64 a side, for a ceiling of 19
-  roundings on a sum where `Normal` has 135:
+  `Medium`'s time, most at 32 to 64 a side, for a ceiling of 19
+  roundings on a sum where `Medium` has 135:
   [`fused-arithmetic.md`](fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum).
 - **A level is a floor, not an order.** A matrix by a vector takes its
   sums in lanes, nearer than each level asks and faster: so a level's
@@ -1008,14 +1017,14 @@ Of the arithmetic and its levels:
   would have had to change.
 - **`Highest` takes the sums of single precision in double.** It wants
   a workspace of 4 to 8 megabytes from 512 a side; and a matrix by one
-  vector takes 5 to 9 times `Normal`'s time, converting costing more
+  vector takes 5 to 9 times `Medium`'s time, converting costing more
   than its products.
 
 Of what is planned for a shape:
 
 - **One volume says where packing begins under fused arithmetic**, 176
   a side in vectors of 512 bits. `Higher`, whose tiles fall behind
-  packing sooner than `Normal`'s loops, loses a twentieth just below
+  packing sooner than `Medium`'s loops, loses a twentieth just below
   it; and a product of long sums would pack sooner than a cube of its
   volume.
 - **Sums of several blocks go by the plain loops in any product of

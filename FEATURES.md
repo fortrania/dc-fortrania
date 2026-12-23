@@ -610,12 +610,14 @@ what is planned of the kind is in [`PLANNED.md`](PLANNED.md).
 ## Optimization
 
 What of a program the runtime works out over many elements at once, and
-in which arithmetic. Strict arithmetic gives the textbook's bits, as the
-reference compiler without optimization does; fused arithmetic, which a
-process chooses by `FORTRANIA_EnableFusedArithmetic`, is Fortrania's
-choice of what is joined into one rounding and in what order, held to a
-level of nearness the program names; a level gives one result on every
-machine within one version. Both, the rule
+in which arithmetic. The code a program wrote keeps its order, always.
+What is handed to the kernel by name is taken at a level, which a
+process chooses by `FORTRANIA_KernelArithmeticAccuracy`: `Basic` gives
+the textbook's bits, as the reference compiler without optimization
+does; each level above it is fused arithmetic, Fortrania's choice of
+what is joined into one rounding and in what order, held to a level of
+nearness; a level gives one result on every machine within one
+version. Both, the rule
 between them, and what
 compilers were measured to do are in
 [`docs/planned/optimization.md`](docs/planned/optimization.md); what is
