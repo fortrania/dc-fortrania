@@ -176,6 +176,31 @@ runs on.
 - **What would settle it**: the plan's file built; then someone whose
   machine the model and the list of entries serve badly.
 
+## A mode that relaxes the order a program wrote
+
+Code as written keeps its order, always: it is what a translation is
+held to, and within it nothing is held back,
+[`docs/planned/optimization.md`, *Choosing the arithmetic, and what
+runs it*](docs/planned/optimization.md#choosing-the-arithmetic-and-what-runs-it).
+The idea is a mode a program asks for, in which that is given up as
+other compilers give it up unless told not to.
+
+- **What it would allow**: a product and a sum the program wrote joined
+  into one rounding; and a loop that sums, handed to the kernel, taken
+  in the order of the kernel's level and not the order written.
+- **The second would be a choice as a program runs**, with nothing
+  translated again: a loop handed to the kernel is a call, and which
+  order the call takes is the kernel's to be told. The first is written
+  into the code.
+- **What it would gain is a single sum.** A sum taken in the order
+  written waits on its own last addition, and no vector shortens it;
+  many sums at once, a product of matrices, gain without it.
+- **It would make of the translator one more compiler of its kind.**
+  What sets it apart is that it does not do this.
+- **What would settle it**: a program whose time is in single sums and
+  whose results are not held to a reference; and the loops handed to
+  the kernel, which are planned and not built.
+
 [*A kind is written as the type it names, before the names of the unit are gathered*]: docs/design/language-90.md#a-kind-is-written-as-the-type-it-names-before-the-names-of-the-unit-are-gathered
 [*An extended-precision variant*]: docs/planned/product.md#an-extended-precision-variant
 [*The routines of extended precision the largest library can call*]: docs/planned/product.md#the-routines-of-extended-precision-the-largest-library-can-call

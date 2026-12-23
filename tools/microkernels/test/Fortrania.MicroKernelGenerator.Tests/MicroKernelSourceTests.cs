@@ -1,4 +1,4 @@
-using Fortrania.Runtime;
+using Dracocephalum.Numerics.Kernels;
 using Shouldly;
 
 namespace Fortrania.MicroKernelGenerator.Tests;

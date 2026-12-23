@@ -12,7 +12,7 @@
          file, and not taken by a reference of the runtime's project, so that
          a generated file that does not compile never stops this tool from
          writing a new one. -->
-    <Compile Include="../../../../libraries/core/src/Fortrania.Runtime/MicroKernelShape.cs" Link="MicroKernelShape.cs" />
+    <Compile Include="../../../../libraries/numerics/src/Dracocephalum.Numerics/Kernels/MicroKernelShape.cs" Link="MicroKernelShape.cs" />
   </ItemGroup>
 
 </Project>

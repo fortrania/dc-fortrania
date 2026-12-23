@@ -9,6 +9,15 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 ## Decisions pending
 
+- [ ] **The runtime references the kernel's library by its project's
+      path**, `libraries/numerics`, across components, and carries its
+      assembly inside its own package: the temporary reference in
+      `Fortrania.Runtime.csproj`. Components reference each other as
+      packages. Close by: the library in a repository of its own,
+      `dc-numerics`, with a package the runtime references at a
+      version; then the reference by path, what puts the assembly in
+      the runtime's package, and the component here are removed. With
+      it go the tool that writes its micro-kernels and the benchmarks.
 - [ ] **The registry keeps a hundred ci versions, for now.** It kept
       twenty, and while the translator changes several times a day those
       lasted two days: the translated library pinned to one could no

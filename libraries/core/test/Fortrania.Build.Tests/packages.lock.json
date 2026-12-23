@@ -514,6 +514,9 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
+      "dracocephalum.numerics": {
+        "type": "Project"
+      },
       "fortrania": {
         "type": "Project"
       },
@@ -524,7 +527,10 @@
         }
       },
       "fortrania.runtime": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Dracocephalum.Numerics": "[0.1.0-dev, )"
+        }
       },
       "Microsoft.Extensions.Configuration.Binder": {
         "type": "CentralTransitive",

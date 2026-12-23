@@ -8,6 +8,30 @@
     <ImplicitUsings>disable</ImplicitUsings>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- The kernel's assembly goes out inside this package: it is no package of its own while it lives in this repository. -->
+    <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);IncludeNumericsInPackage</TargetsForTfmSpecificBuildOutput>
+    <!-- And so the package names no dependency for it. The runtime has no other: it takes nothing but the platform's own library. -->
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- With none named, the package has no group of dependencies for the framework its assemblies are of, which packing remarks on and nothing needs. -->
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- TEMPORARY: cross-component project reference. Components reference each
+         other as packages (agentics/rules/layout.md); this stands in until a
+         package feed exists. Listed in TODO.md. -->
+    <ProjectReference Include="../../../numerics/src/Dracocephalum.Numerics/Dracocephalum.Numerics.csproj" />
+  </ItemGroup>
+
+  <!-- By its place beside this project's own output, where a build puts what it references: nothing is resolved here, so that packing what is already built builds nothing. -->
+  <Target Name="IncludeNumericsInPackage">
+    <ItemGroup>
+      <BuildOutputInPackage Include="$(OutputPath)Dracocephalum.Numerics.dll" />
+      <BuildOutputInPackage Include="$(OutputPath)Dracocephalum.Numerics.xml" Condition="Exists('$(OutputPath)Dracocephalum.Numerics.xml')" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <!-- The benchmarks measure what only a context makes, a context's input and output and its memory, by themselves. -->
     <InternalsVisibleTo Include="Fortrania.Benchmarks" />

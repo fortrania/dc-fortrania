@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
+using Dracocephalum.Numerics;
 using Fortrania.Runtime;
 
 namespace Fortrania.Benchmarks;

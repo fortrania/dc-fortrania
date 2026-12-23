@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Dracocephalum.Numerics;
 
 namespace Fortrania.Runtime;
 
@@ -172,7 +173,7 @@ sealed class FortranContextOptions
     {
         /// <summary>
         /// Gets or sets how carefully the kernel takes its arithmetic for
-        /// this context: <see cref="Fortrania.Runtime.ArithmeticAccuracy.Basic"/>
+        /// this context: <see cref="Dracocephalum.Numerics.ArithmeticAccuracy.Basic"/>
         /// for the plain loop's result to the bit, and each level above
         /// it for a nearer one in an order of the kernel's. Unset, the
         /// process's level, and where that is unset too the kernel's own.

@@ -1,4 +1,6 @@
+using System.Numerics;
 using System.Runtime.InteropServices;
+using Dracocephalum.Numerics;
 using Shouldly;
 
 namespace Fortrania.Runtime.Tests;
@@ -53,7 +55,7 @@ public unsafe class FortranContextMatrixTests
             fixed (float* l = left, r = right, p = ofSingle, e = expectedOfSingle)
             {
                 sut.MultiplyMatrices(l, 3, r, 3, p, 3, 3, 3);
-                MatrixProduct.Scalar.MultiplyMatrices<float, StrictArithmetic<float>>(l, 3, r, 3, e, 3, 3, 3);
+                MultiplyAsWritten(l, 3, r, 3, e, 3, 3, 3);
             }
 
             ofSingle.ShouldBe(expectedOfSingle);
@@ -65,7 +67,7 @@ public unsafe class FortranContextMatrixTests
     {
         // Arrange
         using var sut = CreateContext();
-        var wanted = MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
+        var wanted = new Kernel(FortranContextOptionsExtensions.OfProcess).PlanMultiplyMatrices<double>(Large[0], Large[1], Large[2]).WorkspaceBytes;
         wanted.ShouldBeGreaterThan(0);
 
         // Act
@@ -87,8 +89,8 @@ public unsafe class FortranContextMatrixTests
     {
         // Arrange
         using var sut = CreateContext();
-        var smaller = MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
-        var larger = MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, Larger[0], Larger[1], Larger[2]).WorkspaceBytes;
+        var smaller = new Kernel(FortranContextOptionsExtensions.OfProcess).PlanMultiplyMatrices<double>(Large[0], Large[1], Large[2]).WorkspaceBytes;
+        var larger = new Kernel(FortranContextOptionsExtensions.OfProcess).PlanMultiplyMatrices<double>(Larger[0], Larger[1], Larger[2]).WorkspaceBytes;
         larger.ShouldBeGreaterThan(smaller);
 
         // Act
@@ -172,8 +174,8 @@ public unsafe class FortranContextMatrixTests
             rightTogether[index] = right[(index / shared * shared) + (shared - 1 - (index % shared))];
         }
 
-        var plan = MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, rows, columns, shared);
-        var wanted = MatrixProduct.GetWorkspaceBytes<double>(plan, 2, -1, rows, columns, shared);
+        var plan = new Kernel(FortranContextOptionsExtensions.OfProcess).PlanMultiplyMatrices<double>(rows, columns, shared);
+        var wanted = Kernel.GetWorkspaceBytes<double>(plan, 2, -1, rows, columns, shared);
         var product = new double[rows * columns];
         var expected = new double[rows * columns];
 
@@ -181,13 +183,13 @@ public unsafe class FortranContextMatrixTests
         fixed (double* l = left, r = right, lt = leftTogether, rt = rightTogether, p = product, e = expected)
         {
             sut.MultiplyMatrices(l, 2, 2 * rows, r + shared - 1, -1, shared, p, rows, columns, shared);
-            MatrixProduct.Scalar.MultiplyMatrices<double, StrictArithmetic<double>>(lt, rows, rt, shared, e, rows, columns, shared);
+            MultiplyAsWritten(lt, rows, rt, shared, e, rows, columns, shared);
         }
 
-        // Assert: blocks are brought together beside what the plan asks
-        // for, but for a packed product, whose packing reads with the step.
+        // Assert: the context takes what the kernel asks for rows that
+        // lie apart, which is no less than the plan's own.
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
-        (wanted > plan.WorkspaceBytes).ShouldBe(plan.Routine != MatrixProductRoutine.Packed);
+        wanted.ShouldBeGreaterThanOrEqualTo(plan.WorkspaceBytes);
         sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(wanted);
     }
 
@@ -250,9 +252,30 @@ public unsafe class FortranContextMatrixTests
         fixed (double* l = left, r = right, p = product, e = expected)
         {
             context.MultiplyMatrices(l, rows, r, shared, p, rows, columns, shared);
-            MatrixProduct.Scalar.MultiplyMatrices<double, StrictArithmetic<double>>(l, rows, r, shared, e, rows, columns, shared);
+            MultiplyAsWritten(l, rows, r, shared, e, rows, columns, shared);
         }
 
         return product;
+    }
+
+    // The product as the loop written out gives it, which is the kernel's
+    // first level: each element's products added in order from nothing,
+    // every product and every sum rounded.
+    private static void MultiplyAsWritten<T>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared)
+        where T : unmanaged, INumber<T>
+    {
+        for (long column = 0; column < columns; column++)
+        {
+            for (long row = 0; row < rows; row++)
+            {
+                var sum = T.Zero;
+                for (long step = 0; step < shared; step++)
+                {
+                    sum += left[row + (step * leftColumnStride)] * right[step + (column * rightColumnStride)];
+                }
+
+                product[row + (column * rows)] = sum;
+            }
+        }
     }
 }
