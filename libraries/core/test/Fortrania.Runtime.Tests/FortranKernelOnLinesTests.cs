@@ -51,9 +51,11 @@ public unsafe class FortranKernelOnLinesTests
             var singles = Multiply<float>(settings with { MaxVectorBitWidth = bits }, rows, columns, shared, offset, between, out var expectedSingles, out _);
 
             // Assert: the shapes are read where they lie, and so copied
-            // here, but the largest in fused arithmetic, which packs it
-            // and so copies it whatever is done.
-            hasCopy.ShouldBe(rows < 150 || arithmetic == "strict");
+            // here, but the largest in fused arithmetic in vectors
+            // narrower than 512 bits, which packs it and so copies it
+            // whatever is done; in vectors of 512 it packs from 176 a side.
+            var isWide = FortranKernelVectors.ChooseKind<double>(bits) == MicroKernelShape.VectorKind.Bits512;
+            hasCopy.ShouldBe(rows < 150 || arithmetic == "strict" || isWide);
             MemoryMarshal.AsBytes(doubles.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedDoubles.AsSpan())).ShouldBeTrue();
             MemoryMarshal.AsBytes(singles.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expectedSingles.AsSpan())).ShouldBeTrue();
         }

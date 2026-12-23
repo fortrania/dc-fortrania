@@ -365,6 +365,35 @@ public unsafe class FortranKernelOrderedTests
     }
 
     [Theory]
+    [InlineData(512, 127, false)]
+    [InlineData(512, 128, false)]
+    [InlineData(512, 175, false)]
+    [InlineData(512, 176, true)]
+    [InlineData(256, 127, false)]
+    [InlineData(256, 128, true)]
+    [InlineData(128, 127, false)]
+    [InlineData(128, 128, true)]
+    public void PlanOrdered_ShouldPackFromTheVolumeOfItsVectors(int most, long side, bool expected)
+    {
+        // Arrange: a level whose order the loops take, and one they do not.
+        if (!FortranKernelVectors.HasAny<double>(most) || (int)FortranKernelVectors.ChooseKind<double>(most) != most)
+        {
+            return;
+        }
+
+        foreach (var level in (FusedArithmeticAccuracy[])[FusedArithmeticAccuracy.Normal, FusedArithmeticAccuracy.Higher])
+        {
+            var order = SummationOrder.Choose(level, side, side, (int)side);
+
+            // Act
+            var plan = FortranKernel.Simd.PlanOrdered<double>(side, side, side, order, most);
+
+            // Assert
+            (plan.Routine == MatrixProductRoutine.OrderedPacked).ShouldBe(expected, $"{level} at {side} a side in vectors of {most} bits");
+        }
+    }
+
+    [Theory]
     [InlineData(512, 4, 256)]
     [InlineData(512, 2, 128)]
     [InlineData(256, 2, 128)]

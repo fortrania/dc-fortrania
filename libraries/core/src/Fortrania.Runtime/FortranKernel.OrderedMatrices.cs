@@ -35,9 +35,18 @@ internal static unsafe partial class FortranKernel
         private const int CacheLine = 64;
 
         // How many products a product of matrices takes before packing pays
-        // for itself where sums follow an order; below it, small tiles read
-        // the matrices where they lie.
-        private const long OrderedPackingVolume = 128L * 128 * 128;
+        // for itself where sums follow an order; below it, the plain loops
+        // or small tiles read the matrices where they lie. In vectors of
+        // 512 bits, 176 a side: the 128 found for the tiles stood when
+        // the loops took the sizes below it and a first matrix was copied
+        // onto the cache's lines, and packing then took a fifth to a
+        // quarter longer than the loops from 130 to 160 a side, and a
+        // tenth longer than the tiles. Past 176 the tiles fall behind
+        // packing, by a tenth at 188, and the loops are level with it to
+        // 216. Narrower vectors keep what was found for them, not
+        // measured again.
+        private const long OrderedPackingVolumeWide = 176L * 176 * 176;
+        private const long OrderedPackingVolumeNarrower = 128L * 128 * 128;
 
         // How many products a product of matrices takes at most to be taken
         // by plain loops, where its order allows: below it the tiles cost
@@ -212,12 +221,13 @@ internal static unsafe partial class FortranKernel
             // tiles up to where packing begins: seven tenths of their
             // time at 32 a side, 0.85 at 64, and a few hundredths under
             // theirs at 96 and at 128.
-            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < OrderedPackingVolume && isForLoops)
+            var packingVolume = vectors == MicroKernelShape.VectorKind.Bits512 ? OrderedPackingVolumeWide : OrderedPackingVolumeNarrower;
+            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < packingVolume && isForLoops)
             {
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
             }
 
-            return rows * columns * shared >= OrderedPackingVolume
+            return rows * columns * shared >= packingVolume
                 ? new(MatrixProductRoutine.OrderedPacked, order, vectors, GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, vectors))
                 : new(MatrixProductRoutine.OrderedInPlace, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
         }
