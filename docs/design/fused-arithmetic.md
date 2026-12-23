@@ -267,6 +267,12 @@ Every level but `Highest` asks it from eight blocks on, 2,048 products:
   the micro-kernels would once; it costs a tenth to a sixth of a long
   product's time, which is what compensating within them cost when it
   was tried, so it stays, every path serving unchanged.
+- **Each block is planned in the vectors the whole was planned with**,
+  and no wider. A plan says its vectors, and its workspace is what a
+  block of those wants; a block planned afresh for the widest vectors
+  the process has, where a context had asked for narrower, was a packed
+  product of another tile and wrote past the workspace. A test takes a
+  long sum at each width with a guard after its workspace.
 - **The workspace grows by two matrices of the product's size**, the
   block's sums and the errors, which the plan asks for and the context
   brings.

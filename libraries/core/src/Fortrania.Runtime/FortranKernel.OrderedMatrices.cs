@@ -87,19 +87,20 @@ internal static unsafe partial class FortranKernel
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
-        /// <param name="workspace">Memory of as many bytes as <see cref="PlanOrdered{T}"/> asks for these sizes and this order, on a line of the cache; nothing where it asks for none.</param>
-        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, byte* workspace)
+        /// <param name="maxVectorBitWidth">The most bits a vector may have: what the workspace was sized by, since a plan of wider vectors may want more of it.</param>
+        /// <param name="workspace">Memory of as many bytes as <see cref="PlanOrdered{T}"/> asks for these sizes, this order and these vectors, on a line of the cache; nothing where it asks for none.</param>
+        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, int maxVectorBitWidth, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var plan = PlanOrdered<T>(rows, columns, shared, order, FortranKernelVectors.MaxBitWidth);
+            var plan = PlanOrdered<T>(rows, columns, shared, order, maxVectorBitWidth);
             if (plan.Routine == MatrixProductRoutine.Dot2)
             {
                 MultiplyDot2<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedCompensated)
             {
-                MultiplyOrderedCompensated<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, workspace);
+                MultiplyOrderedCompensated<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, workspace);
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedStriped)
             {
@@ -316,7 +317,7 @@ internal static unsafe partial class FortranKernel
         /// so twice: simpler by far, every path serving unchanged, and to
         /// be moved there if the cost, measured, asks for it.
         /// </remarks>
-        internal static void MultiplyOrderedCompensated<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, byte* workspace)
+        internal static void MultiplyOrderedCompensated<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
@@ -336,7 +337,11 @@ internal static unsafe partial class FortranKernel
                 // The first block's sums are the product so far, with no
                 // error; each later block's are taken apart and added.
                 var depth = Math.Min(order.BlockDepth, shared - first);
-                MultiplyMatrices<T, TArithmetic>(left + (first * leftColumnStride), leftColumnStride, right + first, rightColumnStride, first == 0 ? product : sums, rows, columns, depth, plain, ofBlocks);
+
+                // In the vectors the plan was made with and no wider: the
+                // workspace is what a block of those wants, and a block
+                // planned for the widest the process has wrote past it.
+                MultiplyMatrices<T, TArithmetic>(left + (first * leftColumnStride), leftColumnStride, right + first, rightColumnStride, first == 0 ? product : sums, rows, columns, depth, plain, (int)vectors, ofBlocks);
                 if (first == 0)
                 {
                     NativeMemory.Clear(errors, (nuint)(count * sizeof(T)));
