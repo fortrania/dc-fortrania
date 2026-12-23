@@ -4,6 +4,8 @@
 #nullable enable
 
 using System.Numerics;
+using Dracocephalum.Numerics;
+using Dracocephalum.Numerics.Kernels;
 
 namespace Fortrania.Runtime;
 

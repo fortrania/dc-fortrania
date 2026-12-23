@@ -2,8 +2,8 @@
 // into its tree. Run by hand from the repository's root when the shapes or
 // the way a micro-kernel is written change; the tests hold the files in
 // the tree to what this writes.
+using Dracocephalum.Numerics.Kernels;
 using Fortrania.MicroKernelGenerator;
-using Fortrania.Runtime;
 
 if (args.Length != 0 || !File.Exists(MicroKernelSource.GeneratedFile))
 {

@@ -405,6 +405,9 @@ public sealed class BuildTargetsTests : IDisposable
         }
 
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Fortrania.Runtime.dll"), Path.Combine(lib, "Fortrania.Runtime.dll"));
+
+        // And the kernel's assembly beside it, as the runtime's package carries it.
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Dracocephalum.Numerics.dll"), Path.Combine(lib, "Dracocephalum.Numerics.dll"));
         Directory.CreateDirectory(Path.Combine(_root, "package/build"));
         foreach (var name in new[] { "Fortrania.Build.props", "Fortrania.Build.targets" })
         {

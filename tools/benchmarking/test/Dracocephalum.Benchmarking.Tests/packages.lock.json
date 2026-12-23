@@ -517,8 +517,14 @@
       "benchmark": {
         "type": "Project"
       },
-      "fortrania.runtime": {
+      "dracocephalum.numerics": {
         "type": "Project"
+      },
+      "fortrania.runtime": {
+        "type": "Project",
+        "dependencies": {
+          "Dracocephalum.Numerics": "[0.1.0-dev, )"
+        }
       },
       "matmul-kernel": {
         "type": "Project",

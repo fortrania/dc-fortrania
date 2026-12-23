@@ -12,10 +12,13 @@ kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
 ## The kernel's routines give the textbook's bits at their first level, as fast as that allows
 
-The kernel is `MatrixProduct`, internal to the runtime: the routines that
-work over many elements at once, behind `Fortran`, the runtime's core,
-which is what generated code calls. Not a kernel of SPICE's, which is a
-file of data. At their first level, `Basic`, its routines take strict
+The kernel is a library of its own, `Dracocephalum.Numerics`, in
+[`libraries/numerics`](../../libraries/numerics/README.md): the routines
+that work over many elements at once, entered by its class `Kernel`,
+which a context of the runtime holds and generated code reaches through
+`Fortran`, the runtime's core. Its routines of the product of matrices
+are `MatrixProduct`. Not a kernel of SPICE's, which is a file of data.
+At their first level, `Basic`, its routines take strict
 arithmetic: every operation rounded where the program writes it, and
 every sum taken from nothing in the definition's order. The levels
 above it take fused arithmetic, below. So under
@@ -716,8 +719,12 @@ plain loops and the tiles of both kinds of arithmetic.
     is said outside the program is read on the runtime's side,
     `FortranContextOptionsExtensions`, which makes the kernel's settings
     of a context's options and the process's; the kernel's files
-    name nothing of the runtime. It is the line the kernel is to be
-    taken out along, into a library of its own.
+    name nothing of the runtime. It is the line the kernel was taken
+    out along, into a library of its own, which knows nothing of
+    Fortran. The runtime references it and names three of its types:
+    `Kernel`, `KernelOptions` and a plan. Its assembly goes out inside
+    the runtime's package until it has a repository and a package of
+    its own.
   - **The kernel is entered by one class, `Kernel`**, made of its
     `KernelOptions`: the level of its arithmetic, and the most bits a
     vector may have. It gives plans, and what plans give;
@@ -725,9 +732,9 @@ plain loops and the tiles of both kinds of arithmetic.
     as it is made. A context holds one. Beside it the runtime's own
     files name the options and a plan, and nothing else of the kernel,
     whose types no longer bear the language's name.
-  - **Whether arithmetic is fused stays the process's**: generated
-    code has that choice written into it, and a context cannot split
-    it.
+  - **The level is a context's to say, and nothing of it is the
+    process's alone**: no code the translator writes holds a choice
+    of arithmetic, so two contexts of one process may take two levels.
   - **Tested**: what the options give and leave to the process; that
     each level plans its order, a cap below any vector the scalar
     backend, and a cap of 128, 256 or 511 bits no wider vector; that a

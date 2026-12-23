@@ -20,7 +20,7 @@ shapes and the leftovers of each. So they are written from a model:
 `MicroKernelShape` in the runtime lists the tiles, and this tool writes
 each tile, the three that take what it leaves, and the routines that
 choose among them, as C#, into
-`libraries/core/src/Fortrania.Runtime/MatrixProduct.MicroKernels.g.cs`;
+`libraries/numerics/src/Dracocephalum.Numerics/Kernels/MatrixProduct.MicroKernels.g.cs`;
 and, from its other lists, the micro-kernels that take a sum in an
 order, into `MatrixProduct.OrderedMicroKernels.g.cs` beside it, those
 that read one vector of rows under a mask among them.

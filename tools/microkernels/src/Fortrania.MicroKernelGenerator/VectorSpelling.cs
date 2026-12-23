@@ -1,5 +1,5 @@
 using System.Globalization;
-using Fortrania.Runtime;
+using Dracocephalum.Numerics.Kernels;
 
 namespace Fortrania.MicroKernelGenerator;
 

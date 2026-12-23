@@ -4,6 +4,7 @@
 #nullable enable
 
 using System;
+using Dracocephalum.Numerics.Kernels;
 
 namespace Fortrania.Runtime;
 
