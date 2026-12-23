@@ -31,7 +31,11 @@ internal readonly unsafe struct KernelVector256<T> : IKernelVector<Vector256<T>,
     public static int Count => Vector256<T>.Count;
 
     /// <inheritdoc/>
-    public static bool HasMasks => (Avx.IsSupported && (typeof(T) == typeof(double) || typeof(T) == typeof(float))) || (Avx2.IsSupported && (typeof(T) == typeof(long) || typeof(T) == typeof(int)));
+    public static bool HasMasks
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => (Avx.IsSupported && (typeof(T) == typeof(double) || typeof(T) == typeof(float))) || (Avx2.IsSupported && (typeof(T) == typeof(long) || typeof(T) == typeof(int)));
+    }
 
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
