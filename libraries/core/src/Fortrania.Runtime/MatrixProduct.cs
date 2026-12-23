@@ -33,7 +33,7 @@ namespace Fortrania.Runtime;
 /// the rule between them. A routine takes addresses and lengths, holds
 /// nothing, and knows no context.
 /// </remarks>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <summary>Plans a product of two matrices from its sizes: the arithmetic the process chose, the backend the platform has, the routine, and the workspace it wants.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>

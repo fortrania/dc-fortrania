@@ -78,8 +78,8 @@ public unsafe class FortranKernelOnLinesTests
         var hasLineWideVectors = KernelVectors.ChooseKind<double>(int.MaxValue) == MicroKernelShape.VectorKind.Bits512;
 
         // Act
-        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, rows, columns, shared);
-        var narrower = MatrixProductKernel.PlanMultiplyMatrices<double>(settings with { MaxVectorBitWidth = 256 }, rows, columns, shared);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, rows, columns, shared);
+        var narrower = MatrixProduct.PlanMultiplyMatrices<double>(settings with { MaxVectorBitWidth = 256 }, rows, columns, shared);
 
         // Assert: and only for vectors that are a line of the cache each.
         plan.Routine.ShouldBeOneOf(MatrixProductRoutine.Small, MatrixProductRoutine.Tiled, MatrixProductRoutine.OrderedSmall, MatrixProductRoutine.OrderedInPlace);
@@ -102,7 +102,7 @@ public unsafe class FortranKernelOnLinesTests
         // A copy is planned for vectors of 512 bits alone, which not
         // every machine has: here it is asked of every product read
         // where it lies, so that it is tested whatever the machine.
-        var plan = MatrixProductKernel.PlanMultiplyMatrices<T>(settings, rows, columns, shared);
+        var plan = MatrixProduct.PlanMultiplyMatrices<T>(settings, rows, columns, shared);
         hasCopy = plan.Routine is MatrixProductRoutine.Small or MatrixProductRoutine.Tiled or MatrixProductRoutine.OrderedSmall or MatrixProductRoutine.OrderedInPlace;
         if (hasCopy)
         {
@@ -137,14 +137,14 @@ public unsafe class FortranKernelOnLinesTests
         new Span<byte>(workspace, (int)bytes).Fill(0xFF);
         fixed (T* r = right, p = product, e = expected, t = together)
         {
-            MatrixProductKernel.MultiplyMatrices(plan, left, stride, r, shared, p, rows, columns, shared, workspace);
+            MatrixProduct.MultiplyMatrices(plan, left, stride, r, shared, p, rows, columns, shared, workspace);
             if (settings.IsFused)
             {
-                MatrixProductKernel.Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared, plan.Order);
+                MatrixProduct.Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared, plan.Order);
             }
             else
             {
-                MatrixProductKernel.Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared);
+                MatrixProduct.Scalar.MultiplyMatrices<T, StrictArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared);
             }
         }
 

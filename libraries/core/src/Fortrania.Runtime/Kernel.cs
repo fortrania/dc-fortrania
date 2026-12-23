@@ -53,7 +53,7 @@ internal sealed unsafe class Kernel
     /// <returns>The plan, which <see cref="MultiplyMatrices{T}(MatrixProductPlan, T*, long, T*, long, T*, long, long, long, byte*)"/> carries out.</returns>
     public MatrixProductPlan PlanMultiplyMatrices<T>(long rows, long columns, long shared)
         where T : unmanaged, INumber<T> =>
-        MatrixProductKernel.PlanMultiplyMatrices<T>(Options, rows, columns, shared);
+        MatrixProduct.PlanMultiplyMatrices<T>(Options, rows, columns, shared);
 
     /// <summary>Gives how many bytes of workspace a plan wants for a product whose matrices' rows may lie apart.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
@@ -66,7 +66,7 @@ internal sealed unsafe class Kernel
     /// <returns>The bytes; the plan's own where every row lies beside the next.</returns>
     public static long GetWorkspaceBytes<T>(MatrixProductPlan plan, long leftRowStride, long rightRowStride, long rows, long columns, long shared)
         where T : unmanaged, INumber<T> =>
-        MatrixProductKernel.GetWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared);
+        MatrixProduct.GetWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared);
 
     /// <summary>Gives the product of two matrices as planned, each matrix's rows lying one after another.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
@@ -83,7 +83,7 @@ internal sealed unsafe class Kernel
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void MultiplyMatrices<T>(MatrixProductPlan plan, T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, byte* workspace)
         where T : unmanaged, INumber<T> =>
-        MatrixProductKernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, workspace);
+        MatrixProduct.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, workspace);
 
     /// <summary>Gives the product of two matrices as planned, where the rows of either may lie apart, or backwards.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
@@ -102,5 +102,5 @@ internal sealed unsafe class Kernel
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void MultiplyMatrices<T>(MatrixProductPlan plan, T* left, long leftRowStride, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long rows, long columns, long shared, byte* workspace)
         where T : unmanaged, INumber<T> =>
-        MatrixProductKernel.MultiplyMatrices(plan, left, leftRowStride, leftColumnStride, right, rightRowStride, rightColumnStride, product, rows, columns, shared, workspace);
+        MatrixProduct.MultiplyMatrices(plan, left, leftRowStride, leftColumnStride, right, rightRowStride, rightColumnStride, product, rows, columns, shared, workspace);
 }

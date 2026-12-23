@@ -15,7 +15,7 @@ using System.Runtime.Intrinsics;
 
 namespace Fortrania.Runtime;
 
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     internal static partial class Simd
     {

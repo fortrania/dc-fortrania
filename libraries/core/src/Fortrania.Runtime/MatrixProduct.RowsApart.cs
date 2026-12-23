@@ -26,7 +26,7 @@ namespace Fortrania.Runtime;
 /// from the whole product and its routine run block after block, never
 /// planned again for a block, since an order goes by the whole shape.
 /// </remarks>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     // How many bytes of a matrix are brought together at a time: what
     // lies in the processor's second cache with room to spare. A column

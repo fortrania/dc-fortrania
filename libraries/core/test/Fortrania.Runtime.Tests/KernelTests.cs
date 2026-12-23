@@ -58,7 +58,7 @@ public unsafe class KernelTests
         var plan = new Kernel(options).PlanMultiplyMatrices<double>(rows, columns, shared);
 
         // Assert
-        plan.ShouldBe(MatrixProductKernel.PlanMultiplyMatrices<double>(options, rows, columns, shared));
+        plan.ShouldBe(MatrixProduct.PlanMultiplyMatrices<double>(options, rows, columns, shared));
     }
 
     [Theory]
@@ -125,7 +125,7 @@ public unsafe class KernelTests
                 }
             }
 
-            MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(t, Rows, b, Shared, e, Rows, Columns, Shared, plan.Order);
+            MatrixProduct.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(t, Rows, b, Shared, e, Rows, Columns, Shared, plan.Order);
         }
 
         NativeMemory.AlignedFree(workspace);

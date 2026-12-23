@@ -14,7 +14,7 @@ namespace Fortrania.Runtime;
 /// <content>
 /// <c>MATMUL</c>: the product of two matrices, on each backend.
 /// </content>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     // The part of the shared dimension a block of the SIMD backend takes:
     // what of each matrix stays in the processor's caches while the tiles

@@ -239,9 +239,9 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, s = strict, f = fused, g = fusedScalar)
         {
-            MatrixProductKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, FortranContextOptionsExtensions.MaxVectorBitWidth, null);
-            MatrixProductKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, FortranContextOptionsExtensions.MaxVectorBitWidth, null);
-            MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, g, Rows, 1, 2);
+            MatrixProduct.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, FortranContextOptionsExtensions.MaxVectorBitWidth, null);
+            MatrixProduct.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, FortranContextOptionsExtensions.MaxVectorBitWidth, null);
+            MatrixProduct.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, g, Rows, 1, 2);
         }
 
         // Assert
@@ -307,7 +307,7 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            MatrixProductKernel.MultiplyMatrices(MatrixProductKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, 2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
+            MatrixProduct.MultiplyMatrices(MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, 2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
         }
 
         // Assert
@@ -348,7 +348,7 @@ public unsafe class FortranKernelTests
 
         // The workspace the packed routines want, the caller's to bring;
         // filled with what no product holds, since they keep nothing of it.
-        var bytes = Math.Max(MatrixProductKernel.Simd.PlanStrict<T>(rows, columns, shared, FortranContextOptionsExtensions.MaxVectorBitWidth).WorkspaceBytes, MatrixProductKernel.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
+        var bytes = Math.Max(MatrixProduct.Simd.PlanStrict<T>(rows, columns, shared, FortranContextOptionsExtensions.MaxVectorBitWidth).WorkspaceBytes, MatrixProduct.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         new Span<byte>(workspace, (int)bytes).Fill(0xA5);
         var product = new T[Math.Max(1, rows * columns)];
@@ -358,35 +358,35 @@ public unsafe class FortranKernelTests
             switch (path)
             {
                 case "entry":
-                    MatrixProductKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, FortranContextOptionsExtensions.MaxVectorBitWidth, workspace);
+                    MatrixProduct.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, FortranContextOptionsExtensions.MaxVectorBitWidth, workspace);
                     break;
                 case "small-512" or "small-256" or "small-128":
                     // One sum from end to end, the order nobody set, is the textbook's.
-                    MatrixProductKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["small-".Length..]), false);
+                    MatrixProduct.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["small-".Length..]), false);
                     break;
                 case "wide-512" or "wide-256" or "wide-128":
                     // The same with eight sums under way, whatever
                     // registers the processor has.
-                    MatrixProductKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["wide-".Length..]), true);
+                    MatrixProduct.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, default, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["wide-".Length..]), true);
                     break;
                 case "tiled-512" or "tiled-256":
-                    MatrixProductKernel.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "tiled-512" ? MicroKernelShape.VectorKind.Bits512 : MicroKernelShape.VectorKind.Bits256);
+                    MatrixProduct.Simd.MultiplyTiled<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, path == "tiled-512" ? MicroKernelShape.VectorKind.Bits512 : MicroKernelShape.VectorKind.Bits256);
                     break;
                 case "column-512" or "column-256" or "column-128":
-                    MatrixProductKernel.Simd.MultiplyColumnByRow<T, TArithmetic>(l, r, rightColumnStride, p, rows, columns, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["column-".Length..]));
+                    MatrixProduct.Simd.MultiplyColumnByRow<T, TArithmetic>(l, r, rightColumnStride, p, rows, columns, Enum.Parse<MicroKernelShape.VectorKind>("Bits" + path["column-".Length..]));
                     break;
                 case "row":
-                    MatrixProductKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, Math.Max(shared, 1));
+                    MatrixProduct.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, Math.Max(shared, 1));
                     break;
                 case "packed-512":
-                    MatrixProductKernel.Simd.MultiplyPacked<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
+                    MatrixProduct.Simd.MultiplyPacked<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, MicroKernelShape.VectorKind.Bits512, workspace);
                     break;
                 default:
-                    MatrixProductKernel.Simd.MultiplyPacked<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, path == "packed-256" ? MicroKernelShape.VectorKind.Bits256 : MicroKernelShape.VectorKind.Bits128, workspace);
+                    MatrixProduct.Simd.MultiplyPacked<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, path == "packed-256" ? MicroKernelShape.VectorKind.Bits256 : MicroKernelShape.VectorKind.Bits128, workspace);
                     break;
             }
 
-            MatrixProductKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
+            MatrixProduct.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared);
         }
 
         NativeMemory.AlignedFree(workspace);

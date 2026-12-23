@@ -15,7 +15,7 @@ namespace Fortrania.Runtime;
 /// <c>MATMUL</c> of thin products: a column by a row, one column in plain
 /// loops, and one row with each sum's parts in turn.
 /// </content>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <content>
     /// The loops of the thin products.

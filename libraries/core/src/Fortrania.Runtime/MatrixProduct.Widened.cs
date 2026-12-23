@@ -19,7 +19,7 @@ namespace Fortrania.Runtime;
 /// result, so it came nearer than keeping every rounding error in
 /// singles did, and sooner.
 /// </content>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     // The elements of a block of either matrix as doubles, two megabytes: the product is
     // taken a block of the first matrix's rows by a block of the second's

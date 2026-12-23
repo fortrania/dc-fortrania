@@ -17,7 +17,7 @@ namespace Fortrania.Runtime;
 /// <c>MATMUL</c> with each element's sum taken in a
 /// <see cref="SummationOrder"/>, on each backend.
 /// </content>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <content>
     /// <c>MATMUL</c> in an order: packed, and taken by the micro-kernels

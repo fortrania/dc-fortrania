@@ -44,7 +44,7 @@ public class FortranKernelSettingsTests
         var settings = new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
 
         // Act
-        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, 60, 50, 100);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 60, 50, 100);
 
         // Assert: the order is the level's on every processor; the
         // routine goes by the processor's registers too, where the order
@@ -62,7 +62,7 @@ public class FortranKernelSettingsTests
         var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Higher, 127);
 
         // Act
-        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
 
         // Assert
         plan.Routine.ShouldBe(Enum.Parse<MatrixProductRoutine>(routine));
@@ -80,7 +80,7 @@ public class FortranKernelSettingsTests
         var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, bits);
 
         // Act
-        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
 
         // Assert: whichever the processor has, and none past the cap.
         if (KernelVectors.HasAny<double>(bits))

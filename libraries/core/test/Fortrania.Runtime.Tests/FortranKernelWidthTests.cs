@@ -25,7 +25,7 @@ public unsafe class FortranKernelWidthTests
         const int Shared = 2048;
         const int Guard = 4096;
         var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, most);
-        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, Rows, Columns, Shared);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, Rows, Columns, Shared);
         var random = new Random(7);
         var left = new double[Rows * Shared];
         var right = new double[Shared * Columns];
@@ -48,8 +48,8 @@ public unsafe class FortranKernelWidthTests
         // Act
         fixed (double* l = left, r = right, p = product, e = expected)
         {
-            MatrixProductKernel.MultiplyMatrices(plan, l, Rows, r, Shared, p, Rows, Columns, Shared, workspace);
-            MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, Shared, e, Rows, Columns, Shared, plan.Order);
+            MatrixProduct.MultiplyMatrices(plan, l, Rows, r, Shared, p, Rows, Columns, Shared, workspace);
+            MatrixProduct.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, Shared, e, Rows, Columns, Shared, plan.Order);
         }
 
         var isGuardWhole = new Span<byte>(workspace + bytes, Guard).IndexOfAnyExcept((byte)0xA5) < 0;

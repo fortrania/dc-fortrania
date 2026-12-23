@@ -21,7 +21,7 @@ namespace Fortrania.MicroKernelGenerator;
 internal static class OrderedMicroKernelSource
 {
     /// <summary>The file the micro-kernels are written to, from the repository's root.</summary>
-    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/MatrixProductKernel.OrderedMicroKernels.g.cs";
+    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/MatrixProduct.OrderedMicroKernels.g.cs";
 
     /// <summary>The command that writes the files again, as their headings say.</summary>
     internal const string Command = "dotnet run --project tools/microkernels/src/Fortrania.MicroKernelGenerator";
@@ -68,7 +68,7 @@ internal static class OrderedMicroKernelSource
         Line();
         Line("namespace Fortrania.Runtime;");
         Line();
-        Line("internal static unsafe partial class MatrixProductKernel");
+        Line("internal static unsafe partial class MatrixProduct");
         Line("{");
         Line("    internal static partial class Simd");
         Line("    {");

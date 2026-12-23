@@ -16,7 +16,7 @@ namespace Fortrania.Runtime;
 /// error kept and added at the end: Ogita, Rump and Oishi's Dot2, the
 /// order of <see cref="SummationKind.Compensated"/>, on each backend.
 /// </content>
-internal static unsafe partial class MatrixProductKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <content>
     /// Dot2 a vector of rows at a time.

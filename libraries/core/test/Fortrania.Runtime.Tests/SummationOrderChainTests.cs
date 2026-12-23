@@ -121,7 +121,7 @@ public unsafe class SummationOrderChainTests
                     // Act: the definition of the order, which every routine of the kernel gives the bits of.
                     fixed (double* l = left, r = right, p = product)
                     {
-                        MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, rows, r, length, p, rows, columns, length, order);
+                        MatrixProduct.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, rows, r, length, p, rows, columns, length, order);
                     }
 
                     // Assert: the chain's rounding errors, each of half a unit of a
