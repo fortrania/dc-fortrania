@@ -65,7 +65,7 @@ public unsafe class FortranContextMatrixTests
     {
         // Arrange
         using var sut = CreateContext();
-        var wanted = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
+        var wanted = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
         wanted.ShouldBeGreaterThan(0);
 
         // Act
@@ -87,8 +87,8 @@ public unsafe class FortranContextMatrixTests
     {
         // Arrange
         using var sut = CreateContext();
-        var smaller = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
-        var larger = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, Larger[0], Larger[1], Larger[2]).WorkspaceBytes;
+        var smaller = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, Large[0], Large[1], Large[2]).WorkspaceBytes;
+        var larger = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, Larger[0], Larger[1], Larger[2]).WorkspaceBytes;
         larger.ShouldBeGreaterThan(smaller);
 
         // Act
@@ -172,7 +172,7 @@ public unsafe class FortranContextMatrixTests
             rightTogether[index] = right[(index / shared * shared) + (shared - 1 - (index % shared))];
         }
 
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, rows, columns, shared);
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, rows, columns, shared);
         var wanted = FortranKernel.GetWorkspaceBytes<double>(plan, 2, -1, rows, columns, shared);
         var product = new double[rows * columns];
         var expected = new double[rows * columns];

@@ -1535,7 +1535,7 @@ internal static unsafe partial class FortranKernel
                         var tiled = height / tall * tall;
                         var rest = height - tiled;
                         var block = left + (top * leftRowStride) + (first * leftColumnStride);
-                        PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth);
+                        PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth, vectors);
                         if (rest > 0)
                         {
                             PackLeftPadded(vectors, block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), rest, tall, depth);

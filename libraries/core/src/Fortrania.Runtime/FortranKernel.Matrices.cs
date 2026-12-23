@@ -266,8 +266,8 @@ internal static unsafe partial class FortranKernel
                         var tiled = height / tall * tall;
                         var vectored = height / lanes * lanes;
                         var block = left + (top * leftRowStride) + (first * leftColumnStride);
-                        PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth);
-                        PackLeft(block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), vectored - tiled, lanes, depth);
+                        PackLeft(block, leftRowStride, leftColumnStride, packedLeft, tiled, tall, depth, vectors);
+                        PackLeft(block + (tiled * leftRowStride), leftRowStride, leftColumnStride, packedLeft + ((long)tiled * depth), vectored - tiled, lanes, depth, vectors);
                         for (long group = 0; group < whole; group += wide)
                         {
                             var at = product + top + ((across + group) * rows);
@@ -724,12 +724,12 @@ internal static unsafe partial class FortranKernel
         // the shared dimension after another, each step the panel's rows one
         // after another, as the micro-kernel reads them.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private static void PackLeft<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
+        private static void PackLeft<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth, MicroKernelShape.VectorKind vectors)
             where T : unmanaged
         {
             if (rowStride != 1)
             {
-                PackLeftApart(block, rowStride, columnStride, packed, height, tall, depth);
+                PackLeftApart(block, rowStride, columnStride, packed, height, tall, depth, vectors);
                 return;
             }
 
@@ -747,7 +747,7 @@ internal static unsafe partial class FortranKernel
         // an element at a time, where rows that lie together are copied a
         // panel's worth at once.
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-        private static void PackLeftApart<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth)
+        private static void PackLeftApart<T>(T* block, long rowStride, long columnStride, T* packed, int height, int tall, int depth, MicroKernelShape.VectorKind vectors)
             where T : unmanaged
         {
             // A panel is laid out as a block brought together is: its rows
@@ -755,7 +755,7 @@ internal static unsafe partial class FortranKernel
             // from the next as the panel is tall.
             for (var panel = 0; panel < height; panel += tall)
             {
-                Gather(block + (panel * rowStride), rowStride, columnStride, packed + ((long)panel * depth), tall, depth);
+                Gather(block + (panel * rowStride), rowStride, columnStride, packed + ((long)panel * depth), tall, depth, vectors);
             }
         }
 
