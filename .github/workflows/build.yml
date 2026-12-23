@@ -9,6 +9,10 @@ name: Build
 
 on:
   workflow_call:
+    # TEMPORARY, with the steps that read the registry below.
+    secrets:
+      PACKAGES_READ_TOKEN:
+        required: false
     inputs:
       # dev | ci | preview | release - what Packaging.props turns into the version.
       build-kind:
@@ -59,35 +63,17 @@ jobs:
           solutions="$(git ls-files '*.slnx' '*.sln' | tr '\n' ' ')"
           [ -n "$solutions" ] || { echo "No solution is tracked."; exit 1; }
           echo "SOLUTIONS=$solutions" >> "$GITHUB_ENV"
-      # TEMPORARY, 2 of 3, and commented out: for a repository that builds
-      # against a ci version another repository published to the host's
-      # registry. All three are taken together or not at all, after the
-      # steps of agentics/rules/delivery/github.md, "Another repository's
-      # pipeline", and they go when the package has a release. The first
-      # is in each workflow that calls this one.
-      #
-      # These are the two files a developer's machine has and git ignores.
-      # The first is nuget.config with the registry added, made from it so
-      # that the two cannot come to differ; the second points the restore
-      # at it. The file holds the variable's name and never a token.
-      # PACKAGES is the one thing to fill in: the pattern of the packages
-      # that come from the registry, <Prefix>.<Component>*.
-      # - name: Point the restore at the host's registry
-      #   env:
-      #     PACKAGES: '<Prefix>.<Component>*'
-      #   run: |
-      #     sed -e 's|</packageSources>|  <add key="github" value="https://nuget.pkg.github.com/${{ github.repository_owner }}/index.json" />\n  </packageSources>|' \
-      #         -e 's|</packageSourceMapping>|  <packageSource key="github">\n      <package pattern="'"$PACKAGES"'" />\n    </packageSource>\n  </packageSourceMapping>\n  <packageSourceCredentials>\n    <github>\n      <add key="Username" value="token" />\n      <add key="ClearTextPassword" value="%GITHUB_PACKAGES_TOKEN%" />\n    </github>\n  </packageSourceCredentials>|' \
-      #         nuget.config > nuget.local.config
-      #     grep -q 'key="github"' nuget.local.config && grep -q '<packageSourceCredentials>' nuget.local.config || { echo "nuget.config has changed shape; the registry was not added whole."; exit 1; }
-      #     printf '%s\n' '<Project>' '  <PropertyGroup>' '    <RestoreConfigFile>$(MSBuildThisFileDirectory)nuget.local.config</RestoreConfigFile>' '  </PropertyGroup>' '</Project>' > Build.local.props
+      # TEMPORARY: the kernel's library is a ci version on another owner's
+      # registry, which the run's own token cannot read. The action writes
+      # the two files a restore reads it through; TODO.md has the entry.
+      - uses: ./.github/actions/read-registry
       # The lock files are the dependency graph; a restore that would change
       # one fails here and is not passed over.
       - name: Restore
-        # TEMPORARY, 3 of 3: the run's own token, under the name the file
-        # reads. No secret is stored.
-        # env:
-        #   GITHUB_PACKAGES_TOKEN: ${{ github.token }}
+        # TEMPORARY, with the step above: a token that only reads packages,
+        # the organization's secret, under the name the file reads.
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: for s in $SOLUTIONS; do dotnet restore "$s" --locked-mode || exit 1; done
       - name: Build
         run: for s in $SOLUTIONS; do dotnet build "$s" -c Release --no-restore || exit 1; done

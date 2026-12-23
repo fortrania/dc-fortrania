@@ -150,4 +150,11 @@
     TargetFramework - varies per project; set it in each .csproj.
   -->
 
+  <!--
+    What a machine has and git ignores: where a restore reads a package that
+    is on the host's registry and not yet on the public one.
+    agentics/rules/delivery/github.md, "Reading a package".
+  -->
+  <Import Project="$(MSBuildThisFileDirectory)Build.local.props" Condition="Exists('$(MSBuildThisFileDirectory)Build.local.props')" />
+
 </Project>

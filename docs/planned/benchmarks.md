@@ -8,8 +8,9 @@ Built of it: the driver, the lines a shim speaks, the Fortran shim of
 `MATMUL` as the reference compiler builds it, a shim that calls the
 runtime's kernel, the second compiler and three libraries where a
 machine has them, the referee and how near each contender comes to it,
-a run held against one that was kept, and five sets,
-[`tools/benchmarking`](../../tools/benchmarking/README.md). The rest
+a run held against one that was kept, and five sets, in
+[the kernel's repository](https://github.com/dracocephalum/dc-numerics), where
+it went with the kernel. The rest
 is not. What it is to replace is the timing done by hand for [`docs/design/optimization.md`, *Where the kernel stands
 beside compilers and
 libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries).
@@ -255,8 +256,9 @@ libraries*](../design/optimization.md#where-the-kernel-stands-beside-compilers-a
 
 ## Where it lives
 
-`tools/benchmarking`, one component: the driver, named
-`Dracocephalum.Benchmarking` as it is no part of Fortrania, with its
+`tools/benchmarking` of [the kernel's
+repository](https://github.com/dracocephalum/dc-numerics), one component: the
+driver, named `Dracocephalum.Numerics.Benchmarking`, with its
 tests; `suites/matmul` with the suite's file, its sets and its shims;
 and the folder of results, ignored. It goes with the kernel to the
 kernel's own repository, [`ROADMAP.md`](../../ROADMAP.md), where the

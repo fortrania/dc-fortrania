@@ -17,7 +17,6 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 - [TODO.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/TODO.md): What is open: owed, undecided or blocked
 - [IDEAS.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/IDEAS.md): What was thought of and nobody has decided belongs to the product, with what would settle it
 - [libraries/core/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/libraries/core/README.md): How the command and the build package are used
-- [libraries/numerics/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/libraries/numerics/README.md): The kernel's library: what it does, how it is entered, and that it is here until it has a repository of its own
 
 ## Design: why it is built as it is
 
@@ -66,5 +65,3 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 - [tools/conformance/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/conformance/README.md): The tool that sets a translation of a suite of programs against a reference compiler
 - [tools/conformance/src/Fortrania.Conformance/Suites/fcvs21/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/conformance/src/Fortrania.Conformance/Suites/fcvs21/README.md): Where the validation suite kept with that tool is from, and the terms of its use
 - [tools/benchmarks/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/benchmarks/README.md): The tool that measures the runtime and the forms the translator could write
-- [tools/benchmarking/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/benchmarking/README.md): The tool that sets programs against each other in turn, whatever they are written in: the driver, a suite's file, a shim's lines
-- [tools/microkernels/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/microkernels/README.md): The tool that writes the runtime's micro-kernels from the shapes the runtime lists

@@ -142,7 +142,7 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   carries for a cascade. The SIMD backend is held to its bytes.
 - **Two micro-kernels serve every order**, one for parts and tiers and
   one for a cascade: the lengths of a part and of a group are arguments,
-  bounds of loops. `tools/microkernels` writes them, for each tile, into
+  bounds of loops. The kernel's tool writes them, for each tile, into
   `MatrixProduct.OrderedMicroKernels.g.cs`. A block's last part goes from
   the registers to the product, and a group's to the block's sum, never
   by way of memory.

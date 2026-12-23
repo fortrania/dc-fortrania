@@ -12,8 +12,9 @@ kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
 ## The kernel's routines give the textbook's bits at their first level, as fast as that allows
 
-The kernel is a library of its own, `Dracocephalum.Numerics`, in
-[`libraries/numerics`](../../libraries/numerics/README.md): the routines
+The kernel is a library of its own, `Dracocephalum.Numerics`, in a
+[repository of its own](https://github.com/dracocephalum/dc-numerics), which the
+runtime refers to as a package: the routines
 that work over many elements at once, entered by its class `Kernel`,
 which a context of the runtime holds and generated code reaches through
 `Fortran`, the runtime's core. Its routines of the product of matrices
@@ -250,8 +251,8 @@ around micro-kernels the runtime's generator writes:
   share. Singles met it oftenest, 16 to a vector of 512 bits, and it is
   what a first timing of them found: 200 rows of singles took four
   times 200 of doubles, and now take 0.6 of it.
-- **They are written by a tool, not by hand**: `tools/microkernels`
-  writes them from the list into `MatrixProduct.MicroKernels.g.cs`, with
+- **They are written by a tool, not by hand**: one of the kernel's
+  repository writes them from the list into `MatrixProduct.MicroKernels.g.cs`, with
   the routines that choose among them by the kind of vector, and its
   tests hold the file in the tree to what it writes. A tile of 24 sums is
   some 90 lines that differ only in their numbers.
@@ -655,7 +656,7 @@ plain loops and the tiles of both kinds of arithmetic.
   processor found no runner.
 - **Found by the benchmarks' scans**, as a contender's own time that
   stood out from its neighbours' wherever the rows were no multiple of
-  eight: [`tools/benchmarking`](../../tools/benchmarking/README.md).
+  eight: the benchmarks of [the kernel's repository](https://github.com/dracocephalum/dc-numerics).
 - **Tested** against the scalar backend's bytes, in strict arithmetic
   and two levels of fused, both precisions and each width of vector,
   with the matrix on a line and off it, its columns its own rows apart
@@ -722,9 +723,9 @@ plain loops and the tiles of both kinds of arithmetic.
     name nothing of the runtime. It is the line the kernel was taken
     out along, into a library of its own, which knows nothing of
     Fortran. The runtime references it and names three of its types:
-    `Kernel`, `KernelOptions` and a plan. Its assembly goes out inside
-    the runtime's package until it has a repository and a package of
-    its own.
+    `Kernel`, `KernelOptions` and a plan. It has a repository and a
+    package of its own, and the runtime's package names that one as
+    what it depends on.
   - **The kernel is entered by one class, `Kernel`**, made of its
     `KernelOptions`: the level of its arithmetic, and the most bits a
     vector may have. It gives plans, and what plans give;

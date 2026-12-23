@@ -18,6 +18,7 @@ on:
     paths:
       # The pipeline itself, and how documents are linted.
       - .github/workflows/docs.yml
+      - '.github/actions/**'
       - .markdownlint.yaml
       # Every document: those of this repository, and the toolkit's rules,
       # which its documents link to.
@@ -63,8 +64,13 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      # TEMPORARY: the kernel's library is read from another owner's
+      # registry, as in build.yml; TODO.md has the entry.
+      - uses: ./.github/actions/read-registry
       # The lock files are the dependency graph, here as in build.yml.
       - name: Restore
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: dotnet restore "$SOLUTION" --locked-mode
       # Only the project that holds these tests, and what it refers to.
       - name: Build
