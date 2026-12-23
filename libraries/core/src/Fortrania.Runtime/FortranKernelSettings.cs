@@ -17,7 +17,7 @@ namespace Fortrania.Runtime;
 /// <remarks>
 /// Where its parts come from is not the kernel's to know: the runtime
 /// fills it from a context's options and the process's settings,
-/// <see cref="FortranKernelConfiguration"/>.
+/// <see cref="FortranContextOptionsExtensions"/>.
 /// <c>docs/design/optimization.md</c> has the settings.
 /// </remarks>
 internal readonly record struct FortranKernelSettings(bool IsFused, FusedArithmeticAccuracy Accuracy, int MaxVectorBitWidth);

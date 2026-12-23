@@ -9,22 +9,23 @@ using System.Globalization;
 namespace Fortrania.Runtime;
 
 /// <summary>
-/// What the kernel is given to work by, as this runtime decides it: from
-/// the process's settings, read once, and from a context's options over
-/// them.
+/// What a context's options come to for those they are handed on to: the
+/// kernel's settings, from what the options say and, for what they leave
+/// unsaid, from the process's settings, read once.
 /// </summary>
 /// <remarks>
 /// The kernel asks the process nothing, and reads no setting and no
 /// environment variable: it is handed a <see cref="FortranKernelSettings"/>
 /// and plans by it. Everything that is said outside the program is read
-/// here, on the runtime's side of that line: whether arithmetic is fused
+/// here, on the runtime's side of that line, and the options stay what
+/// was said and nothing more: whether arithmetic is fused
 /// and to which level, <see cref="FortranArithmetic"/>, and the most bits
 /// a vector may have, by the application's setting
 /// <c>Fortrania.KernelMaxVectorBitWidth</c> and where that is unset the
 /// environment variable <c>FORTRANIA_KernelMaxVectorBitWidth</c>.
 /// <c>docs/design/optimization.md</c> has the settings.
 /// </remarks>
-internal static class FortranKernelConfiguration
+internal static class FortranContextOptionsExtensions
 {
     /// <summary>The name of the application's setting of the most bits a vector may have.</summary>
     internal const string MaxVectorBitWidthSettingName = "Fortrania.KernelMaxVectorBitWidth";
@@ -44,7 +45,7 @@ internal static class FortranKernelConfiguration
     /// <param name="options">The context's options for the kernel.</param>
     /// <returns>The settings.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The level is none there is, or the most bits a vector may have is fewer than none.</exception>
-    internal static FortranKernelSettings From(FortranContextOptions.KernelOptions options)
+    internal static FortranKernelSettings ToKernelSettings(this FortranContextOptions.KernelOptions options)
     {
         if (options.FusedArithmeticAccuracy is { } accuracy && !Enum.IsDefined(accuracy))
         {

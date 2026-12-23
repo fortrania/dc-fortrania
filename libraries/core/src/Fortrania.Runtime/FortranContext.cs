@@ -82,7 +82,7 @@ sealed partial class FortranContext : IDisposable
         ArgumentNullException.ThrowIfNull(heap);
         ArgumentNullException.ThrowIfNull(io);
         ArgumentOutOfRangeException.ThrowIfNegative(options.CallbackDepth, nameof(options));
-        _kernelSettings = FortranKernelConfiguration.From(options.Kernel);
+        _kernelSettings = options.Kernel.ToKernelSettings();
         IO = new FortranIOContext(io) { Context = this, Tag = options.Tag };
         Heap = new FortranHeapContext(heap);
         StateMemory = new StateMemory(Heap);

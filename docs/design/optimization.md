@@ -712,8 +712,8 @@ plain loops and the tiles of both kinds of arithmetic.
     there is, or fewer bits than none, is refused there.
   - **The kernel reads no setting and no environment variable.** What
     is said outside the program is read on the runtime's side,
-    `FortranKernelConfiguration`, which fills the kernel's settings
-    from a context's options and the process's; the kernel's files
+    `FortranContextOptionsExtensions`, which makes the kernel's settings
+    of a context's options and the process's; the kernel's files
     name nothing of the runtime. It is the line the kernel is to be
     taken out along, into a library of its own.
   - **Whether arithmetic is fused stays the process's**: generated

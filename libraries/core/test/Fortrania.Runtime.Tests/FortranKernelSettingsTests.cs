@@ -13,11 +13,11 @@ public class FortranKernelSettingsTests
     public void From_WhenTheOptionsSayNothing_ShouldGiveWhatTheProcessSays()
     {
         // Act
-        var settings = FortranKernelConfiguration.From(new FortranContextOptions.KernelOptions());
+        var settings = new FortranContextOptions.KernelOptions().ToKernelSettings();
 
         // Assert
-        settings.ShouldBe(FortranKernelConfiguration.OfProcess);
-        settings.ShouldBe(new FortranKernelSettings(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, FortranKernelConfiguration.MaxVectorBitWidth));
+        settings.ShouldBe(FortranContextOptionsExtensions.OfProcess);
+        settings.ShouldBe(new FortranKernelSettings(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, FortranContextOptionsExtensions.MaxVectorBitWidth));
     }
 
     [Fact]
@@ -27,7 +27,7 @@ public class FortranKernelSettingsTests
         var options = new FortranContextOptions.KernelOptions { FusedArithmeticAccuracy = FusedArithmeticAccuracy.Normal, MaxVectorBitWidth = 256 };
 
         // Act
-        var settings = FortranKernelConfiguration.From(options);
+        var settings = options.ToKernelSettings();
 
         // Assert
         settings.ShouldBe(new FortranKernelSettings(FortranArithmetic.IsFused, FusedArithmeticAccuracy.Normal, 256));

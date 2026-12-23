@@ -196,7 +196,7 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: packing reads with the step, and brings nothing
         // together beside.
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelConfiguration.OfProcess, 3000, 3000, 3000);
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, 3000, 3000, 3000);
 
         // Act
         var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
@@ -269,7 +269,7 @@ public unsafe class FortranKernelRowsApartTests
     public void MultiplyGathered_WhenTheElementsAreIntegers_ShouldGiveTheBytesOfCopies()
     {
         // Act
-        var product = Multiply<int>(FortranKernelConfiguration.OfProcess, 17, 5, 9, 2, -3, 48, out var expected);
+        var product = Multiply<int>(FortranContextOptionsExtensions.OfProcess, 17, 5, 9, 2, -3, 48, out var expected);
 
         // Assert
         product.ShouldBe(expected);
@@ -284,7 +284,7 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: one row has no next row to lie apart from, nor one
         // product in each sum a next row of the second matrix.
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranKernelConfiguration.OfProcess, rows, columns, shared);
+        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, rows, columns, shared);
 
         // Act
         var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, leftRowStride, rightRowStride, rows, columns, shared);
