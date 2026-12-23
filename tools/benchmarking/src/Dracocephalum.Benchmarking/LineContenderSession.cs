@@ -25,12 +25,14 @@ internal sealed class LineContenderSession : IContenderSession
     private readonly Process _process;
     private readonly TimeProvider _timeProvider;
     private readonly TimeSpan _caseTimeout;
+    private readonly CasesLeftOut _leftOut;
     private int _asked;
 
-    private LineContenderSession(string name, Process process, IReadOnlyList<string> generators, TimeProvider timeProvider, TimeSpan caseTimeout)
+    private LineContenderSession(string name, Process process, IReadOnlyList<string> generators, CasesLeftOut leftOut, TimeProvider timeProvider, TimeSpan caseTimeout)
     {
         _name = name;
         _process = process;
+        _leftOut = leftOut;
         Generators = generators;
         _timeProvider = timeProvider;
         _caseTimeout = caseTimeout;
@@ -38,6 +40,9 @@ internal sealed class LineContenderSession : IContenderSession
 
     /// <inheritdoc/>
     public IReadOnlyList<string> Generators { get; }
+
+    /// <inheritdoc/>
+    public bool LeavesOut(BenchmarkCase @case) => _leftOut.Holds(@case.Id);
 
     /// <summary>Starts a shim and waits for its first line.</summary>
     /// <param name="name">The contender's name, for what is said of it.</param>
@@ -92,7 +97,7 @@ internal sealed class LineContenderSession : IContenderSession
         {
             KeepToCore(process, core);
             var line = await ReadLineAsync(name, process, readyTimeout, timeProvider, "to say it is ready", cancellationToken).ConfigureAwait(false);
-            return new LineContenderSession(name, process, ShimProtocol.ParseReady(line), timeProvider, caseTimeout);
+            return new LineContenderSession(name, process, ShimProtocol.ParseReady(line), new CasesLeftOut(name, contender.LeavesOut), timeProvider, caseTimeout);
         }
         catch
         {

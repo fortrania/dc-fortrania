@@ -54,7 +54,19 @@ any run is; a contender that takes longer over one case than
 `--case-timeout` allows, 300 seconds unless given, has failed the case.
 A run is written to `results/`, which the
 repository ignores: runs and the runs kept to compare against stay on
-the machine.
+the machine. Its file is named for the suite, for what it took, the
+sets where they were said and the preset where not, and for when.
+
+**A contender takes no part in the cases its `leavesOut` names**, in the
+suite's file: patterns, each a regular expression, of which a case
+whose name any fits is not given to it.
+
+    "leavesOut": [ "/single/", "/[0-9]x[0-9]x[0-9]$" ]
+
+That is one precision, and the cubes of one figure a side. It is for
+what a contender cannot take, or would take hours over. Such a case is
+a dash in the run and no failure, and the run says at its start how
+many cases of each set each contender is left out of.
 
 ## Holding a run against one that was kept
 

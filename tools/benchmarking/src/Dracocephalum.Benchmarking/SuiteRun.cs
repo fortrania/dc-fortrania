@@ -86,6 +86,13 @@ internal static class SuiteRun
             throw new BenchmarkException($"The suite's referee is '{refereeName}', which is none of its contenders.");
         }
 
+        // Asked before anything is built: a pattern that cannot be
+        // followed is the suite's fault, and is said first.
+        foreach (var (name, contender) in chosen)
+        {
+            _ = new CasesLeftOut(name, contender.LeavesOut);
+        }
+
         if (options.ShouldBuild && launcher is null)
         {
             foreach (var (name, contender) in refereeName is null ? chosen : [.. chosen, new(refereeName, suite.Contenders[refereeName])])
@@ -174,7 +181,12 @@ internal static class SuiteRun
         var record = new RunRecord(suite.Suite, presetName, started, MachineContext.Read(), reference, settings, cases, measurements, hasRunOutOfTime, nearness, measuredOn);
         var results = Path.GetFullPath(options.Results ?? suite.Results, folder);
         Directory.CreateDirectory(results);
-        var file = Path.Combine(results, string.Create(CultureInfo.InvariantCulture, $"{suite.Suite}-{presetName}-{started:yyyyMMdd-HHmmss}.json"));
+
+        // Named for what was taken: the sets where they were said, since
+        // the preset then says only how, and its name beside other sets
+        // was read as what the run held.
+        var taken = options.Sets is { Count: > 0 } sets ? string.Join("+", sets) : presetName;
+        var file = Path.Combine(results, string.Create(CultureInfo.InvariantCulture, $"{suite.Suite}-{taken}-{started:yyyyMMdd-HHmmss}.json"));
         var stream = File.Create(file);
         await using (stream.ConfigureAwait(false))
         {
@@ -219,6 +231,10 @@ internal static class SuiteRun
                 if (!session.Generators.Contains(ofGenerator.Key.Generator, StringComparer.Ordinal))
                 {
                     output.WriteLine($"{name} has not the generator '{ofGenerator.Key.Generator}' and is left out of the set '{ofGenerator.Key.Set}'.");
+                }
+                else if (ofGenerator.Count(session.LeavesOut) is > 0 and var leftOut)
+                {
+                    output.WriteLine($"{name} takes no part in {leftOut} of the {ofGenerator.Count()} cases of the set '{ofGenerator.Key.Set}', as the suite says.");
                 }
             }
         }

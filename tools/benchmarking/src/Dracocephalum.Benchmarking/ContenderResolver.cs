@@ -44,6 +44,7 @@ internal static partial class ContenderResolver
                 Build = contender.Build is { } build
                     ? new SuiteOptions.ContenderOptions.BuildOptions { Command = Fill(build.Command), Arguments = [.. build.Arguments.Select(Fill)] }
                     : null,
+                LeavesOut = contender.LeavesOut,
                 League = contender.League,
             };
             if (unknown.Count == 0)

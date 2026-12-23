@@ -282,9 +282,6 @@ a suite of this driver's or a part beside it, is not decided.
    nothing of the library.
 4. Tables for the design, written by `report` from a run picked for
    it. Runs are kept and compared: `compare` is built.
-5. A contender that takes no part in some cases, said in the suite:
-   the referee in the largest, a library with no single precision.
-   Such a case is a dash in a run and not a failure.
-6. Each contender held to its level's ceiling in a run of nearness,
+5. Each contender held to its level's ceiling in a run of nearness,
    by the referee's sums.
-7. The workflow.
+6. The workflow.

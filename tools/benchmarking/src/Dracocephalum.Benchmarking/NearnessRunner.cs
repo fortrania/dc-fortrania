@@ -42,7 +42,7 @@ internal static class NearnessRunner
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var session = sessions[name];
-                if (!session.Generators.Contains(@case.Generator, StringComparer.Ordinal))
+                if (!session.Generators.Contains(@case.Generator, StringComparer.Ordinal) || session.LeavesOut(@case))
                 {
                     continue;
                 }
