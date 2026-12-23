@@ -876,6 +876,25 @@ to be seen, not to be closed. What follows, by what it would gain:
 - **Short sums**: 24 by 24 by 2 to 8 products took `Normal` 1.45 to
   1.7 times the faster library.
 - **5 to 16 a side**: a fifth behind, OpenBLAS the faster there.
+- **What was found of those two, and what was not.** A call of the
+  plain loops costs as much as 20 calls of a routine that does
+  nothing, before it has added a product: one element by one product
+  took 20 such calls, 8 by 8 by 2 took 23, and 24 by 24 by 2, nine
+  turns of its loops, 95 to 100. No one cause was found: the code the
+  platform's compiler writes for the loops was read and calls nothing,
+  and keeps its sums in registers. What is left is many small things,
+  the arguments handed on, the order asked about four times, a mask
+  made, registers saved, and the branches of a loop of two turns. To
+  be taken with a profiler that counts them, which this machine has
+  not; and by the planner, which could hand a short product a routine
+  that asks nothing.
+  - **Planning is not it**: a context keeps its last plan, so a
+    product of the shape before is not planned again. Planned for
+    every call, a product of 4 to 8 a side took half as long again.
+  - **One small thing mended**: whether a width has masks was asked
+    by a call in every loop that has leftover rows; it is now known as
+    the loop is compiled. 24 by 24 by 2 and 7 by 7 by 7 read a
+    twentieth less, in three runs of each build in turn.
 
 ## Measurements still to make
 
