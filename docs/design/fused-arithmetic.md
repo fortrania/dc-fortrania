@@ -144,6 +144,22 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   `FortranKernel.OrderedMicroKernels.g.cs`. A block's last part goes from
   the registers to the product, and a group's to the block's sum, never
   by way of memory.
+- **What a cascade holds at a block's end is added a level at a time,
+  for every sum of the tile at once.** Asked sum by sum, each level was
+  asked about as often as the tile has sums, and a short block felt it:
+  the whole of what a cascade cost over tiers of parts as long. Found
+  by the benchmarks' ladder, where `Higher`, the default, took 1.85
+  times `Normal`'s time at 33 to 64 a side.
+  - **What it gained**, `Higher`'s time over `Normal`'s as each is
+    planned, in one process, in turn, the old build and the new run one
+    after another three times: from 1.84 to 1.58 at 32 a side, 1.70 to
+    1.45 at 48, 1.59 to 1.35 at 64, 1.42 to 1.32 at 100, and 1.26 to
+    1.30 down to 1.21 to 1.22 at 200 and 256. `High`, which has no
+    cascade, read the same in both.
+  - **On the tiles a cascade of parts of 8 now takes what tiers of
+    parts of 8 take**, 0.95 to 1.00 of their time, from 1.04 to 1.20.
+    What is left of `Higher`'s cost is its parts being short, and the
+    tiles: in the plan.
 - **A large product is packed and taken by a tile of 2 vectors of rows
   by 14 columns** in vectors of 512 bits, 3 by 4 in narrower ones, in
   blocks of 256 rows and of the order's depth, 256 for every level. The
