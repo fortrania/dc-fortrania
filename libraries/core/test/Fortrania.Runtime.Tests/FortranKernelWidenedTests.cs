@@ -61,7 +61,7 @@ public unsafe class FortranKernelWidenedTests
     {
         // Arrange: blocks small enough that all but the smallest shapes
         // are taken in several, and the blocks the kernel takes of itself.
-        long[] blocks = [Math.Max(shared, 48), FortranKernel.WidenedBlockElements];
+        long[] blocks = [Math.Max(shared, 48), MatrixProduct.WidenedBlockElements];
 
         foreach (var blockElements in blocks)
         {
@@ -77,12 +77,12 @@ public unsafe class FortranKernelWidenedTests
     public void PlanMultiplyMatrices_OfSinglesAtTheHighestLevel_ShouldSumInDoubles()
     {
         // Arrange
-        var settings = new FortranKernelSettings(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
 
         // Act
-        var singles = FortranKernel.PlanMultiplyMatrices<float>(settings, 20, 20, 20);
-        var doubles = FortranKernel.PlanMultiplyMatrices<double>(settings, 20, 20, 20);
-        var lower = FortranKernel.PlanMultiplyMatrices<float>(settings with { Accuracy = FusedArithmeticAccuracy.Higher }, 20, 20, 20);
+        var singles = MatrixProduct.PlanMultiplyMatrices<float>(settings, 20, 20, 20);
+        var doubles = MatrixProduct.PlanMultiplyMatrices<double>(settings, 20, 20, 20);
+        var lower = MatrixProduct.PlanMultiplyMatrices<float>(settings with { Accuracy = FusedArithmeticAccuracy.Higher }, 20, 20, 20);
 
         // Assert: the doubles keep every rounding error, and no other
         // level of the singles is taken in doubles.
@@ -105,11 +105,11 @@ public unsafe class FortranKernelWidenedTests
         // of more elements than a block may have unless one row or one
         // column of a matrix is longer; and what the doubles' routine
         // wants for a block, which is of the blocks' order.
-        var block = FortranKernel.WidenedBlockElements * sizeof(double);
+        var block = MatrixProduct.WidenedBlockElements * sizeof(double);
         var whole = (rows * shared) + (shared * columns) + (rows * columns);
 
         // Act
-        var bytes = FortranKernel.PlanWidened(hasVectors: true, int.MaxValue, rows, columns, shared, FortranKernel.WidenedBlockElements).WorkspaceBytes;
+        var bytes = MatrixProduct.PlanWidened(hasVectors: true, int.MaxValue, rows, columns, shared, MatrixProduct.WidenedBlockElements).WorkspaceBytes;
 
         // Assert: no more than the blocks allow, and for a small product
         // no more than a few times the product itself.
@@ -125,14 +125,14 @@ public unsafe class FortranKernelWidenedTests
         float[] left = [4096f, 1f, -4096f];
         float[] right = [4096f, 0.5f, 4096f];
         var product = new float[1];
-        var settings = new FortranKernelSettings(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
-        var plan = FortranKernel.PlanMultiplyMatrices<float>(settings, 1, 1, 3);
+        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var plan = MatrixProduct.PlanMultiplyMatrices<float>(settings, 1, 1, 3);
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(plan.WorkspaceBytes, 64), 64);
 
         // Act
         fixed (float* l = left, r = right, p = product)
         {
-            FortranKernel.MultiplyMatrices(plan, l, 1, r, 3, p, 1, 1, 3, workspace);
+            MatrixProduct.MultiplyMatrices(plan, l, 1, r, 3, p, 1, 1, 3, workspace);
         }
 
         NativeMemory.AlignedFree(workspace);
@@ -158,7 +158,7 @@ public unsafe class FortranKernelWidenedTests
             1,
             1,
             int.MaxValue,
-            FortranKernel.WidenedBlockElements,
+            MatrixProduct.WidenedBlockElements,
             (left, right) =>
             {
                 left[5] = value;
@@ -225,8 +225,8 @@ public unsafe class FortranKernelWidenedTests
             }
         }
 
-        var hasVectors = FortranKernelVectors.HasAny<double>(bits);
-        var plan = FortranKernel.PlanWidened(hasVectors, bits, rows, columns, shared, blockElements);
+        var hasVectors = KernelVectors.HasAny<double>(bits);
+        var plan = MatrixProduct.PlanWidened(hasVectors, bits, rows, columns, shared, blockElements);
         var product = new float[rows * columns];
         expected = new float[rows * columns];
         var leftDoubles = Array.ConvertAll(leftValues, static value => (double)value);
@@ -239,13 +239,13 @@ public unsafe class FortranKernelWidenedTests
         {
             var firstOfLeft = leftRowStride > 0 ? l : l + ((rows - 1) * leftStep);
             var firstOfRight = rightRowStride > 0 ? r : r + ((shared - 1) * rightStep);
-            FortranKernel.MultiplyWidened(in plan, firstOfLeft, leftRowStride, (long)rows * leftStep, firstOfRight, rightRowStride, (long)shared * rightStep, p, rows, columns, shared, blockElements, workspace);
+            MatrixProduct.MultiplyWidened(in plan, firstOfLeft, leftRowStride, (long)rows * leftStep, firstOfRight, rightRowStride, (long)shared * rightStep, p, rows, columns, shared, blockElements, workspace);
         }
 
         NativeMemory.AlignedFree(workspace);
         fixed (double* l = leftDoubles, r = rightDoubles, s = sums)
         {
-            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, rows, r, shared, s, rows, columns, shared, plan.Order);
+            MatrixProduct.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, rows, r, shared, s, rows, columns, shared, plan.Order);
         }
 
         for (var index = 0; index < sums.Length; index++)

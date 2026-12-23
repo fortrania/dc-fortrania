@@ -16,7 +16,7 @@ namespace Fortrania.Runtime;
 /// error kept and added at the end: Ogita, Rump and Oishi's Dot2, the
 /// order of <see cref="SummationKind.Compensated"/>, on each backend.
 /// </content>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <content>
     /// Dot2 a vector of rows at a time.
@@ -56,7 +56,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal static void MultiplyDot2<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (rows <= 0 || columns <= 0)
             {
@@ -191,7 +191,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static long AddDot2FourColumnsWide<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, T* errors, long rows, long top, long bottom, long depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var b0 = right;
@@ -236,7 +236,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void AddWithErrors<T, TArithmetic>(Vector512<T> left, Vector512<T> right, ref Vector512<T> sum, ref Vector512<T> error)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var ofProduct = left * right;
             var lost = TArithmetic.MultiplyAdd(left, right, -ofProduct);
@@ -253,7 +253,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void AddWithErrors<T, TArithmetic>(Vector<T> left, Vector<T> right, ref Vector<T> sum, ref Vector<T> error)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var ofProduct = left * right;
             var lost = TArithmetic.MultiplyAdd(left, right, -ofProduct);
@@ -279,7 +279,7 @@ internal static unsafe partial class FortranKernel
         /// <returns>The sum; an infinity or a not-a-number as it came out, with no error added.</returns>
         internal static T SumDot2<T, TArithmetic>(T* left, long leftStride, T* right, long length)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var sum = T.Zero;
             var error = T.Zero;
@@ -298,7 +298,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="error">The errors so far.</param>
         internal static void AddDot2<T, TArithmetic>(T* left, long leftStride, T* right, long length, ref T sum, ref T error)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             for (long step = 0; step < length; step++)
             {

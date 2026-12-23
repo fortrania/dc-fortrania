@@ -28,7 +28,7 @@ namespace Fortrania.Runtime;
 /// path of the kernel is tried on a machine that would not take it.
 /// <c>docs/design/optimization.md</c> has the measurement.
 /// </remarks>
-internal static class FortranKernelVectors
+internal static class KernelVectors
 {
     // The narrowest vector there is: below it the kernel works one
     // element at a time.

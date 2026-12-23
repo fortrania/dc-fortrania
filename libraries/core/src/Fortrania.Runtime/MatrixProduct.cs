@@ -28,12 +28,12 @@ namespace Fortrania.Runtime;
 /// operation rounded where the program writes it and every sum taken in
 /// the definition's order; fused arithmetic, which the process chooses by
 /// <see cref="FortranArithmetic"/>, rounds a product and its sum once. What
-/// else a routine works by is its context's, <see cref="FortranKernelSettings"/>.
+/// else a routine works by is its context's, <see cref="KernelOptions"/>.
 /// <c>docs/planned/optimization.md</c> has both kinds of arithmetic and
 /// the rule between them. A routine takes addresses and lengths, holds
 /// nothing, and knows no context.
 /// </remarks>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <summary>Plans a product of two matrices from its sizes: the arithmetic the process chose, the backend the platform has, the routine, and the workspace it wants.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
@@ -42,12 +42,12 @@ internal static unsafe partial class FortranKernel
     /// <param name="columns">How many columns the second matrix and the product have.</param>
     /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
     /// <returns>The plan, which <c>MultiplyMatrices</c> carries out given its workspace.</returns>
-    public static MatrixProductPlan PlanMultiplyMatrices<T>(FortranKernelSettings settings, long rows, long columns, long shared)
+    public static MatrixProductPlan PlanMultiplyMatrices<T>(KernelOptions settings, long rows, long columns, long shared)
         where T : unmanaged, INumber<T>
     {
         // The settings are read here and nowhere after, so no loop sees
         // them; integers have nothing to fuse, and keep to the strict.
-        var hasVectors = FortranKernelVectors.HasAny<T>(settings.MaxVectorBitWidth);
+        var hasVectors = KernelVectors.HasAny<T>(settings.MaxVectorBitWidth);
         if (settings.IsFused && (typeof(T) == typeof(double) || typeof(T) == typeof(float)))
         {
             var order = SummationOrder.Choose(settings.Accuracy, rows, columns, (int)Math.Min(shared, int.MaxValue));
@@ -132,7 +132,7 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors);
                 break;
             case MatrixProductRoutine.OrderedStriped:
-                Simd.MultiplyStriped<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
+                Simd.MultiplyStriped<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, KernelVectors.HasThirtyTwoRegisters);
                 break;
             case MatrixProductRoutine.OrderedInPlace:
                 left = PlaceOnLines(in plan, left, ref leftColumnStride, rows, shared, workspace);

@@ -24,7 +24,7 @@ namespace Fortrania.Runtime;
 /// <c>docs/design/fused-arithmetic.md</c> has how near it comes against
 /// strict arithmetic.
 /// </remarks>
-internal readonly struct FusedArithmetic<T> : IFortranArithmetic<T>
+internal readonly struct FusedArithmetic<T> : IKernelArithmetic<T>
     where T : unmanaged, INumber<T>
 {
     // The tests on the type are of constants for each type the platform's

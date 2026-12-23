@@ -65,7 +65,7 @@ internal unsafe interface IKernelVector<TVector, T>
     /// <param name="addend">What the products are added to.</param>
     /// <returns>The sums, each rounded as the arithmetic rounds it.</returns>
     static abstract TVector MultiplyAdd<TArithmetic>(TVector left, TVector right, TVector addend)
-        where TArithmetic : struct, IFortranArithmetic<T>;
+        where TArithmetic : struct, IKernelArithmetic<T>;
 
     /// <summary>Makes the mask of a vector's first elements; only where <see cref="HasMasks"/>.</summary>
     /// <param name="count">How many, fewer than a vector holds.</param>

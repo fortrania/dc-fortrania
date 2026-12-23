@@ -19,7 +19,7 @@ namespace Fortrania.MicroKernelGenerator;
 internal static class MicroKernelSource
 {
     /// <summary>The file the micro-kernels are written to, from the repository's root.</summary>
-    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/FortranKernel.MicroKernels.g.cs";
+    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/MatrixProduct.MicroKernels.g.cs";
 
     /// <summary>The command that writes the files again, as their headings say.</summary>
     internal const string Command = OrderedMicroKernelSource.Command;
@@ -47,7 +47,7 @@ internal static class MicroKernelSource
         source.Line();
         source.Line("namespace Fortrania.Runtime;");
         source.Line();
-        source.Line("internal static unsafe partial class FortranKernel");
+        source.Line("internal static unsafe partial class MatrixProduct");
         source.Line("{");
         source.Line("    internal static partial class Simd");
         source.Line("    {");
@@ -84,7 +84,7 @@ internal static class MicroKernelSource
         source.Line("        [MethodImpl(MethodImplOptions.AggressiveInlining)]");
         source.Line($"        internal static void {name}<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int height, int depth)");
         source.Line("            where T : unmanaged, INumber<T>");
-        source.Line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        source.Line("            where TArithmetic : struct, IKernelArithmetic<T>");
         source.Line("        {");
         source.Line("            switch (vectors)");
         source.Line("            {");
@@ -119,7 +119,7 @@ internal static class MicroKernelSource
         source.Line("        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]");
         source.Line($"        internal static void Add{shape.Name}<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)");
         source.Line("            where T : unmanaged, INumber<T>");
-        source.Line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        source.Line("            where TArithmetic : struct, IKernelArithmetic<T>");
         source.Line("        {");
         source.Line($"            var lanes = {vector.Type}.Count;");
         source.Line($"            var tall = {rows} * lanes;");

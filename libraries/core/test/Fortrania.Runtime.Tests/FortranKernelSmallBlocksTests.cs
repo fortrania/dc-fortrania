@@ -63,25 +63,25 @@ public unsafe class FortranKernelSmallBlocksTests
     public void PlanMultiplyMatrices_OfAThinProductOfSeveralBlocks_ShouldTakeThePlainLoopsAndGiveTheScalarBackendsBits(int rows, int columns, int shared)
     {
         // Arrange: the default level but one, whose blocks are parts in turn.
-        var settings = new FortranKernelSettings(IsFused: true, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, int.MaxValue);
         var left = MakeValues<double>(rows * shared, 1);
         var right = MakeValues<double>(shared * columns, 2);
         var product = new double[rows * columns];
         var expected = new double[rows * columns];
 
         // Act
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, rows, columns, shared);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, rows, columns, shared);
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(64, plan.WorkspaceBytes), 64);
         fixed (double* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.MultiplyMatrices(plan, l, rows, r, shared, p, rows, columns, shared, workspace);
-            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, rows, r, shared, e, rows, columns, shared, plan.Order);
+            MatrixProduct.MultiplyMatrices(plan, l, rows, r, shared, p, rows, columns, shared, workspace);
+            MatrixProduct.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, rows, r, shared, e, rows, columns, shared, plan.Order);
         }
 
         NativeMemory.AlignedFree(workspace);
 
         // Assert: with no vectors, the scalar backend takes it itself.
-        plan.Routine.ShouldBe(FortranKernelVectors.HasAny<double>(int.MaxValue) ? MatrixProductRoutine.OrderedSmall : MatrixProductRoutine.OrderedScalar);
+        plan.Routine.ShouldBe(KernelVectors.HasAny<double>(int.MaxValue) ? MatrixProductRoutine.OrderedSmall : MatrixProductRoutine.OrderedScalar);
         product.ShouldBe(expected);
     }
 
@@ -94,10 +94,10 @@ public unsafe class FortranKernelSmallBlocksTests
         var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, shared);
 
         // Act
-        var plan = FortranKernel.Simd.PlanOrdered<double>(rows, columns, shared, order, int.MaxValue);
+        var plan = MatrixProduct.Simd.PlanOrdered<double>(rows, columns, shared, order, int.MaxValue);
 
         // Assert
-        FortranKernel.Simd.IsBlocksOfPartsInTurn(order, rows, columns, shared).ShouldBeFalse();
+        MatrixProduct.Simd.IsBlocksOfPartsInTurn(order, rows, columns, shared).ShouldBeFalse();
         plan.Routine.ShouldNotBe(MatrixProductRoutine.OrderedSmall);
     }
 
@@ -112,7 +112,7 @@ public unsafe class FortranKernelSmallBlocksTests
     [InlineData("C8.k256", 7, 5, 300, false)]
     [InlineData("C8.k24", 7, 5, 300, true)]
     public void IsBlocksOfPartsInTurn_ShouldHoldOfSeveralBlocksOfPartsInTurnAndFewElements(string code, int rows, int columns, int shared, bool expected) =>
-        FortranKernel.Simd.IsBlocksOfPartsInTurn(SummationOrder.Parse(code), rows, columns, shared).ShouldBe(expected);
+        MatrixProduct.Simd.IsBlocksOfPartsInTurn(SummationOrder.Parse(code), rows, columns, shared).ShouldBe(expected);
 
     [Fact]
     public void MultiplyOrderedSmall_OfSeveralBlocksAndMoreElementsThanItKeeps_ShouldRefuse()
@@ -127,7 +127,7 @@ public unsafe class FortranKernelSmallBlocksTests
         {
             fixed (double* l = left, r = right, p = product)
             {
-                FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(l, 33, r, 300, p, 33, 32, 300, SummationOrder.Parse("P128.k256"), MicroKernelShape.VectorKind.Bits256);
+                MatrixProduct.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(l, 33, r, 300, p, 33, 32, 300, SummationOrder.Parse("P128.k256"), MicroKernelShape.VectorKind.Bits256);
             }
         };
 
@@ -146,8 +146,8 @@ public unsafe class FortranKernelSmallBlocksTests
         var expected = new T[rows * columns];
         fixed (T* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(l, stride, r, shared, p, rows, columns, shared, order, kind, usePairsOfRows);
-            FortranKernel.Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(l, stride, r, shared, e, rows, columns, shared, order);
+            MatrixProduct.Simd.MultiplyOrderedSmall<T, FusedArithmetic<T>>(l, stride, r, shared, p, rows, columns, shared, order, kind, usePairsOfRows);
+            MatrixProduct.Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(l, stride, r, shared, e, rows, columns, shared, order);
         }
 
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue($"{order} over {rows} by {columns} by {shared}, {kind}");

@@ -21,7 +21,7 @@ namespace Fortrania.MicroKernelGenerator;
 internal static class OrderedMicroKernelSource
 {
     /// <summary>The file the micro-kernels are written to, from the repository's root.</summary>
-    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/FortranKernel.OrderedMicroKernels.g.cs";
+    internal const string GeneratedFile = "libraries/core/src/Fortrania.Runtime/MatrixProduct.OrderedMicroKernels.g.cs";
 
     /// <summary>The command that writes the files again, as their headings say.</summary>
     internal const string Command = "dotnet run --project tools/microkernels/src/Fortrania.MicroKernelGenerator";
@@ -68,7 +68,7 @@ internal static class OrderedMicroKernelSource
         Line();
         Line("namespace Fortrania.Runtime;");
         Line();
-        Line("internal static unsafe partial class FortranKernel");
+        Line("internal static unsafe partial class MatrixProduct");
         Line("{");
         Line("    internal static partial class Simd");
         Line("    {");
@@ -127,7 +127,7 @@ internal static class OrderedMicroKernelSource
         line("        [MethodImpl(MethodImplOptions.AggressiveInlining)]");
         line($"        internal static void Add{kind}<T, TArithmetic>(MicroKernelShape.VectorKind vectors, {Parameters})");
         line("            where T : unmanaged, INumber<T>");
-        line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        line("            where TArithmetic : struct, IKernelArithmetic<T>");
         line("        {");
         line("            switch (vectors)");
         line("            {");
@@ -153,7 +153,7 @@ internal static class OrderedMicroKernelSource
         line("        [MethodImpl(MethodImplOptions.AggressiveInlining)]");
         line($"        internal static void Add{kind}InPlace<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneVectorTall, bool isOneColumnWide, {InPlaceParameters})");
         line("            where T : unmanaged, INumber<T>");
-        line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        line("            where TArithmetic : struct, IKernelArithmetic<T>");
         line("        {");
         line("            switch (vectors, isOneVectorTall, isOneColumnWide)");
         line("            {");
@@ -182,7 +182,7 @@ internal static class OrderedMicroKernelSource
         line("        [MethodImpl(MethodImplOptions.AggressiveInlining)]");
         line($"        internal static void Add{kind}InPlace{UnderMaskSuffix}<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneColumnWide, {InPlaceParameters}{UnderMaskParameter})");
         line("            where T : unmanaged, INumber<T>");
-        line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        line("            where TArithmetic : struct, IKernelArithmetic<T>");
         line("        {");
         line("            switch (vectors, isOneColumnWide)");
         line("            {");
@@ -392,7 +392,7 @@ internal static class OrderedMicroKernelSource
         line("        [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]");
         line($"        internal static void Add{kind}{(isInPlace ? "InPlace" : string.Empty)}{shape.Name}{(isUnderMask ? UnderMaskSuffix : string.Empty)}<T, TArithmetic>({(isInPlace ? InPlaceParameters : Parameters)}{(isUnderMask ? UnderMaskParameter : string.Empty)})");
         line("            where T : unmanaged, INumber<T>");
-        line("            where TArithmetic : struct, IFortranArithmetic<T>");
+        line("            where TArithmetic : struct, IKernelArithmetic<T>");
     }
 
     // One part: its sums begun at nothing, and the products of its steps added.

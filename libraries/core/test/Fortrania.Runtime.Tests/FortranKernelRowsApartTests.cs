@@ -61,8 +61,8 @@ public unsafe class FortranKernelRowsApartTests
         // Arrange: blocks small enough that every shape but the smallest
         // is taken in several, and the blocks the kernel takes of itself.
         var settings = arithmetic == "strict"
-            ? new FortranKernelSettings(IsFused: false, FusedArithmeticAccuracy.Normal, int.MaxValue)
-            : new FortranKernelSettings(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(arithmetic), int.MaxValue);
+            ? new KernelOptions(IsFused: false, FusedArithmeticAccuracy.Normal, int.MaxValue)
+            : new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(arithmetic), int.MaxValue);
         long[] blocks = [rows * shared > 10_000 ? 4096 : 48, 65_536];
 
         foreach (var blockElements in blocks)
@@ -84,7 +84,7 @@ public unsafe class FortranKernelRowsApartTests
     public void MultiplyGathered_WhenTheVectorsAreNarrowerOrNone_ShouldGiveTheBytesOfCopies(int bits, bool isFused)
     {
         // Arrange
-        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Higher, bits);
+        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Higher, bits);
 
         // Act
         var product = Multiply<double>(settings, 33, 21, 40, 2, 3, 48, out var expected);
@@ -144,8 +144,8 @@ public unsafe class FortranKernelRowsApartTests
         var product = new double[Rows * Columns];
         var expected = new double[Rows * Columns];
         var bytes = order == "strict"
-            ? FortranKernel.Simd.GetPackedWorkspaceBytes<double>(Rows, Columns, Shared)
-            : FortranKernel.Simd.GetOrderedWorkspaceBytes<double>(Rows, Columns, Shared, SummationOrder.Parse(order), kind);
+            ? MatrixProduct.Simd.GetPackedWorkspaceBytes<double>(Rows, Columns, Shared)
+            : MatrixProduct.Simd.GetOrderedWorkspaceBytes<double>(Rows, Columns, Shared, SummationOrder.Parse(order), kind);
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)bytes, 64);
 
         // Act
@@ -155,13 +155,13 @@ public unsafe class FortranKernelRowsApartTests
             {
                 if (order == "strict")
                 {
-                    FortranKernel.Simd.MultiplyPacked<double, StrictArithmetic<double>>(l, 1, Rows, r, 1, Shared, e, Rows, Columns, Shared, kind, workspace);
-                    FortranKernel.Simd.MultiplyPacked<double, StrictArithmetic<double>>(la, 3, 3 * Rows, ra + (2 * (Shared - 1)), -2, 2 * Shared, p, Rows, Columns, Shared, kind, workspace);
+                    MatrixProduct.Simd.MultiplyPacked<double, StrictArithmetic<double>>(l, 1, Rows, r, 1, Shared, e, Rows, Columns, Shared, kind, workspace);
+                    MatrixProduct.Simd.MultiplyPacked<double, StrictArithmetic<double>>(la, 3, 3 * Rows, ra + (2 * (Shared - 1)), -2, 2 * Shared, p, Rows, Columns, Shared, kind, workspace);
                 }
                 else
                 {
-                    FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 1, Rows, r, 1, Shared, e, Rows, Columns, Shared, SummationOrder.Parse(order), kind, workspace);
-                    FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(la, 3, 3 * Rows, ra + (2 * (Shared - 1)), -2, 2 * Shared, p, Rows, Columns, Shared, SummationOrder.Parse(order), kind, workspace);
+                    MatrixProduct.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 1, Rows, r, 1, Shared, e, Rows, Columns, Shared, SummationOrder.Parse(order), kind, workspace);
+                    MatrixProduct.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(la, 3, 3 * Rows, ra + (2 * (Shared - 1)), -2, 2 * Shared, p, Rows, Columns, Shared, SummationOrder.Parse(order), kind, workspace);
                 }
             }
         }
@@ -181,13 +181,13 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: sums of nine blocks, the last a short one, each block
         // large enough to be packed where the vectors are of 512 bits.
-        var settings = new FortranKernelSettings(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
+        var settings = new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
 
         // Act
         var product = Multiply<double>(settings, 170, 170, 2100, 2, -3, 65_536, out var expected);
 
         // Assert
-        FortranKernel.PlanMultiplyMatrices<double>(settings, 170, 170, 2100).Routine.ShouldBeOneOf(MatrixProductRoutine.OrderedCompensated, MatrixProductRoutine.OrderedScalar);
+        MatrixProduct.PlanMultiplyMatrices<double>(settings, 170, 170, 2100).Routine.ShouldBeOneOf(MatrixProductRoutine.OrderedCompensated, MatrixProductRoutine.OrderedScalar);
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
     }
 
@@ -196,10 +196,10 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: packing reads with the step, and brings nothing
         // together beside.
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, 3000, 3000, 3000);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, 3000, 3000, 3000);
 
         // Act
-        var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
+        var bytes = MatrixProduct.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
 
         // Assert
         plan.Routine.ShouldBe(MatrixProductRoutine.Packed);
@@ -234,7 +234,7 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: as many rows as products in each sum, so that both
         // matrices have runs of the length brought together.
-        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
 
         // Act
         var ofDouble = Multiply<double>(settings, length, 3, length, step, step, 65_536, out var expectedOfDouble);
@@ -255,11 +255,11 @@ public unsafe class FortranKernelRowsApartTests
     public void GetWorkspaceBytes_WhenTheProductIsTakenAnElementAtATime_ShouldBeNone(bool isFused)
     {
         // Arrange: the smallest products are read where they lie.
-        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 3, 3, 3);
+        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 3, 3, 3);
 
         // Act
-        var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, -3, 3, 3, 3);
+        var bytes = MatrixProduct.GetWorkspaceBytes<double>(plan, 2, -3, 3, 3, 3);
 
         // Assert
         bytes.ShouldBe(0);
@@ -284,10 +284,10 @@ public unsafe class FortranKernelRowsApartTests
     {
         // Arrange: one row has no next row to lie apart from, nor one
         // product in each sum a next row of the second matrix.
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, rows, columns, shared);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(FortranContextOptionsExtensions.OfProcess, rows, columns, shared);
 
         // Act
-        var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, leftRowStride, rightRowStride, rows, columns, shared);
+        var bytes = MatrixProduct.GetWorkspaceBytes<double>(plan, leftRowStride, rightRowStride, rows, columns, shared);
 
         // Assert
         bytes.ShouldBe(plan.WorkspaceBytes);
@@ -297,11 +297,11 @@ public unsafe class FortranKernelRowsApartTests
     public void GetWorkspaceBytes_WhenTheMatricesAreLarge_ShouldGoByTheBlocksAndNotByTheMatrices()
     {
         // Arrange: the level whose routine packs nothing with a step.
-        var settings = new FortranKernelSettings(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 3000, 3000, 3000);
+        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Highest, int.MaxValue);
+        var plan = MatrixProduct.PlanMultiplyMatrices<double>(settings, 3000, 3000, 3000);
 
         // Act
-        var bytes = FortranKernel.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
+        var bytes = MatrixProduct.GetWorkspaceBytes<double>(plan, 2, 2, 3000, 3000, 3000);
 
         // Assert: a block of each matrix and of the product, half a
         // megabyte each, beside what the plan asks for.
@@ -313,7 +313,7 @@ public unsafe class FortranKernelRowsApartTests
     // The product of matrices kept with their rows apart, and of copies
     // with them together by the entry for those. What lies between the
     // rows is no number, and so is what the workspace holds beforehand.
-    private static T[] Multiply<T>(FortranKernelSettings settings, int rows, int columns, int shared, int leftRowStride, int rightRowStride, long blockElements, out T[] expected)
+    private static T[] Multiply<T>(KernelOptions settings, int rows, int columns, int shared, int leftRowStride, int rightRowStride, long blockElements, out T[] expected)
         where T : unmanaged, System.Numerics.INumber<T>
     {
         var random = new Random(rows + (3 * columns) + (7 * shared));
@@ -354,8 +354,8 @@ public unsafe class FortranKernelRowsApartTests
             }
         }
 
-        var plan = FortranKernel.PlanMultiplyMatrices<T>(settings, rows, columns, shared);
-        var bytes = FortranKernel.GetGatheredWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared, blockElements);
+        var plan = MatrixProduct.PlanMultiplyMatrices<T>(settings, rows, columns, shared);
+        var bytes = MatrixProduct.GetGatheredWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared, blockElements);
         bytes.ShouldBeGreaterThanOrEqualTo(plan.WorkspaceBytes);
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         var product = new T[rows * columns];
@@ -365,9 +365,9 @@ public unsafe class FortranKernelRowsApartTests
             fixed (T* l = left, r = right, la = leftApart, ra = rightApart, p = product, e = expected)
             {
                 new Span<byte>(workspace, (int)bytes).Fill(0xFF);
-                FortranKernel.MultiplyMatrices(plan, l, rows, r, shared, e, rows, columns, shared, workspace);
+                MatrixProduct.MultiplyMatrices(plan, l, rows, r, shared, e, rows, columns, shared, workspace);
                 new Span<byte>(workspace, (int)bytes).Fill(0xFF);
-                FortranKernel.MultiplyGathered(plan, la + leftFirst, leftRowStride, leftColumnStride, ra + rightFirst, rightRowStride, rightColumnStride, p, rows, columns, shared, blockElements, workspace);
+                MatrixProduct.MultiplyGathered(plan, la + leftFirst, leftRowStride, leftColumnStride, ra + rightFirst, rightRowStride, rightColumnStride, p, rows, columns, shared, blockElements, workspace);
             }
         }
         finally

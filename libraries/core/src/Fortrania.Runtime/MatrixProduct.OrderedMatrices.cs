@@ -17,7 +17,7 @@ namespace Fortrania.Runtime;
 /// <c>MATMUL</c> with each element's sum taken in a
 /// <see cref="SummationOrder"/>, on each backend.
 /// </content>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProduct
 {
     /// <content>
     /// <c>MATMUL</c> in an order: packed, and taken by the micro-kernels
@@ -91,7 +91,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="workspace">Memory of as many bytes as <see cref="PlanOrdered{T}"/> asks for these sizes, this order and these vectors, on a line of the cache; nothing where it asks for none.</param>
         public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, int maxVectorBitWidth, byte* workspace)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var plan = PlanOrdered<T>(rows, columns, shared, order, maxVectorBitWidth);
             if (plan.Routine == MatrixProductRoutine.Dot2)
@@ -104,7 +104,7 @@ internal static unsafe partial class FortranKernel
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedStriped)
             {
-                MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, FortranKernelVectors.HasThirtyTwoRegisters);
+                MultiplyStriped<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, plan.Vectors, KernelVectors.HasThirtyTwoRegisters);
             }
             else if (plan.Routine == MatrixProductRoutine.OrderedTiny)
             {
@@ -151,7 +151,7 @@ internal static unsafe partial class FortranKernel
         internal static MatrixProductPlan PlanOrdered<T>(long rows, long columns, long shared, SummationOrder order, int maxVectorBitWidth)
             where T : unmanaged, INumber<T>
         {
-            var vectors = FortranKernelVectors.ChooseKind<T>(maxVectorBitWidth);
+            var vectors = KernelVectors.ChooseKind<T>(maxVectorBitWidth);
             if (order.Kind == SummationKind.Compensated)
             {
                 return new(MatrixProductRoutine.Dot2, order, vectors, GetDot2WorkspaceBytes<T>(rows, columns));
@@ -223,7 +223,7 @@ internal static unsafe partial class FortranKernel
             // time at 32 a side, 0.85 at 64, and a few hundredths under
             // theirs at 96 and at 128.
             var packingVolume = vectors == MicroKernelShape.VectorKind.Bits512 ? OrderedPackingVolumeWide : OrderedPackingVolumeNarrower;
-            if (FortranKernelVectors.HasThirtyTwoRegisters && rows * columns * shared < packingVolume && isForLoops)
+            if (KernelVectors.HasThirtyTwoRegisters && rows * columns * shared < packingVolume && isForLoops)
             {
                 return new(MatrixProductRoutine.OrderedSmall, order, vectors, GetOnLinesWorkspaceBytes<T>(rows, columns, shared, FewestColumnsForAFusedCopy, vectors));
             }
@@ -319,7 +319,7 @@ internal static unsafe partial class FortranKernel
         /// </remarks>
         internal static void MultiplyOrderedCompensated<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (rows <= 0 || columns <= 0)
             {
@@ -450,8 +450,8 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T> =>
-            MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors, FortranKernelVectors.HasThirtyTwoRegisters);
+            where TArithmetic : struct, IKernelArithmetic<T> =>
+            MultiplyOrderedSmall<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors, KernelVectors.HasThirtyTwoRegisters);
 
         /// <summary>Gives a very small product of two matrices in the order given, by plain loops, with the rows taken two vectors at a time or one as it is told.</summary>
         /// <typeparam name="T">The type of an element, one the platform's vectors take.</typeparam>
@@ -466,11 +466,11 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">An order that <see cref="IsOneBlock"/> holds of for this length.</param>
         /// <param name="vectors">The widest vectors the plan takes; the tests take each, whatever the platform has.</param>
-        /// <param name="usePairsOfRows">Whether rows that fill more than one vector are taken two vectors at a time, which pays where the processor has registers for sixteen sums: <see cref="FortranKernelVectors.HasThirtyTwoRegisters"/>. The tests take both, whatever the processor.</param>
+        /// <param name="usePairsOfRows">Whether rows that fill more than one vector are taken two vectors at a time, which pays where the processor has registers for sixteen sums: <see cref="KernelVectors.HasThirtyTwoRegisters"/>. The tests take both, whatever the processor.</param>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal static void MultiplyOrderedSmall<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool usePairsOfRows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             RequireBlocksInTurn(order, shared);
             if (!IsOneBlock(order, shared))
@@ -579,7 +579,7 @@ internal static unsafe partial class FortranKernel
         [SkipLocalsInit]
         private static void MultiplySmallInBlocks<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool usePairsOfRows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var count = rows * columns;
             if (order.Kind is not (SummationKind.Parts or SummationKind.Tiers or SummationKind.Cascade) || count > SmallBlocksElements)
@@ -632,7 +632,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplySmall<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, long part)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -773,7 +773,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplySmallFolded<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -953,11 +953,11 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         /// <param name="order">An order that <see cref="IsEightLanesInOneBlock"/> holds of for this length.</param>
         /// <param name="vectors">The widest vectors the plan takes; the tests take each, whatever the platform has.</param>
-        /// <param name="usePairsOfRows">Whether a column's rows are taken two vectors at a time, which pays where the processor has registers for sixteen sums: <see cref="FortranKernelVectors.HasThirtyTwoRegisters"/>. The tests take both, whatever the processor.</param>
+        /// <param name="usePairsOfRows">Whether a column's rows are taken two vectors at a time, which pays where the processor has registers for sixteen sums: <see cref="KernelVectors.HasThirtyTwoRegisters"/>. The tests take both, whatever the processor.</param>
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         internal static void MultiplyStriped<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool usePairsOfRows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (!IsEightLanesInOneBlock(order, shared))
             {
@@ -991,7 +991,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplyStripedRows<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, bool usePairsOfRows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -1104,7 +1104,7 @@ internal static unsafe partial class FortranKernel
         [SkipLocalsInit]
         private static long MultiplyStripedRowsInPairs<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* b, T* at, long whole, long shared)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -1201,7 +1201,7 @@ internal static unsafe partial class FortranKernel
         [SkipLocalsInit]
         private static void MultiplyStripedOfOneRow<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long columns, long shared, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var widest = StripeLanes * 8 * sizeof(T);
             if (widest < (int)MicroKernelShape.VectorKind.Bits128 || (leftColumnStride != 1 && shared > PaddedLimit))
@@ -1253,7 +1253,7 @@ internal static unsafe partial class FortranKernel
         [SkipLocalsInit]
         private static void MultiplyStripedAlong<T, TArithmetic, TVector, TWidth>(T* row, T* right, long rightColumnStride, T* product, long columns, long shared)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -1319,7 +1319,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="vectors">The vectors the micro-kernels work in; the tests take either, whatever the platform has.</param>
         internal static void MultiplyOrderedInPlace<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T> =>
+            where TArithmetic : struct, IKernelArithmetic<T> =>
             MultiplyOrderedInPlace<T, TArithmetic>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, order, vectors, useMasks: true);
 
         /// <summary>Gives the product of two matrices in the order given, by small tiles that read both matrices where they lie, the rows that fill no vector read under a mask or padded as it is told.</summary>
@@ -1341,7 +1341,7 @@ internal static unsafe partial class FortranKernel
         [SkipLocalsInit]
         internal static void MultiplyOrderedInPlace<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, bool useMasks)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             RequireBlocksInTurn(order, shared);
             if (rows <= 0 || columns <= 0)
@@ -1476,7 +1476,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="workspace">Memory of <see cref="GetOrderedWorkspaceBytes{T}"/> bytes, on a line of the cache: the caller's, so that whoever calls says where memory comes from, and may keep it from one call to the next.</param>
         internal static void MultiplyOrdered<T, TArithmetic>(T* left, long leftRowStride, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order, MicroKernelShape.VectorKind vectors, byte* workspace)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             RequireBlocksInTurn(order, shared);
             if (rows <= 0 || columns <= 0)
@@ -1574,7 +1574,7 @@ internal static unsafe partial class FortranKernel
         // The micro-kernel of the order's kind.
         private static void AddOrdered<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (isCascade)
             {
@@ -1604,7 +1604,7 @@ internal static unsafe partial class FortranKernel
         // they lie: the tile, or what takes the rows or the columns it leaves.
         private static void AddOrderedInPlace<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, bool isOneVectorTall, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (isCascade)
             {
@@ -1621,7 +1621,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void AddOrderedInPlaceUnderMask<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (isCascade)
             {
@@ -1653,7 +1653,7 @@ internal static unsafe partial class FortranKernel
         // The panels it reads are packed with zeros past the edge.
         private static void AddEdgeTile<T, TArithmetic>(bool isCascade, MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int validRows, int validColumns, int tall, int wide, int depth, int part, int group, bool isFirst, T* scratch, T* edge)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (!isFirst)
             {
@@ -1804,7 +1804,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="order">The order of each element's sum; of parts, tiers or a cascade, not compensated.</param>
         public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, SummationOrder order)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             // What a cascade holds of the parts so far: a sum for every
             // level a count of 64 bits can carry to.
@@ -1823,7 +1823,7 @@ internal static unsafe partial class FortranKernel
         // each later one's added to the blocks' before it.
         private static T SumProducts<T, TArithmetic>(T* left, long leftStride, T* right, long length, SummationOrder order, T* held)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (order.Kind == SummationKind.Compensated)
             {
@@ -1871,7 +1871,7 @@ internal static unsafe partial class FortranKernel
         /// <returns>The block's sum.</returns>
         internal static T SumBlock<T, TArithmetic>(T* left, long leftStride, T* right, long depth, SummationOrder order, T* held)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             if (order.Kind == SummationKind.Stripes)
             {
@@ -1895,7 +1895,7 @@ internal static unsafe partial class FortranKernel
         /// <returns>The sum.</returns>
         internal static T SumStripes<T, TArithmetic>(T* left, long leftStride, T* right, long depth, int lanes)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lane = stackalloc T[lanes];
             new Span<T>(lane, lanes).Clear();
@@ -1920,7 +1920,7 @@ internal static unsafe partial class FortranKernel
         // parts of a group added one after another, and the groups likewise.
         private static T SumTiers<T, TArithmetic>(T* left, long leftStride, T* right, long depth, long part, long group)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var ofBlock = T.Zero;
             for (long outer = 0; outer < depth; outer += group)
@@ -1945,7 +1945,7 @@ internal static unsafe partial class FortranKernel
         // the longest held to the shortest.
         private static T SumCascade<T, TArithmetic>(T* left, long leftStride, T* right, long depth, long part, T* held)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             long count = 0;
             for (long first = 0; first < depth; first += part)
@@ -1977,7 +1977,7 @@ internal static unsafe partial class FortranKernel
         // One part: its products added one after another, from nothing.
         private static T SumPart<T, TArithmetic>(T* left, long leftStride, T* right, long first, long last)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var sum = T.Zero;
             for (var step = first; step < last; step++)

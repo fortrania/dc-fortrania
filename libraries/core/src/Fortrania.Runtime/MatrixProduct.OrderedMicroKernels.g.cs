@@ -15,7 +15,7 @@ using System.Runtime.Intrinsics;
 
 namespace Fortrania.Runtime;
 
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProduct
 {
     internal static partial class Simd
     {
@@ -23,7 +23,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddTiers<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors)
             {
@@ -45,7 +45,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddCascade<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors)
             {
@@ -67,7 +67,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddTiersInPlace<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneVectorTall, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors, isOneVectorTall, isOneColumnWide)
             {
@@ -116,7 +116,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddCascadeInPlace<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneVectorTall, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors, isOneVectorTall, isOneColumnWide)
             {
@@ -165,7 +165,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddTiersInPlaceUnderMask<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors, isOneColumnWide)
             {
@@ -196,7 +196,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddCascadeInPlaceUnderMask<T, TArithmetic>(MicroKernelShape.VectorKind vectors, bool isOneColumnWide, T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors, isOneColumnWide)
             {
@@ -239,7 +239,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiers2By14Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 2 * lanes;
@@ -675,7 +675,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascade2By14Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 2 * lanes;
@@ -944,7 +944,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiers3By4Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 3 * lanes;
@@ -1163,7 +1163,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascade3By4Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 3 * lanes;
@@ -1311,7 +1311,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiers3By4Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 3 * lanes;
@@ -1530,7 +1530,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascade3By4Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 3 * lanes;
@@ -1679,7 +1679,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace2By4Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 2 * lanes;
@@ -1849,7 +1849,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace2By4Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 2 * lanes;
@@ -1972,7 +1972,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By4Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 1 * lanes;
@@ -2089,7 +2089,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By4Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 1 * lanes;
@@ -2183,7 +2183,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace2By1Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 2 * lanes;
@@ -2269,7 +2269,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace2By1Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 2 * lanes;
@@ -2344,7 +2344,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By1Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 1 * lanes;
@@ -2416,7 +2416,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By1Of512<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 1 * lanes;
@@ -2484,7 +2484,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By4Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var mask = KernelVector512<T>.CreateMask(rows);
@@ -2603,7 +2603,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By4Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var mask = KernelVector512<T>.CreateMask(rows);
@@ -2699,7 +2699,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By1Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var mask = KernelVector512<T>.CreateMask(rows);
@@ -2773,7 +2773,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By1Of512UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var mask = KernelVector512<T>.CreateMask(rows);
@@ -2841,7 +2841,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace2By4Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 2 * lanes;
@@ -3011,7 +3011,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace2By4Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 2 * lanes;
@@ -3134,7 +3134,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By4Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
@@ -3251,7 +3251,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By4Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
@@ -3345,7 +3345,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace2By1Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 2 * lanes;
@@ -3431,7 +3431,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace2By1Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 2 * lanes;
@@ -3506,7 +3506,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By1Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
@@ -3578,7 +3578,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By1Of256<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
@@ -3646,7 +3646,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By4Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var mask = KernelVector256<T>.CreateMask(rows);
@@ -3765,7 +3765,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By4Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var mask = KernelVector256<T>.CreateMask(rows);
@@ -3861,7 +3861,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By1Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var mask = KernelVector256<T>.CreateMask(rows);
@@ -3935,7 +3935,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By1Of256UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var mask = KernelVector256<T>.CreateMask(rows);
@@ -4003,7 +4003,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace2By4Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 2 * lanes;
@@ -4173,7 +4173,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace2By4Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 2 * lanes;
@@ -4296,7 +4296,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By4Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 1 * lanes;
@@ -4413,7 +4413,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By4Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 1 * lanes;
@@ -4507,7 +4507,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace2By1Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 2 * lanes;
@@ -4593,7 +4593,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace2By1Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 2 * lanes;
@@ -4668,7 +4668,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By1Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 1 * lanes;
@@ -4740,7 +4740,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By1Of128<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 1 * lanes;
@@ -4808,7 +4808,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By4Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var mask = KernelVector128<T>.CreateMask(rows);
@@ -4927,7 +4927,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By4Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var mask = KernelVector128<T>.CreateMask(rows);
@@ -5023,7 +5023,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddTiersInPlace1By1Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var mask = KernelVector128<T>.CreateMask(rows);
@@ -5097,7 +5097,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void AddCascadeInPlace1By1Of128UnderMask<T, TArithmetic>(T* left, long leftTileStride, long leftStepStride, T* right, long rightColumnStride, T* product, long productStride, int height, int depth, int part, int group, bool isFirst, T* scratch, int rows)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var mask = KernelVector128<T>.CreateMask(rows);
