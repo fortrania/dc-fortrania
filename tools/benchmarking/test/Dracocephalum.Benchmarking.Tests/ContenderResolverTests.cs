@@ -15,6 +15,7 @@ public class ContenderResolverTests
             Environment = new Dictionary<string, string> { ["THREADS"] = "{threads}" },
             Build = new SuiteOptions.ContenderOptions.BuildOptions { Command = "{compiler}", Arguments = ["-o", "shim", "{library}"] },
             League = "fastest",
+            LeavesOut = ["/single/"],
         });
         var variables = new Dictionary<string, string> { ["flavour"] = "fortran", ["library"] = "lib/it.a", ["compiler"] = "cc" };
 
@@ -30,6 +31,7 @@ public class ContenderResolverTests
         contender.Build.ShouldNotBeNull().Command.ShouldBe("cc");
         contender.Build.Arguments.ShouldBe(["-o", "shim", "lib/it.a"]);
         contender.League.ShouldBe("fastest");
+        contender.LeavesOut.ShouldBe(["/single/"]);
         resolved.Reference.ShouldBe("reference");
         resolved.Presets.ShouldBeSameAs(suite.Presets);
     }

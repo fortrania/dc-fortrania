@@ -88,6 +88,7 @@ public class NearnessRunnerTests
         // Arrange
         var failing = A.Fake<IContenderSession>(options => options.Strict());
         A.CallTo(() => failing.Generators).Returns(["lehmer"]);
+        A.CallTo(() => failing.LeavesOut(A<BenchmarkCase>._)).Returns(false);
         A.CallTo(() => failing.GetValuesAsync(A<BenchmarkCase>._, A<CancellationToken>._)).Throws(new BenchmarkException("this shim gives no values"));
         var sessions = new Dictionary<string, IContenderSession> { ["failing"] = failing, ["near"] = MakeSession("lehmer", [1.0]) };
 
@@ -116,11 +117,28 @@ public class NearnessRunnerTests
 
     private static double Step(double value, int steps) => BitConverter.Int64BitsToDouble(BitConverter.DoubleToInt64Bits(value) + steps);
 
+    [Fact]
+    public async Task RunAsync_WhenTheSuiteLeavesAContenderOutOfACase_ShouldNotAskItForItsValues()
+    {
+        // Arrange: a strict fake with the generator, left out, and never to be asked for values.
+        var leftOut = A.Fake<IContenderSession>(options => options.Strict());
+        A.CallTo(() => leftOut.Generators).Returns(["lehmer"]);
+        A.CallTo(() => leftOut.LeavesOut(A<BenchmarkCase>._)).Returns(true);
+        var sessions = new Dictionary<string, IContenderSession> { ["near"] = MakeSession("lehmer", [Step(1.0, 1)]), ["left-out"] = leftOut };
+
+        // Act
+        var measurements = await NearnessRunner.RunAsync([OfDoubles], sessions, MakeSession("lehmer", [1.0]), TestContext.Current.CancellationToken);
+
+        // Assert: nothing of it, and no failure.
+        measurements.Select(measurement => measurement.Contender).ShouldBe(["near"]);
+    }
+
     // A contender with one generator that gives the same values of every case, or is never to be asked for any.
     private static IContenderSession MakeSession(string generator, double[]? values)
     {
         var session = A.Fake<IContenderSession>(options => options.Strict());
         A.CallTo(() => session.Generators).Returns([generator]);
+        A.CallTo(() => session.LeavesOut(A<BenchmarkCase>._)).Returns(false);
         if (values is not null)
         {
             A.CallTo(() => session.GetValuesAsync(A<BenchmarkCase>._, A<CancellationToken>._)).Returns(values);

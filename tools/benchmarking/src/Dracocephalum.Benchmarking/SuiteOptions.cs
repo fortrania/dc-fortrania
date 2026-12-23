@@ -89,6 +89,14 @@ internal sealed class SuiteOptions
         /// </summary>
         public string League { get; init; } = string.Empty;
 
+        /// <summary>
+        /// Gets the cases it takes no part in: patterns, each a regular
+        /// expression, of which a case whose name any fits is not given
+        /// to it. For what a contender cannot take, or would take hours
+        /// over; a case left out is nothing in a report, and no failure.
+        /// </summary>
+        public IReadOnlyList<string> LeavesOut { get; init; } = [];
+
         /// <summary>What builds a shim.</summary>
         internal sealed class BuildOptions
         {

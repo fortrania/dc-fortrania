@@ -40,6 +40,25 @@ public class BenchmarkRunnerTests
     }
 
     [Fact]
+    public async Task RunAsync_WhenTheSuiteLeavesAContenderOutOfACase_ShouldGiveItTheOthersAlone()
+    {
+        // Arrange: a contender that is left out of the first case and takes the second.
+        var partial = A.Fake<IContenderSession>(options => options.Strict());
+        A.CallTo(() => partial.Generators).Returns(["lehmer"]);
+        A.CallTo(() => partial.LeavesOut(A<BenchmarkCase>._)).ReturnsLazily((BenchmarkCase @case) => @case.Id == First.Id);
+        A.CallTo(() => partial.RunAsync(A<BenchmarkCase>.That.Matches(@case => @case.Id == Second.Id), A<long>._, A<CancellationToken>._)).Returns(new CaseOutcome(50, 1, "data", "bits"));
+        var sessions = new Dictionary<string, IContenderSession> { ["reference"] = MakeSession(100), ["partial"] = partial };
+
+        // Act
+        var (measurements, _) = await BenchmarkRunner.RunAsync([First, Second], sessions, "reference", new RunSettings(2, 2, 1_000, 0, 5), null, TimeProvider.System, TestContext.Current.CancellationToken);
+
+        // Assert: no time of the case and no failure of it, and the reference's of both.
+        measurements.Where(measurement => measurement.Contender == "partial").Select(measurement => (measurement.Case, measurement.Round, measurement.Failure))
+            .ShouldBe([(Second.Id, 1, null), (Second.Id, 2, null)]);
+        measurements.Count(measurement => measurement.Contender == "reference").ShouldBe(4);
+    }
+
+    [Fact]
     public async Task RunAsync_WhenAContenderHasNotACasesGenerator_ShouldLeaveItOutOfTheCase()
     {
         // Arrange: a strict fake that is never to be asked.
@@ -61,6 +80,7 @@ public class BenchmarkRunnerTests
         // Arrange
         var failing = A.Fake<IContenderSession>(options => options.Strict());
         A.CallTo(() => failing.Generators).Returns(["lehmer"]);
+        A.CallTo(() => failing.LeavesOut(A<BenchmarkCase>._)).Returns(false);
         A.CallTo(() => failing.RunAsync(A<BenchmarkCase>._, A<long>._, A<CancellationToken>._)).Throws(new BenchmarkException("it fell over"));
         var sessions = new Dictionary<string, IContenderSession> { ["reference"] = MakeSession(100), ["failing"] = failing };
 
@@ -141,6 +161,7 @@ public class BenchmarkRunnerTests
     {
         var session = A.Fake<IContenderSession>(options => options.Strict());
         A.CallTo(() => session.Generators).Returns(["lehmer"]);
+        A.CallTo(() => session.LeavesOut(A<BenchmarkCase>._)).Returns(false);
         A.CallTo(() => session.RunAsync(A<BenchmarkCase>._, A<long>._, A<CancellationToken>._))
             .Invokes(() => clock?.Advance(TimeSpan.FromSeconds(1)))
             .Returns(new CaseOutcome(nanoseconds, 1, "data", "bits"));

@@ -6,6 +6,11 @@ internal interface IContenderSession : IAsyncDisposable
     /// <summary>Gets the generators the contender has: a case of another is not for it.</summary>
     IReadOnlyList<string> Generators { get; }
 
+    /// <summary>Says whether the suite leaves the contender out of a case, whose data it could make.</summary>
+    /// <param name="case">The case.</param>
+    /// <returns>Whether the case is not to be given to it.</returns>
+    bool LeavesOut(BenchmarkCase @case);
+
     /// <summary>Has the contender take a case once.</summary>
     /// <param name="case">The case.</param>
     /// <param name="minimumNanoseconds">How long it is to keep repeating the case, at the least.</param>
