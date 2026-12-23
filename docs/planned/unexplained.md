@@ -11,7 +11,7 @@ text of a change.
   be looked into next is in the plan of its part or in
   [`TODO.md`](../../TODO.md); what was never measured is in
   [`optimization.md`, *Measurements still to
-  make*](optimization.md#measurements-still-to-make).
+  make*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#measurements-still-to-make).
 - **What an entry says**: what was seen, with its figures; what was
   ruled out; the best guess, called a guess; and what would settle it.
 - **When one is explained** the lesson goes to the design of its part,
