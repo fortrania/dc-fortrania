@@ -26,12 +26,14 @@ internal sealed unsafe class Kernel
 {
     /// <summary>Initializes a new instance of the <see cref="Kernel"/> class.</summary>
     /// <param name="options">What it is to work by.</param>
+    /// <exception cref="ArgumentNullException">There are no options.</exception>
     /// <exception cref="ArgumentOutOfRangeException">The level is none there is, or the most bits a vector may have is fewer than none.</exception>
     public Kernel(KernelOptions options)
     {
-        if (!Enum.IsDefined(options.Accuracy))
+        ArgumentNullException.ThrowIfNull(options);
+        if (!Enum.IsDefined(options.ArithmeticAccuracy))
         {
-            throw new ArgumentOutOfRangeException(nameof(options), options.Accuracy, "The level of accuracy is none there is.");
+            throw new ArgumentOutOfRangeException(nameof(options), options.ArithmeticAccuracy, "The level of accuracy is none there is.");
         }
 
         if (options.MaxVectorBitWidth < 0)

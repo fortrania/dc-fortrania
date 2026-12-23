@@ -22,7 +22,7 @@ public unsafe class FortranKernelOnLinesTests
             var data = new TheoryData<int, int, int, string, int, int>();
             foreach (var shape in new[] { new[] { 73, 130, 120 }, [100, 128, 90], [64, 140, 130], [150, 160, 150] })
             {
-                foreach (var arithmetic in new[] { "strict", nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.Higher) })
+                foreach (var arithmetic in new[] { "strict", nameof(ArithmeticAccuracy.Medium), nameof(ArithmeticAccuracy.Higher) })
                 {
                     foreach (var lie in new[] { new[] { 1, 0 }, [0, 0], [3, 5], [0, 8] })
                     {
@@ -41,8 +41,8 @@ public unsafe class FortranKernelOnLinesTests
     {
         // Arrange
         var settings = arithmetic == "strict"
-            ? new KernelOptions(IsFused: false, FusedArithmeticAccuracy.Normal, int.MaxValue)
-            : new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(arithmetic), int.MaxValue);
+            ? new KernelOptions(ArithmeticAccuracy.Basic, int.MaxValue)
+            : new KernelOptions(Enum.Parse<ArithmeticAccuracy>(arithmetic), int.MaxValue);
 
         foreach (var bits in new[] { int.MaxValue, 256, 128 })
         {
@@ -74,7 +74,7 @@ public unsafe class FortranKernelOnLinesTests
     {
         // Arrange: enough columns for the arithmetic, a column of eight
         // lines and more, and a matrix of twice what the first cache holds.
-        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Normal, int.MaxValue);
+        var settings = new KernelOptions(isFused ? ArithmeticAccuracy.Medium : ArithmeticAccuracy.Basic, int.MaxValue);
         var hasLineWideVectors = KernelVectors.ChooseKind<double>(int.MaxValue) == MicroKernelShape.VectorKind.Bits512;
 
         // Act
@@ -138,7 +138,7 @@ public unsafe class FortranKernelOnLinesTests
         fixed (T* r = right, p = product, e = expected, t = together)
         {
             MatrixProduct.MultiplyMatrices(plan, left, stride, r, shared, p, rows, columns, shared, workspace);
-            if (settings.IsFused)
+            if (settings.ArithmeticAccuracy != ArithmeticAccuracy.Basic)
             {
                 MatrixProduct.Scalar.MultiplyMatrices<T, FusedArithmetic<T>>(t, rows, r, shared, e, rows, columns, shared, plan.Order);
             }

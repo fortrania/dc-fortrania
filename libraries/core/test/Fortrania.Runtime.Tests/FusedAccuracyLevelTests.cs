@@ -19,7 +19,7 @@ public unsafe class FusedAccuracyLevelTests
         get
         {
             var data = new TheoryData<string, string>();
-            foreach (var level in new[] { nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.High), nameof(FusedArithmeticAccuracy.Higher), nameof(FusedArithmeticAccuracy.Highest) })
+            foreach (var level in new[] { nameof(ArithmeticAccuracy.Medium), nameof(ArithmeticAccuracy.High), nameof(ArithmeticAccuracy.Higher), nameof(ArithmeticAccuracy.Highest) })
             {
                 foreach (var kind in new[] { "uniform", "signed", "wide" })
                 {
@@ -58,8 +58,8 @@ public unsafe class FusedAccuracyLevelTests
     {
         // Arrange & Act: a thousand products, four blocks; parts of 16 in
         // groups of 64 against parts of 128.
-        var normal = GetErrors(kind, 1000, nameof(FusedArithmeticAccuracy.Normal));
-        var high = GetErrors(kind, 1000, nameof(FusedArithmeticAccuracy.High));
+        var normal = GetErrors(kind, 1000, nameof(ArithmeticAccuracy.Medium));
+        var high = GetErrors(kind, 1000, nameof(ArithmeticAccuracy.High));
 
         // Assert: measured at about two thirds; held to four fifths.
         high.Average().ShouldBeLessThanOrEqualTo(normal.Average() * 0.8);
@@ -73,8 +73,8 @@ public unsafe class FusedAccuracyLevelTests
     public void MultiplyMatrices_WhenTheLevelIsHigher_ShouldComeAsNearAsHigh(string kind, int shared)
     {
         // Arrange & Act
-        var high = GetErrors(kind, shared, nameof(FusedArithmeticAccuracy.High));
-        var higher = GetErrors(kind, shared, nameof(FusedArithmeticAccuracy.Higher));
+        var high = GetErrors(kind, shared, nameof(ArithmeticAccuracy.High));
+        var higher = GetErrors(kind, shared, nameof(ArithmeticAccuracy.Higher));
 
         // Assert: the cascade's floor is the level's below. At forty
         // products the two orders are five parts of eight folded two ways,
@@ -84,9 +84,9 @@ public unsafe class FusedAccuracyLevelTests
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal))]
-    [InlineData(nameof(FusedArithmeticAccuracy.High))]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher))]
+    [InlineData(nameof(ArithmeticAccuracy.Medium))]
+    [InlineData(nameof(ArithmeticAccuracy.High))]
+    [InlineData(nameof(ArithmeticAccuracy.Higher))]
     public void MultiplyMatrices_WhenASumIsOfManyBlocks_ShouldComeNearerForKeepingTheBlocksErrors(string level)
     {
         // Arrange & Act: sixteen blocks, where the blocks added one after
@@ -106,8 +106,8 @@ public unsafe class FusedAccuracyLevelTests
     public void MultiplyMatrices_WhenTheLevelIsHighest_ShouldComeNearerThanHigher(string kind, int shared, double within)
     {
         // Arrange & Act
-        var higher = GetErrors(kind, shared, nameof(FusedArithmeticAccuracy.Higher));
-        var highest = GetErrors(kind, shared, nameof(FusedArithmeticAccuracy.Highest));
+        var higher = GetErrors(kind, shared, nameof(ArithmeticAccuracy.Higher));
+        var highest = GetErrors(kind, shared, nameof(ArithmeticAccuracy.Highest));
 
         // Assert: with every error kept what is left is the last rounding,
         // two thirds of the cascade's error on values of one sign and a
@@ -147,7 +147,7 @@ public unsafe class FusedAccuracyLevelTests
             }
             else
             {
-                var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(level), shared);
+                var order = SummationOrder.Choose(Enum.Parse<ArithmeticAccuracy>(level), shared);
                 if (!isCompensated)
                 {
                     order = order with { CompensationBlockCount = 0 };

@@ -13,7 +13,7 @@ public unsafe class KernelTests
     public void Constructor_ShouldKeepWhatItIsMadeOf()
     {
         // Arrange
-        var options = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.High, 256);
+        var options = new KernelOptions(ArithmeticAccuracy.High, 256);
 
         // Act
         var kernel = new Kernel(options);
@@ -24,12 +24,13 @@ public unsafe class KernelTests
 
     [Theory]
     [InlineData(99, 512, "The level of accuracy is none there is.")]
+    [InlineData(1, 512, "The level of accuracy is none there is.")]
     [InlineData(-3, 512, "The level of accuracy is none there is.")]
     [InlineData(0, -1, "The most bits a vector may have is no fewer than none.")]
     public void Constructor_WhenTheOptionsAreWhatNoKernelCanKeep_ShouldRefuseThem(int accuracy, int most, string why)
     {
         // Act
-        var exception = Should.Throw<ArgumentOutOfRangeException>(() => new Kernel(new KernelOptions(IsFused: true, (FusedArithmeticAccuracy)accuracy, most)));
+        var exception = Should.Throw<ArgumentOutOfRangeException>(() => new Kernel(new KernelOptions((ArithmeticAccuracy)accuracy, most)));
 
         // Assert
         exception.ParamName.ShouldBe("options");
@@ -41,18 +42,18 @@ public unsafe class KernelTests
     [InlineData(64)]
     [InlineData(int.MaxValue)]
     public void Constructor_WhenNoVectorIsAllowedOrEveryWidth_ShouldTakeIt(int most) =>
-        new Kernel(new KernelOptions(IsFused: false, FusedArithmeticAccuracy.Higher, most)).Options.MaxVectorBitWidth.ShouldBe(most);
+        new Kernel(new KernelOptions(ArithmeticAccuracy.Basic, most)).Options.MaxVectorBitWidth.ShouldBe(most);
 
     [Theory]
-    [InlineData(false, nameof(FusedArithmeticAccuracy.Higher), 512, 7, 5, 300)]
-    [InlineData(true, nameof(FusedArithmeticAccuracy.Normal), 512, 7, 5, 300)]
-    [InlineData(true, nameof(FusedArithmeticAccuracy.Higher), 256, 40, 30, 50)]
-    [InlineData(true, nameof(FusedArithmeticAccuracy.Highest), 128, 9, 9, 9)]
-    [InlineData(true, nameof(FusedArithmeticAccuracy.Normal), 0, 6, 6, 6)]
+    [InlineData(false, nameof(ArithmeticAccuracy.Higher), 512, 7, 5, 300)]
+    [InlineData(true, nameof(ArithmeticAccuracy.Medium), 512, 7, 5, 300)]
+    [InlineData(true, nameof(ArithmeticAccuracy.Higher), 256, 40, 30, 50)]
+    [InlineData(true, nameof(ArithmeticAccuracy.Highest), 128, 9, 9, 9)]
+    [InlineData(true, nameof(ArithmeticAccuracy.Medium), 0, 6, 6, 6)]
     public void PlanMultiplyMatrices_ShouldPlanByItsOptions(bool isFused, string level, int most, long rows, long columns, long shared)
     {
         // Arrange
-        var options = new KernelOptions(isFused, Enum.Parse<FusedArithmeticAccuracy>(level), most);
+        var options = new KernelOptions(isFused ? Enum.Parse<ArithmeticAccuracy>(level) : ArithmeticAccuracy.Basic, most);
 
         // Act
         var plan = new Kernel(options).PlanMultiplyMatrices<double>(rows, columns, shared);
@@ -71,7 +72,7 @@ public unsafe class KernelTests
         const int Rows = 9;
         const int Columns = 6;
         const int Shared = 40;
-        var kernel = new Kernel(new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Higher, int.MaxValue));
+        var kernel = new Kernel(new KernelOptions(ArithmeticAccuracy.Higher, int.MaxValue));
         var plan = kernel.PlanMultiplyMatrices<double>(Rows, Columns, Shared);
         var leftHeight = ((Rows - 1) * Math.Abs(leftRowStride)) + 1;
         var rightHeight = ((Shared - 1) * Math.Abs(rightRowStride)) + 1;

@@ -44,7 +44,7 @@ internal static unsafe partial class MatrixProduct
     /// <returns>The plan: its order is the one the doubles' sums take, the normal level's for a product of these sizes.</returns>
     internal static MatrixProductPlan PlanWidened(bool hasVectors, int maxVectorBitWidth, long rows, long columns, long shared, long blockElements)
     {
-        var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, columns, (int)Math.Min(shared, int.MaxValue));
+        var order = SummationOrder.Choose(ArithmeticAccuracy.Medium, rows, columns, (int)Math.Min(shared, int.MaxValue));
         var vectors = hasVectors ? KernelVectors.ChooseKind<double>(maxVectorBitWidth) : MicroKernelShape.VectorKind.None;
         if (rows <= 0 || columns <= 0 || shared <= 0)
         {

@@ -75,7 +75,7 @@ generation, in one process with the contenders taken in turn.
 
 ### A large fused product of every other row takes a quarter longer
 
-- **Seen**: at `Normal`, 1,024 by 1,020 by 1,024 with every other row
+- **Seen**: at `Medium`, 1,024 by 1,020 by 1,024 with every other row
   of the first matrix takes 1.2 to 1.3 times the product of rows that
   lie together, where strict arithmetic takes 1.0. Copying the rows
   together first costs the same 1.2.

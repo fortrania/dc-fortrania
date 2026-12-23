@@ -539,8 +539,8 @@ the routines of BLAS.
   every machine that share one piece of work, each given the file one
   of them wrote. What a context saves is static: what it resolved.
   - **The file holds what was decided, and never the setting it was
-    decided from.** A context set to `Normal` writes the orders
-    `Normal` came to there, by their codes, and for which lengths of
+    decided from.** A context set to `Medium` writes the orders
+    `Medium` came to there, by their codes, and for which lengths of
     sum; the arithmetic; and whatever else of the plan changes a bit.
     A level's name is not in it: a later version may give a level
     another order, and an order's code is the same bits in every

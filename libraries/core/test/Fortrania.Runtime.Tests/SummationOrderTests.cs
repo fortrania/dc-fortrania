@@ -89,52 +89,52 @@ public class SummationOrderTests
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 16, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 100_000, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 16, "P8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 64, "P8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 65, "T16-64.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 100_000, "T16-64.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 16, "C8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 100_000, "C8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 16, "D2")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 100_000, "D2")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 16, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 100_000, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 16, "P8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 64, "P8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 65, "T16-64.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 100_000, "T16-64.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 16, "C8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 100_000, "C8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 16, "D2")]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 100_000, "D2")]
     public void Choose_WhenGivenALevelAndALength_ShouldGiveItsOrder(string accuracy, int length, string code)
     {
         // Act
-        var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(accuracy), length);
+        var order = SummationOrder.Choose(Enum.Parse<ArithmeticAccuracy>(accuracy), length);
 
         // Assert
         order.ToString().ShouldBe(code);
     }
 
     [Theory]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 128, 1, 8, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 129, 1, 8, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 1, 64, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 3, 1, 128, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 3, 1, 64, "D2")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 1, 7, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 4, 1, 8, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 1, 15, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 1, 16, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 5, 15, "P8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 5, 16, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1, 1, 23, "C8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1, 1, 24, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 3, 1, 129, "C8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 3, 2, 64, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 1, 5, 64, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1, 4100, 128, "S8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 1, 5, 129, "C8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Highest), 1, 5, 64, "D2")]
-    [InlineData(nameof(FusedArithmeticAccuracy.High), 2, 5, 64, "P8.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Normal), 1, 0, 64, "P128.k256.c8")]
-    [InlineData(nameof(FusedArithmeticAccuracy.Higher), 0, 1, 64, "C8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 128, 1, 8, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 129, 1, 8, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1, 1, 64, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 3, 1, 128, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 3, 1, 64, "D2")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 3, 1, 7, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 4, 1, 8, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 3, 1, 15, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 3, 1, 16, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1, 5, 15, "P8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1, 5, 16, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 1, 1, 23, "C8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 1, 1, 24, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 3, 1, 129, "C8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 3, 2, 64, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 1, 5, 64, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 1, 4100, 128, "S8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 1, 5, 129, "C8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Highest), 1, 5, 64, "D2")]
+    [InlineData(nameof(ArithmeticAccuracy.High), 2, 5, 64, "P8.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Medium), 1, 0, 64, "P128.k256.c8")]
+    [InlineData(nameof(ArithmeticAccuracy.Higher), 0, 1, 64, "C8.k256.c8")]
     public void Choose_WhenGivenALevelAndAShape_ShouldTakeAProductOfOneColumnOrOneRowInLanesWhereItsSumsAreShort(string accuracy, int rows, int columns, int length, string code)
     {
         // Act
-        var order = SummationOrder.Choose(Enum.Parse<FusedArithmeticAccuracy>(accuracy), rows, columns, length);
+        var order = SummationOrder.Choose(Enum.Parse<ArithmeticAccuracy>(accuracy), rows, columns, length);
 
         // Assert
         order.ToString().ShouldBe(code);
@@ -144,16 +144,27 @@ public class SummationOrderTests
     public void Choose_WhenTheLevelIsNone_ShouldThrow()
     {
         // Act & Assert
-        Should.Throw<ArgumentOutOfRangeException>(() => SummationOrder.Choose((FusedArithmeticAccuracy)7, 100));
+        Should.Throw<ArgumentOutOfRangeException>(() => SummationOrder.Choose((ArithmeticAccuracy)7, 100));
     }
 
     [Fact]
-    public void FusedArithmeticAccuracy_WhenCompared_ShouldRunFromNormalToHighestWithTheDefaultAtZero()
+    public void ArithmeticAccuracy_ShouldKeepItsNumbersWhichRunFromBasicToHighestWithOneFreeAfterTheFirst()
     {
-        // Act & Assert: the numbers keep the order, and a value nobody set is the default.
-        default(FusedArithmeticAccuracy).ShouldBe(FusedArithmeticAccuracy.Higher);
-        (FusedArithmeticAccuracy.Normal < FusedArithmeticAccuracy.High).ShouldBeTrue();
-        (FusedArithmeticAccuracy.High < FusedArithmeticAccuracy.Higher).ShouldBeTrue();
-        (FusedArithmeticAccuracy.Higher < FusedArithmeticAccuracy.Highest).ShouldBeTrue();
+        // Act & Assert: a program compiled against a level holds its
+        // number, so each is what it was given and stays so; they keep
+        // the order, and the one between the first two is no level.
+        Enum.GetValues<ArithmeticAccuracy>().Select(level => (level.ToString(), (int)level))
+            .ShouldBe([("Basic", 0), ("Medium", 2), ("High", 3), ("Higher", 4), ("Highest", 5)]);
+        Enum.IsDefined((ArithmeticAccuracy)1).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(nameof(ArithmeticAccuracy.Basic))]
+    [InlineData("1")]
+    [InlineData("99")]
+    public void Choose_WhenTheLevelNamesNoOrder_ShouldRefuseIt(string level)
+    {
+        // Act & Assert: the first level is the plain loop's, planned apart, and has no order here.
+        Should.Throw<ArgumentOutOfRangeException>(() => SummationOrder.Choose(Enum.Parse<ArithmeticAccuracy>(level), 100)).ParamName.ShouldBe("accuracy");
     }
 }

@@ -48,10 +48,10 @@
     },
     // The runtime's kernel, called through a context as translated code
     // calls it, in strict arithmetic: the textbook's order and rounding.
-    "fortrania-strict": {
+    "fortrania-basic": {
       "command": "dotnet",
       "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
-      "environment": { "FORTRANIA_EnableFusedArithmetic": "0" },
+      "environment": { "FORTRANIA_KernelArithmeticAccuracy": "Basic" },
       "build": {
         "command": "dotnet",
         "arguments": [ "build", "shims/kernel", "--configuration", "Release", "--nologo", "--verbosity", "quiet" ]
@@ -60,29 +60,29 @@
     },
     // The same in fused arithmetic at its first level, whose order is
     // the kernel's own.
-    "fortrania-normal": {
+    "fortrania-medium": {
       "command": "dotnet",
       "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
-      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Normal" },
+      "environment": { "FORTRANIA_KernelArithmeticAccuracy": "Medium" },
       "league": "fastest"
     },
     // The levels above it, each nearer and slower.
     "fortrania-high": {
       "command": "dotnet",
       "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
-      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "High" },
+      "environment": { "FORTRANIA_KernelArithmeticAccuracy": "High" },
       "league": "fastest"
     },
     "fortrania-higher": {
       "command": "dotnet",
       "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
-      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Higher" },
+      "environment": { "FORTRANIA_KernelArithmeticAccuracy": "Higher" },
       "league": "fastest"
     },
     "fortrania-highest": {
       "command": "dotnet",
       "arguments": [ "shims/kernel/bin/Release/net10.0/matmul-kernel.dll" ],
-      "environment": { "FORTRANIA_EnableFusedArithmetic": "1", "FORTRANIA_FusedArithmeticAccuracy": "Highest" },
+      "environment": { "FORTRANIA_KernelArithmeticAccuracy": "Highest" },
       "league": "fastest"
     },
     // What follows wants what a suite cannot say for every machine: a
@@ -150,12 +150,12 @@
   "presets"
 : {
     // After a change: well under a minute.
-    "quick": { "sets": [ "quick" ], "contenders": [ "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "quick": { "sets": [ "quick" ], "contenders": [ "fortrania-basic", "fortrania-medium" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     // Sections, as a program carves them out of larger arrays.
-    "sections": { "sets": [ "sections" ], "contenders": [ "gfortran-O0", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "sections": { "sets": [ "sections" ], "contenders": [ "gfortran-O0", "fortrania-basic", "fortrania-medium" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     // The libraries and the second compiler, where a machine has them.
-    "libraries": { "sets": [ "quick" ], "contenders": [ "ifx", "mkl", "blis", "openblas", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
-    "libraries-sections": { "sets": [ "sections" ], "contenders": [ "ifx", "mkl", "blis", "openblas", "fortrania-strict", "fortrania-normal" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "libraries": { "sets": [ "quick" ], "contenders": [ "ifx", "mkl", "blis", "openblas", "fortrania-basic", "fortrania-medium" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
+    "libraries-sections": { "sets": [ "sections" ], "contenders": [ "ifx", "mkl", "blis", "openblas", "fortrania-basic", "fortrania-medium" ], "rounds": 5, "minimumRounds": 3, "minimumMilliseconds": 10, "settleWithin": 0.03 },
     // How near each comes to the sums correctly rounded.
     "accuracy": { "sets": [ "accuracy" ] },
     "full": { "sets": [ "quick", "ladder", "families" ], "rounds": 9, "minimumRounds": 5, "minimumMilliseconds": 50, "settleWithin": 0.02 }

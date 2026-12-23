@@ -108,74 +108,65 @@ works to, are in [`planner.md`](planner.md).
 
 ## Choosing the arithmetic, and what runs it
 
-Two things are chosen apart: which bits a routine gives, its arithmetic,
-and what works them out, its backend. The arithmetic is a guarantee, and
-the program's to choose; the backend is speed alone, and the platform's.
-Compilers join the two in one option, as `-Ofast`, ifx's default and
-nvfortran's `-fast` do, which is where their surprises come from; and
-there is no level of optimization to choose here, since strict
-arithmetic is always as fast as its bits allow.
+Three things are chosen apart: what the code a program wrote is held
+to; how carefully the kernel takes what is handed to it; and what works
+it all out, the backend, which is speed alone and the platform's.
+Compilers join them in one option, as `-Ofast`, ifx's default and
+nvfortran's `-fast` do, which is where their surprises come from.
 
-- **Strict arithmetic guarantees the textbook's bits.** Every operation
-  IEEE 754 defines, the four of arithmetic and the square root among
-  them, is rounded once, where and in the order the program writes it,
-  parentheses kept, and a sum is taken from nothing in the definition's
-  order. The language lets a compiler take more freedom than that;
-  strict arithmetic takes none of it. Where IEEE 754 leaves a result
-  open, as it
-  does the mathematical functions, the reference compiler's result is
-  the one set against, and [`VARIANCES.md`](../../VARIANCES.md) has
-  where it is not met.
-- **Fused arithmetic guarantees nearness, and a plan says which bits.**
-  Fortrania chooses what is fused and in what order, routine by
-  routine. What a level is held to is nearness: at least as near the
-  exact result as strict arithmetic, by the rule above, and within a
-  range of what the reference compiler and other compilers give, both
-  measured against the exact referee. That is parity in a range, where
-  strict arithmetic's is parity in bits. The order a level comes to is
-  built in and takes nothing of the machine, so a level gives one
-  result on every machine within one version, and a plan kept in a file
-  is to give it across versions: [`planner.md`](planner.md). An
-  order that follows the machine, the sizes of its caches or the number
-  of its cores, is to be asked for. How near is a setting beside the
-  switch, [*How near fused arithmetic comes: a level, and an order for
-  each
-  sum*](#how-near-fused-arithmetic-comes-a-level-and-an-order-for-each-sum).
-- **Fused takes in every kind of joining that changes bits**: a product
-  and a sum in one rounding; a sum taken in several parts; work joined
-  across statements or routines where the joining changes an order.
-  Joining that keeps every element's order, loops run as one, a product
-  used as it is made, changes no bit and is strict arithmetic's, with
-  no switch. One switch is enough because a program chooses the
-  guarantee and nothing below it: which kinds are fused is Fortrania's,
-  written in each routine's design, and no switch for each kind is
-  planned. The setting of the fallback above, two roundings where the
-  processor has no instruction, is the one other, and comes later.
-- **The switch is `FORTRANIA_EnableFusedArithmetic`**, in the manner of
-  the platform's `DOTNET_EnableHWIntrinsic`. A process reads it once: the
-  application's own setting, `Fortrania.EnableFusedArithmetic` in its
-  `runtimeconfig.json`, which a project file writes with a
-  `RuntimeHostConfigurationOption` item, and the environment variable
-  where that is unset; `1` or `true` to fuse, `0` or `false` not to.
-  Unset, strict arithmetic, until fused arithmetic becomes the default
-  and `0` is the way back. The variable's name is spelled exactly, since
-  Linux and FreeBSD tell its cases apart. It is declared a feature
-  switch, `FeatureSwitchDefinition`, so that a trimmed or ahead-of-time
-  build can fix it and leave the other arithmetic out. A change after the
-  first read does nothing, so a process never mixes the two. Not "kernel
-  fusion": elsewhere that is the joining of kernels into one pass.
-- **The switch costs nothing in a loop, measured, with two rules.** The
-  platform's compiler, given a field read once and kept `readonly`, in a
-  helper written in line in a tight loop, left no check in the code it
-  recompiled with full optimization: a product and a sum, `vmulsd` and
-  `vaddsd`, with the switch off, and one `vfmadd213sd` with it on. A
-  method marked to be compiled for speed at its first call, and compiled
-  before the field was read, kept the check in the loop, on every
-  element. So generated code is never so marked, and goes the way that
-  leaves no check; and a routine of the kernel reads the switch once, as
-  it is entered, and calls the routine of the arithmetic chosen, whose loops
-  never see it. A build ahead of time keeps the check in generated code
-  unless the switch is fixed when it is built.
+- **Code as written keeps its order: that is the guarantee.** Every
+  operation IEEE 754 defines, the four of arithmetic and the square
+  root among them, is rounded once, where and in the order the program
+  writes it, parentheses kept, and a sum is taken from nothing in the
+  order written. The language lets a compiler take more freedom than
+  that; the translation takes none of it. Where IEEE 754 leaves a
+  result open, as it does the mathematical functions, the reference
+  compiler's result is the one set against, and
+  [`VARIANCES.md`](../../VARIANCES.md) has where it is not met.
+- **Within that order nothing is held back, and nothing is to be
+  chosen.** Whatever leaves every element's order alone is done unless
+  a program says not to, as constants of text are kept once: loops run
+  as one, a product used as it is made, elements taken many at once in
+  vectors, a loop handed to the kernel in the order it was written. So
+  there is no level of optimization here. What of this the translation
+  does today, and what is planned, is in [*The plans, by what is
+  changed*](#the-plans-by-what-is-changed).
+- **The kernel has a level, `ArithmeticAccuracy`**, of what is handed
+  to it by name: `MATMUL` today. `Basic` is the plain loop's result to
+  the bit, strict arithmetic. Each level above it is fused arithmetic,
+  a product and its sum rounded once and a sum taken in an order of the
+  kernel's, and promises nearness: a ceiling on a sum's error, and one
+  result on every machine within one version. `Higher` where nobody
+  says. The language leaves the order of such a function to whoever
+  implements it, and the reference compiler's own library takes the
+  larger products in an order of its own, so no result of the
+  program's is given up by it. [*How near fused arithmetic comes: a
+  level, and an order for each
+  sum*](#how-near-fused-arithmetic-comes-a-level-and-an-order-for-each-sum)
+  has the levels.
+- **A loop the program wrote is never given a level's order.** Handed
+  to the kernel, it is taken in the order written, whatever the level.
+- **The level is chosen as a program runs, not as it is translated**:
+  `FORTRANIA_KernelArithmeticAccuracy`, or
+  `Fortrania.KernelArithmeticAccuracy` in the application's settings,
+  or a context's own option. So the plain loop's result of a product is
+  one setting away, with nothing translated again. What is set against
+  the reference compiler says `Basic`: the runtime's tests and the
+  translator's, by their projects' settings, and the programs the
+  conformance tool translates.
+- **There is no switch that fuses the code a program wrote.** A product
+  and a sum the program wrote, joined into one rounding, is no longer
+  what was written: it relaxes the order, as other compilers do unless
+  told not to and this one does not. A mode that did would make of
+  this one more of them; an idea, and far off. The switch there was,
+  `FORTRANIA_EnableFusedArithmetic`, reached the kernel and nothing
+  else, and the level has taken its place.
+  - **What was measured for it stands for any setting read once**: the
+    platform's compiler, given a field read once and kept `readonly`,
+    in a helper written in line in a tight loop, left no check in the
+    code it recompiled with full optimization; a method marked to be
+    compiled for speed at its first call, and compiled before the
+    field was read, kept the check in the loop, on every element.
 - **The backend is the platform's, and a host may narrow it.** `Simd`
   by default, in the widest vectors the processor has, 512, 256 or 128
   bits, then single elements; and `Scalar`, one element at a time,
@@ -187,14 +178,6 @@ arithmetic is always as fast as its bits allow.
   [`docs/design/optimization.md`, *The kernel takes vectors of 512 bits
   where the processor has
   them*](../design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them).
-- **The translation offers both kinds of arithmetic, and the process
-  chooses.** Where
-  the generated code itself is fused, the translator writes what allows
-  either: a helper of the runtime for one operation, which the
-  platform's compiler writes in line, as measured above; and a loop
-  whose order changes written twice, with one check before it. A
-  setting of the translation may write strict arithmetic's alone, which
-  is smaller.
 
 ### In the runtime: backends as classes, arithmetic as a type
 
@@ -203,8 +186,8 @@ arithmetic is a type parameter, a structure the platform's compiler
 builds the body for once for each arithmetic, so that one loop serves
 both. Built, with the product of matrices:
 [`docs/design/optimization.md`, *The kernel's routines give the
-textbook's bits by default, as fast as that
-allows*](../design/optimization.md#the-kernels-routines-give-the-textbooks-bits-by-default-as-fast-as-that-allows).
+textbook's bits at their first level, as fast as that
+allows*](../design/optimization.md#the-kernels-routines-give-the-textbooks-bits-at-their-first-level-as-fast-as-that-allows).
 Left:
 
 - **`Fortran.MultiplyAdd ( a, b, c )`, one operation of generated
@@ -433,7 +416,7 @@ measured by its results and its time alone, and not read.
   up to 4,096 products. Beyond it, at 16,384 products of values from 0
   to 1: strict left a mean error of 2.6e-15, MKL, BLIS and libgfortran
   1.5e-16 to 1.6e-16, and the levels 4.4e-17 to 4.8e-17; without
-  compensation `Normal` and `Higher` came to 1.6e-16 there, the blocks
+  compensation `Medium` and `Higher` came to 1.6e-16 there, the blocks
   added one after another being what is left of the error. On sums
   that cancel to a thousand-millionth of their size, only `Highest`
   kept its digits.
@@ -486,20 +469,19 @@ blocks' compensation, [`docs/design/fused-arithmetic.md`, *A fused product takes
 each sum in the order its level
 names*](../design/fused-arithmetic.md#a-fused-product-takes-each-sum-in-the-order-its-level-names).
 
-- **The setting is `FORTRANIA_FusedArithmeticAccuracy`**, or
-  `Fortrania.FusedArithmeticAccuracy` in the application's settings,
+- **The setting is `FORTRANIA_KernelArithmeticAccuracy`**, or
+  `Fortrania.KernelArithmeticAccuracy` in the application's settings,
   read once by the process, as PyTorch's
   `set_float32_matmul_precision` is one setting of a process. Its values
-  are `Normal`, `High`, `Higher`, the default, and `Highest`, read by
-  name; their numbers, -2 to 1 with the default at zero, keep the order
-  for a comparison and are not a program's to write. It applies to every
-  operation of fused arithmetic that chooses an order, does nothing
-  under strict arithmetic, and never changes a type or takes an
-  approximate function. A routine of the kernel takes its context's
-  level, where a host gives a context one for a part of its work; an
-  operation of generated code keeps the process's.
-- **There is no level below `Normal`.** One sum for each block, as the
-  two libraries above take it, costs the same as `Normal` and is
+  are `Basic`, the plain loop's, and above it `Medium`, `High`,
+  `Higher`, which is taken where nobody says, and `Highest`, read by
+  name; their numbers keep the order for a comparison, are never
+  changed once given, and are not a program's to write. It never
+  changes a type or takes an approximate function. A routine of the
+  kernel takes its context's level, where a host gives a context one
+  for a part of its work.
+- **There is no level below `Medium`.** One sum for each block, as the
+  two libraries above take it, costs the same as `Medium` and is
   further.
 - **A level is a floor.** The planner gives at least the nearness the
   level names, and more where more costs nothing: shorter parts on a
@@ -547,12 +529,12 @@ depth is what BLIS calls KC, and the tile its MR by NR.
 - **What each level runs**, as built, with the time and the nearness
   the prototype measured:
 
-| Level | Order | Time against Normal | How near |
+| Level | Order | Time against `Medium` | How near |
 |---|---|---|---|
-| `Normal` | `P128.k256.c8`; `P16` where it costs nothing is not built | 1 | Nearer than both libraries of linear algebra, by up to three times |
+| `Medium` | `P128.k256.c8`; `P16` where it costs nothing is not built | 1 | Nearer than both libraries of linear algebra, by up to three times |
 | `High` | `T16-64.k256.c8`, and parts of 8 for sums of up to 64 | 1.1 to 1.15 | About libgfortran, and nearer from 128 products on |
 | `Higher` | `C8.k256.c8` | 1.3 to 1.55 | Nearer than libgfortran, but for a tie at sums of 32 to 48 |
-| `Highest` | `D2` | 8 to 11, which is its arithmetic's cost: eleven operations where `Normal` has one | Every digit, on sums that cancel too |
+| `Highest` | `D2` | 8 to 11, which is its arithmetic's cost: eleven operations where `Medium` has one | Every digit, on sums that cancel too |
 | The first three, for a matrix of up to 128 rows by a vector and for a vector by a matrix, sums of 8 to 128 products, of 16 at least with fewer than 4 rows and of 24 on one element | `S8` | 0.45 to 0.7 | As `Higher` |
 
 A level is a floor, so where one order is both nearer than a level asks
@@ -825,14 +807,14 @@ What it promises, what it costs and what is left of it:
 ## What the benchmarks' ladder found beside the libraries
 
 The ladder of 316 shapes in double precision, with oneMKL and OpenBLAS
-on one thread beside the kernel's strict arithmetic, `Normal` and
+on one thread beside the kernel's strict arithmetic, `Medium` and
 `Higher`; one run, on a machine that was not quiet, the reference
 compiler against itself reading 0.81 to 1.62, and before the first
 item below was mended. Medians, of a level's
-time over the faster library's, and of `Higher`'s over `Normal`'s, by
+time over the faster library's, and of `Higher`'s over `Medium`'s, by
 the side of a cube:
 
-| A side | `Normal` over the library | `Higher` over the library | Strict over the library | `Higher` over `Normal` |
+| A side | `Medium` over the library | `Higher` over the library | Strict over the library | `Higher` over `Medium` |
 | --- | --- | --- | --- | --- |
 | 1 to 4 | 0.61 | 0.61 | 0.58 | 1.00 |
 | 5 to 8 | 1.17 | 1.17 | 1.29 | 1.00 |
@@ -843,37 +825,37 @@ the side of a cube:
 | 129 to 192 | 1.43 | 1.85 | 2.13 | 1.27 |
 | 193 to 256 | 1.27 | 1.60 | 2.10 | 1.25 |
 
-`Normal` was level with the faster library or ahead in 25 of the 316,
+`Medium` was level with the faster library or ahead in 25 of the 316,
 and in 45 of the 72 sections. The libraries are free of the language's
 order and of any other; strict arithmetic is not, and is in the table
 to be seen, not to be closed. What follows, by what it would gain:
 
-- **`Higher` over `Normal` at 17 to 128 a side.** The end of a
+- **`Higher` over `Medium` at 17 to 128 a side.** The end of a
   cascade's block is mended, `docs/design/fused-arithmetic.md`, and
   took a sixth off at 32 to 64 a side. Left, measured against
-  `Normal`'s plain loops in one process:
+  `Medium`'s plain loops in one process:
   - **Parts of 8 cost the plain loops 1.2 to 1.45 times parts of 128**,
     and parts of 4 1.5 to 2: about the same for each part, whatever
     its length. A part's sums are begun and added to the totals, and
     its loop left. To try: a part of 8 written out, with no loop.
   - **The tiles cost 1.1 to 1.67 times the loops in the same order**
     up to 64 a side, most at the shortest sums, and nothing at 256
-    products. `Normal` takes the loops there, and the levels above the
+    products. `Medium` takes the loops there, and the levels above the
     tiles. To try: loops that fold tiers and cascades with eight sums
     under way; those there are have four, and took 2.2 to 3 times.
-- **129 to 192 a side, where packing begins**: `Normal` 1.43 times the
+- **129 to 192 a side, where packing begins**: `Medium` 1.43 times the
   faster library, 1.5 to 1.9 at 132 to 168. Packing now begins at 176
   a side in vectors of 512 bits, `docs/design/fused-arithmetic.md`,
-  which took a fifth to a quarter off `Normal` at 130 to 160. Left:
+  which took a fifth to a quarter off `Medium` at 130 to 160. Left:
   - **The volume for narrower vectors**, 128 a side as before: to be
     measured on a processor of 256 bits and on Arm, by a probe.
   - **A volume is not the whole of it**: `Higher`'s tiles fall behind
-    packing sooner than `Normal`'s loops, and a product of long sums
+    packing sooner than `Medium`'s loops, and a product of long sums
     sooner than a cube of its volume. For the planner.
   - **Strict arithmetic between 128 and 192 a side**, the tiles': the
     loops and the tiles read within a tenth of packing either way, and
     nothing was changed.
-- **Short sums**: 24 by 24 by 2 to 8 products took `Normal` 1.45 to
+- **Short sums**: 24 by 24 by 2 to 8 products took `Medium` 1.45 to
   1.7 times the faster library.
 - **5 to 16 a side**: a fifth behind, OpenBLAS the faster there.
 - **What was found of those two, and what was not.** A call of the
@@ -916,8 +898,8 @@ to be seen, not to be closed. What follows, by what it would gain:
   6.1e-17 at 32 against the cascade's 6.3e-17. Its eight sums under way
   cost it nothing there, and a part of four steps costs the kernel a
   seventh of its time. A challenge left open.
-- **`Highest` in a packed tile**: tried at 4 to 7 times `Normal`'s time
-  where the loops built take 8 to 11, but against a `Normal` slower
+- **`Highest` in a packed tile**: tried at 4 to 7 times `Medium`'s time
+  where the loops built take 8 to 11, but against a `Medium` slower
   than the one built since; to be measured again.
 - **The levels' speed on other processors.** That a level gives one
   result on all of them is held, `docs/design/optimization.md`; how
@@ -929,7 +911,7 @@ to be seen, not to be closed. What follows, by what it would gain:
 - **Vectors of 256 bits against a library held to them.** The race so
   far sets the kernel held to 256 bits beside libraries that take 512,
   which says nothing of a processor that has no more than 256.
-- **The small cubes, further.** With eight sums under way `Normal` is
+- **The small cubes, further.** With eight sums under way `Medium` is
   between OpenBLAS's time and 1.4 times it from 8 to 64 a side,
   `docs/design/optimization.md`. What is seen of the rest:
   - **OpenBLAS keeps twelve and sixteen sums under way**, two vectors
@@ -945,10 +927,10 @@ to be seen, not to be closed. What follows, by what it would gain:
   - **`High` and `Higher` past their parts in turn**, sums of more than
     64 and of more than 24 products: tiers of several groups and a
     cascade of many parts have no loop of eight sums, and stay with
-    the small tiles at 1.5 to 2 times `Normal`'s time.
+    the small tiles at 1.5 to 2 times `Medium`'s time.
   - **Strict arithmetic** has two operations for each product, and is
     0.25 to 0.57 of the reference compiler's time on these cubes where
-    `Normal` is 0.17 to 0.34. Nothing is known to mend it but fused
+    `Medium` is 0.17 to 0.34. Nothing is known to mend it but fused
     arithmetic.
   - **A processor with 16 registers** keeps the loops of four sums;
     what eight would give it in vectors of 256 bits, spilling or with
@@ -1019,11 +1001,11 @@ to be seen, not to be closed. What follows, by what it would gain:
   24 products by the shape, measured in vectors of 512 bits alone.
 - **Lanes for every product whose sums are short.** Along the rows a
   product of four rows by four columns and more took 1.8 to 3.8 times
-  `Normal`'s time in a first routine of one column at a time; with
+  `Medium`'s time in a first routine of one column at a time; with
   tiles of several columns it may come near enough to be every level's
   order for short sums, and then also what a plan that chooses by
   length alone would take.
-- **`Normal`'s parts on a product of one column.** They keep one sum
+- **`Medium`'s parts on a product of one column.** They keep one sum
   under way for each vector of rows there, and three spare ones worked
   out and not stored: four vectors of rows at a time would use them.
   Where the lanes are not taken, a tall matrix by a vector or sums of
@@ -1042,7 +1024,7 @@ to be seen, not to be closed. What follows, by what it would gain:
   built: [`docs/design/fused-arithmetic.md`, *`Highest` takes the sums
   of single precision in
   double*](../design/fused-arithmetic.md#highest-takes-the-sums-of-single-precision-in-double).
-  A matrix by one vector takes 5 to 9 times `Normal`'s time there, as
+  A matrix by one vector takes 5 to 9 times `Medium`'s time there, as
   converting the matrix costs more than its products; a loop that
   converted each vector of rows as it read it took 1.3 to 2.2 in a
   rough form, in one sum from end to end, which is not the order the
@@ -1107,7 +1089,7 @@ to be seen, not to be closed. What follows, by what it would gain:
 - **The parts of a sum under way together, where a product has few
   sums.** A level's parts are sums of their own until they are added,
   so two parts of one element can be under way at once and give the
-  same bits: `Normal`'s two parts of a block, and the eight and
+  same bits: `Medium`'s two parts of a block, and the eight and
   sixteen of the levels above. A product of one vector of rows by one
   to three columns has one to three sums under way where the processor
   adds to eight. Not measured.

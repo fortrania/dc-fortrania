@@ -45,7 +45,7 @@ internal static unsafe class KernelRace
     // few blocks, and enough of them to be compensated.
     private static readonly int[] Lengths = [32, 1024, 4096];
 
-    private static readonly string[] Configurations = ["strict", nameof(FusedArithmeticAccuracy.Normal), nameof(FusedArithmeticAccuracy.High), nameof(FusedArithmeticAccuracy.Higher), nameof(FusedArithmeticAccuracy.Highest)];
+    private static readonly string[] Configurations = [nameof(ArithmeticAccuracy.Basic), nameof(ArithmeticAccuracy.Medium), nameof(ArithmeticAccuracy.High), nameof(ArithmeticAccuracy.Higher), nameof(ArithmeticAccuracy.Highest)];
 
     // The product of two matrices as generated code calls it.
     private delegate void Multiply(double* left, long leftColumnStride, double* right, long rightColumnStride, double* product, long rows, long columns, long shared);
@@ -160,9 +160,7 @@ internal static unsafe class KernelRace
         start.ArgumentList.Add(configuration);
         start.ArgumentList.Add(before);
         start.ArgumentList.Add(shapes);
-        var isFused = configuration != "strict";
-        start.Environment["FORTRANIA_EnableFusedArithmetic"] = isFused ? "1" : "0";
-        start.Environment["FORTRANIA_FusedArithmeticAccuracy"] = isFused ? configuration : string.Empty;
+        start.Environment["FORTRANIA_KernelArithmeticAccuracy"] = configuration;
         using var child = Process.Start(start) ?? throw new InvalidOperationException("The race could not start a process.");
         var lines = new List<string>();
         while (child.StandardOutput.ReadLine() is { } line)
