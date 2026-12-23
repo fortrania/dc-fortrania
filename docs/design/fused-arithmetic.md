@@ -170,8 +170,30 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
   copied in before and out after. So an element at an edge has the order
   of any other, and there is one micro-kernel for a kind of vector where
   strict arithmetic's packing has four.
-- **A small product is read where it lies**, below 128 by 128 by 128
-  products: a tile of 2 vectors of rows by 4 columns, each column of the
+- **Packing begins at 176 by 176 by 176 products in vectors of 512
+  bits**, and at 128 a side in narrower ones. The 128 was found for the
+  tiles, and stood when the plain loops took the sizes below it and a
+  first matrix was copied onto the cache's lines. Found by the
+  benchmarks' ladder, where `Normal` was furthest behind the libraries
+  from 129 to 192 a side.
+  - **What it gained**, a level's time over strict arithmetic's of the
+    same product, each as planned, in one process, in turn, the old
+    build and the new one after another three times. `Normal`: 0.76 to
+    0.59 at 132 a side, 0.73 to 0.57 at 147, 0.69 to 0.59 at 160, 0.61
+    to 0.56 at 175; 0.78 to 0.62 at 100 by 100 by 400, 0.93 to 0.63 at
+    64 by 64 by 1,000, and 0.72 to 0.57 at 100 by 400 by 100.
+    `Higher`, which the tiles take: 0.91 to 0.75 at 132, 0.87 to 0.77
+    at 147, 0.82 to 0.75 at 160, 1.05 to 0.76 at 64 by 64 by 1,000;
+    and 0.72 to 0.76 at 175, where it lost a twentieth.
+  - **Tried at 192 a side and brought back**: at 188 a side, and at 150
+    by 150 by 256 and 300 by 300 by 64, of about that volume, the
+    loops took a twentieth longer than packing and the tiles a tenth.
+  - **Narrower vectors are not measured again**: on the one machine,
+    told to take 256 bits, the tiles took 0.87 to 0.95 of packing's
+    time at 128 to 152 a side, which says the same of them, on a
+    processor that is not theirs. In the plan.
+- **A small product is read where it lies**, below that volume:
+  a tile of 2 vectors of rows by 4 columns, each column of the
   second matrix by an address of its own, and the three shapes that take
   what it leaves.
 - **Rows that fill no vector are read under a mask where they lie**,

@@ -862,9 +862,17 @@ to be seen, not to be closed. What follows, by what it would gain:
     tiles. To try: loops that fold tiers and cascades with eight sums
     under way; those there are have four, and took 2.2 to 3 times.
 - **129 to 192 a side, where packing begins**: `Normal` 1.43 times the
-  faster library, 1.5 to 1.9 at 132 to 168. To look into: the volume
-  packing begins at, and the tile, measured for a machine before the
-  loops took the sizes below.
+  faster library, 1.5 to 1.9 at 132 to 168. Packing now begins at 176
+  a side in vectors of 512 bits, `docs/design/fused-arithmetic.md`,
+  which took a fifth to a quarter off `Normal` at 130 to 160. Left:
+  - **The volume for narrower vectors**, 128 a side as before: to be
+    measured on a processor of 256 bits and on Arm, by a probe.
+  - **A volume is not the whole of it**: `Higher`'s tiles fall behind
+    packing sooner than `Normal`'s loops, and a product of long sums
+    sooner than a cube of its volume. For the planner.
+  - **Strict arithmetic between 128 and 192 a side**, the tiles': the
+    loops and the tiles read within a tenth of packing either way, and
+    nothing was changed.
 - **Short sums**: 24 by 24 by 2 to 8 products took `Normal` 1.45 to
   1.7 times the faster library.
 - **5 to 16 a side**: a fifth behind, OpenBLAS the faster there.
