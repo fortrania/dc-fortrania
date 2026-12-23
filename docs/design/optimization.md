@@ -967,3 +967,73 @@ of them.
   them, over eight shapes from 3 by 3 by 3 to sums of 2,100 products.
   How slow that is was not measured; every processor of Arm64 has the
   instruction, and those of the x64 architecture since about 2013.
+
+## Trade-offs taken
+
+What was chosen where something was given up for it, in one place, to
+be looked at again. Each is told where it was decided; the figures are
+of one machine.
+
+Of the arithmetic and its levels:
+
+- **The textbook's bits by default.** Strict arithmetic takes about
+  twice the time of the libraries of linear algebra from 33 a side,
+  which sum in any order and fuse.
+- **`Higher` is the level nobody chose.** It takes 1.2 to 1.6 times
+  `Normal`'s time, most at 32 to 64 a side, for a ceiling of 19
+  roundings on a sum where `Normal` has 135:
+  [`fused-arithmetic.md`](fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum).
+- **A level is a floor, not an order.** A matrix by a vector takes its
+  sums in lanes, nearer than each level asks and faster: so a level's
+  bits are those of the product's shape, not of one order for all.
+- **Blocks' additions are compensated from eight blocks, and not
+  below.** It costs a tenth to a sixth of a long product's time; and a
+  level's ceiling is highest at seven blocks, just under it.
+- **Compensating is done around the routines, not within the
+  micro-kernels.** The product and its errors are read and written
+  twice; within them it cost as much when it was tried, and every path
+  would have had to change.
+- **`Highest` takes the sums of single precision in double.** It wants
+  a workspace of 4 to 8 megabytes from 512 a side; and a matrix by one
+  vector takes 5 to 9 times `Normal`'s time, converting costing more
+  than its products.
+
+Of what is planned for a shape:
+
+- **One volume says where packing begins under fused arithmetic**, 176
+  a side in vectors of 512 bits. `Higher`, whose tiles fall behind
+  packing sooner than `Normal`'s loops, loses a twentieth just below
+  it; and a product of long sums would pack sooner than a cube of its
+  volume.
+- **Sums of several blocks go by the plain loops in any product of
+  1,024 elements or fewer.** Where the rows fill the tiles, 16, 24 and
+  32 of them, the loops read 1.02 to 1.08 of the tiles' time; one rule
+  was kept for all.
+- **One vector of rows by five to seven columns takes the loop of
+  eight sums.** Under strict arithmetic it is level, or a fiftieth
+  behind, at sums of 8 products.
+- **The loops that fold tiers and cascades take products of 16
+  elements and fewer.** At 4 by 4 by 128 they take 1.2 times the tiles'
+  time.
+- **A strict product of more rows and fewer products than the loops'
+  first limit stays the tiles'**, and so does not take the loops of
+  eight sums that larger ones take.
+- **A first matrix is copied onto the cache's lines only in vectors of
+  512 bits, from 96 columns fused and 128 strict, a column of 8 lines
+  and a matrix of 64 kilobytes.** Below those some shapes would gain
+  and are not copied, since as many lost. A processor of AMD's with
+  such vectors gains nothing and pays the copy, one to four parts in a
+  hundred. The workspace is as large as the matrix.
+- **Rows that fill no vector are read under a mask where the processor
+  has one, and padded where it has none**: two paths kept and tested
+  for one result, and micro-kernels written for the first alone.
+
+Of the machine:
+
+- **Every limit is a constant, measured on one machine.** Other
+  processors are given the same, or what that machine gave with its
+  wider vectors switched off. Narrower vectors keep 128 a side for
+  packing, which was not measured again when 512 bits went to 176.
+- **The planner is to take these from the machine.** Until it does,
+  each of the limits above is a guess for any other processor:
+  `docs/planned/planner.md`.
