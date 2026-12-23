@@ -125,7 +125,7 @@ internal static unsafe partial class FortranKernel
                 Simd.MultiplyDot2<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
                 break;
             case MatrixProductRoutine.OrderedCompensated:
-                Simd.MultiplyOrderedCompensated<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, workspace);
+                Simd.MultiplyOrderedCompensated<T, FusedArithmetic<T>>(left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.Order, plan.Vectors, workspace);
                 break;
             case MatrixProductRoutine.OrderedSmall:
                 left = PlaceOnLines(in plan, left, ref leftColumnStride, rows, shared, workspace);

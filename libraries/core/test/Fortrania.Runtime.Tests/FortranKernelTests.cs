@@ -239,8 +239,8 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, s = strict, f = fused, g = fusedScalar)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, null);
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, null);
+            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, FortranKernelVectors.MaxBitWidth, null);
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, FortranKernelVectors.MaxBitWidth, null);
             FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, g, Rows, 1, 2);
         }
 
@@ -358,7 +358,7 @@ public unsafe class FortranKernelTests
             switch (path)
             {
                 case "entry":
-                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, workspace);
+                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, FortranKernelVectors.MaxBitWidth, workspace);
                     break;
                 case "small-512" or "small-256" or "small-128":
                     // One sum from end to end, the order nobody set, is the textbook's.

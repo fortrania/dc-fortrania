@@ -216,7 +216,7 @@ public unsafe class FortranKernelOrderedTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Math.Max(rows, 1), r, shared, p, rows, columns, shared, SummationOrder.Parse("C8.k256"), null);
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Math.Max(rows, 1), r, shared, p, rows, columns, shared, SummationOrder.Parse("C8.k256"), FortranKernelVectors.MaxBitWidth, null);
         }
 
         // Assert
@@ -353,7 +353,7 @@ public unsafe class FortranKernelOrderedTests
         // Act
         fixed (double* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, p, 1, 1, Shared, order, workspace);
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, p, 1, 1, Shared, order, FortranKernelVectors.MaxBitWidth, workspace);
             FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, e, 1, 1, Shared, order);
         }
 
@@ -565,7 +565,7 @@ public unsafe class FortranKernelOrderedTests
                     FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isWide ? "SmallWide" : "Small").Length..]), isWide);
                     break;
                 case "Entry":
-                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, workspace);
+                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, FortranKernelVectors.MaxBitWidth, workspace);
                     break;
                 case "Row":
                     // One row, where the order is its parts in turn.

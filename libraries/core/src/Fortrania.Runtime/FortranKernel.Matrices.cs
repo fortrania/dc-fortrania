@@ -86,12 +86,13 @@ internal static unsafe partial class FortranKernel
         /// <param name="rows">How many rows the first matrix and the product have.</param>
         /// <param name="columns">How many columns the second matrix and the product have.</param>
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
-        /// <param name="workspace">Memory of as many bytes as <see cref="PlanStrict{T}"/> asks for these sizes, on a line of the cache; nothing where it asks for none.</param>
-        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, byte* workspace)
+        /// <param name="maxVectorBitWidth">The most bits a vector may have: what the workspace was sized by.</param>
+        /// <param name="workspace">Memory of as many bytes as <see cref="PlanStrict{T}"/> asks for these sizes and these vectors, on a line of the cache; nothing where it asks for none.</param>
+        public static void MultiplyMatrices<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, int maxVectorBitWidth, byte* workspace)
             where T : unmanaged, INumber<T>
             where TArithmetic : struct, IFortranArithmetic<T>
         {
-            var plan = PlanStrict<T>(rows, columns, shared, FortranKernelVectors.MaxBitWidth);
+            var plan = PlanStrict<T>(rows, columns, shared, maxVectorBitWidth);
             if (plan.Routine == MatrixProductRoutine.Packed)
             {
                 MultiplyPacked<T, TArithmetic>(left, 1, leftColumnStride, right, 1, rightColumnStride, product, rows, columns, shared, plan.Vectors, workspace);
