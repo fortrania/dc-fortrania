@@ -96,7 +96,7 @@ kernel is what works over many elements at once. What was done to it:
   however long the sum**: 135 roundings for `Medium`, 28 for `High`,
   19 for `Higher` and one for `Highest`, where the textbook's order
   has as many as the sum has products. [The table by
-  length](docs/design/fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum)
+  length](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum)
   is what a level may be chosen by.
 - **Single precision at the highest level is summed in double**,
   which came nearer than keeping the errors in single, and sooner.
@@ -125,7 +125,7 @@ arithmetic costs about the reference compiler's time on a large
 product, and less on smaller ones. It is behind on some shapes.
 [`docs/design/optimization.md`, *Where the kernel stands beside
 compilers and
-libraries*](docs/design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries),
+libraries*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries),
 has every figure, each contender's version, and where.
 
 What a program does over many elements, by kind, of the twelve patterns
