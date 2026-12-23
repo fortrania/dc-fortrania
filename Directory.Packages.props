@@ -113,6 +113,11 @@
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.14" />
 
+    <!-- The kernels the runtime calls, from the repository that builds them.
+         TEMPORARY: a ci version, read from the host's registry, until that
+         library has a release; TODO.md has the entry. -->
+    <PackageVersion Include="Dracocephalum.Numerics" Version="0.1.0-ci.3" />
+
     <!-- Version tracks the TFM's ASP.NET Core major. net10.0 -> 10.0.x -->
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.11" />
 

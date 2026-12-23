@@ -12,8 +12,8 @@ The design that follows, for the routines bound by arithmetic first:
 `MATMUL`, and the routines of the third level of BLAS in the libraries
 translated, which are where a translation of LAPACK spends its time.
 Built for `MATMUL`: BLIS's loops with blocks of fixed sizes, packing of
-both matrices, and micro-kernels written by `tools/microkernels` from the
-runtime's list of shapes, taken above a size fixed for each kind of
+both matrices, and micro-kernels written by a tool from the
+kernel's list of shapes, taken above a size fixed for each kind of
 vector, [`docs/design/optimization.md`, *A large product is packed and
 taken by
 micro-kernels*](../design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).

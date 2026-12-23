@@ -14,9 +14,6 @@
         "resolved": "1.3.180",
         "contentHash": "/TDyrO3tUJOsnyTazvaX+qwwBt4aixQLNLtxmkyWQZE94IOZ9PnClHrwKUVn/NSXdXUUWrKMHTtlxUkZ1F8JWg=="
       },
-      "dracocephalum.numerics": {
-        "type": "Project"
-      },
       "fortrania": {
         "type": "Project"
       },
@@ -29,8 +26,14 @@
       "fortrania.runtime": {
         "type": "Project",
         "dependencies": {
-          "Dracocephalum.Numerics": "[0.1.0-dev, )"
+          "Dracocephalum.Numerics": "[0.1.0-ci.3, )"
         }
+      },
+      "Dracocephalum.Numerics": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-ci.3, )",
+        "resolved": "0.1.0-ci.3",
+        "contentHash": "dOqW+gmb2hzXF2flB+D+Jwg3vyhi61My+TiQYt+O2amNdyx5dheMn/lqpn43sY4LFU/urvYhbZGvFKyaRpkXIw=="
       }
     }
   }

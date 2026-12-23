@@ -1,5 +1,0 @@
-# Runs, and the runs kept to compare against, stay on the machine.
-results/
-
-# What a machine has that a suite cannot say for every machine.
-*.local.json

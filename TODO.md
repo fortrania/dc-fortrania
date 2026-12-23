@@ -9,15 +9,22 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 ## Decisions pending
 
-- [ ] **The runtime references the kernel's library by its project's
-      path**, `libraries/numerics`, across components, and carries its
-      assembly inside its own package: the temporary reference in
-      `Fortrania.Runtime.csproj`. Components reference each other as
-      packages. Close by: the library in a repository of its own,
-      `dc-numerics`, with a package the runtime references at a
-      version; then the reference by path, what puts the assembly in
-      the runtime's package, and the component here are removed. With
-      it go the tool that writes its micro-kernels and the benchmarks.
+- [ ] **The runtime refers to a ci version of the kernel's library.**
+      `Dracocephalum.Numerics` has no release yet, so
+      `Directory.Packages.props` names a `-ci.` version, read from its
+      owner's registry on the host: on a machine through the two files
+      git ignores, `nuget.local.config` and `Build.local.props`, with
+      the pattern `Dracocephalum.Numerics*`; in the pipelines through
+      the action `.github/actions/read-registry` and the
+      organization's secret `PACKAGES_READ_TOKEN`, which a pull request
+      from a fork is not given, so that one's build cannot restore.
+      That registry keeps the newest twenty `ci` versions, so the
+      reference is raised before the one it names is removed. A program
+      that restores the runtime's package needs the same registry until
+      then. Close by: that library's first release; the reference then
+      names it, and the action, the secret's use in `build.yml`,
+      `docs.yml` and `big-endian.yml`, and the import of
+      `Build.local.props` go.
 - [ ] **The registry keeps a hundred ci versions, for now.** It kept
       twenty, and while the translator changes several times a day those
       lasted two days: the translated library pinned to one could no
@@ -140,7 +147,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       calls built there, and nothing of those may be kept here. Close
       by: the driver and shims of
       [`docs/planned/benchmarks.md`](docs/planned/benchmarks.md), in
-      `tools/benchmarking`, taking each library by a
+      the kernel's repository, taking each library by a
       path it is given and leaving out what is not there, so that
       whoever has them can take the snapshot again. Once the kernel is
       a library of its own, [`ROADMAP.md`](ROADMAP.md), there are two

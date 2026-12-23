@@ -17,6 +17,7 @@ on:
       # The pipeline itself, and the steps it shares.
       - .github/workflows/dev.yml
       - .github/workflows/build.yml
+      - '.github/actions/**'
       # What every project inherits from the root, and what decides the
       # bytes of a checkout.
       - .editorconfig
@@ -56,13 +57,10 @@ permissions:
 jobs:
   build-and-test:
     name: Build and test
-    # TEMPORARY, 1 of 3, and commented out: for a repository that builds
-    # against a ci version another repository published to the host's
-    # registry. The other two are in build.yml, and all three are taken
-    # together or not at all.
-    # permissions:
-    #   contents: read
-    #   packages: read
     uses: ./.github/workflows/build.yml
+    # TEMPORARY: the token that reads the kernel's library from another
+    # owner's registry, which build.yml gives its restore; TODO.md has it.
+    secrets:
+      PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
     with:
       build-kind: dev

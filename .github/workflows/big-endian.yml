@@ -38,20 +38,20 @@ jobs:
           - Fortrania.Runtime.Tests
           - Fortrania.Tests
           - Fortrania.Cli.Tests
-          - Dracocephalum.Numerics.Tests
-        include:
-          - component: core
-          - project: Dracocephalum.Numerics.Tests
-            component: numerics
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      # TEMPORARY: the kernel's library is read from another owner's
+      # registry, as in build.yml; TODO.md has the entry.
+      - uses: ./.github/actions/read-registry
       - name: Build the tests
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
         run: |
-          dotnet restore libraries/${{ matrix.component }}/test/${{ matrix.project }} --locked-mode
-          dotnet build libraries/${{ matrix.component }}/test/${{ matrix.project }} -c Release --no-restore
+          dotnet restore libraries/core/test/${{ matrix.project }} --locked-mode
+          dotnet build libraries/core/test/${{ matrix.project }} -c Release --no-restore
       # QEMU of 11.0 or later, which has DIVIDE TO INTEGER: the instruction
       # Mono takes for the remainder of two reals, which QEMU before it has
       # not, so that a program that asks for one stops. The runner's own
@@ -88,4 +88,4 @@ jobs:
       # root, for whom a file that may only be read can be written too.
       - name: Run the tests on it
         timeout-minutes: 90
-        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/${{ matrix.component }}/test/${{ matrix.project }}/bin/Release/net10.0 s390x dotnet ${{ matrix.project }}.dll --output Detailed
+        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/${{ matrix.project }}/bin/Release/net10.0 s390x dotnet ${{ matrix.project }}.dll --output Detailed
