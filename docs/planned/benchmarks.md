@@ -6,8 +6,9 @@ program around each contender, and cases kept as data. One of the parts
 of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists.
 Built of it: the driver, the lines a shim speaks, the Fortran shim of
 `MATMUL` as the reference compiler builds it, a shim that calls the
-runtime's kernel, the referee and how near each contender comes to it,
-and four sets,
+runtime's kernel, the second compiler and three libraries where a
+machine has them, the referee and how near each contender comes to it,
+a run held against one that was kept, and five sets,
 [`tools/benchmarking`](../../tools/benchmarking/README.md). The rest
 is not. What it is to replace is the timing done by hand for [`docs/design/optimization.md`, *Where the kernel stands
 beside compilers and
@@ -279,5 +280,11 @@ a suite of this driver's or a part beside it, is not decided.
    call, which the one at hand has: a third of a millisecond and more,
    whatever the sizes. Until then its times of small products say
    nothing of the library.
-4. Runs kept and compared; tables for the design.
-5. The workflow.
+4. Tables for the design, written by `report` from a run picked for
+   it. Runs are kept and compared: `compare` is built.
+5. A contender that takes no part in some cases, said in the suite:
+   the referee in the largest, a library with no single precision.
+   Such a case is a dash in a run and not a failure.
+6. Each contender held to its level's ceiling in a run of nearness,
+   by the referee's sums.
+7. The workflow.

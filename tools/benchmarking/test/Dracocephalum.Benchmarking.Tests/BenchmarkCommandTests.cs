@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Shouldly;
 
 namespace Dracocephalum.Benchmarking.Tests;
@@ -115,5 +116,85 @@ public class BenchmarkCommandTests
         // Assert
         exit.ShouldBe(BenchmarkCommand.Misused);
         error.ToString().ShouldContain("'measure' is not a command");
+    }
+
+    [Fact]
+    public void TryReadCompareOptions_ShouldTakeTheTwoRunsAndWhatIsSaidOfThem()
+    {
+        // Arrange
+        var root = Path.Combine(Path.GetTempPath(), "benchmarking");
+
+        // Act
+        var plain = BenchmarkCommand.TryReadCompareOptions(["compare", "kept.json", "now.json"], root, out _);
+        var full = BenchmarkCommand.TryReadCompareOptions(["compare", "kept.json", "now.json", "--contenders", "one, two", "--cases", "double/", "--beyond", "0.25"], root, out var mistake);
+
+        // Assert
+        plain.ShouldNotBeNull();
+        plain.EarlierFile.ShouldBe(Path.Combine(root, "kept.json"));
+        plain.LaterFile.ShouldBe(Path.Combine(root, "now.json"));
+        plain.Contenders.ShouldBeNull();
+        plain.CaseFilter.ShouldBeNull();
+        plain.Beyond.ShouldBe(0.1);
+        mistake.ShouldBeEmpty();
+        full.ShouldNotBeNull();
+        full.Contenders.ShouldBe(["one", "two"]);
+        full.CaseFilter.ShouldBe("double/");
+        full.Beyond.ShouldBe(0.25);
+    }
+
+    [Theory]
+    [InlineData("compare")]
+    [InlineData("compare", "kept.json")]
+    [InlineData("compare", "kept.json", "--beyond")]
+    [InlineData("compare", "kept.json", "now.json", "--rounds", "3")]
+    [InlineData("compare", "kept.json", "now.json", "--beyond")]
+    [InlineData("compare", "kept.json", "now.json", "--beyond", "a tenth")]
+    [InlineData("compare", "kept.json", "now.json", "--beyond", "-0.1")]
+    public void TryReadCompareOptions_WhenTheLineCannotBeFollowed_ShouldSayWhy(params string[] arguments)
+    {
+        // Act
+        var options = BenchmarkCommand.TryReadCompareOptions(arguments, Path.GetTempPath(), out var mistake);
+
+        // Assert
+        options.ShouldBeNull();
+        mistake.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTwoRunsAreCompared_ShouldReadThemAsARunWritesThemAndSayWhatChanged()
+    {
+        // Arrange: two runs written as a run writes its own, in a folder of the test's.
+        var folder = Directory.CreateTempSubdirectory("benchmarking-compare");
+        try
+        {
+            var earlier = RunComparerTests.MakeRun(RunComparerTests.Rounds("a", "reference", 100, 100, 100), RunComparerTests.Rounds("a", "mended", 80, 82, 81));
+            var later = RunComparerTests.MakeRun(RunComparerTests.Rounds("a", "reference", 100, 100, 100), RunComparerTests.Rounds("a", "mended", 40, 41, 42));
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "kept.json"), JsonSerializer.Serialize(earlier, BenchmarkJson.Indented), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "now.json"), JsonSerializer.Serialize(later, BenchmarkJson.Indented), TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "other.json"), "{ \"suite\": \"x\" }", TestContext.Current.CancellationToken);
+            await File.WriteAllTextAsync(Path.Combine(folder.FullName, "broken.json"), "{ not json", TestContext.Current.CancellationToken);
+            using var output = new StringWriter();
+            using var error = new StringWriter();
+
+            // Act
+            var exit = await BenchmarkCommand.RunAsync(["compare", "kept.json", "now.json"], output, error, folder.FullName, TimeProvider.System, TestContext.Current.CancellationToken);
+            var ofNone = await BenchmarkCommand.RunAsync(["compare", "kept.json", "missing.json"], output, error, folder.FullName, TimeProvider.System, TestContext.Current.CancellationToken);
+            var ofOther = await BenchmarkCommand.RunAsync(["compare", "kept.json", "other.json"], output, error, folder.FullName, TimeProvider.System, TestContext.Current.CancellationToken);
+            var ofBroken = await BenchmarkCommand.RunAsync(["compare", "broken.json", "now.json"], output, error, folder.FullName, TimeProvider.System, TestContext.Current.CancellationToken);
+
+            // Assert
+            exit.ShouldBe(BenchmarkCommand.Completed);
+            output.ToString().ShouldContain("0.81 to   0.41    0.51");
+            ofNone.ShouldBe(BenchmarkCommand.Failed);
+            ofOther.ShouldBe(BenchmarkCommand.Failed);
+            ofBroken.ShouldBe(BenchmarkCommand.Failed);
+            error.ToString().ShouldContain("There is no run at");
+            error.ToString().ShouldContain("other.json is not a run");
+            error.ToString().ShouldContain("broken.json is not a run");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 }

@@ -55,7 +55,24 @@ internal static class BenchmarkCommand
                                   further case; what it has by then is written as any run
           --case-timeout          how many seconds a contender may take over one case
                                   beyond what it repeats it for, 300 unless given
+
+          benchmark compare <earlier run's file> <later run's file> [--contenders <names>]
+                            [--cases <text>] [--beyond <part>]
+
+        compare holds a run against one that was kept. Times are never held against
+        times, since a machine runs twice as fast one hour as another: it is each
+        contender's time over the reference's, within its own run, that the two runs
+        are compared by. A change is told where the rounds of the two lie apart and
+        their middles differ by the part given; and whether each contender gave the
+        bits it gave before is said whatever the times.
+
+          --contenders            the contenders to look at, every one of both unless given
+          --cases                 the text a case's name is to hold
+          --beyond                the part of its time a change is to be at the least
+                                  to be told, 0.1 unless given
         """;
+
+    private static readonly string[] CompareOptionNames = ["--contenders", "--cases", "--beyond"];
 
     private static readonly string[] RunOptionNames =
     [
@@ -84,9 +101,29 @@ internal static class BenchmarkCommand
             return arguments.Count == 0 ? Misused : Completed;
         }
 
+        if (arguments[0] == "compare")
+        {
+            if (TryReadCompareOptions(arguments, workingDirectory, out var wrong) is not { } toCompare)
+            {
+                await error.WriteLineAsync(wrong).ConfigureAwait(false);
+                return Misused;
+            }
+
+            try
+            {
+                await RunComparing.RunAsync(toCompare, output, cancellationToken).ConfigureAwait(false);
+                return Completed;
+            }
+            catch (BenchmarkException exception)
+            {
+                await error.WriteLineAsync(exception.Message).ConfigureAwait(false);
+                return Failed;
+            }
+        }
+
         if (arguments[0] != "run")
         {
-            await error.WriteLineAsync($"'{arguments[0]}' is not a command; the command is run.").ConfigureAwait(false);
+            await error.WriteLineAsync($"'{arguments[0]}' is not a command; the commands are run and compare.").ConfigureAwait(false);
             return Misused;
         }
 
@@ -112,6 +149,51 @@ internal static class BenchmarkCommand
     /// <param name="workingDirectory">The folder a path that is not full is taken from.</param>
     /// <param name="mistake">What is wrong with the command line, where something is.</param>
     /// <returns>The options, or <see langword="null"/> where the command line cannot be followed.</returns>
+    internal static CompareOptions? TryReadCompareOptions(IReadOnlyList<string> arguments, string workingDirectory, out string mistake)
+    {
+        if (arguments.Count < 3 || arguments[1].StartsWith("--", StringComparison.Ordinal) || arguments[2].StartsWith("--", StringComparison.Ordinal))
+        {
+            mistake = "compare needs two runs' files, the earlier first, before any option.";
+            return null;
+        }
+
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var index = 3; index < arguments.Count; index += 2)
+        {
+            if (Array.IndexOf(CompareOptionNames, arguments[index]) < 0)
+            {
+                mistake = $"'{arguments[index]}' is not an option of compare.";
+                return null;
+            }
+
+            if (index + 1 == arguments.Count)
+            {
+                mistake = $"{arguments[index]} is given nothing.";
+                return null;
+            }
+
+            values[arguments[index]] = arguments[index + 1];
+        }
+
+        var beyond = CompareOptions.DefaultBeyond;
+        if (values.TryGetValue("--beyond", out var part)
+            && (!double.TryParse(part, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out beyond) || beyond is < 0 or >= 10))
+        {
+            mistake = $"--beyond is {part}; it is a part of a time, as 0.1 for a tenth.";
+            return null;
+        }
+
+        mistake = string.Empty;
+        return new CompareOptions
+        {
+            EarlierFile = Path.GetFullPath(arguments[1], workingDirectory),
+            LaterFile = Path.GetFullPath(arguments[2], workingDirectory),
+            Contenders = SplitNames(values.GetValueOrDefault("--contenders")),
+            CaseFilter = values.GetValueOrDefault("--cases"),
+            Beyond = beyond,
+        };
+    }
+
     internal static RunOptions? TryReadRunOptions(IReadOnlyList<string> arguments, string workingDirectory, out string mistake)
     {
         if (arguments.Count < 2 || arguments[1].StartsWith("--", StringComparison.Ordinal))
