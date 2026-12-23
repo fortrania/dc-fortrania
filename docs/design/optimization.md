@@ -12,7 +12,7 @@ kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
 
 ## The kernel's routines give the textbook's bits by default, as fast as that allows
 
-The kernel is `FortranKernel`, internal to the runtime: the routines that
+The kernel is `MatrixProductKernel`, internal to the runtime: the routines that
 work over many elements at once, behind `Fortran`, the runtime's core,
 which is what generated code calls. Not a kernel of SPICE's, which is a
 file of data. Its routines take strict arithmetic unless the process
@@ -22,15 +22,15 @@ it they work on many results at once and never on the terms of one
 result at once; a product and a sum are two instructions, never one.
 
 - **Each routine has a body for each backend, and takes its arithmetic
-  as a type.** The backends are nested classes: `FortranKernel.Simd`, with
-  the platform's vectors, and `FortranKernel.Scalar`, one element at a
+  as a type.** The backends are nested classes: `MatrixProductKernel.Simd`, with
+  the platform's vectors, and `MatrixProductKernel.Scalar`, one element at a
   time, which says what a result is and which a processor without vectors
-  runs. A routine of `FortranKernel` itself dispatches: it chooses the
+  runs. A routine of `MatrixProductKernel` itself dispatches: it chooses the
   arithmetic and the backend and calls that backend's routine; each
-  family of routines has a file of its own, `FortranKernel.Matrices.cs` for
+  family of routines has a file of its own, `MatrixProductKernel.Matrices.cs` for
   `MATMUL`, with the sizes it is tuned by.
 - **The arithmetic is a structure the routine is given as a type
-  argument**, one of `IFortranArithmetic<T>`, which holds the operations
+  argument**, one of `IKernelArithmetic<T>`, which holds the operations
   whose rounding it decides, a product added to a sum among them, of one
   value and of vectors of each width: `StrictArithmetic<T>` and
   `FusedArithmetic<T>`. The platform's compiler builds a routine once for each structure
@@ -73,7 +73,7 @@ result at once; a product and a sum are two instructions, never one.
 
 ## `MATMUL` of arrays and sections is the kernel's
 
-`FortranKernel.MultiplyMatrices`, of reals of either precision and of
+`MatrixProductKernel.MultiplyMatrices`, of reals of either precision and of
 integers. The lowering of `MATMUL` in
 [`language-90.md`](language-90.md) calls it for every product of
 numbers, so that each rounds as the process and its level say. The
@@ -204,7 +204,7 @@ loops the lowering writes stay for logical and complex arrays.
 
 ## A large product is packed and taken by micro-kernels
 
-`FortranKernel.Simd.MultiplyPacked`, taken where a product is large enough
+`MatrixProductKernel.Simd.MultiplyPacked`, taken where a product is large enough
 to pay for packing: from 192 by 192 by 192 products in vectors of 512
 bits, and from 352 by 352 by 352 in narrower ones. Its loops are BLIS's,
 around micro-kernels the runtime's generator writes:
@@ -247,7 +247,7 @@ around micro-kernels the runtime's generator writes:
   what a first timing of them found: 200 rows of singles took four
   times 200 of doubles, and now take 0.6 of it.
 - **They are written by a tool, not by hand**: `tools/microkernels`
-  writes them from the list into `FortranKernel.MicroKernels.g.cs`, with
+  writes them from the list into `MatrixProductKernel.MicroKernels.g.cs`, with
   the routines that choose among them by the kind of vector, and its
   tests hold the file in the tree to what it writes. A tile of 24 sums is
   some 90 lines that differ only in their numbers.
@@ -272,10 +272,10 @@ around micro-kernels the runtime's generator writes:
 ## The kernel's workspace is the caller's, and a context takes it from its heap
 
 - **A product is planned before it is worked out**:
-  `FortranKernel.PlanMultiplyMatrices` takes the context's settings,
+  `MatrixProductKernel.PlanMultiplyMatrices` takes the context's settings,
   chooses the routine from the sizes, and says how many bytes of
   workspace that routine wants, a `MatrixProductPlan`;
-  `FortranKernel.MultiplyMatrices` carries the plan out in the workspace
+  `MatrixProductKernel.MultiplyMatrices` carries the plan out in the workspace
   it is given. It is LAPACK's way, whose routines are first asked how
   much workspace they want. The kernel itself takes no memory for a
   product and rents none: small products want none, their few sums being
@@ -594,7 +594,7 @@ it, against a plain loop written in C#, in one process, in turn.
 
 ## A first matrix read where it lies is copied onto lines of the cache, where that pays
 
-`FortranKernel.PlaceOnLines`, for the products that are not packed: the
+`MatrixProductKernel.PlaceOnLines`, for the products that are not packed: the
 plain loops and the tiles of both kinds of arithmetic.
 
 - **A vector of 512 bits is a line of the cache.** Where the rows of
@@ -673,7 +673,7 @@ plain loops and the tiles of both kinds of arithmetic.
   no; `Avx512F.IsSupported` says yes, and code that asks for vectors of
   512 bits is compiled to them all the same: the micro-kernel came out
   as 28 fused operations on registers of 512 bits with no setting made.
-- **The kernel asks the processor**, `FortranKernelVectors.HasWide`: the
+- **The kernel asks the processor**, `KernelVectors.HasWide`: the
   reference compiler's library and the libraries of linear algebra take
   512 bits there unasked, and a product of matrices is no scattered use
   of a vector. Through the whole pipeline, the same source translated
@@ -706,7 +706,7 @@ plain loops and the tiles of both kinds of arithmetic.
   `MaxVectorBitWidth` and `FusedArithmeticAccuracy`, each left unset
   for what the process says above.
   - **Settled as the context is made, and the same for its life**:
-    `FortranKernelSettings`, which the planner takes with a routine's
+    `KernelOptions`, which the planner takes with a routine's
     sizes, so that no routine of the kernel asks the process anything.
     Whoever wants another makes another context. A level that is none
     there is, or fewer bits than none, is refused there.
@@ -716,6 +716,13 @@ plain loops and the tiles of both kinds of arithmetic.
     of a context's options and the process's; the kernel's files
     name nothing of the runtime. It is the line the kernel is to be
     taken out along, into a library of its own.
+  - **The kernel is entered by one class, `Kernel`**, made of its
+    `KernelOptions`: whether arithmetic is fused, the level, and the
+    most bits a vector may have. It gives plans, and what plans give;
+    a level that is none there is, or fewer bits than none, it refuses
+    as it is made. A context holds one. Beside it the runtime's own
+    files name the options and a plan, and nothing else of the kernel,
+    whose types no longer bear the language's name.
   - **Whether arithmetic is fused stays the process's**: generated
     code has that choice written into it, and a context cannot split
     it.

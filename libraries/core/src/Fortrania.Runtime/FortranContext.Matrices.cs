@@ -23,8 +23,9 @@ sealed unsafe partial class FortranContext
     // to the next and replaced by a larger when one is wanted: a block of
     // this size taken anew for each product is asked of the system every
     // time. Given back with everything else of the context's heap.
-    // What the kernel works by for this context, settled as it was made.
-    private readonly FortranKernelSettings _kernelSettings;
+    // The kernel as this context has it, made of what the context's
+    // options and the process say, and the same for the context's life.
+    private readonly Kernel _kernel;
 
     // How many plans are kept, a power of two: each shape has one place
     // among them, and takes it from whatever was there.
@@ -61,11 +62,11 @@ sealed unsafe partial class FortranContext
         ref var kept = ref _plannedProducts[(rows + (3 * columns) + (5 * shared)) & (PlannedProductCount - 1)];
         if (!kept.IsOf(typeof(T), rows, columns, shared))
         {
-            kept = new(typeof(T), rows, columns, shared, FortranKernel.PlanMultiplyMatrices<T>(_kernelSettings, rows, columns, shared));
+            kept = new(typeof(T), rows, columns, shared, _kernel.PlanMultiplyMatrices<T>(rows, columns, shared));
         }
 
         var plan = kept.Plan;
-        FortranKernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.WorkspaceBytes > 0 ? TakeKernelWorkspace(plan.WorkspaceBytes) : null);
+        Kernel.MultiplyMatrices(plan, left, leftColumnStride, right, rightColumnStride, product, rows, columns, shared, plan.WorkspaceBytes > 0 ? TakeKernelWorkspace(plan.WorkspaceBytes) : null);
     }
 
     /// <summary>Gives the product of two matrices, as <c>MATMUL</c> does, the rows of either lying any whole number of elements apart, as those of a section with a step do.</summary>
@@ -100,12 +101,12 @@ sealed unsafe partial class FortranContext
         ref var kept = ref _plannedProducts[(rows + (3 * columns) + (5 * shared)) & (PlannedProductCount - 1)];
         if (!kept.IsOf(typeof(T), rows, columns, shared))
         {
-            kept = new(typeof(T), rows, columns, shared, FortranKernel.PlanMultiplyMatrices<T>(_kernelSettings, rows, columns, shared));
+            kept = new(typeof(T), rows, columns, shared, _kernel.PlanMultiplyMatrices<T>(rows, columns, shared));
         }
 
         var plan = kept.Plan;
-        var bytes = FortranKernel.GetWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared);
-        FortranKernel.MultiplyMatrices(plan, left, leftRowStride, leftColumnStride, right, rightRowStride, rightColumnStride, product, rows, columns, shared, TakeKernelWorkspace(bytes));
+        var bytes = Kernel.GetWorkspaceBytes<T>(plan, leftRowStride, rightRowStride, rows, columns, shared);
+        Kernel.MultiplyMatrices(plan, left, leftRowStride, leftColumnStride, right, rightRowStride, rightColumnStride, product, rows, columns, shared, TakeKernelWorkspace(bytes));
     }
 
     // The workspace, of at least the bytes wanted, on a line of the cache;

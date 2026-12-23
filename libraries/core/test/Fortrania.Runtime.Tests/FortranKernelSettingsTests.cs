@@ -13,11 +13,11 @@ public class FortranKernelSettingsTests
     public void From_WhenTheOptionsSayNothing_ShouldGiveWhatTheProcessSays()
     {
         // Act
-        var settings = new FortranContextOptions.KernelOptions().ToKernelSettings();
+        var settings = new FortranContextOptions.KernelOptions().ToKernelOptions();
 
         // Assert
         settings.ShouldBe(FortranContextOptionsExtensions.OfProcess);
-        settings.ShouldBe(new FortranKernelSettings(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, FortranContextOptionsExtensions.MaxVectorBitWidth));
+        settings.ShouldBe(new KernelOptions(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, FortranContextOptionsExtensions.MaxVectorBitWidth));
     }
 
     [Fact]
@@ -27,10 +27,10 @@ public class FortranKernelSettingsTests
         var options = new FortranContextOptions.KernelOptions { FusedArithmeticAccuracy = FusedArithmeticAccuracy.Normal, MaxVectorBitWidth = 256 };
 
         // Act
-        var settings = options.ToKernelSettings();
+        var settings = options.ToKernelOptions();
 
         // Assert
-        settings.ShouldBe(new FortranKernelSettings(FortranArithmetic.IsFused, FusedArithmeticAccuracy.Normal, 256));
+        settings.ShouldBe(new KernelOptions(FortranArithmetic.IsFused, FusedArithmeticAccuracy.Normal, 256));
     }
 
     [Theory]
@@ -41,16 +41,16 @@ public class FortranKernelSettingsTests
     public void PlanMultiplyMatrices_WhenTheSettingsNameALevel_ShouldPlanItsOrder(string level, string code, string routine, string routineWithThirtyTwoRegisters)
     {
         // Arrange: fused, whatever this process takes.
-        var settings = new FortranKernelSettings(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
+        var settings = new KernelOptions(IsFused: true, Enum.Parse<FusedArithmeticAccuracy>(level), int.MaxValue);
 
         // Act
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 60, 50, 100);
+        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, 60, 50, 100);
 
         // Assert: the order is the level's on every processor; the
         // routine goes by the processor's registers too, where the order
         // is its parts in turn, and changes no bit.
         plan.Order.ShouldBe(SummationOrder.Parse(code));
-        plan.Routine.ShouldBe(Enum.Parse<MatrixProductRoutine>(FortranKernelVectors.HasThirtyTwoRegisters ? routineWithThirtyTwoRegisters : routine));
+        plan.Routine.ShouldBe(Enum.Parse<MatrixProductRoutine>(KernelVectors.HasThirtyTwoRegisters ? routineWithThirtyTwoRegisters : routine));
     }
 
     [Theory]
@@ -59,10 +59,10 @@ public class FortranKernelSettingsTests
     public void PlanMultiplyMatrices_WhenTheSettingsAllowNoVector_ShouldPlanTheScalarBackend(bool isFused, string routine)
     {
         // Arrange
-        var settings = new FortranKernelSettings(isFused, FusedArithmeticAccuracy.Higher, 127);
+        var settings = new KernelOptions(isFused, FusedArithmeticAccuracy.Higher, 127);
 
         // Act
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
+        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
 
         // Assert
         plan.Routine.ShouldBe(Enum.Parse<MatrixProductRoutine>(routine));
@@ -77,15 +77,15 @@ public class FortranKernelSettingsTests
     public void PlanMultiplyMatrices_WhenTheSettingsCapAVectorsBits_ShouldPlanVectorsNoWider(int bits)
     {
         // Arrange
-        var settings = new FortranKernelSettings(IsFused: true, FusedArithmeticAccuracy.Normal, bits);
+        var settings = new KernelOptions(IsFused: true, FusedArithmeticAccuracy.Normal, bits);
 
         // Act
-        var plan = FortranKernel.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
+        var plan = MatrixProductKernel.PlanMultiplyMatrices<double>(settings, 400, 300, 400);
 
         // Assert: whichever the processor has, and none past the cap.
-        if (FortranKernelVectors.HasAny<double>(bits))
+        if (KernelVectors.HasAny<double>(bits))
         {
-            plan.Vectors.ShouldBe(FortranKernelVectors.ChooseKind<double>(bits));
+            plan.Vectors.ShouldBe(KernelVectors.ChooseKind<double>(bits));
             ((int)plan.Vectors).ShouldBeLessThanOrEqualTo(bits);
         }
     }

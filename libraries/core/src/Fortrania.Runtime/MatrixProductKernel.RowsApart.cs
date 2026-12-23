@@ -26,7 +26,7 @@ namespace Fortrania.Runtime;
 /// from the whole product and its routine run block after block, never
 /// planned again for a block, since an order goes by the whole shape.
 /// </remarks>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProductKernel
 {
     // How many bytes of a matrix are brought together at a time: what
     // lies in the processor's second cache with room to spare. A column
@@ -523,7 +523,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="shared">How many columns the first matrix has, and rows the second.</param>
         public static void MultiplyMatricesApart<T, TArithmetic>(T* left, long leftRowStride, long leftColumnStride, T* right, long rightRowStride, long rightColumnStride, T* product, long rows, long columns, long shared)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             for (long column = 0; column < columns; column++)
             {

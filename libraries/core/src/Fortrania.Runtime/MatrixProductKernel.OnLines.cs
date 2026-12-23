@@ -45,7 +45,7 @@ namespace Fortrania.Runtime;
 /// in a hundred.
 /// </para>
 /// </remarks>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProductKernel
 {
     // The bytes of a line of the cache, which a column is to start on.
     private const int LineBytes = 64;

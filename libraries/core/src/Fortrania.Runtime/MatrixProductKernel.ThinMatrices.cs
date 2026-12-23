@@ -15,7 +15,7 @@ namespace Fortrania.Runtime;
 /// <c>MATMUL</c> of thin products: a column by a row, one column in plain
 /// loops, and one row with each sum's parts in turn.
 /// </content>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProductKernel
 {
     /// <content>
     /// The loops of the thin products.
@@ -45,7 +45,7 @@ internal static unsafe partial class FortranKernel
         /// </remarks>
         internal static void MultiplyColumnByRow<T, TArithmetic>(T* left, T* right, long rightColumnStride, T* product, long rows, long columns, MicroKernelShape.VectorKind vectors)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (ChooseSmallKind<T>(vectors, rows))
             {
@@ -86,7 +86,7 @@ internal static unsafe partial class FortranKernel
         /// </remarks>
         internal static void MultiplyRowInOrder<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long columns, long shared, long part)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             // One part is one sum from end to end, and has a routine of
             // its own: the one of several parts keeps twice the sums in
@@ -116,7 +116,7 @@ internal static unsafe partial class FortranKernel
         /// <param name="part">How many products a part of each sum has, one at least.</param>
         internal static void MultiplyTinyInParts<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, long part)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             for (long column = 0; column < columns; column++)
             {
@@ -146,7 +146,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplyRowFromEndToEnd<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long columns, long shared)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             for (long column = 0; column < columns; column += RowColumns)
             {
@@ -239,7 +239,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplyRowInParts<T, TArithmetic>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long columns, long shared, long part)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             for (long column = 0; column < columns; column += RowColumns)
             {
@@ -349,7 +349,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplyColumnByRow<T, TArithmetic, TVector, TWidth>(T* left, T* right, long rightColumnStride, T* product, long rows, long columns)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -404,7 +404,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplySmallWide<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, long rightColumnStride, T* product, long rows, long columns, long shared, long part)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {
@@ -651,7 +651,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveOptimization)]
         private static void MultiplySmallColumn<T, TArithmetic, TVector, TWidth>(T* left, long leftColumnStride, T* right, T* product, long rows, long shared, long part)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
             where TVector : unmanaged
             where TWidth : struct, IKernelVector<TVector, T>
         {

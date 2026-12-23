@@ -56,7 +56,7 @@ internal readonly unsafe struct KernelVector128<T> : IKernelVector<Vector128<T>,
     /// <inheritdoc/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Vector128<T> MultiplyAdd<TArithmetic>(Vector128<T> left, Vector128<T> right, Vector128<T> addend)
-        where TArithmetic : struct, IFortranArithmetic<T> =>
+        where TArithmetic : struct, IKernelArithmetic<T> =>
         TArithmetic.MultiplyAdd(left, right, addend);
 
     /// <inheritdoc/>

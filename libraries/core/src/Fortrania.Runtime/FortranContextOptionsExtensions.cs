@@ -15,8 +15,8 @@ namespace Fortrania.Runtime;
 /// </summary>
 /// <remarks>
 /// The kernel asks the process nothing, and reads no setting and no
-/// environment variable: it is handed a <see cref="FortranKernelSettings"/>
-/// and plans by it. Everything that is said outside the program is read
+/// environment variable: it is made of a <see cref="KernelOptions"/> and
+/// plans by it. Everything that is said outside the program is read
 /// here, on the runtime's side of that line, and the options stay what
 /// was said and nothing more: whether arithmetic is fused
 /// and to which level, <see cref="FortranArithmetic"/>, and the most bits
@@ -39,30 +39,17 @@ internal static class FortranContextOptionsExtensions
         Environment.GetEnvironmentVariable(MaxVectorBitWidthEnvironmentVariableName));
 
     /// <summary>Gets what the process says, which a context that says nothing works by.</summary>
-    internal static FortranKernelSettings OfProcess { get; } = new(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, MaxVectorBitWidth);
+    internal static KernelOptions OfProcess { get; } = new(FortranArithmetic.IsFused, FortranArithmetic.Accuracy, MaxVectorBitWidth);
 
     /// <summary>Gives what a context's kernel works by: what its options say, and the process's for what they leave unsaid.</summary>
     /// <param name="options">The context's options for the kernel.</param>
-    /// <returns>The settings.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The level is none there is, or the most bits a vector may have is fewer than none.</exception>
-    internal static FortranKernelSettings ToKernelSettings(this FortranContextOptions.KernelOptions options)
-    {
-        if (options.FusedArithmeticAccuracy is { } accuracy && !Enum.IsDefined(accuracy))
-        {
-            throw new ArgumentOutOfRangeException(nameof(options), accuracy, "The level of accuracy is none there is.");
-        }
-
-        if (options.MaxVectorBitWidth is < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(options), options.MaxVectorBitWidth, "The most bits a vector may have is no fewer than none.");
-        }
-
-        return OfProcess with
+    /// <returns>The kernel's options, which the kernel made of them holds to what a kernel can keep.</returns>
+    internal static KernelOptions ToKernelOptions(this FortranContextOptions.KernelOptions options) =>
+        OfProcess with
         {
             Accuracy = options.FusedArithmeticAccuracy ?? OfProcess.Accuracy,
             MaxVectorBitWidth = options.MaxVectorBitWidth ?? OfProcess.MaxVectorBitWidth,
         };
-    }
 
     /// <summary>Decides the most bits a vector may have from what the application and the environment say.</summary>
     /// <param name="configured">The application's setting, or nothing where it has none.</param>

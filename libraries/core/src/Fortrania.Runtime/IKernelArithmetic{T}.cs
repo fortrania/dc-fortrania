@@ -23,7 +23,7 @@ namespace Fortrania.Runtime;
 /// whichever width it is called at, which is what lets a backend change
 /// speed and never a bit.
 /// </remarks>
-internal interface IFortranArithmetic<T>
+internal interface IKernelArithmetic<T>
     where T : unmanaged, INumber<T>
 {
     /// <summary>Gives the sum of the addend and the product of the other two.</summary>

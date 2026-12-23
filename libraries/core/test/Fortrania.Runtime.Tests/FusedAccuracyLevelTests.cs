@@ -143,7 +143,7 @@ public unsafe class FusedAccuracyLevelTests
         {
             if (level is null)
             {
-                FortranKernel.Scalar.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, shared, p, Rows, Columns, shared);
+                MatrixProductKernel.Scalar.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, shared, p, Rows, Columns, shared);
             }
             else
             {
@@ -153,7 +153,7 @@ public unsafe class FusedAccuracyLevelTests
                     order = order with { CompensationBlockCount = 0 };
                 }
 
-                FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, shared, p, Rows, Columns, shared, order);
+                MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, shared, p, Rows, Columns, shared, order);
             }
         }
 

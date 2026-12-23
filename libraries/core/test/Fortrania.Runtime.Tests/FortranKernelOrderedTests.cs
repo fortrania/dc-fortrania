@@ -197,7 +197,7 @@ public unsafe class FortranKernelOrderedTests
     public void IsPartsInTurn_WhenGivenAnOrderAndALength_ShouldSayWhetherTheOrderIsItsPartsOneAfterAnother(string order, int shared, bool expected)
     {
         // Act
-        var isPartsInTurn = FortranKernel.Simd.IsPartsInTurn(SummationOrder.Parse(order), shared);
+        var isPartsInTurn = MatrixProductKernel.Simd.IsPartsInTurn(SummationOrder.Parse(order), shared);
 
         // Assert: one block, one group of tiers, three parts of a cascade.
         isPartsInTurn.ShouldBe(expected);
@@ -216,7 +216,7 @@ public unsafe class FortranKernelOrderedTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Math.Max(rows, 1), r, shared, p, rows, columns, shared, SummationOrder.Parse("C8.k256"), FortranContextOptionsExtensions.MaxVectorBitWidth, null);
+            MatrixProductKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Math.Max(rows, 1), r, shared, p, rows, columns, shared, SummationOrder.Parse("C8.k256"), FortranContextOptionsExtensions.MaxVectorBitWidth, null);
         }
 
         // Assert
@@ -238,7 +238,7 @@ public unsafe class FortranKernelOrderedTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 1, 2, r, 1, 0, p, 2, 3, 0, SummationOrder.Parse("T16-64.k256"), Enum.Parse<MicroKernelShape.VectorKind>(vectors), null);
+            MatrixProductKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(l, 1, 2, r, 1, 0, p, 2, 3, 0, SummationOrder.Parse("T16-64.k256"), Enum.Parse<MicroKernelShape.VectorKind>(vectors), null);
         }
 
         // Assert
@@ -283,8 +283,8 @@ public unsafe class FortranKernelOrderedTests
             // Act
             fixed (double* r = right, p = product, e = expected)
             {
-                FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(left, rows, r, Shared, p + 1, rows, Columns, Shared, order, kind);
-                FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(left, rows, r, Shared, e, rows, Columns, Shared, order);
+                MatrixProductKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(left, rows, r, Shared, p + 1, rows, Columns, Shared, order, kind);
+                MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(left, rows, r, Shared, e, rows, Columns, Shared, order);
             }
 
             NativeMemory.Free(left);
@@ -319,13 +319,13 @@ public unsafe class FortranKernelOrderedTests
                 switch (path)
                 {
                     case "Bits512":
-                        FortranKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 1, 2, at, 1, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512, room);
+                        MatrixProductKernel.Simd.MultiplyOrdered<double, FusedArithmetic<double>>(at, 1, 2, at, 1, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512, room);
                         break;
                     case "InPlaceBits512":
-                        FortranKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
+                        MatrixProductKernel.Simd.MultiplyOrderedInPlace<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
                         break;
                     default:
-                        FortranKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
+                        MatrixProductKernel.Simd.MultiplyOrderedSmall<double, FusedArithmetic<double>>(at, 2, at, 12, at + 40, 2, 2, 12, order, MicroKernelShape.VectorKind.Bits512);
                         break;
                 }
             });
@@ -347,14 +347,14 @@ public unsafe class FortranKernelOrderedTests
         Array.Fill(right, 0.5);
         var product = new double[1];
         var expected = new double[1];
-        var bytes = FortranKernel.Simd.PlanOrdered<double>(1, 1, Shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth).WorkspaceBytes;
+        var bytes = MatrixProductKernel.Simd.PlanOrdered<double>(1, 1, Shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth).WorkspaceBytes;
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
 
         // Act
         fixed (double* l = left, r = right, p = product, e = expected)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, p, 1, 1, Shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth, workspace);
-            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, e, 1, 1, Shared, order);
+            MatrixProductKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, p, 1, 1, Shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth, workspace);
+            MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, 1, r, Shared, e, 1, 1, Shared, order);
         }
 
         NativeMemory.AlignedFree(workspace);
@@ -376,7 +376,7 @@ public unsafe class FortranKernelOrderedTests
     public void PlanOrdered_ShouldPackFromTheVolumeOfItsVectors(int most, long side, bool expected)
     {
         // Arrange: a level whose order the loops take, and one they do not.
-        if (!FortranKernelVectors.HasAny<double>(most) || (int)FortranKernelVectors.ChooseKind<double>(most) != most)
+        if (!KernelVectors.HasAny<double>(most) || (int)KernelVectors.ChooseKind<double>(most) != most)
         {
             return;
         }
@@ -386,7 +386,7 @@ public unsafe class FortranKernelOrderedTests
             var order = SummationOrder.Choose(level, side, side, (int)side);
 
             // Act
-            var plan = FortranKernel.Simd.PlanOrdered<double>(side, side, side, order, most);
+            var plan = MatrixProductKernel.Simd.PlanOrdered<double>(side, side, side, order, most);
 
             // Assert
             (plan.Routine == MatrixProductRoutine.OrderedPacked).ShouldBe(expected, $"{level} at {side} a side in vectors of {most} bits");
@@ -406,14 +406,14 @@ public unsafe class FortranKernelOrderedTests
         // Four doubles fill a vector of 256 bits and half of one of 512:
         // the plan takes the one they fill, and the wider for any other
         // count. Only what the platform has is asked of it.
-        if (!FortranKernelVectors.HasAny<double>(most) || (int)FortranKernelVectors.ChooseKind<double>(most) != most)
+        if (!KernelVectors.HasAny<double>(most) || (int)KernelVectors.ChooseKind<double>(most) != most)
         {
             return;
         }
 
         var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, 8, 300);
 
-        ((int)FortranKernel.Simd.PlanOrdered<double>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
+        ((int)MatrixProductKernel.Simd.PlanOrdered<double>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
     }
 
     [Theory]
@@ -423,14 +423,14 @@ public unsafe class FortranKernelOrderedTests
     [InlineData(512, 12, 512)]
     public void PlanOrdered_OfSinglesThatFillANarrowerVector_ShouldTakeTheNarrower(int most, long rows, int expected)
     {
-        if (!FortranKernelVectors.HasAny<float>(most) || (int)FortranKernelVectors.ChooseKind<float>(most) != most)
+        if (!KernelVectors.HasAny<float>(most) || (int)KernelVectors.ChooseKind<float>(most) != most)
         {
             return;
         }
 
         var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, 8, 300);
 
-        ((int)FortranKernel.Simd.PlanOrdered<float>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
+        ((int)MatrixProductKernel.Simd.PlanOrdered<float>(rows, 8, 300, order, most).Vectors).ShouldBe(expected);
     }
 
     [Fact]
@@ -459,7 +459,7 @@ public unsafe class FortranKernelOrderedTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, Shared, p, Rows, Columns, Shared, default);
+            MatrixProductKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, Shared, p, Rows, Columns, Shared, default);
         }
 
         // Assert
@@ -485,7 +485,7 @@ public unsafe class FortranKernelOrderedTests
     // has such vectors, which then works them one element at a time.
     private static void AssertSameAsScalar<T, TArithmetic>(int rows, int columns, int shared, int leftGap, int rightGap, string code, string vectors, Func<T> next)
         where T : unmanaged, INumber<T>
-        where TArithmetic : struct, IFortranArithmetic<T>
+        where TArithmetic : struct, IKernelArithmetic<T>
     {
         var order = SummationOrder.Parse(code);
         var leftColumnStride = rows + leftGap;
@@ -507,8 +507,8 @@ public unsafe class FortranKernelOrderedTests
         // The workspace the packed routine wants, the caller's to bring;
         // filled with what no product holds, since it keeps nothing of it.
         var bytes = Math.Max(
-            FortranKernel.Simd.PlanOrdered<T>(rows, columns, shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth).WorkspaceBytes,
-            MicroKernelShape.OrderedTiles.Max(tile => FortranKernel.Simd.GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, tile.Vectors)));
+            MatrixProductKernel.Simd.PlanOrdered<T>(rows, columns, shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth).WorkspaceBytes,
+            MicroKernelShape.OrderedTiles.Max(tile => MatrixProductKernel.Simd.GetOrderedWorkspaceBytes<T>(rows, columns, shared, order, tile.Vectors)));
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         new Span<byte>(workspace, (int)bytes).Fill(0xA5);
         var product = new T[Math.Max(1, rows * columns)];
@@ -528,8 +528,8 @@ public unsafe class FortranKernelOrderedTests
                     return;
                 }
 
-                FortranKernel.Simd.MultiplyDot2<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Dot2".Length..]), workspace);
-                FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared, order);
+                MatrixProductKernel.Simd.MultiplyDot2<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, Enum.Parse<MicroKernelShape.VectorKind>(vectors["Dot2".Length..]), workspace);
+                MatrixProductKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared, order);
                 NativeMemory.AlignedFree(workspace);
                 MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
                 return;
@@ -545,7 +545,7 @@ public unsafe class FortranKernelOrderedTests
             // one block, and the entry for every other; and that routine
             // takes nothing else.
             var isStriped = vectors.StartsWith("Striped", StringComparison.Ordinal);
-            if (vectors != "Entry" && (isStriped ? !FortranKernel.Simd.IsEightLanesInOneBlock(order, shared) : order.Kind == SummationKind.Stripes))
+            if (vectors != "Entry" && (isStriped ? !MatrixProductKernel.Simd.IsEightLanesInOneBlock(order, shared) : order.Kind == SummationKind.Stripes))
             {
                 NativeMemory.AlignedFree(workspace);
                 return;
@@ -555,46 +555,46 @@ public unsafe class FortranKernelOrderedTests
             {
                 case var small when small.StartsWith("Small", StringComparison.Ordinal):
                     // Only where the order allows it; the entry asks the same.
-                    if (!FortranKernel.Simd.IsOneBlock(order, shared))
+                    if (!MatrixProductKernel.Simd.IsOneBlock(order, shared))
                     {
                         NativeMemory.AlignedFree(workspace);
                         return;
                     }
 
                     var isWide = small.StartsWith("SmallWide", StringComparison.Ordinal);
-                    FortranKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isWide ? "SmallWide" : "Small").Length..]), isWide);
+                    MatrixProductKernel.Simd.MultiplyOrderedSmall<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isWide ? "SmallWide" : "Small").Length..]), isWide);
                     break;
                 case "Entry":
-                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth, workspace);
+                    MatrixProductKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, FortranContextOptionsExtensions.MaxVectorBitWidth, workspace);
                     break;
                 case "Row":
                     // One row, where the order is its parts in turn.
-                    if (rows != 1 || !FortranKernel.Simd.IsPartsInTurn(order, shared))
+                    if (rows != 1 || !MatrixProductKernel.Simd.IsPartsInTurn(order, shared))
                     {
                         NativeMemory.AlignedFree(workspace);
                         return;
                     }
 
-                    FortranKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1));
+                    MatrixProductKernel.Simd.MultiplyRowInOrder<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, columns, shared, order.PartLength > 0 ? order.PartLength : Math.Max(shared, 1));
                     break;
                 case var striped when striped.StartsWith("Striped", StringComparison.Ordinal):
                     // A column's rows a vector at a time, and two at a
                     // time, whatever registers the processor has.
                     var usePairsOfRows = striped.StartsWith("StripedPairs", StringComparison.Ordinal);
-                    FortranKernel.Simd.MultiplyStriped<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(usePairsOfRows ? "StripedPairs" : "Striped").Length..]), usePairsOfRows);
+                    MatrixProductKernel.Simd.MultiplyStriped<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(usePairsOfRows ? "StripedPairs" : "Striped").Length..]), usePairsOfRows);
                     break;
                 case var inPlace when inPlace.StartsWith("InPlace", StringComparison.Ordinal):
                     // The rows that fill no vector under a mask, where the
                     // processor has one, and padded, whatever it has.
                     var isPadded = inPlace.StartsWith("InPlacePadded", StringComparison.Ordinal);
-                    FortranKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isPadded ? "InPlacePadded" : "InPlace").Length..]), !isPadded);
+                    MatrixProductKernel.Simd.MultiplyOrderedInPlace<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors[(isPadded ? "InPlacePadded" : "InPlace").Length..]), !isPadded);
                     break;
                 default:
-                    FortranKernel.Simd.MultiplyOrdered<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors), workspace);
+                    MatrixProductKernel.Simd.MultiplyOrdered<T, TArithmetic>(l, 1, leftColumnStride, r, 1, rightColumnStride, p, rows, columns, shared, order, Enum.Parse<MicroKernelShape.VectorKind>(vectors), workspace);
                     break;
             }
 
-            FortranKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared, order);
+            MatrixProductKernel.Scalar.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, e, rows, columns, shared, order);
         }
 
         NativeMemory.AlignedFree(workspace);

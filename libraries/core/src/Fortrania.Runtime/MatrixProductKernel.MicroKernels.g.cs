@@ -15,7 +15,7 @@ using System.Runtime.Intrinsics;
 
 namespace Fortrania.Runtime;
 
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProductKernel
 {
     internal static partial class Simd
     {
@@ -23,7 +23,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddTile<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors)
             {
@@ -45,7 +45,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddLeftoverRows<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors)
             {
@@ -67,7 +67,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddLeftoverColumns<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors)
             {
@@ -89,7 +89,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal static void AddLeftoverCorner<T, TArithmetic>(MicroKernelShape.VectorKind vectors, T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             switch (vectors)
             {
@@ -117,7 +117,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add4By6Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 4 * lanes;
@@ -225,7 +225,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add1By6Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 1 * lanes;
@@ -276,7 +276,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add4By1Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 4 * lanes;
@@ -319,7 +319,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add1By1Of512<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector512<T>.Count;
             var tall = 1 * lanes;
@@ -350,7 +350,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add3By4Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 3 * lanes;
@@ -419,7 +419,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add1By4Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
@@ -462,7 +462,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add3By1Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 3 * lanes;
@@ -501,7 +501,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add1By1Of256<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector256<T>.Count;
             var tall = 1 * lanes;
@@ -532,7 +532,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add3By4Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 3 * lanes;
@@ -601,7 +601,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add1By4Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 1 * lanes;
@@ -644,7 +644,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add3By1Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 3 * lanes;
@@ -683,7 +683,7 @@ internal static unsafe partial class FortranKernel
         [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
         internal static void Add1By1Of128<T, TArithmetic>(T* left, T* right, T* product, long productStride, int height, int depth)
             where T : unmanaged, INumber<T>
-            where TArithmetic : struct, IFortranArithmetic<T>
+            where TArithmetic : struct, IKernelArithmetic<T>
         {
             var lanes = Vector128<T>.Count;
             var tall = 1 * lanes;

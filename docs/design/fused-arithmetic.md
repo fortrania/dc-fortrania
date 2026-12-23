@@ -141,7 +141,7 @@ sum*](#the-adding-of-blocks-is-compensated-in-a-long-sum).
 - **Two micro-kernels serve every order**, one for parts and tiers and
   one for a cascade: the lengths of a part and of a group are arguments,
   bounds of loops. `tools/microkernels` writes them, for each tile, into
-  `FortranKernel.OrderedMicroKernels.g.cs`. A block's last part goes from
+  `MatrixProductKernel.OrderedMicroKernels.g.cs`. A block's last part goes from
   the registers to the product, and a group's to the block's sum, never
   by way of memory.
 - **What a cascade holds at a block's end is added a level at a time,
@@ -449,7 +449,7 @@ products takes eleven operations here to keep its errors, where
 
 ## `Highest` takes the sums of single precision in double
 
-`FortranKernel.MultiplyWidened`, the routine `Widened`: what `Highest`
+`MatrixProductKernel.MultiplyWidened`, the routine `Widened`: what `Highest`
 is for `REAL`, on either backend.
 
 - **A product of two singles is exact in a double**, 24 bits by 24 in

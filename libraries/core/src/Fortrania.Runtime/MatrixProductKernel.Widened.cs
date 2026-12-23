@@ -19,7 +19,7 @@ namespace Fortrania.Runtime;
 /// result, so it came nearer than keeping every rounding error in
 /// singles did, and sooner.
 /// </content>
-internal static unsafe partial class FortranKernel
+internal static unsafe partial class MatrixProductKernel
 {
     // The elements of a block of either matrix as doubles, two megabytes: the product is
     // taken a block of the first matrix's rows by a block of the second's
@@ -45,7 +45,7 @@ internal static unsafe partial class FortranKernel
     internal static MatrixProductPlan PlanWidened(bool hasVectors, int maxVectorBitWidth, long rows, long columns, long shared, long blockElements)
     {
         var order = SummationOrder.Choose(FusedArithmeticAccuracy.Normal, rows, columns, (int)Math.Min(shared, int.MaxValue));
-        var vectors = hasVectors ? FortranKernelVectors.ChooseKind<double>(maxVectorBitWidth) : MicroKernelShape.VectorKind.None;
+        var vectors = hasVectors ? KernelVectors.ChooseKind<double>(maxVectorBitWidth) : MicroKernelShape.VectorKind.None;
         if (rows <= 0 || columns <= 0 || shared <= 0)
         {
             return new(MatrixProductRoutine.Widened, order, vectors, 0);
