@@ -56,6 +56,45 @@ A run is written to `results/`, which the
 repository ignores: runs and the runs kept to compare against stay on
 the machine.
 
+## Holding a run against one that was kept
+
+    dotnet run --project src/Dracocephalum.Benchmarking -- compare results/kept.json results/now.json
+
+A run kept is any run's file, under whatever name it is given. The two
+are to be of one suite and against one reference.
+
+- **Times are never held against times.** A machine runs twice as fast
+  one hour as another, so it is each contender's time over the
+  reference's, within its own run, that the two runs are compared by.
+- **A change is told where the rounds of the two lie apart**, every
+  round of one below every round of the other or above, **and their
+  middles differ by a tenth**, or by what `--beyond` says. Less than
+  that is counted and not listed.
+- **Whether each contender gave the bits it gave before is said
+  whatever the times**: a change that was to change no bit is held to
+  it.
+- **A case every contender of which moved the same way is marked.**
+  What they share is the reference, whose time is under each, so it may
+  be the reference that changed.
+
+`--contenders` and `--cases` choose what is looked at, as for a run.
+
+    matmul: the later run's times over the earlier's, each a contender's time over that of gfortran ...
+      earlier: preset libraries, ...; gfortran against itself 0.97 to 1.08
+      later:   preset libraries, ...; gfortran against itself 0.91 to 1.22
+
+    contender          cases  faster  slower  the middle change  other bits
+    fortrania-normal      12       4       1               0.97           0
+    openblas              12       1       1               0.98           0
+
+    Faster by 0.1 and more, the two runs' rounds apart:
+      fortrania-normal  quick/double/7x5x300       0.27 to   0.11    0.42
+      openblas          quick/double/100x17x600    0.58 to   0.38    0.65 *
+
+      * every contender of the case moved the same way: it may be gfortran's time that changed, ...
+
+      Every contender gave the bits it gave before, in every case.
+
 ## What it needs
 
 The reference compiler, `gfortran`, on the path, for the contenders of
