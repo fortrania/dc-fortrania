@@ -32,10 +32,9 @@ use.
 | [`language-90.md`](docs/planned/language-90.md) | The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need |
 | [`memory.md`](docs/planned/memory.md) | Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more |
 | [`runtime.md`](docs/planned/runtime.md) | A library and its context, a pool of contexts, a setting for each variance, settings by platform |
-| [`optimization.md`](docs/planned/optimization.md) | What compilers do for speed, measured against the translation, and what of it is to be done: strict arithmetic, with the textbook's bits, and fused arithmetic, which a program chooses and sets how near it comes; what is still to be measured |
-| [`planner.md`](docs/planned/planner.md) | What chooses how a routine of the kernel is worked out on a machine: the topology, the sizes it gives, threads, the plans that say which bits a sum has, static and dynamic, and the file a plan is kept in |
+| [`optimization.md`](docs/planned/optimization.md) | What compilers do for speed, measured against the translation, and what of it is to be done: the two kinds of arithmetic and the rule between them, what chooses one, and the plans by what they change |
+| [`planner.md`](docs/planned/planner.md) | What a context is to say of how the kernel works for it: threads and memory, which kernel and plan and what each promises, and what the translator and the tests take of it |
 | [`unexplained.md`](docs/planned/unexplained.md) | What was measured and not understood: what was seen, what was ruled out, the best guess, and what would settle it |
-| [`benchmarks.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/benchmarks.md) | How the kernel, and later whole programs, are to be timed and checked against others: a driver that runs contenders in turn, a shim around each, cases kept as data, and what is kept and published |
 | [`input-output.md`](docs/planned/input-output.md) | The input and output still to build, and numbers as text without a string for each |
 | [`files.md`](docs/planned/files.md) | What a `FortranIO` and its providers do not do yet |
 | [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, what a translation reports, the translator's own speed and shape |

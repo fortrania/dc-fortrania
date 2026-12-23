@@ -146,8 +146,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       run by a harness on a developer's machine, with the libraries it
       calls built there, and nothing of those may be kept here. Close
       by: the driver and shims of
-      [`docs/planned/benchmarks.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/benchmarks.md), in
-      the kernel's repository, taking each library by a
+      [`docs/planned/benchmarks.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/benchmarks.md),
+      in the kernel's repository, taking each library by a
       path it is given and leaving out what is not there, so that
       whoever has them can take the snapshot again. Once the kernel is
       a library of its own, [`ROADMAP.md`](ROADMAP.md), there are two

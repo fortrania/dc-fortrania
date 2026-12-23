@@ -1,14 +1,17 @@
 # Optimization
 
-What of the runtime is written for speed over many elements at once: its
-kernel, and of it what is built. One of the parts of the design, which
-[`DESIGN.md`](../../DESIGN.md) lists. What it does under fused
-arithmetic, the levels and the orders of their sums, is in
-[`fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md). The rest is planned in
-[`docs/planned/optimization.md`](../planned/optimization.md), with what
-compilers were measured to do, and the kernel's plan in
-[`docs/planned/language-90.md`, *Speed, afterwards: the
-kernel*](../planned/language-90.md#speed-afterwards-the-kernel).
+How the runtime comes by its speed over many elements at once: it calls
+a kernel, a library of its own in [a repository of its
+own](https://github.com/dracocephalum/dc-numerics), and what is here is
+the runtime's side of that: what of a program reaches the kernel, where
+its workspace comes from, and what a program may say of the vectors it
+takes. One of the parts of the design, which
+[`DESIGN.md`](../../DESIGN.md) lists. The kernel's own design, its
+routines, its levels of accuracy and what was measured, is in that
+repository: [`docs/design/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md)
+and [`docs/design/fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md).
+What is planned here is in
+[`docs/planned/optimization.md`](../planned/optimization.md).
 
 ## `MATMUL` of arrays and sections is the kernel's
 
@@ -102,8 +105,8 @@ loops the lowering writes stay for logical and complex arrays.
   micro-kernels*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).
   One of few rows and few products is taken by plain loops: [*A very
   small product is taken by plain
-  loops*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-very-small-product-is-taken-by-plain-loops). What lies
-  between is taken by tiles that read the matrices where they lie, as
+  loops*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-very-small-product-is-taken-by-plain-loops).
+  What lies between is taken by tiles that read the matrices where they lie, as
   follows, faster while what they read fits the caches.
 - **Blocks for the cache, tiles for the registers.** The shared dimension
   is taken 128 at a time, and the rows 512 at a time, so that the part of

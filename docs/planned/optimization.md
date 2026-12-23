@@ -2,17 +2,16 @@
 
 What compilers do to make a program faster, set against what the
 translation does, and what is to be done of each. One of the parts of what
-is planned, which [`PLANNED.md`](../../PLANNED.md) lists. What is built of it,
-the kernel and its product of matrices, is in
-[`docs/design/optimization.md`](../design/optimization.md), where the
-reasoning of each part moves when it is built.
+is planned, which [`PLANNED.md`](../../PLANNED.md) lists. What is built of
+it on the runtime's side is in
+[`docs/design/optimization.md`](../design/optimization.md).
 
-The kernel these plans lean on, the part of the runtime written for
-several elements at once, is planned in [`language-90.md`, *Speed,
-afterwards: the kernel*](language-90.md#speed-afterwards-the-kernel).
-
-What chooses how a routine is worked out on a machine, and the plans it
-works to, are in [`planner.md`](planner.md).
+The kernel these plans lean on is a library of its own, and what was
+measured of it and is planned for it is in its repository:
+[`docs/planned/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md). Its
+place in the language's plan is [`language-90.md`, *Speed, afterwards:
+the kernel*](language-90.md#speed-afterwards-the-kernel). What a context
+is to say of the plans a kernel works to is in [`planner.md`](planner.md).
 
 ## Two kinds of arithmetic, and the rule between them
 
@@ -322,8 +321,8 @@ kinds of arithmetic as they are. Not planned beyond what follows.
   keeps the order; fused arithmetic takes a sum in parts, of a length it
   chooses by a level. Built for `MATMUL`, in the order its level names,
   where fusing alone came no nearer:
-  [`docs/design/fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md). `SUM` and
-  `DOT_PRODUCT` are to take the same orders.
+  [`docs/design/fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md).
+  `SUM` and `DOT_PRODUCT` are to take the same orders.
 - **A sum over the images of a coarray**, `CO_SUM` and the like, from
   Fortran 2008. MPI's sum over processes, which OpenCoarrays takes it
   by, leaves the order to the library, so a result may change with how

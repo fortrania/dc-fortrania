@@ -41,8 +41,7 @@ is in [`PLANNED.md`](PLANNED.md).
 | [`language-90.md`](docs/design/language-90.md) | How each construct of Fortran 90 is written |
 | [`memory.md`](docs/design/memory.md) | What is kept between calls, common blocks, the working buffers of a call, the stack and the heap |
 | [`runtime.md`](docs/design/runtime.md) | Libraries and contexts, options, what is thrown, threads, what the context supplies |
-| [`optimization.md`](docs/design/optimization.md) | The runtime's kernel, which works over many elements at once with the textbook's bits: what of it is built |
-| [`fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md) | What the kernel does under fused arithmetic: a product and its sum rounded once, the levels, and the order each gives a sum |
+| [`optimization.md`](docs/design/optimization.md) | The runtime's side of the kernel, a library of its own that works over many elements at once: what of a program reaches it, where its workspace comes from, and the vectors it may take |
 | [`input-output.md`](docs/design/input-output.md) | The statements of input and output, formats, numbers as text, records, the console |
 | [`files.md`](docs/design/files.md) | Providers and rules, connections, who else may have a file |
 | [`files-in-memory.md`](docs/design/files-in-memory.md) | Snapshots, what a program may do to a file on disk, copy on write, files a host mounts, streams |

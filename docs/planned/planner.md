@@ -1,31 +1,12 @@
 # The planner: what is planned
 
-What chooses how a routine of the kernel is worked out on a machine, and
-the plans it works to. One of the parts of what is planned, which
-[`PLANNED.md`](../../PLANNED.md) lists, parted from
-[`optimization.md`](optimization.md), which has the two kinds of
-arithmetic, the levels and the orders a plan is made of, and what was
-measured. What is built of it is in
-[`docs/design/optimization.md`](../design/optimization.md).
-
-The design that follows, for the routines bound by arithmetic first:
-`MATMUL`, and the routines of the third level of BLAS in the libraries
-translated, which are where a translation of LAPACK spends its time.
-Built for `MATMUL`: BLIS's loops with blocks of fixed sizes, packing of
-both matrices, and micro-kernels written by a tool from the
-kernel's list of shapes, taken above a size fixed for each kind of
-vector, [`docs/design/optimization.md`, *A large product is packed and
-taken by
-micro-kernels*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).
-Left: the topology, plans worked out from it and kept in a file,
-threads, buffers each thread keeps, shapes for other processors, and
-the routines of BLAS.
-
-| Routines | Bound by | What they take |
-|---|---|---|
-| `MATMUL`; products of matrices, triangular solves and updates of rank k in the libraries translated | arithmetic: n³ operations over n² values | micro-kernels, packing, blocks for the caches, threads |
-| `SUM`, `DOT_PRODUCT`, norms, each element by itself, the first and second levels of BLAS | memory: n operations over n values | routines that call nothing; enough sums under way, under fused arithmetic, for one sum; threads, for more of memory's speed; packing gains nothing |
-| `TRANSPOSE`, sections with a step, `PACK`, `RESHAPE` | how memory is read | blocks for the cache, gathers and scatters; no arithmetic |
+What a context of the runtime is to say of how the kernel works for it:
+its threads and memory, which kernel and which plan, and what the
+translator and the tests take of it. One of the parts of what is
+planned, which [`PLANNED.md`](../../PLANNED.md) lists. The planner
+itself, what a plan is made from and the file of one, is the kernel's
+and is planned in its repository:
+[`docs/planned/planner.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/planner.md).
 
 ## Threads, memory, and what a context says
 
