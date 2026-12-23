@@ -194,7 +194,7 @@ internal static unsafe partial class FortranKernel
         var isLeftWhole = isLeftApart && height == rows;
         if (isLeftWhole)
         {
-            Gather(left, leftRowStride, leftColumnStride, leftBlock, rows, shared);
+            Gather(left, leftRowStride, leftColumnStride, leftBlock, rows, shared, plan.Vectors);
         }
 
         for (long across = 0; across < columns; across += width)
@@ -204,7 +204,7 @@ internal static unsafe partial class FortranKernel
             var secondStride = rightColumnStride;
             if (isRightApart)
             {
-                Gather(second, rightRowStride, rightColumnStride, rightBlock, shared, wide);
+                Gather(second, rightRowStride, rightColumnStride, rightBlock, shared, wide, plan.Vectors);
                 second = rightBlock;
                 secondStride = shared;
             }
@@ -227,7 +227,7 @@ internal static unsafe partial class FortranKernel
             for (long top = 0; top < rows; top += height)
             {
                 var tall = Math.Min(height, rows - top);
-                Gather(left + (top * leftRowStride), leftRowStride, leftColumnStride, leftBlock, tall, shared);
+                Gather(left + (top * leftRowStride), leftRowStride, leftColumnStride, leftBlock, tall, shared, plan.Vectors);
                 MultiplyAsPlanned(in plan, leftBlock, tall, second, secondStride, productBlock, tall, wide, shared, workspace);
                 for (long column = 0; column < wide; column++)
                 {
@@ -266,7 +266,7 @@ internal static unsafe partial class FortranKernel
     // apart took eight. Which way is chosen here, once: chosen for each
     // column, it cost a short column more than it saved.
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private static void Gather<T>(T* source, long rowStride, long columnStride, T* target, long rows, long columns)
+    private static void Gather<T>(T* source, long rowStride, long columnStride, T* target, long rows, long columns, MicroKernelShape.VectorKind vectors)
         where T : unmanaged
     {
         if (Vector256.IsHardwareAccelerated && rowStride is 2 or -1 or -2)
@@ -276,7 +276,7 @@ internal static unsafe partial class FortranKernel
             // what two narrower ones have just stored waits for both to
             // reach memory: an 8 by 8 by 8 product spent more on that
             // wait than on its arithmetic. So the widest are stored.
-            if (sizeof(T) == sizeof(long) && rows >= Vector512<long>.Count && Avx512F.IsSupported && FortranKernelVectors.MaxBitWidth >= 512)
+            if (sizeof(T) == sizeof(long) && rows >= Vector512<long>.Count && Avx512F.IsSupported && vectors == MicroKernelShape.VectorKind.Bits512)
             {
                 GatherEightBytesWide((long*)source, rowStride, columnStride, (long*)target, rows, columns);
                 return;

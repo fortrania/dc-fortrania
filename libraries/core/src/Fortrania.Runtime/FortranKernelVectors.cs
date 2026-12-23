@@ -4,7 +4,6 @@
 #nullable enable
 
 using System;
-using System.Globalization;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.Arm;
@@ -23,30 +22,17 @@ namespace Fortrania.Runtime;
 /// 512 all the same, and a product of matrices was twice as fast by them
 /// on such a processor, as the libraries of linear algebra and the
 /// reference compiler's own take it there unasked. So the kernel asks the
-/// processor and not the preference. A host that wants narrower says so:
-/// the application's setting <c>Fortrania.KernelMaxVectorBitWidth</c>, and
-/// where that is unset the environment variable
-/// <c>FORTRANIA_KernelMaxVectorBitWidth</c>, read once. It changes speed
-/// and never a bit, and is how a path of the kernel is tried on a machine
-/// that would not take it. <c>docs/design/optimization.md</c> has the
-/// measurement.
+/// processor and not the preference. Whoever plans a routine says the most
+/// bits a vector may have, and every question here takes it: nothing of
+/// the process is asked. It changes speed and never a bit, and is how a
+/// path of the kernel is tried on a machine that would not take it.
+/// <c>docs/design/optimization.md</c> has the measurement.
 /// </remarks>
 internal static class FortranKernelVectors
 {
-    /// <summary>The name of the application's setting.</summary>
-    internal const string SettingName = "Fortrania.KernelMaxVectorBitWidth";
-
-    /// <summary>The name of the environment variable, spelled exactly.</summary>
-    internal const string EnvironmentVariableName = "FORTRANIA_KernelMaxVectorBitWidth";
-
     // The narrowest vector there is: below it the kernel works one
     // element at a time.
     private const int NarrowestVector = 128;
-
-    /// <summary>Gets the most bits a vector of the kernel's may have: every width the processor has, where no host said less.</summary>
-    internal static int MaxBitWidth { get; } = ChooseMaxBitWidth(
-        AppContext.GetData(SettingName) as string,
-        Environment.GetEnvironmentVariable(EnvironmentVariableName));
 
     /// <summary>Gets a value indicating whether the kernel takes vectors of 512 bits: the processor has them, or the platform uses them of itself, and no host said narrower.</summary>
     /// <typeparam name="T">The type of an element.</typeparam>
@@ -83,29 +69,5 @@ internal static class FortranKernelVectors
         return maxBitWidth >= 256 && Vector256.IsHardwareAccelerated && Vector256<T>.IsSupported
             ? MicroKernelShape.VectorKind.Bits256
             : MicroKernelShape.VectorKind.Bits128;
-    }
-
-    /// <summary>Decides the most bits a vector may have from what the application and the environment say.</summary>
-    /// <param name="configured">The application's setting, or nothing where it has none.</param>
-    /// <param name="environment">The environment variable's value, or nothing where it is unset.</param>
-    /// <returns>
-    /// What the one that says gives, the setting first, as a whole number
-    /// of bits; every width, as the largest number there is, where neither
-    /// says or the one that says gives nothing, so that whoever asks
-    /// compares one number and never asks whether one was given. Zero is
-    /// a number as any other: no bits, and so no vector.
-    /// </returns>
-    /// <exception cref="InvalidOperationException">The one that says gives no whole number of bits.</exception>
-    internal static int ChooseMaxBitWidth(string? configured, string? environment)
-    {
-        var (text, source) = string.IsNullOrEmpty(configured) ? (environment, EnvironmentVariableName) : (configured, SettingName);
-        if (string.IsNullOrEmpty(text))
-        {
-            return int.MaxValue;
-        }
-
-        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var bits)
-            ? bits
-            : throw new InvalidOperationException($"{source} is '{text}', which is no whole number of bits.");
     }
 }

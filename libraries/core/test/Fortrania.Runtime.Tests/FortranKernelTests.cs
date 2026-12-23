@@ -239,8 +239,8 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, s = strict, f = fused, g = fusedScalar)
         {
-            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, FortranKernelVectors.MaxBitWidth, null);
-            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, FortranKernelVectors.MaxBitWidth, null);
+            FortranKernel.Simd.MultiplyMatrices<double, StrictArithmetic<double>>(l, Rows, r, 2, s, Rows, 1, 2, FortranKernelConfiguration.MaxVectorBitWidth, null);
+            FortranKernel.Simd.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, f, Rows, 1, 2, FortranKernelConfiguration.MaxVectorBitWidth, null);
             FortranKernel.Scalar.MultiplyMatrices<double, FusedArithmetic<double>>(l, Rows, r, 2, g, Rows, 1, 2);
         }
 
@@ -307,7 +307,7 @@ public unsafe class FortranKernelTests
         // Act
         fixed (double* l = left, r = right, p = product)
         {
-            FortranKernel.MultiplyMatrices(FortranKernel.PlanMultiplyMatrices<double>(FortranKernelSettings.OfProcess, 2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
+            FortranKernel.MultiplyMatrices(FortranKernel.PlanMultiplyMatrices<double>(FortranKernelConfiguration.OfProcess, 2, 3, 0), l, 2, r, 0, p, 2, 3, 0, null);
         }
 
         // Assert
@@ -348,7 +348,7 @@ public unsafe class FortranKernelTests
 
         // The workspace the packed routines want, the caller's to bring;
         // filled with what no product holds, since they keep nothing of it.
-        var bytes = Math.Max(FortranKernel.Simd.PlanStrict<T>(rows, columns, shared, FortranKernelVectors.MaxBitWidth).WorkspaceBytes, FortranKernel.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
+        var bytes = Math.Max(FortranKernel.Simd.PlanStrict<T>(rows, columns, shared, FortranKernelConfiguration.MaxVectorBitWidth).WorkspaceBytes, FortranKernel.Simd.GetPackedWorkspaceBytes<T>(rows, columns, shared));
         var workspace = (byte*)NativeMemory.AlignedAlloc((nuint)Math.Max(bytes, 1), 64);
         new Span<byte>(workspace, (int)bytes).Fill(0xA5);
         var product = new T[Math.Max(1, rows * columns)];
@@ -358,7 +358,7 @@ public unsafe class FortranKernelTests
             switch (path)
             {
                 case "entry":
-                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, FortranKernelVectors.MaxBitWidth, workspace);
+                    FortranKernel.Simd.MultiplyMatrices<T, TArithmetic>(l, leftColumnStride, r, rightColumnStride, p, rows, columns, shared, FortranKernelConfiguration.MaxVectorBitWidth, workspace);
                     break;
                 case "small-512" or "small-256" or "small-128":
                     // One sum from end to end, the order nobody set, is the textbook's.
