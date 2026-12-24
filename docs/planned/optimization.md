@@ -31,13 +31,14 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   library, which does both, came nearer the exact sum than the
   textbook's order, by a factor that grew with the length summed, about
   four at a thousand.
-- **It is to become the default**, as the platform uses the instructions
-  a processor has without being asked, once its routines are built and
-  measured. A program is then given the textbook's bits by choosing
-  strict arithmetic, and whatever is set against the reference compiler
-  chooses it: the comparisons of the libraries translated, the tests of
-  the translator, and the programs tried against the reference
-  compiler's. Until then strict arithmetic is the default.
+- **It is the default for what is handed to the kernel by name**, as
+  the platform uses the instructions a processor has without being
+  asked: `Higher` where nobody says, [*Choosing the arithmetic, and
+  what runs it*](#choosing-the-arithmetic-and-what-runs-it). The
+  textbook's bits are had there by choosing `Basic`, and whatever is
+  set against the reference compiler chooses it: the runtime's tests
+  and the translator's, and the programs the conformance tool
+  translates. The code a program wrote is strict arithmetic's always.
 - **Each is set against one thing, and the two make a chain.** The
   reference compiler's optimized build has no one answer to match: its
   digits are its processor's and its options'. So:
@@ -46,7 +47,8 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
     has every place it is not. Numbers are compared there in strict
     arithmetic.
   - **Fused arithmetic is set against strict arithmetic**, both measured
-    against the exact result by the exact referee the kernel's plan has.
+    against the exact result by the exact referee of the kernel's
+    benchmarks.
     It is to come at least as near: its mean error over the tests no
     larger, its largest no larger, and its bound no larger where one is
     known. Some elements may come out further than strict arithmetic's
@@ -54,10 +56,11 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   - **So a routine of fused arithmetic is no variance**: nearer than
     strict arithmetic is nearer than the reference compiler without
     optimization. What it does and how near it came is its design, in
-    `docs/design/fused-arithmetic.md` when it is built.
+    the kernel's
+    [`docs/design/fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md).
   - **The libraries translated judge it too, by their own tests.**
-    Before fused arithmetic becomes the default, every test a library
-    translated passes with strict arithmetic passes with the fused one:
+    Every test a library translated passes with strict arithmetic is
+    to pass with the fused one:
     the toolkit's test families, each with the tolerance its authors
     chose, and the test programs of the linear algebra routines, each
     with its threshold on the ratio of a residual. There is no one
@@ -93,9 +96,9 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   the instruction are few: every one of 64-bit ARM, those of the x64
   architecture made since 2013, and IBM's of the z family that the
   platform runs on all have it.
-- **A program chooses its arithmetic as it runs**, by one switch the
-  process reads once: [*Choosing the arithmetic, and what runs
-  it*](#choosing-the-arithmetic-and-what-runs-it). The other way tried, a
+- **A program chooses its arithmetic as it runs**, by the kernel's
+  level, which the process reads once: [*Choosing the arithmetic, and
+  what runs it*](#choosing-the-arithmetic-and-what-runs-it). The other way tried, a
   class of the runtime's that derives from `Fortran` and hides some of
   its members, taken in by a second `using static` line, chooses when
   translating, so a library translated once could not be judged in both
@@ -166,6 +169,16 @@ nvfortran's `-fast` do, which is where their surprises come from.
     code it recompiled with full optimization; a method marked to be
     compiled for speed at its first call, and compiled before the
     field was read, kept the check in the loop, on every element.
+  - **What such a mode would be written by, measured**:
+    `Fortran.MultiplyAdd ( a, b, c )`, one operation of generated
+    code, its arithmetic a structure given as a type, which the
+    platform's compiler writes in line. On one loop, `double` under
+    the strict structure gave `vmulpd` and `vaddpd`, under the fused
+    one `vfmadd213pd`, and `int` under the fused one `vpmulld` and
+    `vpaddd`, integers having nothing to fuse; no call and no check
+    was left. The kernel's routines are built so, and the platform's
+    own routines over spans: an operator as a structure given to one
+    loop.
 - **The backend is the platform's, and a host may narrow it.** `Simd`
   by default, in the widest vectors the processor has, 512, 256 or 128
   bits, then single elements; and `Scalar`, one element at a time,
@@ -177,99 +190,61 @@ nvfortran's `-fast` do, which is where their surprises come from.
   [`docs/design/optimization.md`, *The kernel takes vectors of 512 bits
   where the processor has
   them*](../design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them).
+- **The backends themselves, and a device beside the processor, are
+  the kernel's to plan**: [`docs/planned/optimization.md`, *Backends as
+  classes, arithmetic as a
+  type*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#backends-as-classes-arithmetic-as-a-type)
+  and [*A device beside the processor, far
+  off*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#a-device-beside-the-processor-far-off).
+  The words for them are in [`GLOSSARY.md`](../../GLOSSARY.md).
 
-### In the runtime: backends as classes, arithmetic as a type
+## What was measured
 
-Each routine of the kernel has one body for each backend, and the
-arithmetic is a type parameter, a structure the platform's compiler
-builds the body for once for each arithmetic, so that one loop serves
-both. Built, with the product of matrices:
-[`docs/design/optimization.md`, *The kernel's routines give the
-textbook's bits at their first level, as fast as that
-allows*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#the-kernels-routines-give-the-textbooks-bits-at-their-first-level-as-fast-as-that-allows).
-Left:
+One program of twenty tests, each of one thing an optimizer may change,
+built by the reference compiler, gfortran 16.2 on Windows x64, at nine
+settings, and by the second, ifx 2026.2, at nine; and translated. Each
+was set against the reference compiler without optimization, element
+for element over a thousand values. *same* is the same bits, and
+*other* is not.
 
-- **`Fortran.MultiplyAdd ( a, b, c )`, one operation of generated
-  code**, by the same two structures, which the platform's compiler
-  writes in line. Measured on one loop with the arithmetic as a type:
-  `double` under the strict structure gave `vmulpd` and `vaddpd`, under
-  the fused one `vfmadd213pd`, and `int` under the fused one `vpmulld`
-  and `vpaddd`, integers having nothing to fuse; no call and no check
-  was left. The platform's own routines over spans are built the same
-  way, an operator as a structure given to one loop.
-- **Where fused arithmetic's order follows the machine**, each
-  configuration it can take, a length of part or a number of sums under
-  way, is to have a scalar definition of its own order, which the tests
-  hold that configuration's bytes to.
-- **The names.** `Simd` is what the processors' makers, the compilers
-  and the platform's documents call work on many elements by one
-  instruction. Not "vectorized", since in Fortran a vector is an array of
-  one dimension, as in "a vector given first"; not "tensor", which in
-  the platform's routines over spans names the data and not the
-  technique, and on a graphics processor names its units for products
-  of matrices; not "accelerated", which elsewhere means a device beside
-  the processor. `Scalar` and not "plain", since scalar against SIMD is
-  the pair the processors' makers use, and a scalar in Fortran is a
-  single value, which is what it works on; and it is a backend, not an
-  arithmetic, since fused arithmetic has a scalar backend too, its
-  definition. The arithmetic that keeps the textbook's bits is strict,
-  as Java's `strictfp` is, every operation rounded as IEEE
-  754 has it in the order written, and as the strict models of Intel's
-  and Microsoft's compilers are, which promise the flags of floating-point
-  exceptions and modes of rounding besides, as this does not. Not
-  "standard": here that is the standard of the language, which lets a
-  compiler take a sum in any order that is the same in mathematics, the
-  very freedom strict arithmetic refuses. Not "tier" for the two kinds of
-  arithmetic, which reads as a rank and is also the name of the
-  platform compiler's levels of compiling, which the switch's costs
-  above are about; and not "path" for the backends, which in a runtime
-  of files is a file's. The words are in
-  [`GLOSSARY.md`](../../GLOSSARY.md).
+| Test | gfortran `-O1`, `-O2` | `-O3` | `-march=native` | `-Ofast` | ifx, its default | ifx `/fp:precise` | ifx `/QxHost` | Translation |
+|---|---|---|---|---|---|---|---|---|
+| `X*Y+Z` in a loop | same | same | other | same | same | same | other | same |
+| A sum in a loop | same | same | same | other | other | same | same | same |
+| `SUM` | same | same | same | other | other | same | other | same |
+| `DOT_PRODUCT` | same | same | same | other | other | same | same | same |
+| Division by a value the loop does not change | same | same | same | other | other | same | other | same |
+| `SQRT` | same | same | same | same | same | same | same | same |
+| `EXP`, `LOG`, `SIN`, `COS`, `ATAN2` | same | same | same | same | other | other | other | same |
+| A real to a whole power known as it runs | same | same | same | same | same | same | same | same |
+| A real to a real power | same | same | same | other | other | other | other | same |
+| A power of named constants | same | same | same | same | same | same | same | other |
+| Numbers too small for the type | same | same | same | other | other | same | other | same |
+| A complex quotient with large parts | same | same | same | other | same | same | same | same |
+| `(X + BIG) - BIG` | same | same | same | other | other | same | other | same |
+| The sign of a negative zero; a not-a-number unequal to itself | same | same | same | other | other | other | other | same |
+| `MAX` and `MIN` given a not-a-number | other | other | other | same | other | other | other | same |
+| An impure function, in `.AND.` and twice in a sum | other | other | other | other | same | same | same | other |
+| Two arguments that are one array | same | other | other | other | other | other | other | same |
+| `MATMUL` of a 40 by 50 and a 50 by 30 | same | same | same | same | other | other | other | other |
 
-### A device beside the processor, far off
+What the columns hide: fused products come with a processor that has the
+instruction, `-march=native` or `/QxHost`, and not with the plain target
+the compilers choose by themselves, nor with `/fp:precise`. ifx at `/Od`
+and `/fp:strict` raises a real to a whole power otherwise than gfortran,
+and at `/fp:consistent` works out a power of named constants otherwise.
+The product of matrices is the library's in both gfortran columns, being
+larger than it writes in line.
 
-A graphics processor would be another backend, and would keep both
-kinds of arithmetic as they are. Not planned beyond what follows.
+Left to measure:
 
-- **One contract, many devices.** The interfaces differ too much to be
-  one backend: CUDA, HIP, Metal, Vulkan, OpenCL, DirectX and SYCL, each
-  with its own language, platforms and defaults. What is one is the
-  contract: a routine's parameters, each arithmetic's guarantee, and the
-  tests against `Scalar` under each. The basic linear algebra routines are the
-  precedent: one interface, and the reference routines, OpenBLAS, MKL and
-  cuBLAS behind it.
-- **Each device a package of its own**, named for what it uses, `Cuda`
-  first if any, which an application takes in and registers on a
-  context, as it gives a context its files and its heap; nothing of it
-  in the runtime. Generated code holds its context already, and gives it
-  to a routine of the kernel as one more argument. The arithmetic is the
-  process's, a constant inside every loop; the device is the context's,
-  asked once for each call, so it can be an object, and two contexts
-  can have two devices, or none.
-- **The backend is chosen call by call**: the device, where one is
-  registered, takes the routine, its type and its arithmetic, the work is
-  large enough to pay for copying to it and back, with a size for each
-  routine on each device, and the device is well; else `Simd` where the
-  platform has vectors; else `Scalar`. Under strict arithmetic every
-  backend gives its bits, so falling back changes only speed, a device
-  out of memory or its driver failing included, and a device that
-  cannot give them for a routine declines it, and never gives something
-  near them. Under fused arithmetic a device takes an order of its own,
-  held to the same nearness as the processor's.
-- **What makes a device pay is data kept on it** between calls, which
-  is a heap's whose memory lives on the device: [`memory.md`, *A
-  context's native memory comes from one
-  heap*](memory.md#a-contexts-native-memory-comes-from-one-heap).
-- **The textbook's bits are there to be had.** A thread for each element
-  of a product, adding its products in order, is many results at once,
-  which keeps the bits, and is what such a processor does best. What is
-  to be turned off is its compilers' defaults: CUDA joins a product and
-  a sum in one rounding unless told not to, and its options for speed
-  take small numbers of single precision as zero.
-- **What it would gain is unmeasured.** The libraries translated work in
-  double precision, which the graphics processors of an ordinary machine
-  run at a thirty-second to a sixty-fourth of their speed in single, and
-  those made for data centres at full speed.
+- **The reference build at `-O3`** for the comparison of the libraries
+  translated, with `-ffp-contract=off` as at `-O2`. On the test above it
+  changed no bits but those of the arguments that overlap, which is what
+  the comparison at `-O2` is there for, more strongly. To be measured on
+  the libraries before it replaces or joins `-O2`.
+- **The same tests on Linux and FreeBSD**, where the compilers target
+  other processors by default and the systems' libraries differ.
 
 ## The plans, by what is changed
 
@@ -295,9 +270,10 @@ kinds of arithmetic as they are. Not planned beyond what follows.
   not provably always, so it is never strict arithmetic's. Only for a
   divisor well within the type's range, asked once before the loop: the
   reciprocal of a very small one overflows, and of a very large one
-  loses its digits. Written as the fused product and sum are, a helper
-  of the runtime that the process's switch chooses in, the translator
-  proving only that the divisor does not change. To be measured against
+  loses its digits. It would be written as a fused product and sum of
+  a program's own would, a helper of the runtime under a mode that is
+  not planned, the translator proving only that the divisor does not
+  change. To be measured against
   the exact referee, how often it differs from the division and by how
   much, where loops of divisions are met: the triangular solves first,
   whose libraries divide by a reciprocal of the diagonal uncorrected.
@@ -346,9 +322,14 @@ kinds of arithmetic as they are. Not planned beyond what follows.
   definition's order kept in each element under strict arithmetic and
   a level's order under fused, which the lowering calls for arrays
   whose rows lie together,
-  [`docs/design/optimization.md`](../design/optimization.md). Planned:
-  the planner's sizes for other processors, threads, and the same
-  routines for the products of matrices in the libraries translated.
+  [`docs/design/optimization.md`](../design/optimization.md). Planned
+  here: the same routines for the products of matrices in the
+  libraries translated; an expression given as a matrix handed over by
+  its parts, where it is worked out whole into a temporary array
+  today; and for a product whose sizes are known as it is translated,
+  a call that needs no plan or the library's loops taken in line. The
+  planner's sizes for other processors, and threads, are the kernel's:
+  [`docs/planned/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md).
 
 ### Functions of the language
 
@@ -406,5 +387,7 @@ kinds of arithmetic as they are. Not planned beyond what follows.
   nothing is planned beyond it.
 - **Seeing a routine for what it is.** A translation of a library of
   linear algebra may say that a routine of it is the product of
-  matrices, and have it call the kernel's, as the kernel's plan has it.
-  After the kernel, by priority.
+  matrices, and have it call the kernel's: [`language-90.md`, *Speed,
+  afterwards: the
+  kernel*](language-90.md#speed-afterwards-the-kernel). After the
+  kernel, by priority.

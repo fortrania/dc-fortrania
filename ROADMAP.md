@@ -280,20 +280,21 @@ it needs.
   of their own.** The complex types, the error function when it is
   written, a floating point number of 128 bits if one is, and the
   kernel with its planner: each is of use to a program that has nothing
-  to do with FORTRAN. They are to move to a base library,
+  to do with FORTRAN. Their place is a base library,
   `Dracocephalum.Numerics`, in a repository of its own, which knows
-  nothing of FORTRAN. Until then they are the runtime's; the move is
-  taken after the first rounds of the kernel's tuning, sooner than once
-  it has settled: the kernel's tests are most of the runtime's and are
-  run with every change to the translator, and a library by itself is
-  raced against other libraries with no translation between. Decided
-  for it:
+  nothing of FORTRAN. The kernel has moved there, after the first
+  rounds of its tuning and sooner than once it had settled: its tests
+  were most of the runtime's and ran with every change to the
+  translator, and a library by itself is raced against other libraries
+  with no translation between. The rest are the runtime's until they
+  follow. Decided for it:
   - **The runtime always stands on it**: there is no runtime without
     the library, and no kernel kept back in the runtime for when it is
     missing.
-  - **What the kernel works by is given to it as a plan**, the one
-    [`docs/planned/planner.md`](docs/planned/planner.md) has, read from
-    a file or made in code, checked as it is made and never changed
+  - **What the kernel works by is given to it as a plan**, the one its
+    [`docs/planned/planner.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/planner.md)
+    has, read from a file or made in code, checked as it is made and
+    never changed
     after; neither assembly sees into the other. The settings a host
     makes, the `FORTRANIA_` variables and the application's, stay the
     runtime's to read, which makes the plan from them and hands it
