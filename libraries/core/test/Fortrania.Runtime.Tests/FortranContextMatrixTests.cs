@@ -74,7 +74,7 @@ public unsafe class FortranContextMatrixTests
         var first = Multiply(sut, Large[0], Large[1], Large[2], out var expected);
         var held = sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace);
         var reserved = sut.Heap.ReservedBytes;
-        var second = Multiply(sut, Large[0], Large[1], Large[2], out _);
+        var second = MultiplyAlone(sut, Large[0], Large[1], Large[2]);
 
         // Assert: counted as the kernel's, and the same block serves again.
         MemoryMarshal.AsBytes(first.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
@@ -94,10 +94,10 @@ public unsafe class FortranContextMatrixTests
         larger.ShouldBeGreaterThan(smaller);
 
         // Act
-        Multiply(sut, Large[0], Large[1], Large[2], out _);
+        MultiplyAlone(sut, Large[0], Large[1], Large[2]);
         var product = Multiply(sut, Larger[0], Larger[1], Larger[2], out var expected);
         var afterLarger = sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace);
-        Multiply(sut, Large[0], Large[1], Large[2], out _);
+        MultiplyAlone(sut, Large[0], Large[1], Large[2]);
 
         // Assert: one block, the larger, which a smaller product then uses.
         MemoryMarshal.AsBytes(product.AsSpan()).SequenceEqual(MemoryMarshal.AsBytes(expected.AsSpan())).ShouldBeTrue();
@@ -135,7 +135,7 @@ public unsafe class FortranContextMatrixTests
         using var sut = new FortranContext(options, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
-        Multiply(sut, Large[0], Large[1], Large[2], out _);
+        MultiplyAlone(sut, Large[0], Large[1], Large[2]);
 
         // Assert
         sut.Heap.GetBytes(FortranHeapUsage.KernelWorkspace).ShouldBe(0);
@@ -232,7 +232,16 @@ public unsafe class FortranContextMatrixTests
 
     // The product by the context, and by the scalar backend in strict
     // arithmetic, which these tests' process takes.
-    private static double[] Multiply(FortranContext context, int rows, int columns, int shared, out double[] expected)
+    private static double[] Multiply(FortranContext context, int rows, int columns, int shared, out double[] expected) =>
+        Multiply(context, rows, columns, shared, isHeldToTheLoop: true, out expected);
+
+    // The product alone, for a test that asks what the context took for
+    // it and not what it came to: the loop it would be held to is most of
+    // what a large product waits for here.
+    private static double[] MultiplyAlone(FortranContext context, int rows, int columns, int shared) =>
+        Multiply(context, rows, columns, shared, isHeldToTheLoop: false, out _);
+
+    private static double[] Multiply(FortranContext context, int rows, int columns, int shared, bool isHeldToTheLoop, out double[] expected)
     {
         var random = new Random(rows + columns + shared);
         var left = new double[rows * shared];
@@ -252,10 +261,36 @@ public unsafe class FortranContextMatrixTests
         fixed (double* l = left, r = right, p = product, e = expected)
         {
             context.MultiplyMatrices(l, rows, r, shared, p, rows, columns, shared);
-            MultiplyAsWritten(l, rows, r, shared, e, rows, columns, shared);
+            if (isHeldToTheLoop)
+            {
+                MultiplyAsWritten(l, rows, r, shared, e, rows, columns, shared);
+            }
         }
 
         return product;
+    }
+
+    // The same loop for double precision, written for the type: the one
+    // for any type calls an operator of the type for every product and
+    // every sum, which a build for debugging writes as calls, and a
+    // product of 400 by 4,500 by 400 waited most of a minute for them.
+    private static void MultiplyAsWritten(double* left, long leftColumnStride, double* right, long rightColumnStride, double* product, long rows, long columns, long shared)
+    {
+        for (long column = 0; column < columns; column++)
+        {
+            var ofColumn = right + (column * rightColumnStride);
+            for (long row = 0; row < rows; row++)
+            {
+                var ofRow = left + row;
+                var sum = 0.0;
+                for (long step = 0; step < shared; step++)
+                {
+                    sum += ofRow[step * leftColumnStride] * ofColumn[step];
+                }
+
+                product[row + (column * rows)] = sum;
+            }
+        }
     }
 
     // The product as the loop written out gives it, which is the kernel's
