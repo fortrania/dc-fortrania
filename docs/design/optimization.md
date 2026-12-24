@@ -13,6 +13,29 @@ and [`docs/design/fused-arithmetic.md`](https://github.com/dracocephalum/dc-nume
 What is planned here is in
 [`docs/planned/optimization.md`](../planned/optimization.md).
 
+## Work over many elements at once is made fast by calling the kernel
+
+The translator writes no fast loop of its own. Where a program works
+over many elements at once in a way the language defines no order for,
+the translation calls the kernel, the library `Dracocephalum.Numerics`,
+and the speed is the kernel's: its vectors, its blocks, its
+micro-kernels and its levels of accuracy.
+
+- **Built for `MATMUL`**, below. A loop a program wrote is not given to
+  the kernel today; whatever comes of that, its order is the program's
+  and is kept.
+- **Which patterns of a program are the kernel's to take, and which
+  arithmetic takes each**, is in the kernel's repository: [*Many
+  elements at once: the
+  patterns*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#many-elements-at-once-the-patterns).
+  The rule there is that many results at once keep their bits, and the
+  terms of one result at once do not.
+- **What is built of each pattern here** is the table of
+  [`FEATURES.md`, *Optimization*](../../FEATURES.md#optimization).
+- **What the kernel does and why**, and what was measured of it, is its
+  own design:
+  [`docs/design/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md).
+
 ## `MATMUL` of arrays and sections is the kernel's
 
 `MatrixProduct.MultiplyMatrices`, of reals of either precision and of
