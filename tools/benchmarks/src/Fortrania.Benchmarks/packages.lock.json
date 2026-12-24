@@ -172,14 +172,14 @@
       "fortrania.runtime": {
         "type": "Project",
         "dependencies": {
-          "Dracocephalum.Numerics": "[0.1.0-ci.3, )"
+          "Dracocephalum.Numerics": "[0.1.0-ci.9, )"
         }
       },
       "Dracocephalum.Numerics": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-ci.3, )",
-        "resolved": "0.1.0-ci.3",
-        "contentHash": "dOqW+gmb2hzXF2flB+D+Jwg3vyhi61My+TiQYt+O2amNdyx5dheMn/lqpn43sY4LFU/urvYhbZGvFKyaRpkXIw=="
+        "requested": "[0.1.0-ci.9, )",
+        "resolved": "0.1.0-ci.9",
+        "contentHash": "6g+7kWBerEN9PoqbGupPOeaMyLSsPYjZyKwwaSidnhkXE+Kq0HuMHuIENotJOpElNm1ip6QZ+0BDMaERzH1Q4A=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",
