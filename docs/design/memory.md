@@ -224,7 +224,7 @@ arena cannot.
   - **A call through a procedure argument costs more on the stack than
     it did**, and what it costs in the arena: the copy its forwarder
     opens is told to every project that has a place in it, which on the
-    stack was none. `ArenaCopyBenchmarks`: opening and closing a copy
+    stack was none. `ArenaCopyTrials`: opening and closing a copy
     takes 1.5 to 1.7 times as long with one such project and 2.1 to 2.4
     times with three, some 20 ns, 31 ns and 46 ns at the least. It
     shows where the procedure passed does next to nothing, as in the
@@ -246,7 +246,7 @@ arena cannot.
   wrong answer. A procedure's address is never kept in the arena.
 
 It was measured before it was built, with the shapes written by hand in
-`tools/benchmarks`, against a method that takes its buffers from the stack
+`tools/trials`, against a method that takes its buffers from the stack
 and asks nothing:
 
 | Shape | A method that does nothing | One that does some fifty nanoseconds of work |
@@ -279,7 +279,7 @@ whichever way the compiler lays out to run straight through is the cheap
 one, and the other pays a second test. Made in an entry that only calls
 from outside a running chain reach, with the core testing the stack alone,
 as the methods are now written, it was measured against the test on every
-method, `BufferSourceBenchmarks`:
+method, `BufferSourceTrials`:
 
 | A call of | On the stack | In the arena |
 |---|---|---|
@@ -347,7 +347,7 @@ takes a frame from as it is entered and sets back as it returns.
 - **Nothing is asked of a host**: there is no call that trims, and no
   setting yet. The two sizes are constants until they have been tried.
 
-**It was measured**, `DynamicLayoutArenaBenchmarks`, a procedure three calls
+**It was measured**, `DynamicLayoutArenaTrials`, a procedure three calls
 deep with a buffer for each call, against the thread's stack:
 
 | Buffer | The thread's stack | A frame | A frame, the arena told what its library needs | A block of the heap for each call |
@@ -617,7 +617,7 @@ one context's, serves one caller at a time and takes no lock.
   is the one thing that moves a block, and whoever holds the block sees
   to it that nobody is reading when it does.
 
-`HeapBenchmarks` takes the state of 256 program units, 16 to 2048 bytes
+`HeapTrials` takes the state of 256 program units, 16 to 2048 bytes
 each, writes a byte of each and gives it all back, which is a context's
 whole life as far as its memory goes. Carved from blocks it took 0.23 to
 0.27 of the time a block of the system's for each unit took, three runs.

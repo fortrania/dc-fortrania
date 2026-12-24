@@ -1,9 +1,0 @@
-<Solution>
-  <Folder Name="/src/">
-    <Project Path="src/Fortrania.Benchmarks/Fortrania.Benchmarks.csproj" />
-  </Folder>
-  <Folder Name="/test/">
-    <Project Path="test/Fortrania.Benchmarks.Tests/Fortrania.Benchmarks.Tests.csproj" />
-  </Folder>
-  <Project Path="../../libraries/core/src/Fortrania.Runtime/Fortrania.Runtime.csproj" />
-</Solution>

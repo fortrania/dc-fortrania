@@ -47,7 +47,7 @@ memory it is a copy. What a file is to have in memory is its `MemoryMode`, a
 - **Neither has a limit of two gigabytes**: the region's length and a
   read's offset are `long`, and a snapshot is read a gigabyte at a call.
 
-`DiskMemoryBenchmarks` reads and writes records of 1024 bytes by number,
+`DiskMemoryTrials` reads and writes records of 1024 bytes by number,
 on the disk, in a snapshot and in a file mapped, three runs. Read, either
 took 0.02 of the time a read from disk took, each run: 60 to 180 ns a
 record against 3 to 8 µs. Written, either took 0.03 to 0.04 of a write to
@@ -328,7 +328,7 @@ Each was run with its rule taken out, to see that it fails: with a block
 given back while shared, some 4,000 reads found the byte; with a write
 not done again, one or two were lost in each run.
 
-`MemoryFileBenchmarks` reads records of 64 bytes by number, here and
+`MemoryFileTrials` reads records of 64 bytes by number, here and
 there over a file of 64 KB, against the same bytes as one array, which
 was registered with the context then and is mounted now, and writes
 records of a file that long already, three runs:

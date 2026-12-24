@@ -67,7 +67,7 @@ The rule is the toolkit's,
 [`agentics/rules/coding/measuring-speed.md`](../../agentics/rules/coding/measuring-speed.md):
 a change made for speed comes with the measurement that shows it, and one
 that makes a path slower says so. Here the measurement is a benchmark
-written in `tools/benchmarks` with BenchmarkDotNet's attributes, which
+written in `tools/trials` with BenchmarkDotNet's attributes, which
 measures the runtime as it is in the tree, decided by that tool's paired
 run, the candidate against what is there today; its `README.md` says how
 to run it and how to read what it prints. "Should be faster" is not a

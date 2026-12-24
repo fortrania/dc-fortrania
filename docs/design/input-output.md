@@ -107,7 +107,7 @@ What the class is, and what was left out:
 
 ## It costs a read nothing that can be measured
 
-`ProgramUnitBenchmarks` reads a record of 1024 bytes whole from a file in
+`ProgramUnitTrials` reads a record of 1024 bytes whole from a file in
 memory, the shortest path a read has, 60 to 160 ns on the machine it was run
 on. The runtime has no read without the program unit to set against it, so
 the same work is done once more: the store alone gave a ratio of 1.00 to
@@ -115,7 +115,7 @@ the same work is done once more: the store alone gave a ratio of 1.00 to
 disk was measured at some 15 µs.
 
 **How a call is told was measured five ways**, in
-`ProgramUnitPassingBenchmarks`, each against an object held in a static
+`ProgramUnitPassingTrials`, each against an object held in a static
 field of the calling class, which is the least a call can be given:
 
 | The call is given | Ratio | |
@@ -299,7 +299,7 @@ the reference compiler's for the same program, a file of its writing
 among the tests. [`VARIANCES.md`](../../VARIANCES.md) has the two places it is
 not followed.
 
-`SequentialRecordBenchmarks` sets a record of 64 bytes in sequence
+`SequentialRecordTrials` sets a record of 64 bytes in sequence
 against the same record by number, each two items, in a file in memory,
 three runs:
 
@@ -323,7 +323,7 @@ another.
 `FortranIOContext.CurrentUnit` and `CurrentRecord` say them, for a file that
 wants to know which record of which unit a read is for; the runtime reads
 neither. That is two more stores for every statement that names a unit or a
-file. `ProgramUnitBenchmarks` does the two once more beside a read of a
+file. `ProgramUnitTrials` does the two once more beside a read of a
 record of 1024 bytes from a file in memory, and three runs gave 1.01, 1.01
 and 1.02, each within what the pairs of one run differ by.
 
@@ -561,7 +561,7 @@ and a file of its writing is among the tests; Intel's compiler was seen
 to write the same but for a `LOGICAL` that is true, which it writes as
 -1 in either order.
 
-`ByteOrderBenchmarks` sets records in sequence of the other order
+`ByteOrderTrials` sets records in sequence of the other order
 against the same in the machine's, each an integer and an array of seven
 double precision values, in a file in memory, three runs:
 
@@ -602,7 +602,7 @@ The bytes written and the status of each statement are checked against
 the reference compiler's for the same program.
 [`VARIANCES.md`](../../VARIANCES.md) has the four places it is not followed.
 
-`DirectTextBenchmarks` sets a record of 40 characters by number against
+`DirectTextTrials` sets a record of 40 characters by number against
 the same text as a line in sequence, a format of one item, in a file in
 memory, three runs:
 
@@ -684,7 +684,7 @@ takes characters and has an encoding of its own:
   unless the file is told another encoding: a program written for
   Latin-1 otherwise shows a mark for every byte past 127.
   `ConsoleFileProvider.Encoding` says it for the console.
-- **A line of ASCII is widened and not decoded.** `ConsoleLineBenchmarks`
+- **A line of ASCII is widened and not decoded.** `ConsoleLineTrials`
   sets a line of 40 characters written to the screen, a writer that
   counts and keeps nothing behind it, against the same line written to a
   file in memory, three runs each:

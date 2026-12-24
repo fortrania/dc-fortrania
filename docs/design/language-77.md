@@ -393,7 +393,7 @@ pointer with what came with it in front.
   method that is itself given a procedure, as a routine that says whether
   a function passed to it is decreasing is, has both, and calls or passes
   on the one with the other; nothing checks that it does.
-- **Measured**, `ProcedureArgumentBenchmarks`: a call through the pointer
+- **Measured**, `ProcedureArgumentTrials`: a call through the pointer
   takes 0.87 of what it took where the forwarder only calls, and 0.95 to
   0.98 with the copy of the arena a forwarder opens, which is most of
   the call. Neither is a finding by the rule for one; it is not slower.

@@ -103,7 +103,7 @@
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
 
     <!-- Measures the runtime and the code the translator emits, in
-         tools/benchmarks only. Nothing that is published refers to it. -->
+         tools/trials only. Nothing that is published refers to it. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
 
     <!-- A host's settings read as a host reads them, for the runtime's tests
