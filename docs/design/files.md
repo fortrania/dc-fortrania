@@ -226,7 +226,7 @@ across rules.
 nothing held in memory as a buffered stream in place of the bare handle. The
 runtime keeps no buffer of its own, since one is safe only for a file
 nothing else has open, which a host knows and the runtime does not; which
-files get one is the rules'. `DiskBufferBenchmarks`, on real files, three
+files get one is the rules'. `DiskBufferTrials`, on real files, three
 runs each:
 
 | | Ratio to no buffer | A call without, with |
@@ -506,7 +506,7 @@ context, and two writes to it come one after the other.
   | of a file in memory | 1.21 to 1.23 | 1.41 to 1.51 |
   | of a file held by the `FortranIO` | 1.22 to 1.25 | 1.41 to 1.43 |
 
-  Those are three runs each of `SynchronizedFileBenchmarks`, the same
+  Those are three runs each of `SynchronizedFileTrials`, the same
   file not synchronized the baseline. Full fences cost 1.35 to 1.49 a
   read and 1.65 to 1.76 a write: on x86 and x64 loads keep their order
   with loads and stores with stores, so there a sequence needs only

@@ -167,7 +167,7 @@ counted there before it is built, as the joined constants were.
 ## Measurements still to make
 
 [`docs/rules/performance.md`](../rules/performance.md) asks that a change
-made for speed come with a benchmark, and `tools/benchmarks` is where one
+made for speed come with a benchmark, and `tools/trials` is where one
 is written. These are the questions it is to answer next, each a change
 that is not to be made before it does. A question that is answered leaves
 this list, for the design where the answer shaped the code.

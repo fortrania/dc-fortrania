@@ -118,14 +118,14 @@ undecided adds it here rather than mentioning it once in a conversation.
       Close by: the setting, and what it writes in place of the class's
       `[SkipLocalsInit]`.
 - [ ] **The benchmarks measure code compiled once, without a profile.**
-      `tools/benchmarks` turns the runtime's tiered compilation off so that
+      `tools/trials` turns the runtime's tiered compilation off so that
       a short run measures one thing, and so measures none of what a
       long-running program gains from its own profile, a call compiled
       into its caller above all. Close by: a job that runs with tiering on
       and warms up until the code has settled, in a process of its own,
       for the figures of a change that turns on a call's cost.
 - [ ] **A paired figure moves with where the compiled code lies**, as
-      `tools/benchmarks/README.md` says. Close by: each
+      `tools/trials/README.md` says. Close by: each
       comparison measured in several processes of its own, the order of
       compiling varied, and the range of their ratios reported in place
       of one. The snapshot of the kernel met the same from the other

@@ -372,7 +372,7 @@ a remark that says so:
   time. A value kept across a call is read from memory after it in any
   case, from the stack where not from behind its address.
 
-Measured in `tools/benchmarks`, `ScalarArgumentBenchmarks`, on the series
+Measured in `tools/trials`, `ScalarArgumentTrials`, on the series
 of the reference sources' `STMP03`, two loops of nine turns over one
 argument read and one stored: 0.65 of the time through the addresses,
 half of the pairs between 0.62 and 0.67, the same bits. On the reference
@@ -429,7 +429,7 @@ of its own:
 - **There is no setting.** What the pass relies on is seen when
   translating, and where it is not seen the scalar is left.
 
-Measured in `tools/benchmarks`, `SavedScalarBenchmarks`: a bisection
+Measured in `tools/trials`, `SavedScalarTrials`: a bisection
 whose every variable is kept and which calls a series on each turn, the
 shape of the reference sources' `PROP2B`, takes 0.92 of the time, and a
 loop whose counter is kept and which shifts twelve elements 0.36, the

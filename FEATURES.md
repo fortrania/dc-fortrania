@@ -605,7 +605,7 @@ what is planned of the kind is in [`PLANNED.md`](PLANNED.md).
 |---|---|---|
 | The reference compiler's digits | Numbers are written, read and laid out as the reference compiler's library does, so a translated program prints what the compiled one prints | [*List-directed output is laid out as the reference compiler lays it out.*](docs/design/input-output.md#list-directed-output-is-laid-out-as-the-reference-compiler-lays-it-out) |
 | A validation suite of the language | A tool sets a translation of a suite of programs against the reference compiler's builds of them | [*`tools/conformance` sets a translation against the reference compiler.*](docs/design/tooling.md#toolsconformance-sets-a-translation-against-the-reference-compiler) |
-| Timings before a change for speed | A tool measures the runtime and the forms the translator could write | `tools/benchmarks`, and the measurements beside each choice |
+| Timings before a change for speed | A tool measures the runtime and the forms the translator could write | `tools/trials`, and the measurements beside each choice |
 
 ## Optimization
 
