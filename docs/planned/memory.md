@@ -143,8 +143,8 @@ it. Left of what was decided:
   each comes with what needs it.
   - *A device's memory*, for a graphics processor that keeps a
     program's arrays between calls, which is what makes one pay:
-    [`optimization.md`, *A device beside the
-    processor*](optimization.md#a-device-beside-the-processor-far-off).
+    the kernel's [`optimization.md`, *A device beside the
+    processor*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#a-device-beside-the-processor-far-off).
     The generated code reads memory by its address, so the simplest is
     memory both sides reach by one address, which the device's driver
     moves to where it is used, as CUDA's managed memory is; nvfortran,

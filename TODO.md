@@ -18,7 +18,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       the action `.github/actions/read-registry` and the
       organization's secret `PACKAGES_READ_TOKEN`, which a pull request
       from a fork is not given, so that one's build cannot restore.
-      That registry keeps the newest twenty `ci` versions, so the
+      That registry keeps the newest hundred `ci` versions, so the
       reference is raised before the one it names is removed. A program
       that restores the runtime's package needs the same registry until
       then. Close by: that library's first release; the reference then
@@ -132,44 +132,24 @@ undecided adds it here rather than mentioning it once in a conversation.
       side, the reference compiler's time moving by up to a third from
       one process to the next, and took each figure against the other
       contenders of its process:
-      [`docs/design/optimization.md`](docs/design/optimization.md).
-- [ ] **That every machine gives a level's bits is checked from outside
-      this repository.** A probe kept apart works each product out on
-      hosted runners and compares a hash of its bits, run by hand
-      against a commit of this repository;
-      [`docs/design/optimization.md`](docs/design/optimization.md) has
-      what it found. Close by: a workflow of this repository started by
-      hand, as the tests on the other byte order are, and run at the
-      same checkpoints.
-- [ ] **What takes the snapshot of the kernel beside compilers and
-      libraries is not in the repository.** The race of 2026-12-20 was
-      run by a harness on a developer's machine, with the libraries it
-      calls built there, and nothing of those may be kept here. Close
-      by: the driver and shims of
-      [`docs/planned/benchmarks.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/benchmarks.md),
-      in the kernel's repository, taking each library by a
-      path it is given and leaving out what is not there, so that
-      whoever has them can take the snapshot again. Once the kernel is
-      a library of its own, [`ROADMAP.md`](ROADMAP.md), there are two
-      races, and each is a standing check of speed and of nearness more
-      than a race:
-  - **The library against libraries**, called directly: oneMKL,
-    OpenBLAS, BLIS, and the reference compiler's own routine, which
-    alone keeps the textbook's order and so is what strict arithmetic
-    is set against.
-  - **The runtime against compilers**, through the whole pipeline: the
-    reference compiler and Intel's, each by itself and sent to a
-    library.
-  - **Sets of shapes, each run by itself**: small, medium, large, and
-    the odd ones, thin and lopsided, so that a round of tuning takes
-    the set it works on.
-  - **On hosted runners, by a workflow started by hand.** Times there
-    are compared within one run alone, each contender against the
-    others of its process; a run records the processor it drew and is
-    set beside runs on the like. Which processor is drawn cannot be
-    chosen, vectors of 512 bits among them or not; the narrower ones
-    are what is least measured. What each library's terms allow on
-    such a runner is to be read first.
+      [`docs/design/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md),
+      in the kernel's repository.
+- [ ] **The kernel's benchmarks cannot set a translation of their
+      Fortran shim beside the rest.** The races of the kernel beside
+      compilers and libraries are its repository's, a driver and shims
+      run by hand and on hosted runners:
+      [`docs/planned/benchmarks.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/benchmarks.md).
+      The runtime is a contender there through a shim in C#. The
+      Fortran shim, `matmul.f90`, is written without arguments of the
+      command line and files of stream access, which the translator has
+      not, and is not translated for three things more that
+      [`FEATURES.md`](FEATURES.md) has as not yet: whole numbers of 64
+      bits, which its generator, its clock and its checksums are in; a
+      procedure inside the program that uses the program's constants,
+      for its kinds; and `TRANSFER` of one value. Close by: the three
+      taken, the file as it is being their test. The translated shim is
+      then a contender beside the kernel's own, and what the two differ
+      by is what the translation adds.
 
 - [ ] **The arena of local buffers has nothing around it.** The runtime
       has the arena, `StaticLayoutArena`, with its regions and its copies, and

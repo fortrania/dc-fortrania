@@ -229,67 +229,27 @@ not turn a loop over elements into one over several at once, and the
 reference compiler does, so there is speed to be had, in the round for
 speed that follows.
 
-- **The kernel is the part of the runtime written for the processor's
-  instructions over several elements at once.** Each of its routines
-  does one thing over arrays, add two into a third, sum one, and has a
-  scalar counterpart, one element at a time, that says what its result
-  is.
-- **Its rules.** A routine of it takes addresses and lengths, holds
-  nothing and knows no context. Each is tested against its scalar
-  counterpart, at every length around the width of a register, off its
-  alignment, with values that are not numbers and with zeros of both
-  signs. Nothing outside it uses the platform's hardware intrinsics.
-  What compares text and what copies and fills short lengths belong in
-  it by that, and are gathered there when it is made.
-- **It has two kinds of arithmetic and its backends, all of them ours.**
-  The scalar counterparts say what every result is, under each
-  arithmetic, and are what the other backends are tested against; the
-  tests call them whatever was chosen. Strict arithmetic is as fast as
-  the rules above make it, with the scalar counterparts' bits, the
-  textbook's. Fused arithmetic may change the last bits for speed and
-  accuracy, a product and a sum in one rounding, a sum in several parts
-  at once; it is to become the default once built and measured, and
-  falls back where the processor lacks an instruction without changing
-  its bits. [`optimization.md`](optimization.md) has the rule between
-  the two, the fallback, and what compilers were measured to do. A
-  native backend, which calls built
-  libraries of the platform, may come after: it leaves what Fortrania
-  is for, code that is managed throughout, so it is an extra of our
-  own making, kept out of what is published unless asked for, with its
-  binaries for each platform and their terms, and its results are not
-  those set against the reference compiler. Nothing is taken from
-  outside: no one else's kernel is loaded, and there is nothing to
-  register.
-  - **The choice may be a value that is read-only and static**, set once
-    from the application's configuration before any translated code
-    runs. The platform's compiler takes such a
-    value for a constant, drops the branch on it and the arithmetic not
-    taken, and writes the one taken in place. Declared as a switch of
-    the platform's for features, the arithmetic not chosen is left out
-    of an application that is trimmed or compiled ahead of time.
-  - **So the choice of arithmetic is the process's and not a
-    context's**, as built: two contexts of one process have one
-    arithmetic, and a context says for itself only how near fused
-    arithmetic comes and how wide the kernel's vectors are. The other
-    way at hand, the using lines of a generated file, would have made
-    it the translation's.
-  - **What native code is good for is whole routines**, a product of
-    matrices, and not one sum. So the kernel has those among what it
-    does, which `MATMUL` and `DOT_PRODUCT` come to directly, and a
-    translation of our own may say that a routine of the library it
-    translates is one of them, the product of matrices of the linear
-    algebra routines among them. That is said in our packages and by
-    no one else.
-- **It is our own, in the runtime, and nothing is referred to for it.**
-  The platform's routines over spans are permissively licensed and may
-  be drawn on, attributed. Ours take addresses and lengths of 64 bits,
-  follow the language where it says which of two equal elements
-  `MAXLOC` gives, and can take a stride.
-- **It is written with the platform's vector types that are the same
-  for every processor**, which the platform's compiler turns into what
-  the processor has, so a new processor is served by a new version of
-  the platform and not by us. Instructions of one processor are
-  written only where a measurement shows much to gain.
+- **The kernel is a library of its own, `Dracocephalum.Numerics`**,
+  written for the processor's instructions over several elements at
+  once, which the runtime stands on. What it is, its backends, its
+  levels and how it is tested are in its repository:
+  [`docs/design/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md).
+  [`optimization.md`](optimization.md) has the two kinds of arithmetic
+  as a translated program meets them, the rule between the two, and
+  what compilers were measured to do.
+- **Nothing outside it uses the platform's hardware intrinsics.** What
+  compares text and what copies and fills short lengths belong with it
+  by that. Whether in that library, which knows nothing of FORTRAN, or
+  beside it in the runtime, is not decided.
+- **A translation of our own may say that a routine is the kernel's.**
+  `MATMUL` and `DOT_PRODUCT` come to the kernel's routines directly,
+  and a translation of a library may say that a routine of it is one
+  of them, the product of matrices of the linear algebra routines
+  among them. That is said in our packages and by no one else.
+- **The platform's routines over spans are not what a statement is
+  handed to.** The kernel's take addresses and lengths of 64 bits and
+  a stride, and a routine for `MAXLOC` is to follow the language where
+  it says which of two equal elements is given.
 - **What it gives against a plain loop:**
   - **Element by element**, sums, products, quotients, roots of single
     elements: the same bits.
@@ -307,22 +267,25 @@ speed that follows.
 - **A short statement stays a plain loop**: a call the compiler cannot
   write in place costs more than three elements do. Where the line is,
   is to be measured for each routine; for the product of matrices there
-  is none, a product of 3 by 3 through the kernel taking 1.2 of the
-  time of the reference compiler's code written in line,
-  [`docs/design/optimization.md`](../design/optimization.md).
+  is none, a product of 3 by 3 through the kernel taking 0.85 to 0.91
+  of the reference compiler's time, the kernel's
+  [`docs/planned/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md).
 - **Plain `DO` loops are served by it too.** The loops that take the
   time in the libraries counted are those of their innermost routines,
   written as FORTRAN 77 writes them. What sees that a loop is of the
   kind the kernel has a routine for is the same, wherever the loop came
   from.
-- **To be measured before any of it is built**: how far those innermost
+- **To be measured before more of it is built**: how far those innermost
   routines are from the reference compiler's with its own loops over
   several elements.
 - **An exact referee** for the comparisons, in the conformance tool:
   whole-number arithmetic of any size gives sums, products and dot
   products exactly, each rounded once; quotients and roots with a
   rounding step; and the rest wants a library of arbitrary precision,
-  which the tool may refer to and the runtime may not.
+  which the tool may refer to and the runtime may not. The kernel's
+  benchmarks have one for the product of matrices, each sum rounded
+  once, which is a model for the first of these and no more: it is a
+  tool of that repository, and judges a product and not a program.
 
 ## Free form: what is left
 
