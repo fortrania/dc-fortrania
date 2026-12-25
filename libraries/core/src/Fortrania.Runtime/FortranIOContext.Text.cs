@@ -284,17 +284,18 @@ sealed unsafe partial class FortranIOContext
     {
         if (_isList)
         {
-            ListWrite(NumberEditing.Integer(value, 11, -1));
+            Span<byte> field = stackalloc byte[11];
+            ListWriteNumber(field[..NumberEditing.Integer(value, 11, -1, showsPlus: false, field)]);
         }
         else if (NextData() is { } item)
         {
             switch (item.Kind)
             {
                 case FormatKind.Integer:
-                    Put(NumberEditing.Integer(value, item.Width, item.Digits, _showsPlus));
+                    PutInteger(value, item.Width, item.Digits);
                     break;
                 case FormatKind.General:
-                    Put(NumberEditing.Integer(value, item.Width, -1, _showsPlus));
+                    PutInteger(value, item.Width, -1);
                     break;
                 case FormatKind.Bits:
                     PutBits(item, (uint)value);
@@ -317,17 +318,18 @@ sealed unsafe partial class FortranIOContext
         {
             // As wide as the reference compiler writes one: its nineteen
             // digits and a sign.
-            ListWrite(NumberEditing.Integer(value, 20, -1));
+            Span<byte> field = stackalloc byte[20];
+            ListWriteNumber(field[..NumberEditing.Integer(value, 20, -1, showsPlus: false, field)]);
         }
         else if (NextData() is { } item)
         {
             switch (item.Kind)
             {
                 case FormatKind.Integer:
-                    Put(NumberEditing.Integer(value, item.Width, item.Digits, _showsPlus));
+                    PutInteger(value, item.Width, item.Digits);
                     break;
                 case FormatKind.General:
-                    Put(NumberEditing.Integer(value, item.Width, -1, _showsPlus));
+                    PutInteger(value, item.Width, -1);
                     break;
                 case FormatKind.Bits:
                     PutBits(item, (ulong)value);
@@ -348,7 +350,8 @@ sealed unsafe partial class FortranIOContext
     {
         if (_isList)
         {
-            ListWrite(NumberEditing.ListDirected(value, 16, 9, 2));
+            Span<byte> field = stackalloc byte[64];
+            ListWriteNumber(field[..NumberEditing.ListDirected(value, 16, 9, 2, field)]);
         }
         else if (NextData() is { } item)
         {
@@ -373,7 +376,8 @@ sealed unsafe partial class FortranIOContext
     {
         if (_isList)
         {
-            ListWrite(NumberEditing.ListDirected(value, 25, 17, 3));
+            Span<byte> field = stackalloc byte[64];
+            ListWriteNumber(field[..NumberEditing.ListDirected(value, 25, 17, 3, field)]);
         }
         else if (NextData() is { } item)
         {
@@ -398,7 +402,7 @@ sealed unsafe partial class FortranIOContext
     {
         if (_isList)
         {
-            ListWrite(value ? "T" : "F");
+            ListWriteNumber(value ? "T"u8 : "F"u8);
         }
         else if (NextData() is { } item)
         {
@@ -408,7 +412,9 @@ sealed unsafe partial class FortranIOContext
                 return;
             }
 
-            Put(NumberEditing.Logical(value, item.Width));
+            var room = Math.Max(item.Width, 1);
+            Span<byte> field = room <= NumberEditing.StackRoom ? stackalloc byte[NumberEditing.StackRoom] : new byte[room];
+            PutBytes(field[..NumberEditing.Logical(value, item.Width, field)]);
         }
     }
 
@@ -1397,8 +1403,20 @@ sealed unsafe partial class FortranIOContext
         return true;
     }
 
+    // A whole number in a field, laid out in bytes of the stack.
+    private void PutInteger(long value, int width, int least)
+    {
+        var room = NumberEditing.GetRoom(width, least);
+        Span<byte> field = room <= NumberEditing.StackRoom ? stackalloc byte[NumberEditing.StackRoom] : new byte[room];
+        PutBytes(field[..NumberEditing.Integer(value, width, least, _showsPlus, field)]);
+    }
+
     private void PutReal(FormatItem item, double value, bool isSingle)
     {
+        // The field is laid out in bytes of the stack, or of the heap
+        // where a format asks for one wider than any program writes.
+        var room = NumberEditing.GetRoom(item.Width, item.Digits + Math.Max(item.ExponentDigits, 0));
+        Span<byte> field = room <= NumberEditing.StackRoom ? stackalloc byte[NumberEditing.StackRoom] : new byte[room];
         switch (item.Kind)
         {
             // G with a width of nothing is the number as G writes it with
@@ -1407,21 +1425,21 @@ sealed unsafe partial class FortranIOContext
             // exponent of three digits for double precision and of two for
             // single, as the reference compiler writes them.
             case FormatKind.General when item.Width == 0:
-                Put(NumberEditing.General(value, 48, item.Digits >= 0 ? item.Digits : isSingle ? 9 : 17, isSingle ? 2 : 3, _scale, _showsPlus).Trim());
+                PutBytes(field[..NumberEditing.General(value, 48, item.Digits >= 0 ? item.Digits : isSingle ? 9 : 17, isSingle ? 2 : 3, _scale, _showsPlus, field)].Trim(Blank));
                 break;
             case FormatKind.Fixed:
-                Put(NumberEditing.Fixed(value, item.Width, item.Digits, _scale, _showsPlus));
+                PutBytes(field[..NumberEditing.Fixed(value, item.Width, item.Digits, _scale, _showsPlus, field)]);
                 break;
             case FormatKind.Exponent:
-                Put(item.IsEngineering
-                    ? NumberEditing.Engineering(value, item.Width, item.Digits, item.ExponentDigits, _showsPlus)
-                    : NumberEditing.Exponent(value, item.Width, item.Digits, item.ExponentDigits, (char)item.Letter, item.IsScientific ? 1 : _scale, _showsPlus));
+                PutBytes(field[..(item.IsEngineering
+                    ? NumberEditing.Engineering(value, item.Width, item.Digits, item.ExponentDigits, _showsPlus, field)
+                    : NumberEditing.Exponent(value, item.Width, item.Digits, item.ExponentDigits, item.Letter, item.IsScientific ? 1 : _scale, _showsPlus, field))]);
                 break;
             case FormatKind.General when item.Digits <= 0 && double.IsFinite(value):
                 _status = Fail(FormatError, "G editing of a number needs a count of digits, and more than none.");
                 break;
             case FormatKind.General:
-                Put(NumberEditing.General(value, item.Width, item.Digits, item.ExponentDigits, _scale, _showsPlus));
+                PutBytes(field[..NumberEditing.General(value, item.Width, item.Digits, item.ExponentDigits, _scale, _showsPlus, field)]);
                 break;
             default:
                 Mismatch(item, "a real number");
@@ -1530,20 +1548,6 @@ sealed unsafe partial class FortranIOContext
         }
 
         return true;
-    }
-
-    private void Put(string field)
-    {
-        Span<byte> bytes = stackalloc byte[field.Length <= 256 ? field.Length : 0];
-        if (bytes.Length == field.Length)
-        {
-            Encoding.ASCII.GetBytes(field, bytes);
-            PutBytes(bytes);
-        }
-        else
-        {
-            PutBytes(Encoding.ASCII.GetBytes(field));
-        }
     }
 
     // Writes at the column the record has come to. Columns passed over

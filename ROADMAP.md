@@ -274,8 +274,6 @@ it needs.
   [*One caller at a time, and a pool of contexts*][].
 - **The runtime handed out as source.** [*The runtime can
   be handed out as source*][].
-- **Numbers written and read as text without a string for each**, for
-  speed. [*Numbers as text, without a string for each*][].
 - **Numbers that are not FORTRAN's alone, and the kernel, in a library
   of their own.** The complex types, the error function when it is
   written, a floating point number of 128 bits if one is, and the
@@ -361,7 +359,6 @@ released; `docs/planned/product.md` has it under that name.
 [*Conformance against a reference compiler: what is left*]: docs/planned/tooling.md#conformance-against-a-reference-compiler-what-is-left
 [*FORTRAN 77 that Fortrania does not handle yet*]: docs/planned/language-77.md#fortran-77-that-fortrania-does-not-handle-yet
 [*Jumps: what is left*]: docs/planned/language-77.md#jumps-what-is-left
-[*Numbers as text, without a string for each*]: docs/planned/input-output.md#numbers-as-text-without-a-string-for-each
 [*One caller at a time, and a pool of contexts*]: docs/planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
 [*Storage of two gigabytes or more in a program unit*]: docs/planned/memory.md#storage-of-two-gigabytes-or-more-in-a-program-unit
 [*The language written and the safety of what is written are two choices*]: docs/planned/product.md#the-language-written-and-the-safety-of-what-is-written-are-two-choices

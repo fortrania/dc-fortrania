@@ -97,7 +97,9 @@ sealed unsafe partial class FortranIOContext
         _wroteText = true;
     }
 
-    private void ListWrite(string field)
+    // A value that is no text, in the field the list gives it: always
+    // after a blank.
+    private void ListWriteNumber(ReadOnlySpan<byte> field)
     {
         if (_status != 0)
         {
@@ -105,7 +107,7 @@ sealed unsafe partial class FortranIOContext
         }
 
         PutBytes(" "u8);
-        Put(field);
+        PutBytes(field);
         _wroteItem = true;
         _wroteText = false;
     }

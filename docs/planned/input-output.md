@@ -1,7 +1,7 @@
 # Input and output: what is left
 
-The input and output still to build, what is left of what was decided, and
-numbers as text without a string for each. One of the parts of what is
+The input and output still to build, and what is left of what was
+decided. One of the parts of what is
 planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built of the
 same is in [`docs/design`](../design).
 
@@ -21,8 +21,10 @@ The design has what exists, which is the input and output of FORTRAN
   `LZP` of Fortran 2023, with `LEADING_ZERO=`. Of compilers' own: `Q`,
   and a width given by an expression in angle brackets. A real is not
   read by `B`, `O` or `Z` yet. The descriptors for the rounding and the
-  comma change how every number is converted, and so come after
-  *Numbers as text, without a string for each*, below.
+  comma change how every number is converted: the rounding of a number
+  from its shortest form, which the design has, holds for rounding to
+  the nearest alone, so each other way of rounding takes the exact
+  expansion until it has reasoning of its own.
 - **The reference compiler's `G` and `EN` as a setting.** What that
   compiler writes for a number within a bit of a limit was built and
   then taken out: the limits of `G` worked out in the number's own
@@ -199,35 +201,6 @@ A file reached as a stream of bytes is what a `FortranFile` is. A
 runtime chooses is negative, which the table of units does not take
 yet. The larger work is the translator's: a second kind of character
 changes how every character value is written.
-
-## Numbers as text, without a string for each
-
-A number written as text is made of strings today: the platform gives
-the digits of the value as one, the runtime rounds them as the
-reference compiler does and builds the field from pieces, each a string
-of its own, and the field is then copied to the record. Reading is
-nearly there: a whole number and a real are parsed from the field's
-bytes, and only a logical makes a string of its field. It is
-right to the character and it is slow: several short-lived objects for
-every number. The reference sources write little text, which is why it
-has not shown; a program that writes a table of a million numbers would
-be held up by it.
-
-**To be built for speed**, with the benchmark `docs/rules/performance.md`
-asks for and no change to a character of what is written:
-
-- **Digits straight into the record.** The platform can write a number's
-  digits into bytes the caller gives it. The runtime rounds there and
-  lays the field out in place, on the stack or in the record's own
-  buffer, and makes no string.
-- **The same for reading**: a field's bytes parsed where they lie, a
-  logical's too.
-- **The common cases first**: `F`, `E`, `D`, `G` and `I` with the widths
-  programs use, and list-directed output. The rarest case, a value that
-  looks exactly half way and needs its whole expansion, can stay as it
-  is.
-- **Every existing test of a field's characters is the check**, and the
-  comparison of whole files with the reference compiler's.
 
 [*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
