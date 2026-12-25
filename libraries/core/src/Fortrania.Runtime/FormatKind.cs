@@ -59,4 +59,7 @@ internal enum FormatKind
 
     /// <summary>Characters written as they stand.</summary>
     Literal,
+
+    /// <summary><c>Bw.m</c>, <c>Ow.m</c> and <c>Zw.m</c>: the bits of a number in binary, octal or hexadecimal digits.</summary>
+    Bits,
 }

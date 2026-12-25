@@ -1,0 +1,12 @@
+# Cases of Z and of G with no width where the reference compiler does not write what the
+# rule of the standard gives. With no digit asked for at least, under Z and O, it writes a number of 64
+# bits whose lower half is nothing as blank, as if all of it were nothing. And for a real
+# of single precision with more digits asked for than it has, it leaves out the zero
+# before the point of a negative number, for want of a place in a width it worked out for
+# itself. A line is as in exact-where-the-reference-departs.txt: what the rule gives,
+# which is what the runtime writes, and after it the field the reference compiler,
+# gfortran 16.2, wrote.
+Z0.0~J~4294967296~[100000000                               ]~[                                        ]
+Z0.0~D~8000000000000000~[8000000000000000                        ]~[                                        ]
+Z0.0~D~3FF0000000000000~[3FF0000000000000                        ]~[                                        ]
+G0.10~R~AF89705F~[-0.2499999929E-09                       ]~[-.2499999929E-09                        ]

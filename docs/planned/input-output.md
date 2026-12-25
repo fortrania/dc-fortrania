@@ -12,9 +12,17 @@ The design has what exists, which is the input and output of FORTRAN
 
 - A unit given otherwise than by an integer, and an `INQUIRE` that names
   both a file and a unit.
-- In formats: `G0` and the other descriptors of later Fortran, among
-  them those for the rounding and for a decimal comma. The runtime
-  gives a format error for each.
+- In formats, the descriptors of later Fortran that are not read yet,
+  each a format error as the program runs: `DC` and `DP` for a decimal
+  comma, and `RU`, `RD`, `RZ`, `RN`, `RC` and `RP` for the rounding, of
+  Fortran 2003, with `DECIMAL=`, `ROUND=`, `SIGN=` and `BLANK=` of the
+  statements; `DT`, which waits on derived types; `EX` and an exponent
+  as wide as it needs, `E0`, of Fortran 2018; `AT` and `LZ`, `LZS` and
+  `LZP` of Fortran 2023, with `LEADING_ZERO=`. Of compilers' own: `Q`,
+  and a width given by an expression in angle brackets. A real is not
+  read by `B`, `O` or `Z` yet. The descriptors for the rounding and the
+  comma change how every number is converted, and so come after
+  *Numbers as text, without a string for each*, below.
 - **The reference compiler's `G` and `EN` as a setting.** What that
   compiler writes for a number within a bit of a limit was built and
   then taken out: the limits of `G` worked out in the number's own

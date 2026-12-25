@@ -25,6 +25,7 @@ program is met that needs it.
 - [FORTRAN 77](#fortran-77)
 - [Extensions to FORTRAN 77 in wide use](#extensions-to-fortran-77-in-wide-use)
 - [Fortran 90](#fortran-90)
+- [Fortran 2008](#fortran-2008)
 - [Set against a second compiler](#set-against-a-second-compiler)
 - [Where a result is one of several](#where-a-result-is-one-of-several)
 
@@ -489,6 +490,7 @@ program is met that needs it.
 | Name | Where |
 |---|---|
 | [`io-en-near-a-power-of-ten`](#io-en-near-a-power-of-ten) | A number within a bit of a power of ten under `EN` |
+| [`io-z-of-64-bits-no-digits`](#io-z-of-64-bits-no-digits) | A number of 64 bits whose lower half is nothing, under `Z` or `O` with no digit asked for at least |
 
 #### `io-en-near-a-power-of-ten`
 
@@ -500,6 +502,18 @@ program is met that needs it.
 - **Here** rounds the exact value, `10.000000E-06`
 - **Why:** the number rounded is what the descriptor asks for; 30 of 13,144
   numbers on and beside the powers of ten differ
+
+#### `io-z-of-64-bits-no-digits`
+
+- **Where:** A number of 64 bits whose lower half is nothing, a whole number
+  or the bits of one of double precision, under `Z` or `O` with no digit
+  asked for at least: 4294967296 under `Z0.0`
+- **The reference compiler** writes blanks, as it does for nothing at all: it
+  asks whether the number is nothing of its lower half alone. Under `B` it
+  writes the digits
+- **Here** writes the number's digits, `100000000`
+- **Why:** the language has blanks for a number that is nothing, and this one
+  is not
 
 ### Fortran 90: Intrinsic procedures
 
@@ -545,6 +559,27 @@ program is met that needs it.
   an integer or a record of an unformatted file; a program sees only the
   numbers a seed gives
 
+## Fortran 2008
+
+### Fortran 2008: Input and output
+
+| Name | Where |
+|---|---|
+| [`io-g0-more-digits-than-single`](#io-g0-more-digits-than-single) | A negative number of single precision under `G` of no width, with more digits asked for than it has |
+
+#### `io-g0-more-digits-than-single`
+
+- **Where:** A negative number of single precision written by `G0.d` with an
+  exponent, where `d` is more than the nine digits such a number has: the
+  number nearest -2.5E-10 under `G0.10`
+- **The reference compiler** leaves out the zero before the point,
+  `-.2499999929E-09`, for want of a place in a width it worked out for the
+  nine; a positive number, and one of double precision, keep theirs
+- **Here** writes the zero, `-0.2499999929E-09`, as for every other number
+  under `G` of no width
+- **Why:** a width of nothing is as wide as the number, so there is no place
+  to be short of
+
 ## Set against a second compiler
 
 What Intel's compiler was seen to do in the same places, for the rows
@@ -575,6 +610,8 @@ variance from the reference compiler*][], has what this is for.
 | `SYSTEM_CLOCK` of a default integer, on Windows | counts ten thousand to the second, and steps by the millisecond | here, in its steps |
 | `RANDOM_NUMBER` and `RANDOM_SEED` | draws from a generator of its own, whose seed is two integers, and gives the same numbers on every run where no seed is put | neither |
 | An operand of `.AND.` or `.OR.` whose value is not needed | evaluates it at every setting tried, as the reference compiler does without optimization | the reference compiler |
+| A number of 64 bits whose lower half is nothing, under `Z` or `O` with no digit asked for at least | writes the number's digits | here |
+| A real under `G` of no width | writes no zero before the point where an exponent follows, for any number, `.2499999929E-09`; with no digits given writes seven for single precision and sixteen for double, where the reference compiler and the runtime write nine and seventeen; and writes an exponent of two digits for double precision, where they write three | neither |
 
 The layout of a file is the same from both: the counts around an
 unformatted record in sequence, a record of text by number filled with

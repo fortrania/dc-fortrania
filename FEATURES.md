@@ -83,10 +83,10 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
-| Fortran 90 | 47 | 5 | 31 | 83 |
+| Fortran 90 | 48 | 5 | 30 | 83 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
-| Fortran 2008 | 0 | 1 | 7 | 8 |
+| Fortran 2008 | 1 | 1 | 7 | 9 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
 | Fortran 2023 | 0 | 0 | 4 | 4 |
 
@@ -335,7 +335,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | `NAMELIST` | not yet | `namelist` |  |
 | Input and output that does not end the record, `ADVANCE='NO'` | not yet | `non-advancing` |  |
-| The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | not yet | `new-edit-descriptors` | Translates; the runtime refuses the format as the program runs. Differs in a corner: [`io-en-near-a-power-of-ten`](VARIANCES.md#io-en-near-a-power-of-ten). |
+| The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | done | `new-edit-descriptors` | Differs in a corner: [`io-en-near-a-power-of-ten`](VARIANCES.md#io-en-near-a-power-of-ten), [`io-z-of-64-bits-no-digits`](VARIANCES.md#io-z-of-64-bits-no-digits). |
 | `OPEN` with `POSITION=`, `ACTION=`, `STATUS='REPLACE'`, `DELIM=` and `PAD=` | not yet | `open-specifiers` |  |
 | `INQUIRE` of how long a record of a list is, `IOLENGTH=` | not yet | `inquire-iolength` |  |
 
@@ -495,7 +495,8 @@ standards are listed by their largest features only.
 
 | Feature | Status | Probe | Note |
 |---|---|---|---|
-| `NEWUNIT=`, and `G0` editing | not yet | `newunit` |  |
+| `NEWUNIT=` | not yet | `newunit` |  |
+| `G0` editing, and a group of a format repeated without limit | done | `g0-editing` | Differs in a corner: [`io-g0-more-digits-than-single`](VARIANCES.md#io-g0-more-digits-than-single). |
 
 ## Fortran 2018
 

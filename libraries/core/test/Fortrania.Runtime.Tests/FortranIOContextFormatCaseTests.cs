@@ -20,6 +20,7 @@ public unsafe class FortranIOContextFormatCaseTests
     [InlineData("general.txt")]
     [InlineData("general-limits.txt")]
     [InlineData("signs-tabs-engineering.txt")]
+    [InlineData("bits-and-shortest.txt")]
     public void WriteFormatted_WhenAValueIsWrittenWithAFormat_ShouldWriteWhatTheReferenceCompilerWrites(string file)
     {
         // Arrange
@@ -49,19 +50,22 @@ public unsafe class FortranIOContextFormatCaseTests
         differing.ShouldBeEmpty();
     }
 
-    [Fact]
-    public void WriteFormatted_WhenTheReferenceCompilerDepartsFromTheRule_ShouldWriteWhatTheRuleGivesForTheExactValue()
+    [Theory]
+    [InlineData("exact-where-the-reference-departs.txt")]
+    [InlineData("bits-and-shortest-where-the-reference-departs.txt")]
+    public void WriteFormatted_WhenTheReferenceCompilerDepartsFromTheRule_ShouldWriteWhatTheRuleGivesForTheExactValue(string file)
     {
         // Arrange: G and EN for numbers within a bit of a limit, where the
         // reference compiler's library works the limit out in floating
-        // point. The file has what the rule gives, and what that compiler
-        // wrote after it.
+        // point; and Z and G of no width, where it writes less than the
+        // number. Each file has what the rule gives, and what that
+        // compiler wrote after it.
         using var io = new FortranIOContext(TestFortran.CreateIO());
         var differing = new List<string>();
         var asTheReference = new List<string>();
 
         // Act
-        foreach (var line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "FormatCases", "exact-where-the-reference-departs.txt")))
+        foreach (var line in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "FormatCases", file)))
         {
             if (line.Length == 0 || line[0] == '#')
             {
@@ -230,6 +234,9 @@ public unsafe class FortranIOContextFormatCaseTests
                 break;
             case "I":
                 io.Write(int.Parse(value, CultureInfo.InvariantCulture));
+                break;
+            case "J":
+                io.Write(long.Parse(value, CultureInfo.InvariantCulture));
                 break;
             default:
                 io.Write(value == ".TRUE.");

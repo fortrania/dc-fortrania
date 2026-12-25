@@ -1,4 +1,4 @@
-!> feature: `NEWUNIT=`, and `G0` editing
+!> feature: `NEWUNIT=`
 !> standard: Fortran 2008
 !> area: Input and output
 !> status: not yet
