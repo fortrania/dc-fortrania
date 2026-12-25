@@ -334,6 +334,27 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   it: every value is worked out into a temporary array, and stored
   from there, so `S(2:5) = S(1:4)` gives what the language says and
   not what a loop from the first element would.
+- **A subscript that is an array of places is one more dimension that
+  runs**, `A ( K )`, `A ( (/ 3, 1, 2 /) )`: over as many turns as the
+  array of places has elements, with the subscript at a turn the value
+  that array has there, worked out as any expression of arrays is.
+  - The array of places is an array whole, a section, one written out,
+    or an expression of arrays, and may itself be read through another.
+    It is of whole numbers and of one dimension, or it is refused.
+  - Read through, such a section stands wherever a section may; stored
+    through, in an assignment and in a list that is read. Where the
+    array stored to is read on the right through other places than it
+    is stored through, the values are worked out into a temporary array
+    first, as for any section that may lie over what is stored.
+  - Given to a procedure it is a copy, and nothing is copied back: the
+    language has no procedure store to it. `RANDOM_NUMBER` given one is
+    refused for the same reason.
+  - Its elements lie nowhere in order, so nothing takes it where it
+    lies: `MATMUL` has it worked out into a temporary array before the
+    kernel is given it.
+  - Refused: an array stored to through places read from that array
+    itself, `K ( K ) = ...`, where every place is to be read before
+    anything is stored.
 - **An array written out**, `(/ 1, N, 2*N /)`, is a temporary array
   given its values one after another. It may stand in an assignment
   over arrays and as an argument of a `CALL`.
@@ -405,7 +426,8 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   compiled program's are.
 - **Not taken yet**, and refused by name: a section that lies apart
   given to a function in a subscript of another such section, or by its
-  argument's name, or of text; an array as a subscript; text read from the array stored
+  argument's name, or of text; an array written out in a list given
+  what an implied `DO` there varies; text read from the array stored
   to; a whole array whose last dimension has no upper bound, which no
   statement can mean; a function over arrays, or one given an array
   worked out, in the condition of an `ELSE IF` or a `DO WHILE`, worked

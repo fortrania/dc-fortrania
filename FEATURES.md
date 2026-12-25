@@ -83,7 +83,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
-| Fortran 90 | 49 | 6 | 28 | 83 |
+| Fortran 90 | 50 | 6 | 27 | 83 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 1 | 1 | 7 | 9 |
@@ -278,7 +278,7 @@ standards are listed by their largest features only.
 | Implied `DO` loops in an array constructor | done | `array-constructor-do` |  |
 | Intrinsic functions applied to an array, element by element | done | `elemental-intrinsics` |  |
 | `WHERE`, as a statement and as a block with `ELSEWHERE` | not yet | `where` |  |
-| Vector subscripts, an array of places as a subscript | not yet | `vector-subscripts` |  |
+| Vector subscripts, an array of places as a subscript | done | `vector-subscripts` |  |
 | Automatic arrays, a local array sized by an argument | done | `automatic-arrays` |  |
 | Allocatable arrays of a routine, with `ALLOCATE`, `DEALLOCATE` and `STAT=` | done | `allocatable-local` | On a descriptor; `docs/design/language-90.md` has how. |
 | `ALLOCATED`, asking whether an array is allocated | done | `allocated` |  |

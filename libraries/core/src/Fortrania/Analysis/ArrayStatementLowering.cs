@@ -245,6 +245,11 @@ internal sealed partial class ArrayStatementLowering
         var at = new SourceLocation(source.Line, null);
         var prelude = new List<Statement>();
         var target = Stabilize(GetOperand(harvest, at) ?? throw at.Error("RANDOM_NUMBER is given an array whose shape is not known."), prelude, target: null, at);
+        if (HasVector(target))
+        {
+            throw at.Error($"RANDOM_NUMBER is given a section of {target.Symbol.Name} through a subscript that is an array, which the language has no procedure store to.");
+        }
+
         var (loops, subscripts) = MakeLoops(target);
         var lowered = prelude.Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain))).ToList();
         lowered.Add(Nest(loops, [new Statement.Call("RANDOM_NUMBER", [new Expression.Reference(target.Symbol.Name, subscripts)])], plain));
@@ -685,7 +690,7 @@ internal sealed partial class ArrayStatementLowering
 
         var source = GetOperand(transfer.Arguments[0], at)
             ?? throw at.Error("TRANSFER is taken of an array or a section of one; of a single value or an expression it is not handled yet.");
-        if (source.Subscripts.Count(subscript => subscript.IsAxis) != 1 || source.Subscripts.Single(subscript => subscript.IsAxis).Step is not null)
+        if (source.Subscripts.Count(subscript => subscript.IsAxis) != 1 || source.Subscripts.Single(subscript => subscript.IsAxis) is not { Step: null, Vector: null })
         {
             throw at.Error("TRANSFER is taken of elements that lie together in one dimension; of any other section it is not handled yet.");
         }
@@ -748,7 +753,7 @@ internal sealed partial class ArrayStatementLowering
         {
             if (GetOperand(expression, at) is { } operand)
             {
-                return LowerItem(operand, at);
+                return LowerItem(operand, prelude, temporaries, varying, at);
             }
 
             return isWritten
@@ -783,17 +788,21 @@ internal sealed partial class ArrayStatementLowering
 
     // The elements of a section in the order they lie, the first
     // dimension innermost.
-    private IOItem LowerItem(ArrayOperand operand, SourceLocation at)
+    private IOItem LowerItem(ArrayOperand operand, List<Statement> prelude, List<string> temporaries, IReadOnlySet<string> varying, SourceLocation at)
     {
         _hasLowered = true;
         var loops = new List<(string Variable, Subscript Axis)>();
         var subscripts = new List<Expression>();
+        var context = new Context(operand, [], prelude, at) { IsStored = false, Varying = varying };
         foreach (var subscript in operand.Subscripts)
         {
             if (subscript.IsAxis)
             {
                 loops.Add((MakeName("I", DataType.Integer), subscript));
-                subscripts.Add(new Expression.Name(loops[^1].Variable));
+                var turn = new Expression.Name(loops[^1].Variable);
+                subscripts.Add(subscript.Vector is null
+                    ? turn
+                    : ToVectorElement(subscript.Vector, new LoopAxis(turn, subscript, subscript.First, subscript.Last), context));
             }
             else
             {
@@ -801,6 +810,7 @@ internal sealed partial class ArrayStatementLowering
             }
         }
 
+        temporaries.AddRange(context.Temporaries);
         IOItem item = new IOItem.Value(ToElementReference(operand.Symbol, subscripts));
         foreach (var (variable, axis) in loops)
         {
@@ -954,6 +964,7 @@ internal sealed partial class ArrayStatementLowering
         if (call.Arguments.Count != (isPlace ? 2 : 1)
             || call.Arguments.Any(argument => argument is Expression.NamedArgument)
             || (isPlace && ToLinear(call.Arguments[1], at) is not { IsConstant: true, Constant: 1 })
+            || HasVector(call.Arguments[0])
             || GetOperand(call.Arguments[0], at) is not { } operand
             || operand.Subscripts.Count(subscript => subscript.IsAxis) != 1)
         {
@@ -1114,7 +1125,8 @@ internal sealed partial class ArrayStatementLowering
         var (loops, subscripts) = MakeLoops(target);
         var context = new Context(target, loops, prelude, at);
         var value = ToElement(assignment.Value, context);
-        var element = new Expression.Reference(target.Symbol.Name, subscripts);
+        RequireVectorsApart(target, at);
+        var element = new Expression.Reference(target.Symbol.Name, PlaceVectors(target, loops, subscripts, prelude, context.Temporaries, at));
         Construct ToSimple(Statement statement) => new Construct.Simple(new ParsedStatement(statement, plain));
         Construct Nest(params Statement[] body) => ArrayStatementLowering.Nest(loops, body, plain);
 
@@ -1229,6 +1241,7 @@ internal sealed partial class ArrayStatementLowering
     {
         _hasLowered = true;
         var found = FindArrayExpression(expression) ?? throw at.Error("An expression of arrays is written that has no array to take its shape from.");
+        RequireNotVaried(found, varying, at);
         var made = IsMade(found) ? Materialize(found, prelude, temporaries, at) : null;
         var shaping = made ?? GetOperand(found, at) ?? throw at.Error("An expression of arrays is written whose shape is not known.");
         var (loops, _) = MakeLoops(shaping);
@@ -1253,6 +1266,7 @@ internal sealed partial class ArrayStatementLowering
     {
         if (IsMade(expression))
         {
+            RequireNotVaried(expression, context.Varying, context.At);
             return ToElement(
                 context.Made.TryGetValue(expression, out var made) ? made : Materialize(expression, context.Prelude, context.Temporaries, context.At),
                 context);
@@ -1284,6 +1298,17 @@ internal sealed partial class ArrayStatementLowering
         };
     }
 
+    // An array worked out before its statement is worked out once. In a
+    // list, given what an implied DO there varies, it would be another at
+    // each turn, so that is refused.
+    private void RequireNotVaried(Expression expression, IReadOnlySet<string> varying, SourceLocation at)
+    {
+        if (varying.Count > 0 && IsMade(expression) && NameWalker.NamesIn(expression).FirstOrDefault(varying.Contains) is { } varied)
+        {
+            throw at.Error($"An array worked out in a list is given {varied}, which an implied DO there varies; that is not handled yet.");
+        }
+    }
+
     // The element of an array or a section at one turn of the loops. Its
     // dimensions that run are matched with those of what is stored to, in
     // order.
@@ -1309,7 +1334,7 @@ internal sealed partial class ArrayStatementLowering
 
             var loop = context.Loops[axis++];
             RequireSameExtent(operand, subscript, loop, axis, context.At);
-            subscripts.Add(GetSubscript(subscript, loop, context.At));
+            subscripts.Add(subscript.Vector is null ? GetSubscript(subscript, loop, context.At) : ToVectorElement(subscript.Vector, loop, context));
         }
 
         return ToElementReference(operand.Symbol, subscripts);
@@ -1412,9 +1437,9 @@ internal sealed partial class ArrayStatementLowering
         var isApart = pairs.Exists(pair => !pair.First.IsAxis && !pair.Second.IsAxis
             && ToLinear(pair.First.First, context.At).Subtract(ToLinear(pair.Second.First, context.At)) is { IsConstant: true, Constant: not 0 });
         var isSame = isAlike && pairs.TrueForAll(pair => !pair.First.IsAxis
-            || (IsWrittenAlike(pair.First.First, pair.Second.First) && IsWrittenAlike(pair.First.Step, pair.Second.Step)));
+            || (IsWrittenAlike(pair.First.First, pair.Second.First) && IsWrittenAlike(pair.First.Step, pair.Second.Step) && IsWrittenAlike(pair.First.Vector, pair.Second.Vector)));
         var running = pairs.Where(pair => pair.First.IsAxis).ToList();
-        var isAhead = isAlike && running is [{ First.Step: null, Second.Step: null } only]
+        var isAhead = isAlike && running is [{ First: { Step: null, Vector: null }, Second: { Step: null, Vector: null } } only]
             && ToLinear(only.First.First, context.At).Subtract(ToLinear(only.Second.First, context.At)) is { IsConstant: true, Constant: >= 0 };
         return !isApart && !isSame && !isAhead;
     }
@@ -1535,7 +1560,7 @@ internal sealed partial class ArrayStatementLowering
     {
         Expression.Name name => FindSymbol(name.Identifier) is { IsArray: true, Kind: SymbolKind.Variable },
         Expression.Substring { Target: Expression.Name name } => _table.Find(name.Identifier) is { IsArray: true },
-        Expression.Reference reference => FindSymbol(reference.Identifier) is { IsArray: true } && reference.Arguments.Any(argument => argument is Expression.Range),
+        Expression.Reference reference => FindSymbol(reference.Identifier) is { IsArray: true } && reference.Arguments.Any(argument => argument is Expression.Range || IsVector(argument)),
         _ => false,
     };
 
@@ -1602,6 +1627,9 @@ internal sealed partial class ArrayStatementLowering
                 case Expression.Range range:
                     subscripts.Add(new Subscript(range.First ?? bound.Lower ?? One, range.Last ?? RequireUpper(symbol, bound, at), range.Step, IsAxis: true));
                     break;
+                case var vector when IsVector(vector):
+                    subscripts.Add(ToVectorAxis(vector, symbol, at));
+                    break;
                 case var single:
                     subscripts.Add(new Subscript(single, single, null, IsAxis: false));
                     break;
@@ -1616,7 +1644,12 @@ internal sealed partial class ArrayStatementLowering
 
     // One dimension of an array in a statement: where it runs from and
     // to and by how much, or its one subscript, which is then both.
-    private sealed record Subscript(Expression First, Expression Last, Expression? Step, bool IsAxis);
+    private sealed record Subscript(Expression First, Expression Last, Expression? Step, bool IsAxis)
+    {
+        // The array of places the dimension is given by, where it is
+        // given by one: it then runs from one to as many as that has.
+        public Expression? Vector { get; init; }
+    }
 
     private sealed record ArrayOperand(Symbol Symbol, IReadOnlyList<Subscript> Subscripts);
 

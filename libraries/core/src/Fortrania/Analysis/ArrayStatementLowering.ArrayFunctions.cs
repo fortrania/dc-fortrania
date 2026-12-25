@@ -189,6 +189,8 @@ internal sealed partial class ArrayStatementLowering
         if (type is not (DataType.Real or DataType.DoublePrecision or DataType.Integer)
             || !ReferenceEquals(first.Found, first.Argument)
             || !ReferenceEquals(second.Found, second.Argument)
+            || HasVector(first.Operand)
+            || HasVector(second.Operand)
             || ResolveType(ToFirstElement(first.Argument, at), at) != type
             || ResolveType(ToFirstElement(second.Argument, at), at) != type)
         {
@@ -218,7 +220,7 @@ internal sealed partial class ArrayStatementLowering
     // out and stored in the order they lie, before the product.
     private Shaped ToKernelOperand(Shaped shaped, DataType type, List<Construct> hoisted, List<Statement> prelude, List<string> temporaries, SourceLocation at, SourceStatement plain)
     {
-        if (ReferenceEquals(shaped.Found, shaped.Argument) && ResolveType(ToFirstElement(shaped.Argument, at), at) == type)
+        if (ReferenceEquals(shaped.Found, shaped.Argument) && !HasVector(shaped.Operand) && ResolveType(ToFirstElement(shaped.Argument, at), at) == type)
         {
             return shaped;
         }
@@ -334,7 +336,7 @@ internal sealed partial class ArrayStatementLowering
             return [.. constructor.Items];
         }
 
-        if (GetOperand(shape, at) is { Subscripts: [{ IsAxis: true } only] } operand
+        if (GetOperand(shape, at) is { Subscripts: [{ IsAxis: true, Vector: null } only] } operand
             && ToLinear(GetCount(only, at), at) is { IsConstant: true, Constant: >= 1 and <= 15 } count)
         {
             return
