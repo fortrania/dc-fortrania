@@ -83,7 +83,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
-| Fortran 90 | 48 | 5 | 30 | 83 |
+| Fortran 90 | 48 | 6 | 29 | 83 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 1 | 1 | 7 | 9 |
@@ -308,7 +308,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Internal procedures that use nothing of the unit they stand in | done | `internal-procedures` | Written as a procedure beside the unit. |
-| Internal procedures that use the variables of the unit they stand in | not yet | `host-association` |  |
+| Internal procedures that use the variables of the unit they stand in | in part | `host-association` | Not one that is passed as an argument, nor an allocatable array or an array whose bounds name a variable of the unit. |
 | `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. Differs in a corner: [`stack-recursive-large-array`](VARIANCES.md#stack-recursive-large-array). |
 | `RESULT`, a name for what a function gives | done | `result-clause` |  |
 | `RECURSIVE` functions | done | `recursive-function` |  |
