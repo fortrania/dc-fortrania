@@ -272,7 +272,8 @@ returns. A comparison that asks for an order stays `Compare`.
   where they are equal and four fifths where they are not; thirty-two
   against thirty-two takes seven tenths, and five against eight four
   fifths.
-- **The whole test written in line was measured too, and not taken.** It
+- **The whole test written in line was measured too, and not taken**,
+  `ConstantEqualityTrials`, which sets the three ways side by side. It
   is faster where the values are equal, but it is several calls for the
   just-in-time compiler to write in line, and in four methods of the
   reference sources it used up what that compiler allows a method, after
@@ -469,7 +470,7 @@ beside it, under a remark that says so:
   arrays overlap is not known until the program runs.
 - **A setting writes the loop alone**, `"arrayLoopOptimization": "disabled"` under
   `emit`, and the remark above each such loop names it.
-- **Otherwise the program chooses as it runs.** The runtime's copy is
+- **Otherwise the program chooses as it runs**, `ArrayLoopTrials`. The runtime's copy is
   taken for sixteen elements or more, where it is from a sixth faster
   than the loop to six times as fast over a thousand, and not where the target starts inside the source
   after its start: there the loop reads what it has just written, which
@@ -494,7 +495,7 @@ beside it, under a remark that says so:
   nothing the loop does changes what it compares. The framework's search
   looks at several elements at a time: forty elements and two hundred
   take a third of the loop's time where the value is the last, and four
-  the same. A loop over real values is left: its test tells a value that
+  the same, `SearchLoopTrials`. A loop over real values is left: its test tells a value that
   is no number from itself, and the framework's search does not. The
   reference sources have one such loop, `ISRCHI`, which the rest call
   to look a number up, and which took 1.6% and 3.3% of two profiles of

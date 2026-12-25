@@ -21,6 +21,12 @@ moves into the runtime or the emitter, and the design, in
 [`docs/design`](../../docs/design), keeps the answer where it shaped the
 code.
 
+**A trial stays where both hold**: how the question was answered is worth
+reading, and words alone would tell it badly, as where several forms
+are written by hand or the outcome turns on how the trial is set up. A
+trial whose answer a sentence carries is taken out once the design has
+the sentence and its figure.
+
 A class is written once, with BenchmarkDotNet's attributes, and measured
 in either of two ways:
 

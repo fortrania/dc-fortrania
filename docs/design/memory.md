@@ -246,8 +246,9 @@ arena cannot.
   wrong answer. A procedure's address is never kept in the arena.
 
 It was measured before it was built, with the shapes written by hand in
-`tools/trials`, against a method that takes its buffers from the stack
-and asks nothing:
+`tools/trials`, `StackEntryTrials` for a method that does nothing and
+`StackShapeTrials` for one that works, against a method that takes its
+buffers from the stack and asks nothing:
 
 | Shape | A method that does nothing | One that does some fifty nanoseconds of work |
 |---|---|---|
@@ -531,7 +532,10 @@ one context's, serves one caller at a time and takes no lock.
   every context at the unit's first call. The system has zero memory and
   memory at an alignment and not both at once, so the native heap takes
   a block with room before it and keeps there the address to give back.
-  A heap a host derives is asked for the same.
+  A heap a host derives is asked for the same. Measured once: a table
+  of 64 MB of which sixteen pages are touched took a fiftieth of the
+  time it took written over, and a block of 64 KB written whole, which
+  gains nothing from being zero already, took the same.
 - **It is counted by what it is for.** `GetBytes` says what is handed out
   as saved state and as local buffers, and `ReservedBytes` what is
   taken from the heap, blocks whole. `StateMemory.Allocated` and
@@ -617,14 +621,25 @@ one context's, serves one caller at a time and takes no lock.
   is the one thing that moves a block, and whoever holds the block sees
   to it that nobody is reading when it does.
 
-`HeapTrials` takes the state of 256 program units, 16 to 2048 bytes
-each, writes a byte of each and gives it all back, which is a context's
-whole life as far as its memory goes. Carved from blocks it took 0.23 to
-0.27 of the time a block of the system's for each unit took, three runs.
-None of it is on a computation path. A unit's state is aligned to 16
-bytes as the system's blocks were, and now lies beside its neighbours'
-where it lay wherever the system put it; what that does to a program's
-speed was not measured.
+Taking the state of 256 program units, 16 to 2048 bytes each, writing a
+byte of each and giving it all back is a context's whole life as far as
+its memory goes. Carved from blocks it took 0.23 to 0.27 of the time a
+block of the system's for each unit took, three runs. None of it is on a
+computation path.
+
+A unit's state is aligned to 16 bytes as the system's blocks were, and
+now lies beside its neighbours' where it lay wherever the system put it.
+`StateLayoutTrials` has what that does to a program's speed, the same
+code over the two layouts:
+
+- **Small states touched in turn, as calls from one routine to the next
+  do, take 0.86 of the time** where they are carved, and tables run over
+  in pairs take the same.
+- **Sizes in a regular order decide the outcome.** With sizes that came
+  round a little under a page, the carved states were touched at
+  addresses a page apart less a few bytes and took 1.28 of the time. It
+  is the addresses and not the heap: states laid one after another lie
+  as their sizes have it.
 
 [*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
 [*The arena of frames: what is left*]: ../planned/memory.md#the-arena-of-frames-what-is-left
