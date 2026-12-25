@@ -1,7 +1,7 @@
 # Input and output: what is left
 
-The input and output still to build, what is left of what was decided, and
-numbers as text without a string for each. One of the parts of what is
+The input and output still to build, what is left of what was decided,
+and what a statement still allocates. One of the parts of what is
 planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built of the
 same is in [`docs/design`](../design).
 
@@ -21,8 +21,10 @@ The design has what exists, which is the input and output of FORTRAN
   `LZP` of Fortran 2023, with `LEADING_ZERO=`. Of compilers' own: `Q`,
   and a width given by an expression in angle brackets. A real is not
   read by `B`, `O` or `Z` yet. The descriptors for the rounding and the
-  comma change how every number is converted, and so come after
-  *Numbers as text, without a string for each*, below.
+  comma change how every number is converted: the rounding of a number
+  from its shortest form, which the design has, holds for rounding to
+  the nearest alone, so each other way of rounding takes the exact
+  expansion until it has reasoning of its own.
 - **The reference compiler's `G` and `EN` as a setting.** What that
   compiler writes for a number within a bit of a limit was built and
   then taken out: the limits of `G` worked out in the number's own
@@ -200,34 +202,43 @@ runtime chooses is negative, which the table of units does not take
 yet. The larger work is the translator's: a second kind of character
 changes how every character value is written.
 
-## Numbers as text, without a string for each
+## What a statement still allocates
 
-A number written as text is made of strings today: the platform gives
-the digits of the value as one, the runtime rounds them as the
-reference compiler does and builds the field from pieces, each a string
-of its own, and the field is then copied to the record. Reading is
-nearly there: a whole number and a real are parsed from the field's
-bytes, and only a logical makes a string of its field. It is
-right to the character and it is slow: several short-lived objects for
-every number. The reference sources write little text, which is why it
-has not shown; a program that writes a table of a million numbers would
-be held up by it.
+A number is written with nothing allocated for it: the design has that.
+What is left was found by reading the runtime for what it makes as a
+program runs, and none of it is measured yet. Each is to be built with
+the trial `docs/rules/performance.md` asks for, and where a trial shows
+nothing to gain it is to be left.
 
-**To be built for speed**, with the benchmark `docs/rules/performance.md`
-asks for and no change to a character of what is written:
+- **A formatted statement makes an object for its place in the format,
+  and one more for every group it enters.** They are the 40 bytes a
+  line of text and a line of numbers each allocate today. A statement's
+  places could be kept in the context and used again, as its record is.
+- **A context keeps the last format it read, and no other.** A loop
+  that writes by two formats in turn reads each again at every turn,
+  into a list of items of its own, with a copy of its text to know it
+  by. To be tried: a few formats kept, found by their text; or, since
+  nearly every format is a constant the translation knows, a format
+  read once for the statement that has it and handed to the runtime as
+  it is.
+- **An `OPEN`, a `CLOSE` and an `INQUIRE` make a string of each name
+  and each word they are given**, `STATUS='OLD'` among them. That is
+  nothing to a program that opens a file once, and something to one
+  that opens a file for every piece of its work; `OpenCloseTrials` is
+  where it would show. The words are few and known, and can be told
+  from their bytes.
+- **A number exactly half way takes its whole expansion**, 770 digits in
+  an array of its own: 0.125 under `F6.2`. The digits a number of
+  double precision has are known from its exponent, and are few for the
+  numbers that are half way, which are short in binary: the expansion
+  could be asked for no further than that, in bytes of the stack.
+- **What a failure makes is left as it is**: its message is a string,
+  and a statement that fails is not one to make fast.
 
-- **Digits straight into the record.** The platform can write a number's
-  digits into bytes the caller gives it. The runtime rounds there and
-  lays the field out in place, on the stack or in the record's own
-  buffer, and makes no string.
-- **The same for reading**: a field's bytes parsed where they lie, a
-  logical's too.
-- **The common cases first**: `F`, `E`, `D`, `G` and `I` with the widths
-  programs use, and list-directed output. The rarest case, a value that
-  looks exactly half way and needs its whole expansion, can stay as it
-  is.
-- **Every existing test of a field's characters is the check**, and the
-  comparison of whole files with the reference compiler's.
+Looked at and found to allocate nothing as a program runs: the buffers
+of a record, of an internal file and of a list's value, each taken once
+and used again; a real and a whole number read from a field; and text
+written and read.
 
 [*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped

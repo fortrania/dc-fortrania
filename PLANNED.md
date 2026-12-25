@@ -35,7 +35,7 @@ use.
 | [`optimization.md`](docs/planned/optimization.md) | What compilers do for speed, measured against the translation, and what of it is to be done: the two kinds of arithmetic and the rule between them, what chooses one, what was measured, and the plans by what they change |
 | [`planner.md`](docs/planned/planner.md) | What a context is to say of how the kernel works for it: threads and memory, which kernel, and the translator's part |
 | [`unexplained.md`](docs/planned/unexplained.md) | What was measured and not understood: what was seen, what was ruled out, the best guess, and what would settle it; empty since the kernel's entries went to its repository |
-| [`input-output.md`](docs/planned/input-output.md) | The input and output still to build, and numbers as text without a string for each |
+| [`input-output.md`](docs/planned/input-output.md) | The input and output still to build, what is left of what was decided, and what a statement still allocates |
 | [`files.md`](docs/planned/files.md) | What a `FortranIO` and its providers do not do yet |
 | [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, how wide its default integer is, what a translation reports, the translator's own speed and shape |
 | [`tooling.md`](docs/planned/tooling.md) | What the command does not do yet, translating as a step of the build, FORTRAN written beside C# and called from it, conformance |

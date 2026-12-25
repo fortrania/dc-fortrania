@@ -390,10 +390,46 @@ and with one otherwise.
   digits it is to have at least is a fault of the format. They read a
   whole number the same way, blanks passed over or zeros as `BN` and
   `BZ` say, and refuse a digit the base has not and a number with more
-  bits than the variable. The digits are laid out in bytes of the
-  stack and written from there, with no string made, which is how
-  every number is to be written: `docs/planned/input-output.md`,
-  *Numbers as text, without a string for each*.
+  bits than the variable.
+- **A number is laid out in bytes of the stack, and no string is made
+  of it.** A field is written from there into the record: a whole
+  number, a real under every descriptor and by a list, a logical value
+  and the bits of a number. A field wider than any program writes, more
+  than 512 places, takes its bytes from the heap.
+- **The digits of a real are those of its shortest form wherever they
+  say the same as its exact value rounded.** The shortest form is the
+  fewest digits that say the number apart from every other of its
+  precision, which the platform gives quickly; the exact expansion to
+  twenty digits past the last one kept, which is what decides a
+  rounding, costs several times as much. They say the same:
+  - where the shortest form has more digits than are kept, and what
+    follows the last kept is not a five and nothing more. No number
+    half way between two rounded ones can lie between the shortest
+    form and the exact value, since it would say the value apart in
+    fewer digits and be the shortest form itself;
+  - where it has no more digits than are kept and no more than fifteen
+    are: padded with zeros it is the nearest number of so many digits,
+    those lying further apart than the numbers of the precision;
+  - where it has seventeen digits and seventeen are kept, as a list
+    writes a number of double precision.
+
+  Anything else is rounded from the exact expansion as before: a five
+  and nothing more after the last digit kept, which may be half way or a
+  hair to either side; sixteen digits or more of a number whose shortest
+  form has fewer; and the smallest numbers, which have lost bits of
+  their precision, so that the reasoning does not hold for them.
+- **Measured**, `NumberTextTrials`, a line of four numbers against a
+  line of text as long, before and after: under `F12.4` 77 times a line
+  of text and then 17, under `E12.4` 85 and 17, under `G12.5` 163 and
+  30, by a list 49 and 20, and whole numbers under `I12` 6 and 4. A line
+  of numbers allocates what a line of text does, the statement's own 40
+  bytes, and nothing for its numbers.
+- **Held to the code it replaced**: 57 million fields of numbers and
+  descriptors drawn at random, among them numbers of any bits, exact
+  halves, numbers a hair from a power of ten and the smallest there
+  are, came out the same from both, to the character. That was run
+  once, on the machine this was written on; what stays in the tests is
+  every case of a field's characters the reference compiler wrote.
 - **`G` of no width, of Fortran 2008, is as wide as what is written**,
   whatever its type: a whole number as `I0`, a logical value as one
   letter, text as it is, and a real as `G` writes it with no blank
