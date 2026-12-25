@@ -700,6 +700,7 @@ internal sealed partial class UnitEmitter
     private static string Slot(DataType type, int number) => type switch
     {
         DataType.Integer => string.Create(CultureInfo.InvariantCulture, $"_i{number}"),
+        DataType.Integer8 => string.Create(CultureInfo.InvariantCulture, $"_l{number}"),
         DataType.Real => string.Create(CultureInfo.InvariantCulture, $"_r{number}"),
         DataType.Character => string.Create(CultureInfo.InvariantCulture, $"_c{number}"),
         DataType.Complex => string.Create(CultureInfo.InvariantCulture, $"_x{number}"),

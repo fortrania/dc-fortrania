@@ -89,6 +89,7 @@ internal sealed class ExpressionTyper
     private static string Describe(DataType type) => type switch
     {
         DataType.Integer => "an integer",
+        DataType.Integer8 => "an integer of 64 bits",
         DataType.Real => "a real",
         DataType.DoublePrecision => "a double precision value",
         DataType.Complex => "a complex value",
@@ -126,7 +127,7 @@ internal sealed class ExpressionTyper
 
                 foreach (var subscript in reference.Arguments)
                 {
-                    Expect(subscript, DataType.Integer, $"A subscript of {symbol.Name}", at);
+                    ExpectWhole(subscript, $"A subscript of {symbol.Name}", at);
                 }
 
                 return symbol.Type!.Type;
@@ -224,10 +225,13 @@ internal sealed class ExpressionTyper
             count = 2;
         }
 
+        // A place among the bits, or how many, is a whole number of
+        // either size whatever the number the bits are of.
+        var takesPlaces = intrinsic.Name is "ISHFT" or "ISHFTC" or "IBITS" or "BTEST" or "IBSET" or "IBCLR";
         for (var index = 1; index < count; index++)
         {
             var next = ResolveType(reference.Arguments[index], at);
-            if (next != first)
+            if (next != first && !(takesPlaces && next.IsInteger()))
             {
                 throw at.Error($"The arguments of {intrinsic.Name} differ in type: {Describe(first)} and {Describe(next)}.");
             }
@@ -380,6 +384,16 @@ internal sealed class ExpressionTyper
         };
 
         return IsDouble(complex.Real) || IsDouble(complex.Imaginary) ? DataType.DoubleComplex : DataType.Complex;
+    }
+
+    // A whole number of either size, where the language takes any.
+    private void ExpectWhole(Expression expression, string what, SourceLocation at)
+    {
+        var actual = ResolveType(expression, at);
+        if (!actual.IsInteger())
+        {
+            throw at.Error($"{what} is {Describe(actual)}, and {Describe(DataType.Integer)} is needed.");
+        }
     }
 
     private void Expect(Expression expression, DataType expected, string what, SourceLocation at)

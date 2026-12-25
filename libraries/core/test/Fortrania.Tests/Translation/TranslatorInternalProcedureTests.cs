@@ -131,9 +131,7 @@ public sealed class TranslatorInternalProcedureTests : IDisposable
     [InlineData(
         "subroutine h ( k )|integer k|call t|contains|subroutine t|print *, k|end subroutine t|end subroutine h",
         "T, a procedure inside H, names K of H")]
-    [InlineData(
-        "subroutine h|integer n|parameter ( n = 3 )|call t|contains|subroutine t|print *, n|end subroutine t|end subroutine h",
-        "T, a procedure inside H, names N of H")]
+
     [InlineData(
         "subroutine h|call t|contains|subroutine t|end subroutine t|subroutine t|end subroutine t|end subroutine h",
         "H has two procedures of the name T inside it.")]

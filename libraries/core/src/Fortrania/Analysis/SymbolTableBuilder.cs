@@ -625,6 +625,7 @@ internal static partial class SymbolTableBuilder
             DataType? sized = (type.Type, size) switch
             {
                 (DataType.Integer, 4) => DataType.Integer,
+                (DataType.Integer, 8) => DataType.Integer8,
                 (DataType.Logical, 4) => DataType.Logical,
                 (DataType.Real, 4) => DataType.Real,
                 (DataType.Real, 8) => DataType.DoublePrecision,

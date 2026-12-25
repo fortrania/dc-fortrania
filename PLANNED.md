@@ -37,6 +37,6 @@ use.
 | [`unexplained.md`](docs/planned/unexplained.md) | What was measured and not understood: what was seen, what was ruled out, the best guess, and what would settle it; empty since the kernel's entries went to its repository |
 | [`input-output.md`](docs/planned/input-output.md) | The input and output still to build, and numbers as text without a string for each |
 | [`files.md`](docs/planned/files.md) | What a `FortranIO` and its providers do not do yet |
-| [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, what a translation reports, the translator's own speed and shape |
+| [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, how wide its default integer is, what a translation reports, the translator's own speed and shape |
 | [`tooling.md`](docs/planned/tooling.md) | What the command does not do yet, translating as a step of the build, FORTRAN written beside C# and called from it, conformance |
 | [`product.md`](docs/planned/product.md) | What comes with publishing and after: variants of a library, messages in other languages, other back ends, a managed layer |

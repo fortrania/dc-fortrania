@@ -346,6 +346,21 @@ sealed unsafe partial class FortranIOContext
         }
     }
 
+    private void ListRead(long* value)
+    {
+        if (NextValue())
+        {
+            if (!_tokenIsQuoted && long.TryParse(_token.AsSpan(0, _tokenLength), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number))
+            {
+                *value = number;
+            }
+            else
+            {
+                BadListValue("an integer");
+            }
+        }
+    }
+
     private bool ListRead(double* value)
     {
         if (!NextValue())

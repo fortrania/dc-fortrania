@@ -306,6 +306,36 @@ sealed unsafe partial class FortranIOContext
         }
     }
 
+    /// <summary>Writes an integer of 64 bits as the next item.</summary>
+    /// <param name="value">The number.</param>
+    public void Write(long value)
+    {
+        if (_isList)
+        {
+            // As wide as the reference compiler writes one: its nineteen
+            // digits and a sign.
+            ListWrite(NumberEditing.Integer(value, 20, -1));
+        }
+        else if (NextData() is { } item)
+        {
+            switch (item.Kind)
+            {
+                case FormatKind.Integer:
+                    Put(NumberEditing.Integer(value, item.Width, item.Digits, _showsPlus));
+                    break;
+                case FormatKind.General:
+                    Put(NumberEditing.Integer(value, item.Width, -1, _showsPlus));
+                    break;
+                case FormatKind.Text:
+                    PutText(item, new ReadOnlySpan<byte>(&value, sizeof(long)));
+                    break;
+                default:
+                    Mismatch(item, "an integer");
+                    break;
+            }
+        }
+    }
+
     /// <summary>Writes a real number as the next item.</summary>
     /// <param name="value">The number.</param>
     public void Write(float value)
@@ -384,6 +414,17 @@ sealed unsafe partial class FortranIOContext
     /// <param name="values">The first element.</param>
     /// <param name="count">The number of elements.</param>
     public void Write(int* values, int count)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            Write(values[index]);
+        }
+    }
+
+    /// <summary>Writes the elements of an array of integers of 64 bits as the next items.</summary>
+    /// <param name="values">The first element.</param>
+    /// <param name="count">The number of elements.</param>
+    public void Write(long* values, int count)
     {
         for (var index = 0; index < count; index++)
         {
@@ -480,6 +521,31 @@ sealed unsafe partial class FortranIOContext
         }
     }
 
+    /// <summary>Reads an integer of 64 bits as the next item.</summary>
+    /// <param name="value">Where it goes.</param>
+    public void Read(long* value)
+    {
+        if (_isList)
+        {
+            ListRead(value);
+        }
+        else if (NextData() is { } item)
+        {
+            if (item.Kind is not (FormatKind.Integer or FormatKind.General))
+            {
+                Mismatch(item, "an integer");
+            }
+            else if (NumberEditing.TryInteger8(Field(item.Width), _blanksAreZeros, out var number))
+            {
+                *value = number;
+            }
+            else
+            {
+                _status = Fail(BadValue, "A field read as an integer does not hold one.");
+            }
+        }
+    }
+
     /// <summary>Reads a real number as the next item.</summary>
     /// <param name="value">Where it goes.</param>
     public void Read(float* value)
@@ -543,6 +609,17 @@ sealed unsafe partial class FortranIOContext
     /// <param name="values">The first element.</param>
     /// <param name="count">The number of elements.</param>
     public void Read(int* values, int count)
+    {
+        for (var index = 0; index < count; index++)
+        {
+            Read(values + index);
+        }
+    }
+
+    /// <summary>Reads the elements of an array of integers of 64 bits as the next items.</summary>
+    /// <param name="values">The first element.</param>
+    /// <param name="count">The number of elements.</param>
+    public void Read(long* values, int count)
     {
         for (var index = 0; index < count; index++)
         {

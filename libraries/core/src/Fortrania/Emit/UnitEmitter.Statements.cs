@@ -367,11 +367,16 @@ internal sealed partial class UnitEmitter
         var type = variableType.ToCSharpStorageType();
         var number = (++_loops).ToString(CultureInfo.InvariantCulture);
 
-        var step = loop.Step is null
+        long? step = loop.Step is null
             ? 1
-            : (_evaluator.TryEvaluate(loop.Step, _line) as Constant.Integer)?.Value;
+            : _evaluator.TryEvaluate(loop.Step, _line) switch
+            {
+                Constant.Integer narrow => narrow.Value,
+                Constant.Integer8 wide => wide.Value,
+                _ => null,
+            };
 
-        if (variableType == DataType.Integer && step is { } known && known != 0)
+        if (variableType.IsInteger() && step is { } known && known != 0)
         {
             var limit = last;
             if (_evaluator.TryEvaluate(loop.Last, _line) is null)
@@ -381,7 +386,7 @@ internal sealed partial class UnitEmitter
             }
 
             var comparison = known > 0 ? TreeExpression.Operation.LessOrEqual : TreeExpression.Operation.GreaterOrEqual;
-            var advance = new TreeStatement.Advance(variable, new TreeExpression.Integer(Math.Abs((long)known)), IsSubtracted: known < 0);
+            var advance = new TreeStatement.Advance(variable, new TreeExpression.Integer(Math.Abs(known)), IsSubtracted: known < 0);
             return body => new TreeStatement.For(
                 new TreeStatement.Assign(variable, first),
                 new TreeExpression.Binary(comparison, variable, limit),
@@ -398,11 +403,15 @@ internal sealed partial class UnitEmitter
         _body.Add(new TreeStatement.Assign(variable, first));
 
         var span = new TreeExpression.Grouped(Add(Plus(lastName), Minus(variable), Plus(stepName)));
+
+        // The turns are counted in a whole number as wide as the
+        // variable, which a loop over whole numbers of 64 bits may need.
+        var counted = variableType == DataType.Integer8 ? "long" : "int";
         var count = new TreeExpression.Converted(
-            "int",
+            counted,
             new TreeExpression.Grouped(new TreeExpression.Binary(TreeExpression.Operation.Divide, span, stepName)));
         return body => new TreeStatement.For(
-            new TreeStatement.Declare("int", countName.Name, count),
+            new TreeStatement.Declare(counted, countName.Name, count),
             new TreeExpression.Binary(TreeExpression.Operation.Greater, countName, Zero),
             [new TreeStatement.Decrement(countName), new TreeStatement.Advance(variable, stepName)],
             body);

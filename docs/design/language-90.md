@@ -388,9 +388,44 @@ the unit as it was parsed, and nothing after that knows of kinds. They are
 of the language and not of the form, and are taken in fixed form as well.
 
 - **A kind is the bytes of one number**, as the reference compiler has
-  it: four and eight for a real and for each part of a complex value,
-  four for a whole number and a logical. A kind there is no type for,
-  `REAL(16)` or `INTEGER(8)`, is refused.
+  it: four and eight for a real, for each part of a complex value and
+  for a whole number, four for a logical. A kind there is no type for,
+  `REAL(16)` or `INTEGER(2)`, is refused.
+- **A whole number of 64 bits is the one type FORTRAN 77 has no name
+  for**, so it stays a type of its own after the kinds are written:
+  `INTEGER(8)`, `INTEGER*8`, and a number written `5_8`. `INT` to that
+  kind is written `INT8`, a name the compilers have for it.
+  - With one of 32 bits it gives one of 64, and with a real the real.
+    A number written with no kind is of 32 bits whatever it is stored
+    to, so `2147483647 + 1` goes past 32 bits before it is stored, as
+    the language has it.
+  - Stored to one of 32 bits it is cut to that, which the translation
+    writes as a conversion: C# makes none of itself, so one missed is
+    refused when the translation is compiled, and never a wrong number.
+  - It may be the variable of a `DO`, a subscript, a power, kept, in a
+    `COMMON` block or given by `DATA`; the functions of whole numbers
+    take it, `MOD`, `ABS`, `MAX`, `SIGN`, `DIM` and those over bits,
+    whose place among the bits is a whole number of either size; and a
+    product of matrices of it is the kernel's, which takes any number.
+  - It is read and written by a format, by a list, in a field as wide
+    as the reference compiler's, and unformatted in its eight bytes.
+  - `SYSTEM_CLOCK` given variables of 64 bits counts nanoseconds; all
+    of its variables are of one size.
+- **A whole number of one size is not given where a procedure takes the
+  other.** A number of another type passes where a procedure takes a
+  number, since programs written to be compiled apart lean on that, but
+  none leans on this: the procedure would read or store past what it
+  was given, and which half of the wider it met would differ with the
+  order of a machine's bytes, so that the call seems to work on one
+  machine and fails on another. It is refused when translating, as the
+  reference compiler refuses it where it sees both. A project's summary
+  has the size of every argument, so the same holds for a procedure of
+  another project.
+- **Not taken yet of whole numbers of 64 bits**, and refused: one as
+  the start or the end of a substring, as a unit number or a label's
+  value, given to a procedure of the language that takes a default
+  one, `RANDOM_SEED` among them; a logical of 64 bits; and the sizes
+  of 8 and 16 bits.
 - **What gives a kind**: a number; a named constant of the unit that
   was given one, by arithmetic too; `KIND` of a number as it is written
   or of a name declared before; `SELECTED_REAL_KIND`, which is four up
@@ -673,7 +708,7 @@ program runs.
 ## A procedure inside another that uses nothing of it is written as a procedure beside it
 
 A unit may hold procedures of its own after `CONTAINS`, which only it can
-call. One that names no variable and no constant of the unit needs nothing
+call. One that names no variable of the unit needs nothing
 from it as the program runs, so it is taken out before the unit is looked
 into, and from there on is a program unit like any other, in the class the
 unit is in.
@@ -692,7 +727,13 @@ unit is in.
 - **A name may so come in more than once**, by the procedure's own `USE`
   and by the unit's: the procedure's own stands, as a name it declares
   does.
-- **One that names a variable, a constant or a statement function of the
+- **The named constants of the unit it names are declared in it
+  again**, with those they are given by, before its own declarations: a
+  constant is the same wherever it is declared, and a kind the unit
+  names once, `INTEGER, PARAMETER :: I8 = SELECTED_INT_KIND(18)`, is
+  what its procedures declare their own variables by. A name the
+  procedure declares itself stays its own.
+- **One that names a variable or a statement function of the
   unit is refused**, by the name it uses: that is a variable two
   procedures share while both run, which nothing here has yet. So is a
   name it does not declare that the unit has, which the language makes

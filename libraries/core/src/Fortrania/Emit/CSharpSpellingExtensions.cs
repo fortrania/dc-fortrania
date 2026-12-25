@@ -38,6 +38,7 @@ internal static class CSharpSpellingExtensions
     public static string ToCSharpStorageType(this DataType type) => type switch
     {
         DataType.Integer or DataType.Logical => "int",
+        DataType.Integer8 => "long",
         DataType.Real => "float",
         DataType.DoublePrecision => "double",
         DataType.Complex => "FortranComplex",
@@ -49,7 +50,7 @@ internal static class CSharpSpellingExtensions
     /// <summary>Gives the number of bytes a value of <paramref name="type"/> is stored in.</summary>
     public static int GetStorageSize(this DataType type) => type switch
     {
-        DataType.DoublePrecision or DataType.Complex => 8,
+        DataType.DoublePrecision or DataType.Complex or DataType.Integer8 => 8,
         DataType.DoubleComplex => 16,
         _ => 4,
     };
@@ -66,6 +67,7 @@ internal static class CSharpSpellingExtensions
     public static string ToCSharpLiteral(this Constant constant) => constant switch
     {
         Constant.Integer integer => integer.Value.ToString(CultureInfo.InvariantCulture),
+        Constant.Integer8 integer => integer.Value.ToString(CultureInfo.InvariantCulture) + "L",
         Constant.Real real => real.Value.ToString("R", CultureInfo.InvariantCulture) + "F",
         Constant.DoublePrecision number => Double(number.Value),
         Constant.Complex complex =>

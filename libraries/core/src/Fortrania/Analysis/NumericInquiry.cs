@@ -20,6 +20,7 @@ internal static class NumericInquiry
     public static Constant? Evaluate(string name, DataType type) => (name, type) switch
     {
         ("HUGE", DataType.Integer) => new Constant.Integer(int.MaxValue),
+        ("HUGE", DataType.Integer8) => new Constant.Integer8(long.MaxValue),
         ("HUGE", DataType.Real) => new Constant.Real(float.MaxValue),
         ("HUGE", DataType.DoublePrecision) => new Constant.DoublePrecision(double.MaxValue),
 
@@ -32,10 +33,11 @@ internal static class NumericInquiry
         ("EPSILON", DataType.Real) => new Constant.Real(MathF.ScaleB(1.0f, -23)),
         ("EPSILON", DataType.DoublePrecision) => new Constant.DoublePrecision(Math.ScaleB(1.0, -52)),
 
-        ("RADIX", DataType.Integer or DataType.Real or DataType.DoublePrecision) => new Constant.Integer(2),
+        ("RADIX", DataType.Integer or DataType.Integer8 or DataType.Real or DataType.DoublePrecision) => new Constant.Integer(2),
 
         // The sign of an integer is not one of its digits.
         ("DIGITS", DataType.Integer) => new Constant.Integer(31),
+        ("DIGITS", DataType.Integer8) => new Constant.Integer(63),
         ("DIGITS", DataType.Real) => new Constant.Integer(24),
         ("DIGITS", DataType.DoublePrecision) => new Constant.Integer(53),
 

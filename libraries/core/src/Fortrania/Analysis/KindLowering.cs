@@ -59,9 +59,10 @@ internal sealed class KindLowering
         (DataType.Complex, 4) => DataType.Complex,
         (DataType.Complex, 8) => DataType.DoubleComplex,
         (DataType.Integer, 4) => DataType.Integer,
+        (DataType.Integer, 8) => DataType.Integer8,
         (DataType.Logical, 4) => DataType.Logical,
         _ => throw at.Error(
-            $"{written.ToString().ToUpperInvariant()} of kind {kind} is not supported: REAL and COMPLEX of kinds 4 and 8 are, and INTEGER and LOGICAL of kind 4."),
+            $"{written.ToString().ToUpperInvariant()} of kind {kind} is not supported: REAL, COMPLEX and INTEGER of kinds 4 and 8 are, and LOGICAL of kind 4."),
     };
 
     private List<Construct> Lower(IReadOnlyList<Construct> body) => SyntaxRewriter.Rewrite(body, Lower);
@@ -80,6 +81,19 @@ internal sealed class KindLowering
         {
             Statement.TypeDeclaration declaration => declaration with { Type = Lower(declaration.Type, at) },
             Statement.Function { ReturnType: { } type } function => function with { ReturnType = Lower(type, at) },
+
+            // The values of a DATA statement are no expressions of the
+            // statement, and are gone through here.
+            Statement.Data data => data with
+            {
+                Groups =
+                [
+                    .. data.Groups.Select(group => group with
+                    {
+                        Values = [.. group.Values.Select(value => value with { Value = SyntaxRewriter.Rewrite(value.Value, part => TryLower(part, at)) })],
+                    }),
+                ],
+            },
             _ => statement,
         };
         lowered = SyntaxRewriter.Rewrite(lowered, expression => SyntaxRewriter.Rewrite(expression, part => TryLower(part, at)));
@@ -130,7 +144,7 @@ internal sealed class KindLowering
     {
         foreach (var constant in constants)
         {
-            if (_types.GetValueOrDefault(constant.Name, DataType.Integer) == DataType.Integer && TryEvaluate(constant.Value, at) is { } value)
+            if (_types.GetValueOrDefault(constant.Name, DataType.Integer).IsInteger() && TryEvaluate(constant.Value, at) is { } value)
             {
                 _numbers[constant.Name] = value;
             }
@@ -156,10 +170,15 @@ internal sealed class KindLowering
                 }
 
                 // A real of kind eight is written with the exponent of
-                // double precision, which is how the rest knows one.
-                return GetType(literal.Type, number, at) == DataType.DoublePrecision
-                    ? new Expression.Literal(DataType.DoublePrecision, literal.Text.Contains('E', StringComparison.Ordinal) ? literal.Text.Replace('E', 'D') : literal.Text + "D0")
-                    : new Expression.Literal(literal.Type, literal.Text);
+                // double precision, which is how the rest knows one; a
+                // whole number of kind eight has its type to say so.
+                return GetType(literal.Type, number, at) switch
+                {
+                    DataType.DoublePrecision =>
+                        new Expression.Literal(DataType.DoublePrecision, literal.Text.Contains('E', StringComparison.Ordinal) ? literal.Text.Replace('E', 'D') : literal.Text + "D0"),
+                    DataType.Integer8 => new Expression.Literal(DataType.Integer8, literal.Text),
+                    _ => new Expression.Literal(literal.Type, literal.Text),
+                };
 
             case Expression.Reference { Identifier: "KIND" or "SELECTED_REAL_KIND" or "SELECTED_INT_KIND" } inquiry when !_types.ContainsKey(inquiry.Identifier):
                 _hasLowered = true;
@@ -180,6 +199,7 @@ internal sealed class KindLowering
                 {
                     DataType.DoublePrecision => "DBLE",
                     DataType.DoubleComplex => "DCMPLX",
+                    DataType.Integer8 => "INT8",
                     _ => conversion.Identifier,
                 };
                 return new Expression.Reference(name, [.. arguments.Select(argument => SyntaxRewriter.Rewrite(argument, inner => TryLower(inner, at)))]);
@@ -251,7 +271,8 @@ internal sealed class KindLowering
                 {
                     null => null,
                     <= 9 => 4,
-                    var digits => throw at.Error($"SELECTED_INT_KIND asks for {digits} digits, and the whole number here has 9."),
+                    <= 18 => 8,
+                    var digits => throw at.Error($"SELECTED_INT_KIND asks for {digits} digits, and no whole number here has more than 18."),
                 };
             default:
                 return null;
@@ -263,12 +284,12 @@ internal sealed class KindLowering
     private long? GetKind(Expression value, SourceLocation at) => value switch
     {
         Expression.Literal { Kind: { } kind } => long.TryParse(kind, CultureInfo.InvariantCulture, out var digits) ? digits : _numbers.GetValueOrDefault(kind, 0) is > 0 and var named ? named : null,
-        Expression.Literal { Type: DataType.DoublePrecision } => 8,
+        Expression.Literal { Type: DataType.DoublePrecision or DataType.Integer8 } => 8,
         Expression.Literal { Type: DataType.Real or DataType.Integer or DataType.Logical } => 4,
         Expression.ComplexLiteral complex => Math.Max(GetKind(complex.Real, at) ?? 4, GetKind(complex.Imaginary, at) ?? 4),
         Expression.Unary unary => GetKind(unary.Operand, at),
         Expression.Parenthesized parenthesized => GetKind(parenthesized.Inner, at),
-        Expression.Name name when _types.TryGetValue(name.Identifier, out var type) => type is DataType.DoublePrecision or DataType.DoubleComplex ? 8 : 4,
+        Expression.Name name when _types.TryGetValue(name.Identifier, out var type) => type is DataType.DoublePrecision or DataType.DoubleComplex or DataType.Integer8 ? 8 : 4,
         _ => throw at.Error("KIND is taken of a number as it is written or of a name declared before; of any other value it is not handled yet."),
     };
 }

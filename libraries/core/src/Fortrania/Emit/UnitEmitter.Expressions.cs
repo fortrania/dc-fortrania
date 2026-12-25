@@ -570,6 +570,15 @@ internal sealed partial class UnitEmitter
                 common);
         }
 
+        // Two whole numbers of which one is of 64 bits give one of 64,
+        // by the runtime's power of that size.
+        if (value.Type.IsInteger() && exponent.Type.IsInteger() && Wider(value.Type, exponent.Type) == DataType.Integer8)
+        {
+            return new Code(
+                new TreeExpression.Call(Runtime("Pow"), [Converted(value, DataType.Integer8).Node, Converted(exponent, DataType.Integer8).Node]),
+                DataType.Integer8);
+        }
+
         if (exponent.Type != DataType.Integer)
         {
             var type = Wider(value.Type, exponent.Type);

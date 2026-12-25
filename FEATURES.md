@@ -82,7 +82,7 @@ standards are listed by their largest features only.
 |---|---|---|---|---|
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
-| Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
+| Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
 | Fortran 90 | 47 | 4 | 31 | 82 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
@@ -207,7 +207,8 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Sizes after a type, as `REAL*8`, `INTEGER*4`, `COMPLEX*16` and `LOGICAL*4` | done | `real-star-8` |  |
-| Integers of other sizes, `INTEGER*8`, `INTEGER*2` and `INTEGER*1` | not yet | `integer-star-8` | An integer is 32 bits. |
+| Integers of 64 bits, `INTEGER*8` | done | `integer-star-8` |  |
+| Integers of other sizes, `INTEGER*2` and `INTEGER*1` | not yet | `integer-star-2` | An integer is of 32 bits or of 64. |
 | `DOUBLE COMPLEX`, and its functions `DCMPLX`, `DCONJG`, `DIMAG` | done | `double-complex` |  |
 
 ### Extensions to FORTRAN 77 in wide use: Procedures

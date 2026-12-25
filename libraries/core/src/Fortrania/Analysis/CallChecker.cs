@@ -18,7 +18,12 @@ internal static class CallChecker
     /// passed by address, and such calls pass: a single value where an array
     /// is expected or the reverse, a number or a logical value where a
     /// number of another type is expected, and a function called as a
-    /// subroutine for what it does besides returning a value.
+    /// subroutine for what it does besides returning a value. A whole
+    /// number of 32 bits where one of 64 is expected, or the reverse, does
+    /// not pass: no program of FORTRAN 77 leans on it, the procedure reads
+    /// or stores past what it was given, and which half of the wider it
+    /// meets differs with the order of a machine's bytes, so that such a
+    /// call seems to work on one machine and fails on another.
     /// </remarks>
     /// <param name="unit">The summary of the calling program unit.</param>
     /// <param name="find">Gives the procedure a name is called by, or <see langword="null"/> when the program does not define it.</param>
@@ -26,7 +31,8 @@ internal static class CallChecker
     /// <exception cref="FortranAnalysisException">
     /// A call gives a number of arguments the procedure does not take, a
     /// procedure where a value is expected or the reverse, a character value
-    /// where another type is expected or the reverse; or it references as a
+    /// where another type is expected or the reverse, a whole number of one
+    /// size where the other is expected; or it references as a
     /// function a subroutine, or a function of another type.
     /// </exception>
     public static IReadOnlyList<string> Check(UnitSummary unit, Func<string, ProcedureInterface?> find)
@@ -99,6 +105,13 @@ internal static class CallChecker
             if (!passesProcedure && !actual.IsHollerith && (actual.Type == DataType.Character) != (dummy.Type == DataType.Character))
             {
                 throw at.Error($"Argument {index + 1} of {call.Name} is of type {actual.Type}, and {dummy.Name} there is of type {dummy.Type}.");
+            }
+
+            if (!passesProcedure && !actual.IsHollerith && (actual.Type, dummy.Type) is (DataType.Integer, DataType.Integer8) or (DataType.Integer8, DataType.Integer))
+            {
+                var (given, taken) = actual.Type == DataType.Integer8 ? (64, 32) : (32, 64);
+                throw at.Error(
+                    $"Argument {index + 1} of {call.Name} is a whole number of {given} bits, and {dummy.Name} there is one of {taken}: the procedure would read or store past it.");
             }
         }
     }

@@ -10,11 +10,12 @@ namespace Fortrania.Analysis;
 /// </summary>
 /// <remarks>
 /// A procedure inside another sees what that one has. Of that it keeps
-/// what the unit brings in by <c>USE</c> and how the unit types a name
-/// that is not declared, which are written into it. A variable or a
-/// constant of the unit it does not keep: a procedure that names one is
-/// refused, since such a variable is one that two procedures share while
-/// both run, which nothing here has yet.
+/// what the unit brings in by <c>USE</c>, how the unit types a name
+/// that is not declared, and the named constants of the unit it names,
+/// which are written into it: a constant is the same wherever it is
+/// declared. A variable of the unit it does not keep: a procedure that
+/// names one is refused, since such a variable is one that two
+/// procedures share while both run, which nothing here has yet.
 /// </remarks>
 internal static class InternalProcedureLifting
 {
@@ -73,6 +74,8 @@ internal static class InternalProcedureLifting
             .ToList();
         var typing = unit.Body.Where(construct => construct is Construct.Simple { Statement.Statement: Statement.ImplicitNone or Statement.Implicit }).ToList();
 
+        var constants = GetConstants(unit);
+
         var lifted = new List<(string Name, ProgramUnit Unit, HashSet<string> Own, ProcedureInterface Interface, LengthSpecification? Length)>();
         foreach (var (inner, name) in held)
         {
@@ -82,7 +85,20 @@ internal static class InternalProcedureLifting
             // A name the procedure declares itself is its own, whatever
             // stands beside it under that name.
             var seen = renamed.Where(pair => pair.Key == name || !own.Contains(pair.Key)).ToDictionary(StringComparer.Ordinal);
-            var whole = inner with { Body = [.. uses, .. hasTyping ? [] : typing, .. inner.Body], Contained = [] };
+
+            // The constants of the unit the procedure names, and those
+            // they are given by, stand before its own declarations, which
+            // may be of a kind one of them says.
+            var first = inner.Body
+                .TakeWhile(construct => construct is Construct.Simple { Statement.Statement: Statement.Use or Statement.ImplicitNone or Statement.Implicit })
+                .Count();
+            var kept = KeepConstants(constants, inner, own);
+            own.UnionWith(kept.Select(constant => constant.Name));
+            var whole = inner with
+            {
+                Body = [.. uses, .. hasTyping ? [] : typing, .. inner.Body.Take(first), .. kept.SelectMany(constant => constant.Declared), .. inner.Body.Skip(first)],
+                Contained = [],
+            };
 
             // How it is called is found under its own name: a function
             // that is given no type has the one its first letter says,
@@ -130,6 +146,103 @@ internal static class InternalProcedureLifting
         }
 
         return units;
+    }
+
+    // The named constants a unit declares itself, in their order, each
+    // with the statements that make it one by themselves: its type with
+    // its value, or its type where it has one and its PARAMETER.
+    private static List<(string Name, IReadOnlyList<Construct> Declared)> GetConstants(ProgramUnit unit)
+    {
+        var constants = new List<(string Name, IReadOnlyList<Construct> Declared)>();
+        var typed = new Dictionary<string, Construct>(StringComparer.Ordinal);
+        foreach (var construct in unit.Body)
+        {
+            if (construct is not Construct.Simple { Statement: var parsed })
+            {
+                continue;
+            }
+
+            var plain = parsed.Source with { Label = null, LeadingComments = [], InteriorComments = [] };
+            Construct ToSimple(Statement statement) => new Construct.Simple(new ParsedStatement(statement, plain));
+            switch (parsed.Statement)
+            {
+                case Statement.TypeDeclaration { Constants.Count: > 0 } declaration:
+                    constants.AddRange(declaration.Entities.Zip(declaration.Constants).Select(pair =>
+                        (pair.First.Name, (IReadOnlyList<Construct>)[ToSimple(declaration with { Entities = [pair.First], Constants = [pair.Second] })])));
+                    break;
+                case Statement.TypeDeclaration { Initials.Count: 0, IsExternal: false, IsAllocatable: false } declaration:
+                    foreach (var entity in declaration.Entities)
+                    {
+                        typed[entity.Name] = ToSimple(declaration with { Entities = [entity] });
+                    }
+
+                    break;
+                case Statement.Parameter parameter:
+                    constants.AddRange(parameter.Constants.Select(constant =>
+                        (constant.Name, (IReadOnlyList<Construct>)[.. typed.TryGetValue(constant.Name, out var type) ? [type] : Array.Empty<Construct>(), ToSimple(new Statement.Parameter([constant]))])));
+                    break;
+            }
+        }
+
+        return constants;
+    }
+
+    // Those of a unit's constants a procedure inside it names without
+    // declaring the name itself, and those such a constant is given by,
+    // in the unit's order.
+    private static List<(string Name, IReadOnlyList<Construct> Declared)> KeepConstants(
+        List<(string Name, IReadOnlyList<Construct> Declared)> constants,
+        ProgramUnit inner,
+        HashSet<string> own)
+    {
+        var wanted = GetNames([.. inner.Header is { } header ? [new Construct.Simple(header)] : Array.Empty<Construct>(), .. inner.Body]);
+        wanted.ExceptWith(own);
+        var kept = new HashSet<string>(StringComparer.Ordinal);
+
+        // A constant is given by those before it, so one pass from the
+        // last to the first finds every one that is needed.
+        for (var index = constants.Count - 1; index >= 0; index--)
+        {
+            var (name, declared) = constants[index];
+            if (wanted.Contains(name) && !own.Contains(name) && kept.Add(name))
+            {
+                wanted.UnionWith(GetNames(declared));
+            }
+        }
+
+        return [.. constants.Where(constant => kept.Contains(constant.Name))];
+    }
+
+    // Every name statements have in them: in their expressions, in the
+    // kinds of their types, and as the kind of a number.
+    private static HashSet<string> GetNames(IReadOnlyList<Construct> body)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        Expression? Note(Expression part)
+        {
+            if (part is Expression.Literal { Kind: { } kind })
+            {
+                names.Add(kind);
+            }
+
+            return null;
+        }
+
+        SyntaxRewriter.Rewrite(body, parsed =>
+        {
+            names.UnionWith(NameWalker.NamesIn(parsed.Statement));
+            var type = parsed.Statement switch
+            {
+                Statement.TypeDeclaration declaration => declaration.Type,
+                Statement.Function function => function.ReturnType,
+                _ => null,
+            };
+            names.UnionWith(NameWalker.NamesIn(type?.Kind));
+            names.UnionWith(NameWalker.NamesIn(type?.Length?.Value));
+            SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, Note));
+            return parsed;
+        });
+        return names;
     }
 
     private static string? GetName(ProgramUnit unit) => unit.Header?.Statement switch

@@ -16,18 +16,21 @@ internal static class Intrinsics
     private const int Any = int.MaxValue;
 
     private static readonly DataType[] I = [DataType.Integer];
+
+    // A whole number of either size, which the generic names take.
+    private static readonly DataType[] II = [DataType.Integer, DataType.Integer8];
     private static readonly DataType[] R = [DataType.Real];
     private static readonly DataType[] D = [DataType.DoublePrecision];
     private static readonly DataType[] C = [DataType.Complex];
     private static readonly DataType[] Text = [DataType.Character];
     private static readonly DataType[] RD = [DataType.Real, DataType.DoublePrecision];
-    private static readonly DataType[] IRD = [DataType.Integer, DataType.Real, DataType.DoublePrecision];
+    private static readonly DataType[] IRD = [DataType.Integer, DataType.Integer8, DataType.Real, DataType.DoublePrecision];
     private static readonly DataType[] RDC = [DataType.Real, DataType.DoublePrecision, DataType.Complex, DataType.DoubleComplex];
     private static readonly DataType[] IRDC = [DataType.Integer, DataType.Real, DataType.DoublePrecision, DataType.Complex];
     private static readonly DataType[] Z = [DataType.DoubleComplex];
     private static readonly DataType[] CZ = [DataType.Complex, DataType.DoubleComplex];
     private static readonly DataType[] Numeric =
-        [DataType.Integer, DataType.Real, DataType.DoublePrecision, DataType.Complex, DataType.DoubleComplex];
+        [DataType.Integer, DataType.Integer8, DataType.Real, DataType.DoublePrecision, DataType.Complex, DataType.DoubleComplex];
 
     // The names FORTRAN 77 does not have. A program of that language may
     // have a procedure of its own under one of them, and need not say so.
@@ -35,7 +38,7 @@ internal static class Intrinsics
     {
         "DREAL", "DCMPLX", "CDABS", "ZABS", "DIMAG", "DCONJG", "ZSQRT", "CDSQRT", "ZEXP", "CDEXP", "ZLOG", "CDLOG",
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
-        "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR",
+        "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR", "INT8",
         "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
         "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "MATMUL", "TRANSPOSE", "RESHAPE", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
@@ -55,6 +58,10 @@ internal static class Intrinsics
         // REAL of a complex value of double precision is of double
         // precision, which ResolveType knows.
         new("INT", 1, 1, Numeric, DataType.Integer),
+
+        // INT to the kind of 64 bits is written as this, a name the
+        // compilers have for it.
+        new("INT8", 1, 1, Numeric, DataType.Integer8),
 
         // One value from all of a section. They are listed as they
         // stand once statements over arrays are written as loops: the
@@ -201,16 +208,16 @@ internal static class Intrinsics
         new("DTANH", 1, 1, D, null),
 
         // Bits, from MIL-STD-1753.
-        new("IOR", 2, 2, I, null),
-        new("IAND", 2, 2, I, null),
-        new("IEOR", 2, 2, I, null),
-        new("NOT", 1, 1, I, null),
-        new("ISHFT", 2, 2, I, null),
-        new("ISHFTC", 2, 3, I, null),
-        new("IBITS", 3, 3, I, null),
-        new("BTEST", 2, 2, I, DataType.Logical),
-        new("IBSET", 2, 2, I, null),
-        new("IBCLR", 2, 2, I, null),
+        new("IOR", 2, 2, II, null),
+        new("IAND", 2, 2, II, null),
+        new("IEOR", 2, 2, II, null),
+        new("NOT", 1, 1, II, null),
+        new("ISHFT", 2, 2, II, null),
+        new("ISHFTC", 2, 3, II, null),
+        new("IBITS", 3, 3, II, null),
+        new("BTEST", 2, 2, II, DataType.Logical),
+        new("IBSET", 2, 2, II, null),
+        new("IBCLR", 2, 2, II, null),
 
         // Of Fortran 90. Those that ask about a type are NumericInquiry's.
         new("LEN_TRIM", 1, 1, Text, DataType.Integer),

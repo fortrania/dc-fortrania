@@ -31,7 +31,7 @@ internal sealed record ProjectSummary(
     IReadOnlyList<SourceSummary> Sources)
 {
     /// <summary>The version of the form written now.</summary>
-    public const int CurrentFormat = 3;
+    public const int CurrentFormat = 4;
 
     /// <summary>What the name of a summary's file ends in, after the name of its project.</summary>
     public const string FileSuffix = ".fortrania-summary.json";

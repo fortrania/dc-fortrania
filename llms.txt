@@ -56,6 +56,7 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 
 - [AGENTS.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/AGENTS.md): The layout, and which rule to read before which kind of change
 - [docs/rules/AGENTS.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/AGENTS.md): The rules that are this repository's own, and when each applies
+- [docs/rules/number-types.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/number-types.md): Rule for adding a method that takes a number, a function of the language or a type of number: whatever takes a whole number of 32 bits and a real takes one of 64 bits too.
 - [docs/rules/performance.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/performance.md): Rules for code that runs while a translated program computes or reads a file
 - [docs/rules/portability.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/rules/portability.md): Rules for binary data, hardware intrinsics and what differs by system
 - [libraries/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/libraries/README.md): The components that are published

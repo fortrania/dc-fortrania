@@ -73,6 +73,47 @@ static unsafe partial class Fortran
         }
     }
 
+    /// <summary><c>CALL SYSTEM_CLOCK ( COUNT )</c>, for a variable of 64 bits: a count of nanoseconds.</summary>
+    /// <param name="context">The context whose clock is read.</param>
+    /// <param name="count">Is set to the count; nothing where it is left out.</param>
+    public static void SystemClock(FortranContext context, long* count) => SystemClock(context, count, null, null);
+
+    /// <summary><c>CALL SYSTEM_CLOCK ( COUNT, COUNT_RATE )</c>, for variables of 64 bits.</summary>
+    /// <param name="context">The context whose clock is read.</param>
+    /// <param name="count">Is set to the count; nothing where it is left out.</param>
+    /// <param name="countRate">Is set to how many counts make a second, a thousand million; nothing where it is left out.</param>
+    public static void SystemClock(FortranContext context, long* count, long* countRate) => SystemClock(context, count, countRate, null);
+
+    /// <summary><c>CALL SYSTEM_CLOCK ( COUNT, COUNT_RATE, COUNT_MAX )</c>, for variables of 64 bits.</summary>
+    /// <param name="context">The context whose clock is read.</param>
+    /// <param name="count">Is set to the count; nothing where it is left out.</param>
+    /// <param name="countRate">Is set to how many counts make a second, a thousand million; nothing where it is left out.</param>
+    /// <param name="countMax">Is set to the largest count, the largest integer of 64 bits; nothing where it is left out.</param>
+    public static void SystemClock(FortranContext context, long* count, long* countRate, long* countMax)
+    {
+        // Nanoseconds of the same counter, on every system: a program
+        // that asks with whole numbers of 64 bits asks for a finer count
+        // than a thousandth of a second, and the counter is read as
+        // finely as the system gives it.
+        const long Rate = 1_000_000_000;
+        if (count is not null)
+        {
+            var provider = context.Clock.TimeProvider;
+            var nanoseconds = (Int128)provider.GetTimestamp() * Rate / provider.TimestampFrequency;
+            *count = (long)(nanoseconds % ((Int128)long.MaxValue + 1));
+        }
+
+        if (countRate is not null)
+        {
+            *countRate = Rate;
+        }
+
+        if (countMax is not null)
+        {
+            *countMax = long.MaxValue;
+        }
+    }
+
     /// <summary><c>CALL DATE_AND_TIME ( DATE )</c>.</summary>
     /// <param name="context">The context whose clock is read.</param>
     /// <param name="date">Is set to the date as <c>CCYYMMDD</c>.</param>
