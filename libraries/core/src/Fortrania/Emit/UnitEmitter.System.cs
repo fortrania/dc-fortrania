@@ -86,15 +86,22 @@ internal sealed partial class UnitEmitter
     // An array given to one of the context's procedures that takes one:
     // its address, and how many elements it has, which the context reads
     // or stores no more than. A whole array of a size known as the
-    // program runs; a section waits for sections passed to procedures.
+    // program runs, or a section of an array of one dimension that goes
+    // by ones, from its first element and of as many as it has.
     private (TreeExpression Address, TreeExpression Count) ToSystemArray(string name, int index, Expression argument)
     {
         var at = new SourceLocation(_line, null);
         var role = SystemArgumentNames.TryGetValue(name, out var names) && index < names.Length ? names[index] : $"its argument {index + 1}";
+        if (FindSectionByOnes(argument) is { } section)
+        {
+            var extent = new Expression.Binary(BinaryOperator.Add, new Expression.Binary(BinaryOperator.Subtract, section.Last, section.First), new Expression.Literal(DataType.Integer, "1"));
+            return (ArgumentNode(new Expression.Reference(section.Name, [section.First]), DataType.Integer).Address, Value(extent).Node);
+        }
+
         if (argument is not Expression.Name { Identifier: var identifier } || _table.Find(identifier) is not { Kind: SymbolKind.Variable, IsArray: true } array)
         {
             throw argument is Expression.Reference or Expression.Substring
-                ? Unsupported($"a section given to {name} for {role}, which comes with sections passed to procedures")
+                ? Unsupported($"a section given to {name} for {role} that is not of an array of one dimension, going by ones")
                 : at.Error($"{name} is given a single value for {role}, and takes an array.");
         }
 
@@ -113,6 +120,25 @@ internal sealed partial class UnitEmitter
         }
 
         return (ArgumentNode(argument, DataType.Integer).Address, count);
+    }
+
+    // A section of an array of one dimension that goes by ones, with
+    // the bounds of the array where it leaves an end out.
+    private (string Name, Expression First, Expression Last)? FindSectionByOnes(Expression argument)
+    {
+        var (name, range) = argument switch
+        {
+            Expression.Substring { Target: Expression.Name of } written => (of.Identifier, new Expression.Range(written.First, written.Last, null)),
+            Expression.Reference { Arguments: [Expression.Range only] } reference => (reference.Identifier, only),
+            _ => (null, null),
+        };
+        if (name is null || range is not { Step: null } || _table.Find(name) is not { Kind: SymbolKind.Variable, Dimensions: [var bound] })
+        {
+            return null;
+        }
+
+        var first = range.First ?? bound.Lower ?? new Expression.Literal(DataType.Integer, "1");
+        return (range.Last ?? bound.Upper) is { } last ? (name, first, last) : null;
     }
 
     private static bool IsLanguageSubroutine(string name) => SystemArgumentNames.ContainsKey(name);

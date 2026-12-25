@@ -97,7 +97,7 @@ internal sealed partial class ArrayStatementLowering
         var lowered = new List<Construct>();
         foreach (var written in body)
         {
-            var construct = written switch
+            var construct = PassSections(written) switch
             {
                 Construct.Simple simple => simple with { Statement = LowerFunctions(simple.Statement) },
                 Construct.If block => block with { Branches = [.. block.Branches.Select(branch => branch with { Header = LowerFunctions(branch.Header) })] },
@@ -262,28 +262,33 @@ internal sealed partial class ArrayStatementLowering
         var plain = ToPlain(source);
         var lowered = new List<Construct>();
         var temporaries = new List<string>();
+        var copiedBack = new List<Construct>();
         var arguments = call.Arguments
-            .Select(argument => IsWorkedOut(argument) ? new Expression.Name(WorkOut(argument, lowered, temporaries, at, plain)) : argument)
+            .Select(argument => IsWorkedOut(argument) ? new Expression.Name(WorkOut(argument, lowered, copiedBack, temporaries, at, plain)) : argument)
             .ToList();
         Construct ToSimple(Statement statement, SourceStatement written) => new Construct.Simple(new ParsedStatement(statement, written));
         if (call.ReturnLabels.Count == 0)
         {
             lowered.Add(ToSimple(call with { Arguments = arguments }, plain));
+            lowered.AddRange(copiedBack);
             lowered.AddRange(Release(temporaries).Select(statement => ToSimple(statement, plain)));
         }
         else
         {
-            // A call with labels to return to gives the temporary arrays
-            // back whichever way it ends: each label is reached through one
-            // made here, which gives them back and goes on to it.
+            // A call with labels to return to copies back and gives the
+            // temporary arrays back whichever way it ends: each label is
+            // reached through one made here, which does both and goes on
+            // to it.
             var routes = call.ReturnLabels.Select(_ => MakeLabel()).ToList();
             var after = MakeLabel();
             lowered.Add(ToSimple(call with { Arguments = arguments, ReturnLabels = routes }, plain));
+            lowered.AddRange(copiedBack);
             lowered.AddRange(Release(temporaries).Select(statement => ToSimple(statement, plain)));
             lowered.Add(ToSimple(new Statement.GoTo(after), plain));
             foreach (var (route, label) in routes.Zip(call.ReturnLabels))
             {
                 lowered.Add(ToSimple(new Statement.Continue(), plain with { Label = route }));
+                lowered.AddRange(copiedBack);
                 lowered.AddRange(Release(temporaries).Select(statement => ToSimple(statement, plain)));
                 lowered.Add(ToSimple(new Statement.GoTo(label), plain));
             }
@@ -414,9 +419,11 @@ internal sealed partial class ArrayStatementLowering
             }
 
             var temporaries = new List<string>();
-            var arguments = call.Arguments.Select(argument => IsWorkedOut(argument) ? new Expression.Name(WorkOut(argument, hoisted, temporaries, at, plain)) : argument).ToList();
+            var after = new List<Construct>();
+            var arguments = call.Arguments.Select(argument => IsWorkedOut(argument) ? new Expression.Name(WorkOut(argument, hoisted, after, temporaries, at, plain)) : argument).ToList();
             var value = new Expression.Name(MakeName("T", type));
             hoisted.Add(new Construct.Simple(new ParsedStatement(new Statement.Assignment(value, call with { Arguments = arguments }), plain)));
+            hoisted.AddRange(after);
             hoisted.AddRange(Release(temporaries).Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain))));
             return value;
         }
@@ -470,14 +477,23 @@ internal sealed partial class ArrayStatementLowering
 
     // Whether an argument is an array that is to be worked out into
     // memory of its own before a procedure is given it: one written out,
-    // what TRANSFER gives, or an expression of arrays. A whole array and
-    // a section are passed as they lie.
-    private bool IsWorkedOut(Expression argument) => argument is not Expression.NamedArgument && (IsMade(argument) || (HasArray(argument) && !IsArray(argument)));
+    // what TRANSFER gives, an expression of arrays, or a section whose
+    // elements lie apart. A whole array is passed as it lies, and so is
+    // a section whose elements lie together, which is written as its
+    // first element by then.
+    private bool IsWorkedOut(Expression argument) =>
+        argument is not Expression.NamedArgument && (IsMade(argument) || (HasArray(argument) && !IsArray(argument)) || IsSection(argument));
 
     // An argument worked out into a temporary array, with what does it
-    // added to what comes before the call; the name of the array.
-    private string WorkOut(Expression argument, List<Construct> before, List<string> temporaries, SourceLocation at, SourceStatement plain)
+    // added to what comes before the call, and what copies a section
+    // back to what comes after; the name of the array.
+    private string WorkOut(Expression argument, List<Construct> before, List<Construct> after, List<string> temporaries, SourceLocation at, SourceStatement plain)
     {
+        if (IsSection(argument))
+        {
+            return PassApart(argument, before, after, temporaries, at, plain);
+        }
+
         Construct ToSimple(Statement statement) => new Construct.Simple(new ParsedStatement(statement, plain));
         if (IsMade(argument))
         {

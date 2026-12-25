@@ -83,7 +83,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 4 | 0 | 2 | 6 |
-| Fortran 90 | 46 | 4 | 31 | 81 |
+| Fortran 90 | 47 | 4 | 31 | 82 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 0 | 1 | 7 | 8 |
@@ -272,6 +272,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | Assignment of whole arrays, and arithmetic on them element by element | done | `whole-array` |  |
 | Array sections, with a step | done | `array-sections` |  |
+| An array section passed to a procedure, where it lies or as a copy brought back | done | `section-arguments` |  |
 | Array constructors, `(/ ... /)` | done | `array-constructors` |  |
 | Implied `DO` loops in an array constructor | not yet | `array-constructor-do` |  |
 | Intrinsic functions applied to an array, element by element | done | `elemental-intrinsics` |  |

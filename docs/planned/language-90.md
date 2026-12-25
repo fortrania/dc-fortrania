@@ -74,9 +74,6 @@ name. What follows is the design for the rest, as discussions of
 
 ### The translator
 
-- **A section passed to a routine of FORTRAN 77** is its address where
-  its elements lie together, and is copied in and out through a
-  temporary array where they do not.
 - **How a loop is written is decided in one place.** It writes the
   plain loop. *Speed*, below, is what that place is for later.
 

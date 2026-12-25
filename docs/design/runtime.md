@@ -417,7 +417,8 @@ differ, as the reference compiler's do. An array given to `RANDOM_NUMBER`,
 whole or a section, is written as loops that give each element its value in
 turn, in the order the elements lie, which is the order that library draws
 them in. An array given to `RANDOM_SEED` is passed with how many elements
-it has: one known to be too small for a seed is refused when translating,
+it has, and so is a section of an array of one dimension that goes by
+ones: one known to be too small for a seed is refused when translating,
 as the reference compiler refuses it, and one found too small as the
 program runs is refused with an `ArgumentException`, as one too short is
 by every method of `Fortran`.
