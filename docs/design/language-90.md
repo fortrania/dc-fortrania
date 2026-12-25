@@ -337,6 +337,33 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
 - **An array written out**, `(/ 1, N, 2*N /)`, is a temporary array
   given its values one after another. It may stand in an assignment
   over arrays and as an argument of a `CALL`.
+- **One with an array or an implied `DO` among its values is worked out
+  before the statement that has it**, `(/ B, ( I * I, I = 1, N ) /)`, as
+  a function that gives an array is: by the loops FORTRAN 77 writes,
+  into a temporary array the statement then names whole, wherever an
+  array may stand.
+  - Its values are gone through in the order they are written, an
+    array's elements in the order they lie, and one array written out
+    inside another is its values in its place.
+  - How many elements it has is worked out before any is stored: an
+    array has as many as its shape, and an implied `DO` as many as its
+    turns times what a turn gives, none where its last value lies before
+    its first. Where what a turn gives changes with the variable, `( (
+    J, J = 1, I ), I = 1, N )`, the same loops are run once before, only
+    to count.
+  - The variable of an implied `DO` is one made for it, as the language
+    has it: the unit's variable of that name keeps its value.
+  - As a named constant or a first value, its values are worked out
+    when translating, the variable's values being constants there:
+    `INTEGER, PARAMETER :: K(6) = (/ ( I, I = 1, 6 ) /)`.
+  - What is worked out once before a statement, a function over arrays
+    or one that gives an array, is refused among the values of an
+    implied `DO` where it is given the variable: it would be another
+    value at each turn. So is one of text, as any temporary array of
+    text is.
+  - A statement that only stores such an array stores it twice, into
+    the temporary array and from there: storing it where it goes at
+    once is left until a program shows the cost.
 - **What `TRANSFER` gives** is a temporary array with the storage of
   its source copied over it as it lies, no more than either has. Its
   mold says the type and nothing else. As an argument, the procedure
@@ -388,8 +415,7 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   along one dimension of an array of more than two, of text, or given
   `KIND=`; `SIZE` and its like asked of what a function that gives an
   array gives; `RESHAPE` given `PAD=` or `ORDER=`, or its shape any
-  other way than those above; an array among the
-  values of an array constructor; `TRANSFER` with no size of an array
+  other way than those above; `TRANSFER` with no size of an array
   or to one, of text or of a logical value, or of a
   section whose elements do not lie together; and text in a temporary
   array, or stored to from another section of itself.

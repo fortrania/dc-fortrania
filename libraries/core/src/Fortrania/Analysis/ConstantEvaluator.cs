@@ -135,6 +135,18 @@ internal sealed class ConstantEvaluator
                 return;
             }
 
+            // An implied DO gives its values once for each value of its
+            // variable, which are known here.
+            if (item is Expression.ImpliedDo)
+            {
+                foreach (var part in Expand(item, at))
+                {
+                    Add(part);
+                }
+
+                return;
+            }
+
             var element = Evaluate(item, at)
                 ?? throw at.Error($"The value of {array.Name} is not a constant expression, or is one this translation cannot work out yet.");
             elements.Add(Convert(element, array, at));
@@ -198,6 +210,55 @@ internal sealed class ConstantEvaluator
         }
 
         return elements;
+    }
+
+    /// <summary>
+    /// Gives the values an implied DO among those of an array written out
+    /// comes to, where its variable takes values known when translating:
+    /// each value it gives, once for each of them, with the variable
+    /// written as the number it is at that turn. Any other value is given
+    /// as it is.
+    /// </summary>
+    /// <param name="value">A value of an array written out.</param>
+    /// <param name="at">Where it stands.</param>
+    /// <returns>The values, in the order the array has them.</returns>
+    /// <exception cref="FortranAnalysisException">The first value, the last or the step of the variable is no whole number known when translating, or the step is nothing.</exception>
+    public IReadOnlyList<Expression> Expand(Expression value, SourceLocation at)
+    {
+        if (value is not Expression.ImpliedDo loop)
+        {
+            return [value];
+        }
+
+        long Get(Expression bound) => Evaluate(bound, at) switch
+        {
+            Constant.Integer whole => whole.Value,
+            Constant.Integer8 whole => whole.Value,
+            _ => throw at.Error($"The values {loop.Variable} takes in an implied DO are whole numbers known when translating, where the array it stands in is a constant or a first value."),
+        };
+
+        var first = Get(loop.First);
+        var last = Get(loop.Last);
+        var step = loop.Step is null ? 1 : Get(loop.Step);
+        if (step == 0)
+        {
+            throw at.Error($"The step of {loop.Variable} in an implied DO is nothing.");
+        }
+
+        var values = new List<Expression>();
+        for (var turn = first; step > 0 ? turn <= last : turn >= last; turn += step)
+        {
+            // A number below nothing is written with its sign, in
+            // parentheses, so that it stands in any expression.
+            var size = new Expression.Literal(DataType.Integer, Math.Abs(turn).ToString(CultureInfo.InvariantCulture));
+            Expression written = turn < 0 ? new Expression.Parenthesized(new Expression.Unary(UnaryOperator.Minus, size)) : size;
+            foreach (var given in loop.Items)
+            {
+                values.AddRange(Expand(ImpliedDoValues.Substitute(given, loop.Variable, written), at));
+            }
+        }
+
+        return values;
     }
 
     private static Constant ParseLiteral(Expression.Literal literal, SourceLocation at)

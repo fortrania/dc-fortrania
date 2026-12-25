@@ -66,7 +66,12 @@ internal static class TypeChecker
                 foreach (var value in group.Values)
                 {
                     ExpectInteger(value.Repeat, "A repeat count in DATA", UnitStart);
-                    _typer.ResolveType(value.Value, UnitStart);
+
+                    // A first value given as an implied DO is its values.
+                    foreach (var given in new ConstantEvaluator(table).Expand(value.Value, UnitStart))
+                    {
+                        _typer.ResolveType(given, UnitStart);
+                    }
                 }
             }
         }

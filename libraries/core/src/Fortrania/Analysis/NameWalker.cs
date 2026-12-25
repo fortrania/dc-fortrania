@@ -61,6 +61,7 @@ internal static class NameWalker
         Expression.Substring substring => NamesIn([substring.Target, substring.First, substring.Last]),
         Expression.Range range => NamesIn([range.First, range.Last, range.Step]),
         Expression.ArrayConstructor constructor => NamesIn(constructor.Items),
+        Expression.ImpliedDo loop => NamesIn(loop.Items).Append(loop.Variable).Concat(NamesIn(loop.First)).Concat(NamesIn(loop.Last)).Concat(NamesIn(loop.Step)),
         Expression.ComplexLiteral complex => NamesIn(complex.Real).Concat(NamesIn(complex.Imaginary)),
         Expression.NamedArgument named => NamesIn(named.Value),
         Expression.Unary unary => NamesIn(unary.Operand),
