@@ -165,6 +165,12 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   too. On the right, arrays and sections of as many dimensions, single
   values, operators, and the functions of the language that take one
   value and give one, each applied element by element.
+- **`MERGE` is the choice written where it stands**: one of two values
+  of one type by a condition, of numbers of every type and of logical
+  values, single ones and, as any function applied element by element,
+  arrays. No procedure is called, and only the value chosen is worked
+  out, which the language leaves open. Of text, and with its arguments
+  given by name, it is refused for now.
 - **One question is asked of each array**, its element at a turn of the
   loops, and nothing else is known of it. An array answers from its
   bounds and a section from the subscripts it was written with. What
