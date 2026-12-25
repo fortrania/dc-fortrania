@@ -193,7 +193,19 @@ internal sealed class ExpressionTyper
         // statement over arrays has room for one.
         if (intrinsic.Name == "TRANSFER")
         {
-            throw at.Error("TRANSFER stands where it is not handled yet; it is taken in an assignment over arrays and as an argument of a CALL.");
+            // Of one value read as another it gives one value, of the
+            // type of its second argument, whose value is not looked at.
+            if (count == 2
+                && !(reference.Arguments[0] is Expression.Name whole && _table.Find(whole.Identifier) is { IsArray: true })
+                && ResolveType(reference.Arguments[0], at) is var read
+                && ResolveType(reference.Arguments[1], at) is var given
+                && read.IsNumeric()
+                && given.IsNumeric())
+            {
+                return given;
+            }
+
+            throw at.Error("TRANSFER stands where it is not handled yet; it is taken of one number read as another, in an assignment over arrays and as an argument of a CALL.");
         }
 
         // One that asks about an array takes it whole, of any type.

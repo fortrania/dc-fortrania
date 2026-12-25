@@ -367,6 +367,15 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   - Of the procedures the language supplies, `RANDOM_SEED` takes a
     section of an array of one dimension that goes by ones, with how
     many elements it has, and `DATE_AND_TIME` any that lies together.
+- **`TRANSFER` of one number read as another gives one value**, where
+  it has no size and neither is an array: `BITS = TRANSFER ( X, BITS
+  )`. It is the runtime's, wherever an expression may stand, given the
+  value and both types: the bytes of the first as they lie, as many as
+  the second type has. Its second argument says the type and is not
+  worked out. Between numbers of one size, a real and the whole number
+  of as many bytes, what it gives is the same on every machine; between
+  sizes it is the bytes that come first in the machine's order, as a
+  compiled program's are.
 - **Not taken yet**, and refused by name: a section that lies apart
   given to a function in a subscript of another such section, or by its
   argument's name, or of text; an array as a subscript; text read from the array stored
@@ -380,7 +389,8 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   `KIND=`; `SIZE` and its like asked of what a function that gives an
   array gives; `RESHAPE` given `PAD=` or `ORDER=`, or its shape any
   other way than those above; an array among the
-  values of an array constructor; `TRANSFER` with no size, of a single value, or of a
+  values of an array constructor; `TRANSFER` with no size of an array
+  or to one, of text or of a logical value, or of a
   section whose elements do not lie together; and text in a temporary
   array, or stored to from another section of itself.
 

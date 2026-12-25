@@ -293,7 +293,7 @@ standards are listed by their largest features only.
 | `ANY`, `ALL` and `COUNT` | done | `any-all-count` |  |
 | `MERGE`, one of two values by a condition | in part | `merge` | Of numbers and of logical values; not of text. |
 | `PACK`, `UNPACK`, `SPREAD`, `CSHIFT` and `EOSHIFT` | not yet | `pack-merge` |  |
-| `TRANSFER`, storage read as another type | in part | `transfer` | With its size given, in an assignment over arrays and as an argument; not yet for one value. |
+| `TRANSFER`, storage read as another type | in part | `transfer` | With its size given, in an assignment over arrays and as an argument, and of one number read as another; not yet with no size of an array, nor of text. |
 
 ### Fortran 90: Pointers
 

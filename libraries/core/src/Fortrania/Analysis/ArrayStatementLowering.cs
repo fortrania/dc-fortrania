@@ -621,7 +621,16 @@ internal sealed partial class ArrayStatementLowering
     private static List<Construct> ToConstructs(IEnumerable<Statement> statements, SourceStatement first, SourceStatement plain) =>
         [.. statements.Select(Construct (statement, index) => new Construct.Simple(new ParsedStatement(statement, index == 0 ? first : plain)))];
 
-    private bool IsTransfer(Expression expression) => expression is Expression.Reference { Identifier: "TRANSFER" } && IsIntrinsic("TRANSFER");
+    // TRANSFER where it gives an array. Of one value read as another,
+    // with no size, it gives one value, and stands in an expression as
+    // any function of the language does.
+    private bool IsTransfer(Expression expression) =>
+        expression is Expression.Reference { Identifier: "TRANSFER" } transfer
+        && IsIntrinsic("TRANSFER")
+        && !(transfer.Arguments is [var source, var mold]
+            && !HasArray(source)
+            && mold is not Expression.ArrayConstructor and not Expression.NamedArgument
+            && !IsArray(mold));
 
     // Whether an expression is an array that has to be worked out into
     // memory of its own before it can be used.
