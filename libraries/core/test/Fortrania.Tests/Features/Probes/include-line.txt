@@ -1,4 +1,4 @@
-!> feature: `INCLUDE` lines, a file of declarations drawn into a unit
+!> feature: `INCLUDE` lines, a file of declarations or of statements drawn into a unit
 !> standard: Extensions to FORTRAN 77 in wide use
 !> area: Source form
 !> status: done

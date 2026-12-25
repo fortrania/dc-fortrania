@@ -273,17 +273,47 @@ public class SymbolTableBuilderTests
     [InlineData("      IF ( A ) THEN", "      END IF")]
     [InlineData("      DO I = 1, 3", "      END DO")]
     [InlineData("      ENTRY E")]
-    public void Build_WhenIncludeFileHoldsMoreThanDeclarations_ShouldThrowWithItsNameAndLine(params string[] include)
+    public void Build_WhenIncludeFileHoldsStatementsThatDoSomething_ShouldTakeThemAsTheUnitsOwn(params string[] include)
     {
         // Arrange
         var includes = new Dictionary<string, string[]> { ["code.inc"] = ["      INTEGER N", .. include] };
 
+        // Act
+        var table = Build(["      SUBROUTINE S", "      LOGICAL A", "      INCLUDE 'code.inc'", "      END"], includes);
+
+        // Assert: the statements stand where the file was included, its
+        // declaration among them, and no INCLUDE is left.
+        table.Unit.Body.ShouldNotContain(construct => construct is Construct.Simple && ((Construct.Simple)construct).Statement.Statement is Statement.Include);
+        table.Find("N").ShouldNotBeNull().Type.ShouldNotBeNull().Type.ShouldBe(DataType.Integer);
+        table.Unit.Body.Count.ShouldBeGreaterThan(2);
+    }
+
+    [Fact]
+    public void Build_WhenAFileOfStatementsIsIncludedInABlock_ShouldWriteThemInTheArm()
+    {
+        // Arrange
+        var includes = new Dictionary<string, string[]> { ["step.inc"] = ["      IF ( N .GT. 1 ) THEN", "      N = N - 1", "      END IF"] };
+
+        // Act
+        var table = Build(
+            ["      SUBROUTINE S ( N )", "      DO 10 I = 1, 3", "      IF ( N .GT. 0 ) THEN", "      INCLUDE 'step.inc'", "      END IF", "   10 CONTINUE", "      END"],
+            includes);
+
+        // Assert: the loop holds the block, whose arm holds the file's.
+        var loop = table.Unit.Body.OfType<Construct.Loop>().ShouldHaveSingleItem();
+        var outer = loop.Body.OfType<Construct.If>().ShouldHaveSingleItem();
+        outer.Branches[0].Body.ShouldHaveSingleItem().ShouldBeOfType<Construct.If>();
+    }
+
+    [Fact]
+    public void Build_WhenAFileOfStatementsIncludesItself_ShouldSaySo()
+    {
+        // Arrange
+        var includes = new Dictionary<string, string[]> { ["self.inc"] = ["      N = 1", "      INCLUDE 'self.inc'"] };
+
         // Act & Assert
-        var exception = Should.Throw<FortranAnalysisException>(
-            () => Build(["      SUBROUTINE S", "      INCLUDE 'code.inc'", "      END"], includes));
-        exception.Line.ShouldBe(2);
-        exception.IncludeFile.ShouldBe("code.inc");
-        exception.Message.ShouldStartWith("Line 2 of include file 'code.inc': ");
+        Should.Throw<FortranAnalysisException>(() => Build(["      SUBROUTINE S", "      INCLUDE 'self.inc'", "      END"], includes))
+            .Message.ShouldContain("which is taken to be a file that includes itself");
     }
 
     [Theory]

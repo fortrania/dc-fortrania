@@ -200,7 +200,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Tab-form source, a tab in place of the first six columns | not yet | `tab-form` |  |
-| `INCLUDE` lines, a file of declarations drawn into a unit | done |  | No probe, which would need a second file; `SymbolTableBuilderTests` has it. |
+| `INCLUDE` lines, a file of declarations or of statements drawn into a unit | done |  | No probe, which would need a second file; `SymbolTableBuilderTests` has it. |
 
 ### Extensions to FORTRAN 77 in wide use: Types
 
