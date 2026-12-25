@@ -1,7 +1,7 @@
 # Input and output: what is left
 
-The input and output still to build, and what is left of what was
-decided. One of the parts of what is
+The input and output still to build, what is left of what was decided,
+and what a statement still allocates. One of the parts of what is
 planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built of the
 same is in [`docs/design`](../design).
 
@@ -201,6 +201,44 @@ A file reached as a stream of bytes is what a `FortranFile` is. A
 runtime chooses is negative, which the table of units does not take
 yet. The larger work is the translator's: a second kind of character
 changes how every character value is written.
+
+## What a statement still allocates
+
+A number is written with nothing allocated for it: the design has that.
+What is left was found by reading the runtime for what it makes as a
+program runs, and none of it is measured yet. Each is to be built with
+the trial `docs/rules/performance.md` asks for, and where a trial shows
+nothing to gain it is to be left.
+
+- **A formatted statement makes an object for its place in the format,
+  and one more for every group it enters.** They are the 40 bytes a
+  line of text and a line of numbers each allocate today. A statement's
+  places could be kept in the context and used again, as its record is.
+- **A context keeps the last format it read, and no other.** A loop
+  that writes by two formats in turn reads each again at every turn,
+  into a list of items of its own, with a copy of its text to know it
+  by. To be tried: a few formats kept, found by their text; or, since
+  nearly every format is a constant the translation knows, a format
+  read once for the statement that has it and handed to the runtime as
+  it is.
+- **An `OPEN`, a `CLOSE` and an `INQUIRE` make a string of each name
+  and each word they are given**, `STATUS='OLD'` among them. That is
+  nothing to a program that opens a file once, and something to one
+  that opens a file for every piece of its work; `OpenCloseTrials` is
+  where it would show. The words are few and known, and can be told
+  from their bytes.
+- **A number exactly half way takes its whole expansion**, 770 digits in
+  an array of its own: 0.125 under `F6.2`. The digits a number of
+  double precision has are known from its exponent, and are few for the
+  numbers that are half way, which are short in binary: the expansion
+  could be asked for no further than that, in bytes of the stack.
+- **What a failure makes is left as it is**: its message is a string,
+  and a statement that fails is not one to make fast.
+
+Looked at and found to allocate nothing as a program runs: the buffers
+of a record, of an internal file and of a list's value, each taken once
+and used again; a real and a whole number read from a field; and text
+written and read.
 
 [*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
