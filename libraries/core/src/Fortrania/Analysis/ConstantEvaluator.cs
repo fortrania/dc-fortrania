@@ -208,6 +208,9 @@ internal sealed class ConstantEvaluator
             case DataType.Integer:
                 return new Constant.Integer(ToInteger(ParseInteger(text, at), at));
 
+            case DataType.Integer8:
+                return new Constant.Integer8(ParseInteger(text, at));
+
             case DataType.Real:
                 var single = float.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
                 return float.IsFinite(single) ? new Constant.Real(single) : throw at.Error($"{text} is too large for a real.");
@@ -251,18 +254,29 @@ internal sealed class ConstantEvaluator
     private static double ToDouble(Constant value) => value switch
     {
         Constant.Integer integer => integer.Value,
+        Constant.Integer8 integer => integer.Value,
         Constant.Real real => real.Value,
         Constant.DoublePrecision wide => wide.Value,
         _ => throw new ArgumentOutOfRangeException(nameof(value)),
     };
 
-    private static bool IsNumeric(Constant value) => value is Constant.Integer or Constant.Real or Constant.DoublePrecision;
+    // A whole number of either size as one of 64 bits, and nothing for
+    // any other value.
+    private static long? ToWhole(Constant value) => value switch
+    {
+        Constant.Integer integer => integer.Value,
+        Constant.Integer8 integer => integer.Value,
+        _ => null,
+    };
+
+    private static bool IsNumeric(Constant value) => value is Constant.Integer or Constant.Integer8 or Constant.Real or Constant.DoublePrecision;
 
     private static bool IsComplex(Constant value) => value is Constant.Complex or Constant.DoubleComplex;
 
     private static Constant Negate(Constant value, SourceLocation at) => value switch
     {
         Constant.Integer integer => new Constant.Integer(ToInteger(-(long)integer.Value, at)),
+        Constant.Integer8 integer => new Constant.Integer8(ToInteger8(-(Int128)integer.Value, at)),
         Constant.Real real => new Constant.Real(-real.Value),
         Constant.DoublePrecision wide => new Constant.DoublePrecision(-wide.Value),
         Constant.Complex complex => new Constant.Complex(-complex.RealPart, -complex.ImaginaryPart),
@@ -275,6 +289,12 @@ internal sealed class ConstantEvaluator
         if (left is Constant.Integer a && right is Constant.Integer b)
         {
             return new Constant.Integer(ToInteger(IntegerArithmetic(op, a.Value, b.Value, at), at));
+        }
+
+        // Two whole numbers of which one is of 64 bits give one of 64.
+        if (ToWhole(left) is { } wideLeft && ToWhole(right) is { } wideRight)
+        {
+            return new Constant.Integer8(ToInteger8(WideArithmetic(op, wideLeft, wideRight, at), at));
         }
 
         if (left is Constant.DoublePrecision || right is Constant.DoublePrecision)
@@ -311,6 +331,51 @@ internal sealed class ConstantEvaluator
                 ? new Constant.Real(result)
                 : throw at.Error("A constant expression has no real value: it overflows or is undefined.");
         }
+    }
+
+    private static long ToInteger8(Int128 value, SourceLocation at) =>
+        value >= long.MinValue && value <= long.MaxValue
+            ? (long)value
+            : throw at.Error($"{value.ToString(CultureInfo.InvariantCulture)} does not fit in an integer of 64 bits.");
+
+    // The arithmetic of whole numbers of 64 bits, worked out wider so
+    // that what does not fit is seen.
+    private static Int128 WideArithmetic(BinaryOperator op, long left, long right, SourceLocation at)
+    {
+        switch (op)
+        {
+            case BinaryOperator.Add:
+                return (Int128)left + right;
+            case BinaryOperator.Subtract:
+                return (Int128)left - right;
+            case BinaryOperator.Multiply:
+                return (Int128)left * right;
+            case BinaryOperator.Divide:
+                return right != 0 ? (Int128)left / right : throw at.Error("A constant expression divides by zero.");
+        }
+
+        if (right < 0)
+        {
+            return left switch
+            {
+                0 => throw at.Error("A constant expression raises zero to a negative power."),
+                1 => 1,
+                -1 => right % 2 == 0 ? 1 : -1,
+                _ => 0,
+            };
+        }
+
+        Int128 power = 1;
+        for (var count = 0L; count < right; count++)
+        {
+            power *= left;
+            if (power > long.MaxValue || power < long.MinValue)
+            {
+                throw at.Error("A constant expression has no value of 64 bits: it overflows.");
+            }
+        }
+
+        return power;
     }
 
     private static long IntegerArithmetic(BinaryOperator op, int left, int right, SourceLocation at)
@@ -571,7 +636,7 @@ internal sealed class ConstantEvaluator
 
         // A complex value given to a number that is not complex is its
         // real part.
-        if (type.Type is DataType.Integer or DataType.Real or DataType.DoublePrecision)
+        if (type.Type is DataType.Integer or DataType.Integer8 or DataType.Real or DataType.DoublePrecision)
         {
             value = value switch
             {
@@ -584,7 +649,17 @@ internal sealed class ConstantEvaluator
         switch (type.Type)
         {
             case DataType.Integer when IsNumeric(value):
-                return value as Constant.Integer ?? new Constant.Integer(ToInteger(ToDouble(value), at));
+                return value switch
+                {
+                    Constant.Integer => value,
+                    Constant.Integer8 wide => new Constant.Integer(ToInteger(wide.Value, at)),
+                    _ => new Constant.Integer(ToInteger(ToDouble(value), at)),
+                };
+
+            case DataType.Integer8 when IsNumeric(value):
+                return ToWhole(value) is { } whole
+                    ? new Constant.Integer8(whole)
+                    : new Constant.Integer8(ToInteger8((Int128)Math.Truncate(ToDouble(value)), at));
 
             case DataType.Real when IsNumeric(value):
                 var single = (float)ToDouble(value);

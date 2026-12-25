@@ -421,6 +421,7 @@ internal static class UseLowering
         return value switch
         {
             Constant.Integer integer => Sign(integer.Value < 0, new Expression.Literal(DataType.Integer, Math.Abs((long)integer.Value).ToString(CultureInfo.InvariantCulture))),
+            Constant.Integer8 integer => Sign(integer.Value < 0, new Expression.Literal(DataType.Integer8, integer.Value.ToString(CultureInfo.InvariantCulture).TrimStart('-'))),
             Constant.Real real => Real(real.Value),
             Constant.DoublePrecision wide => Double(wide.Value),
             Constant.Complex complex => new Expression.ComplexLiteral(Real(complex.RealPart), Real(complex.ImaginaryPart)),

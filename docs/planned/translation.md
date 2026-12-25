@@ -156,6 +156,39 @@ it is translated as Fortrania reads Fortran. Decided with the owner on
   standard each file used, worked out from the forms it met, which says
   what a limit could be set to, and is no setting itself.
 
+## How wide a source's default integer is, is a setting
+
+A source may say that an `INTEGER` written with no kind is of 64 bits,
+as the compilers' option for it does; where it says nothing, it is of
+32, as the language's default is everywhere. Decided with the owner on
+2026-12-25; nothing of it is built, and it waits on integers of 64 bits
+as a type, which are built first.
+
+- **It is set for a source in `fortrania.json`, beside its standard**,
+  since one project may hold a library translated wide and another
+  not.
+- **A default `LOGICAL` widens with it**, as the compilers' option has
+  it: the language gives a default integer, real and logical one unit
+  of storage each, and a program that lays one over another in a
+  `COMMON` or by `EQUIVALENCE` counts on that.
+- **What is written with a kind keeps it**: `INTEGER(4)` is of 32 bits
+  whatever the setting.
+- **A caller is held to what a procedure takes, and need not know the
+  setting.** A project's summary has the type of every argument as it
+  was translated, so a library translated wide shows integers of 64
+  bits there, and a call that gives one of 32 is refused when
+  translating. A linker sees none of that, which is why a program built
+  narrow and linked to a library built wide fails only as it runs.
+- **The summary names the setting all the same**, so that such a
+  refusal can say in one line that the library was translated wide, and
+  not list every argument that differs.
+- **What the arguments do not show is still to settle**: a `COMMON`
+  block two projects share and lay out by different widths, which the
+  summary would have to hold to be checked; a procedure passed as an
+  argument, whose arguments are known only from how it is called; and
+  an unformatted file one program writes and another reads, whose
+  records differ in size, which no compiler catches either.
+
 ## What a translation reports is written to a file, and later has codes
 
 A run's errors and warnings are lines of text today, each a file, a line

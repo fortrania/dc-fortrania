@@ -285,7 +285,7 @@ internal static class TypeChecker
 
         private void ExpectCounting(Expression expression, string what, SourceLocation at)
         {
-            if (_typer.ResolveType(expression, at) is not (DataType.Integer or DataType.Real or DataType.DoublePrecision))
+            if (_typer.ResolveType(expression, at) is not (DataType.Integer or DataType.Integer8 or DataType.Real or DataType.DoublePrecision))
             {
                 throw at.Error($"{what} is not an integer, a real or a double precision value.");
             }

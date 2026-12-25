@@ -37,6 +37,14 @@ static unsafe partial class Fortran
 
     /// <inheritdoc cref="Arg(int*, int)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long* Arg(long* slot, long value)
+    {
+        *slot = value;
+        return slot;
+    }
+
+    /// <inheritdoc cref="Arg(int*, int)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float* Arg(float* slot, float value)
     {
         *slot = value;
@@ -87,6 +95,40 @@ static unsafe partial class Fortran
 
         var result = 1;
         var remaining = (uint)exponent;
+        while (remaining != 0)
+        {
+            if ((remaining & 1) != 0)
+            {
+                result *= value;
+            }
+
+            value *= value;
+            remaining >>= 1;
+        }
+
+        return result;
+    }
+
+    /// <summary>Raises an integer of 64 bits to an integer power, as <c>I ** J</c> does where either is of 64 bits.</summary>
+    /// <param name="value">The base.</param>
+    /// <param name="exponent">The exponent. A negative one gives zero, unless the base is one or minus one.</param>
+    /// <returns>The power, wrapped to 64 bits where it does not fit.</returns>
+    /// <exception cref="DivideByZeroException">Zero is raised to a negative power.</exception>
+    public static long Pow(long value, long exponent)
+    {
+        if (exponent < 0)
+        {
+            return value switch
+            {
+                1 => 1,
+                -1 => (exponent & 1) == 0 ? 1 : -1,
+                0 => throw new DivideByZeroException(),
+                _ => 0,
+            };
+        }
+
+        var result = 1L;
+        var remaining = (ulong)exponent;
         while (remaining != 0)
         {
             if ((remaining & 1) != 0)
@@ -219,6 +261,14 @@ static unsafe partial class Fortran
         return sign < 0 ? -absolute : absolute;
     }
 
+    /// <inheritdoc cref="Sign(int, int)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long Sign(long magnitude, long sign)
+    {
+        var absolute = magnitude < 0 ? -magnitude : magnitude;
+        return sign < 0 ? -absolute : absolute;
+    }
+
     /// <summary>
     /// Shifts the bits of an integer, as <c>ISHFT</c> does: to the left for
     /// a positive count, to the right for a negative one, with zeros coming
@@ -235,12 +285,33 @@ static unsafe partial class Fortran
         _ => (int)((uint)value >> -count),
     };
 
+    /// <summary>
+    /// Shifts the bits of an integer of 64 bits, as <c>ISHFT</c> does: to
+    /// the left for a positive count, to the right for a negative one,
+    /// with zeros coming in at either end. A count of 64 or more either
+    /// way leaves nothing.
+    /// </summary>
+    /// <param name="value">The integer.</param>
+    /// <param name="count">How many places to shift.</param>
+    /// <returns>The shifted bits.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long Ishft(long value, int count) => count switch
+    {
+        >= 64 or <= -64 => 0,
+        >= 0 => value << count,
+        _ => (long)((ulong)value >> -count),
+    };
+
     /// <summary>Gives the positive difference, as <c>DIM</c> does.</summary>
     /// <param name="left">The value subtracted from.</param>
     /// <param name="right">The value subtracted.</param>
     /// <returns>The difference when <paramref name="left"/> is the greater, and zero otherwise.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static int Dim(int left, int right) => left > right ? left - right : 0;
+
+    /// <inheritdoc cref="Dim(int, int)"/>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long Dim(long left, long right) => left > right ? left - right : 0;
 
     /// <inheritdoc cref="Dim(int, int)"/>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

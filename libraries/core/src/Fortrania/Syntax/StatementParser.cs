@@ -1562,7 +1562,13 @@ internal static class StatementParser
             if (type is not null)
             {
                 var isHollerith = Current == TokenKind.HollerithLiteral;
-                return new Expression.Literal(type.Value, statement.GetText(statement.Tokens[position++]).ToString()) { IsHollerith = isHollerith };
+                var text = statement.GetText(statement.Tokens[position++]).ToString();
+
+                // A number may have a kind after an underscore, as it
+                // may in an expression.
+                return type is DataType.Integer or DataType.Real or DataType.DoublePrecision && text.IndexOf('_', StringComparison.Ordinal) is > 0 and var underscore
+                    ? new Expression.Literal(type.Value, text[..underscore]) { Kind = text[(underscore + 1)..] }
+                    : new Expression.Literal(type.Value, text) { IsHollerith = isHollerith };
             }
 
             if (Current == TokenKind.Name)

@@ -181,6 +181,27 @@ public unsafe class FortranContextSystemTests
     }
 
     [Fact]
+    public void SystemClock_WhenItsVariablesAreOf64Bits_ShouldCountNanoseconds()
+    {
+        // Arrange: a counter of 3,579,545 to the second, two seconds and
+        // a half on.
+        var clock = new CountingClock(timestamp: (3_579_545L * 2) + (3_579_545L / 2), frequency: 3_579_545L);
+        using var context = new FortranContext(new FortranContextOptions(), new FortranClock(clock), FortranHeap.Native, TestFortran.CreateIO());
+        long count;
+        long rate;
+        long most;
+
+        // Act
+        Fortran.SystemClock(context, &count, &rate, &most);
+
+        // Assert: in whole nanoseconds, a count of the counter short of
+        // the half, the frequency being odd.
+        count.ShouldBe((long)(((Int128)((3_579_545L * 2) + (3_579_545L / 2))) * 1_000_000_000 / 3_579_545L));
+        rate.ShouldBe(1_000_000_000);
+        most.ShouldBe(long.MaxValue);
+    }
+
+    [Fact]
     public void SystemClockAndCpuTime_WhenTheClockIsAHostsOwn_ShouldGiveWhatItGives()
     {
         // Arrange: a host's clock over a counter of its own, which says how

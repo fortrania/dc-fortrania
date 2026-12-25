@@ -69,6 +69,25 @@ internal sealed partial class UnitEmitter
             throw new SourceLocation(_line, null).Error("RANDOM_SEED is given more than one of SIZE, PUT and GET, and takes one at most.");
         }
 
+        // The clock is read into whole numbers of either size, all of
+        // one size: the runtime has a method for each, and counts more
+        // finely for the wider.
+        var isWideClock = false;
+        if (name == "SYSTEM_CLOCK" && system is not null)
+        {
+            _typer ??= new ExpressionTyper(_table);
+            var sizes = placed
+                .Where(argument => argument is not null)
+                .Select(argument => _typer.ResolveArgumentType(argument!, new SourceLocation(_line, null)))
+                .Distinct()
+                .ToList();
+            isWideClock = sizes is [DataType.Integer8];
+            if (!isWideClock && sizes.Contains(DataType.Integer8))
+            {
+                throw Unsupported("SYSTEM_CLOCK given whole numbers of both sizes, which it takes of one size at a time for now");
+            }
+        }
+
         for (var index = 0; index < placed.Count; index++)
         {
             var dummy = procedure is not null && index < procedure.Arguments.Count ? procedure.Arguments[index] : null;
@@ -86,7 +105,7 @@ internal sealed partial class UnitEmitter
             // The context's procedures take each argument of one type, and
             // an address of another would be written through as that one.
             _typer ??= new ExpressionTyper(_table);
-            if (system is not null && dummy?.Type is { } taken && _typer.ResolveArgumentType(argument, new SourceLocation(_line, null)) is { } given && given != taken)
+            if (system is not null && !isWideClock && dummy?.Type is { } taken && _typer.ResolveArgumentType(argument, new SourceLocation(_line, null)) is { } given && given != taken)
             {
                 throw Unsupported($"{name} given {given} for its argument {index + 1}, which it takes of {taken} alone for now");
             }
@@ -371,7 +390,7 @@ internal sealed partial class UnitEmitter
         switch (reference.Identifier)
         {
             case "ABS" or "IABS" or "DABS":
-                return Called($"{(first.Type == DataType.Integer ? "Math" : library)}.Abs", first.Type, list);
+                return Called($"{(first.Type.IsInteger() ? "Math" : library)}.Abs", first.Type, list);
 
             case "SQRT" or "DSQRT":
                 return Library("Sqrt");
@@ -432,7 +451,7 @@ internal sealed partial class UnitEmitter
                 return new Code(new TreeExpression.Binary(TreeExpression.Operation.Remainder, first.Node, arguments[1].Node), first.Type);
 
             case "SIGN" or "ISIGN" or "DSIGN":
-                return first.Type == DataType.Integer
+                return first.Type.IsInteger()
                     ? Called(Runtime("Sign"), first.Type, list)
                     : Called($"{library}.CopySign", first.Type, list);
 
@@ -446,6 +465,8 @@ internal sealed partial class UnitEmitter
 
             case "INT" or "IFIX" or "IDINT":
                 return Converted(first, DataType.Integer);
+            case "INT8":
+                return Converted(first, DataType.Integer8);
             case "REAL" or "FLOAT" or "SNGL":
                 return Converted(first, DataType.Real);
             case "DBLE":
@@ -458,9 +479,11 @@ internal sealed partial class UnitEmitter
             case "IEOR":
                 return Bits(TreeExpression.Operation.BitXor);
             case "ISHFT":
-                return Called(Runtime("Ishft"), DataType.Integer, first.Node, arguments[1].Node);
+                // How far is a whole number of the default size to the
+                // runtime, whatever the size of what is shifted.
+                return Called(Runtime("Ishft"), first.Type, first.Node, Converted(arguments[1], DataType.Integer).Node);
             case "NOT":
-                return new Code(new TreeExpression.Unary(TreeExpression.Operation.Complement, first.Node), DataType.Integer);
+                return new Code(new TreeExpression.Unary(TreeExpression.Operation.Complement, first.Node), first.Type);
 
             // The code of a character is its byte, and the character of a
             // code is its place in a table of every byte the runtime keeps
@@ -523,7 +546,7 @@ internal sealed partial class UnitEmitter
         Code Library(string method) => Called($"{library}.{method}", first.Type, list);
 
         Code Bits(TreeExpression.Operation operation) =>
-            new(new TreeExpression.Grouped(new TreeExpression.Binary(operation, first.Node, arguments[1].Node)), DataType.Integer);
+            new(new TreeExpression.Grouped(new TreeExpression.Binary(operation, first.Node, arguments[1].Node)), first.Type);
 
         Code Ordered(TreeExpression.Operation operation) =>
             new(new TreeExpression.Binary(operation, ComparedNode(first, arguments[1]), Zero), DataType.Logical);
@@ -575,6 +598,7 @@ internal sealed partial class UnitEmitter
             "REAL" or "DREAL" => Converted(value, part),
             "DBLE" => Converted(value, DataType.DoublePrecision),
             "INT" => Converted(value, DataType.Integer),
+            "INT8" => Converted(value, DataType.Integer8),
             "SQRT" or "CSQRT" or "ZSQRT" or "CDSQRT" => Called(Runtime("Sqrt"), value.Type, value.Node),
             "EXP" or "CEXP" or "ZEXP" or "CDEXP" => Called(Runtime("Exp"), value.Type, value.Node),
             "LOG" or "CLOG" or "ZLOG" or "CDLOG" => Called(Runtime("Log"), value.Type, value.Node),

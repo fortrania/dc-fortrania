@@ -12,6 +12,13 @@ internal enum DataType
     /// <summary><c>INTEGER</c>.</summary>
     Integer,
 
+    /// <summary>
+    /// A whole number of 64 bits, <c>INTEGER(8)</c>: no type of FORTRAN 77,
+    /// and listed here so that it is wider than the default and narrower
+    /// than a real.
+    /// </summary>
+    Integer8,
+
     /// <summary><c>REAL</c>.</summary>
     Real,
 

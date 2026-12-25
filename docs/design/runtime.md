@@ -393,7 +393,8 @@ the name of any of these is the program's own and is called as any other.
 process, in single or double precision. `SYSTEM_CLOCK` counts milliseconds,
 a thousand to the second, back to nothing past the largest default integer,
 as the reference compiler counts for a default integer: only the difference
-between two counts says anything. The three of the time read the context's
+between two counts says anything. Given variables of 64 bits it counts
+nanoseconds, a thousand million to the second, on every system. The three of the time read the context's
 clock, a `FortranClock`, which the context is given when it is made: the
 date, the time of day, the zone and the counter from its `TimeProvider`,
 and the processor's seconds from `GetCpuTime`, which no provider has. The

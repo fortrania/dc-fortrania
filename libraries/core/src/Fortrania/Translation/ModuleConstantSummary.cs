@@ -33,6 +33,7 @@ internal sealed record ModuleConstantSummary(
         var (value, imaginary) = constant.Value switch
         {
             Constant.Integer integer => (integer.Value.ToString(CultureInfo.InvariantCulture), null),
+            Constant.Integer8 integer => (integer.Value.ToString(CultureInfo.InvariantCulture), null),
             Constant.Real real => (real.Value.ToString("R", CultureInfo.InvariantCulture), null),
             Constant.DoublePrecision wide => (wide.Value.ToString("R", CultureInfo.InvariantCulture), null),
             Constant.Complex complex => (complex.RealPart.ToString("R", CultureInfo.InvariantCulture), complex.ImaginaryPart.ToString("R", CultureInfo.InvariantCulture)),
@@ -55,6 +56,7 @@ internal sealed record ModuleConstantSummary(
         Constant value = Type switch
         {
             DataType.Integer => new Constant.Integer(int.Parse(Value, NumberStyles.Integer, CultureInfo.InvariantCulture)),
+            DataType.Integer8 => new Constant.Integer8(long.Parse(Value, NumberStyles.Integer, CultureInfo.InvariantCulture)),
             DataType.Real => new Constant.Real(Single(Value)),
             DataType.DoublePrecision => new Constant.DoublePrecision(Double(Value)),
             DataType.Complex => new Constant.Complex(Single(Value), Single(Imaginary ?? "0")),

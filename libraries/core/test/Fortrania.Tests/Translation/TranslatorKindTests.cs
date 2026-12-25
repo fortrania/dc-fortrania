@@ -98,7 +98,8 @@ public sealed class TranslatorKindTests : IDisposable
 
     [Theory]
     [InlineData("real(16) :: x", "REAL of kind 16 is not supported")]
-    [InlineData("integer(8) :: n", "INTEGER of kind 8 is not supported")]
+    [InlineData("integer(2) :: n", "INTEGER of kind 2 is not supported")]
+    [InlineData("integer, parameter :: k = selected_int_kind ( 30 )", "SELECTED_INT_KIND asks for 30 digits, and no whole number here has more than 18.")]
     [InlineData("integer, parameter :: qp = selected_real_kind ( 30 )", "SELECTED_REAL_KIND asks for 30 digits, and no type here has more than 15.")]
     [InlineData("integer :: n|real(n) :: x", "A kind is a whole number known when translating")]
     [InlineData("real :: x|x = 1.5_np", "NP is the kind of a number, and is not a named constant known here to be a whole number.")]

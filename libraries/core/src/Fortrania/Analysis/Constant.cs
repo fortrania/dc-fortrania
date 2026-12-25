@@ -33,6 +33,14 @@ internal abstract record Constant
         public override DataType Type => DataType.Integer;
     }
 
+    /// <summary>An integer of 64 bits, <c>INTEGER(8)</c>.</summary>
+    /// <param name="Value">The value.</param>
+    public sealed record Integer8(long Value) : Constant
+    {
+        /// <inheritdoc/>
+        public override DataType Type => DataType.Integer8;
+    }
+
     /// <summary>A real, in single precision.</summary>
     /// <param name="Value">The value.</param>
     public sealed record Real(float Value) : Constant

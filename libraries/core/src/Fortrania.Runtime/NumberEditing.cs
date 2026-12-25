@@ -344,6 +344,64 @@ internal static class NumberEditing
         return true;
     }
 
+    /// <summary>Reads a field as an integer of 64 bits.</summary>
+    /// <param name="field">The field's characters. A field of blanks is zero.</param>
+    /// <param name="blanksAreZeros">Whether a blank after the field's first character that is none counts as a zero; otherwise blanks do not count.</param>
+    /// <param name="value">The number.</param>
+    /// <returns>Whether the field holds an integer that fits.</returns>
+    public static bool TryInteger8(ReadOnlySpan<byte> field, bool blanksAreZeros, out long value)
+    {
+        value = 0;
+        var index = field.IndexOfAnyExcept(Blank);
+        if (index < 0)
+        {
+            return true;
+        }
+
+        var isNegative = field[index] == '-';
+        if (field[index] is (byte)'+' or (byte)'-')
+        {
+            index++;
+        }
+
+        // Kept below zero, where the most negative integer fits, and
+        // wider, so that one too many digits is seen.
+        Int128 number = 0;
+        var hasDigits = false;
+        for (; index < field.Length; index++)
+        {
+            var character = field[index];
+            if (character == Blank)
+            {
+                if (!blanksAreZeros)
+                {
+                    continue;
+                }
+
+                character = (byte)'0';
+            }
+            else if (character is < (byte)'0' or > (byte)'9')
+            {
+                return false;
+            }
+
+            hasDigits = true;
+            number = (number * 10) - (character - '0');
+            if (number < long.MinValue)
+            {
+                return false;
+            }
+        }
+
+        if (!hasDigits || (!isNegative && number == long.MinValue))
+        {
+            return false;
+        }
+
+        value = (long)(isNegative ? number : -number);
+        return true;
+    }
+
     /// <summary>Reads a field as a number, for <c>F</c>, <c>E</c>, <c>D</c> or <c>G</c>, as the reference compiler's library reads one.</summary>
     /// <param name="field">The field's characters. A field of blanks is zero.</param>
     /// <param name="decimals">Where the field has no point: how many of its last digits follow one.</param>

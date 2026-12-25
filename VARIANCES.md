@@ -514,9 +514,12 @@ program is met that needs it.
 - **The reference compiler** counts milliseconds, a thousand to the second,
   and on Windows steps by the system's timer, some fifteen milliseconds,
   where it reads the system's tick count; on other systems it steps by the
-  millisecond. Of an integer of eight bytes it counts finely everywhere
+  millisecond. Of an integer of eight bytes it counts finely everywhere,
+  ten million to the second on Windows and a thousand million elsewhere
 - **Here** counts milliseconds, a thousand to the second, from the system's
-  finest counter, and steps by the millisecond on every system
+  finest counter, and steps by the millisecond on every system; of an
+  integer of eight bytes it counts a thousand million to the second on
+  every system
 - **Why:** the language says what is counted and not how finely. The tick
   count is cheaper to read, which was the reference compiler's reason, and
   on the systems of its day the finer counter could not always be trusted;

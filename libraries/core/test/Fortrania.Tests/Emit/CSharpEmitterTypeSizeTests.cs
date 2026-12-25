@@ -64,7 +64,7 @@ public class CSharpEmitterTypeSizeTests
     }
 
     [Theory]
-    [InlineData("      SUBROUTINE S|      INTEGER*8 N|      END", 2, "INTEGER*8")]
+
     [InlineData("      SUBROUTINE S|      INTEGER*2 N|      END", 2, "INTEGER*2")]
     [InlineData("      SUBROUTINE S|      LOGICAL*1 L|      END", 2, "LOGICAL*1")]
     [InlineData("      SUBROUTINE S|      REAL*16 X|      END", 2, "REAL*16")]
