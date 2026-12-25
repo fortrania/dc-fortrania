@@ -72,6 +72,7 @@ makes it selectable from a plain-language request.
 | Starting any source-control action, or asked what this repository's settings and defaults are | [`.agentics.yaml`](.agentics.yaml) — the mode the agent works in (`auto`, `local`, `manual`) and every choice made at initialization |
 | Leaving something unfinished, blocked, or undecided — or asked what is still open | [`TODO.md`](TODO.md) — add it there; a remark in a conversation is lost |
 | Writing or reviewing code that runs while a translated program computes or reads a file, the runtime and what the translator emits, or choosing between a safe and an unsafe, an allocating and a non-allocating, or a general and a specialised form | [`docs/rules/performance.md`](docs/rules/performance.md) — performance is the first design constraint here; amends the C# coding rules |
+| Adding a method to the runtime that takes a number by its value, a function of the language to the translator or the emitter, or a type of number | [`docs/rules/number-types.md`](docs/rules/number-types.md) — whatever takes a whole number of 32 bits and a real takes one of 64 bits too |
 | Reading or writing binary data, using hardware intrinsics, writing a test whose expected values depend on the byte order, or touching anything that differs by operating system, processor or byte order | [`docs/rules/portability.md`](docs/rules/portability.md) |
 
 The documents above are the substance, for every tool. In Claude Code some
