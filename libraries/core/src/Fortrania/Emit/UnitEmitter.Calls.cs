@@ -334,6 +334,19 @@ internal sealed partial class UnitEmitter
             return Inquiry(reference);
         }
 
+        // TRANSFER of one number read as another is the runtime's, which
+        // copies its bytes as they lie. The second argument says the type
+        // and is not worked out.
+        if (reference.Identifier == "TRANSFER")
+        {
+            _typer ??= new ExpressionTyper(_table);
+            var read = Value(reference.Arguments[0]);
+            var given = _typer.ResolveType(reference.Arguments[1], new SourceLocation(_line, null));
+            return new Code(
+                new TreeExpression.Call(Runtime($"Transfer<{read.Type.ToCSharpStorageType()}, {given.ToCSharpStorageType()}>"), [read.Node]),
+                given);
+        }
+
         // A function over a section is given where the section's first
         // element lies, and not its value.
         if (Intrinsics.IsOverArray(reference.Identifier))

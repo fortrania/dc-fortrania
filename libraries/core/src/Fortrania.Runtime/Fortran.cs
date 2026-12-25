@@ -75,6 +75,26 @@ static unsafe partial class Fortran
         return slot;
     }
 
+    /// <summary>
+    /// Reads the storage of one value as a value of another type, as
+    /// <c>TRANSFER ( SOURCE, MOLD )</c> does of two single values: the
+    /// bytes of the first as they lie, as many as the second type has, and
+    /// nothing in those the first has not.
+    /// </summary>
+    /// <typeparam name="TSource">The type of the value whose storage is read.</typeparam>
+    /// <typeparam name="TResult">The type it is read as.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <returns>The storage of <paramref name="value"/> as a <typeparamref name="TResult"/>, from its first byte in the machine's order.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static TResult Transfer<TSource, TResult>(TSource value)
+        where TSource : unmanaged
+        where TResult : unmanaged
+    {
+        TResult result = default;
+        Unsafe.CopyBlockUnaligned(&result, &value, (uint)Math.Min(sizeof(TSource), sizeof(TResult)));
+        return result;
+    }
+
     /// <summary>Raises an integer to an integer power, as <c>I ** J</c> does.</summary>
     /// <param name="value">The base.</param>
     /// <param name="exponent">The exponent. A negative one gives zero, unless the base is one or minus one.</param>
