@@ -373,8 +373,11 @@ on it:
    of what it is in, then what it brings in, each with `ONLY` and its
    other names. A `USE` brings in constants and procedures today. The
    chain serves the variables and the types of a module seen from its
-   procedures; a procedure inside another seeing that one's variables;
-   and `ASSOCIATE` and `BLOCK`, which are scopes inside a unit.
+   procedures, and `ASSOCIATE` and `BLOCK`, which are scopes inside a
+   unit. A procedure inside another is given that one's variables as
+   arguments already; what is left of that is the forms it refuses, and
+   one block of the unit's variables given by its address in place of
+   many arguments, to be tried where a program shows what many cost.
 3. **Each container holds what is kept for it**, as each unit has a
    block: the variables of a module, the types of a module nested in
    its class, types that extend one another and their procedures, and

@@ -13,9 +13,10 @@ namespace Fortrania.Analysis;
 /// what the unit brings in by <c>USE</c>, how the unit types a name
 /// that is not declared, and the named constants of the unit it names,
 /// which are written into it: a constant is the same wherever it is
-/// declared. A variable of the unit it does not keep: a procedure that
-/// names one is refused, since such a variable is one that two
-/// procedures share while both run, which nothing here has yet.
+/// declared. A variable of the unit it names is given to it at every
+/// call, as one more argument after its own: FORTRAN passes an argument
+/// by its address, so the procedure reads and stores the unit's own
+/// variable, which is what the language has it do.
 /// </remarks>
 internal static class InternalProcedureLifting
 {
@@ -76,6 +77,12 @@ internal static class InternalProcedureLifting
 
         var constants = GetConstants(unit);
 
+        // The variables of the unit each procedure is given, by the
+        // procedure's own name.
+        var variables = GetVariables(unit, [.. constants.Select(constant => constant.Name)]);
+        var handed = GiveVariables(held, variables);
+        RequireNotPassed(unit, held, handed, host);
+
         var lifted = new List<(string Name, ProgramUnit Unit, HashSet<string> Own, ProcedureInterface Interface, LengthSpecification? Length)>();
         foreach (var (inner, name) in held)
         {
@@ -92,11 +99,41 @@ internal static class InternalProcedureLifting
             var first = inner.Body
                 .TakeWhile(construct => construct is Construct.Simple { Statement.Statement: Statement.Use or Statement.ImplicitNone or Statement.Implicit })
                 .Count();
-            var kept = KeepConstants(constants, inner, own);
-            own.UnionWith(kept.Select(constant => constant.Name));
-            var whole = inner with
+
+            // The variables of the unit it is given are arguments after
+            // its own, declared as the unit declares them; and a call it
+            // makes of a procedure beside it gives that one its own.
+            //
+            // One it only hands on may have the name of a variable of its
+            // own, which hides the unit's from it: it then takes the
+            // unit's under a name no program writes, and hands that on.
+            var passed = handed.Where(pair => pair.Key == name || !own.Contains(pair.Key)).ToDictionary(StringComparer.Ordinal);
+            var spelled = new Dictionary<string, string>(StringComparer.Ordinal);
+            foreach (var variable in handed[name])
             {
-                Body = [.. uses, .. hasTyping ? [] : typing, .. inner.Body.Take(first), .. kept.SelectMany(constant => constant.Declared), .. inner.Body.Skip(first)],
+                var spelling = variable;
+                while (own.Contains(spelling) || spelled.ContainsValue(spelling))
+                {
+                    spelling = spelling == variable ? $"{variable}_of_{host}" : spelling + "_";
+                }
+
+                spelled[variable] = spelling;
+            }
+
+            var taking = AddArguments(
+                inner with
+                {
+                    Header = AddParameters(inner.Header, [.. handed[name].Select(variable => spelled[variable])]),
+                    Body = [.. inner.Body.Take(first), .. handed[name].Select(variable => Redeclare(variables[variable], spelled[variable])), .. inner.Body.Skip(first)],
+                },
+                passed,
+                variable => spelled[variable]);
+            own.UnionWith(spelled.Values);
+            var kept = KeepConstants(constants, taking, own);
+            own.UnionWith(kept.Select(constant => constant.Name));
+            var whole = taking with
+            {
+                Body = [.. uses, .. hasTyping ? [] : typing, .. taking.Body.Take(first), .. kept.SelectMany(constant => constant.Declared), .. taking.Body.Skip(first)],
                 Contained = [],
             };
 
@@ -125,8 +162,20 @@ internal static class InternalProcedureLifting
 
         // Each is declared wherever it can be called: in the unit, and in
         // the procedures beside it.
-        var outer = Declare(Rename(unit with { Contained = [] }, renamed), lifted.Select(one => (one.Interface, one.Length)), getOrigin);
+        var outer = Declare(Rename(AddArguments(unit with { Contained = [] }, handed, variable => variable), renamed), lifted.Select(one => (one.Interface, one.Length)), getOrigin);
         var table = build(outer);
+
+        // What was taken for a variable of the unit by how it is declared
+        // is one by what the unit's names come to as well.
+        foreach (var variable in handed.Values.SelectMany(names => names).Distinct(StringComparer.Ordinal))
+        {
+            if (table.Find(variable) is not { Kind: SymbolKind.Variable, IsStatementFunction: false })
+            {
+                throw new SourceLocation((unit.Header ?? unit.End).Source.Line, null).Error(
+                    $"{variable} of {host} is named by a procedure inside it, and is no variable there; a procedure inside another that uses what that one has, other than its variables and constants, is not handled yet.");
+            }
+        }
+
         var units = new List<ProgramUnit> { outer };
         foreach (var (name, written, own, _, _) in lifted)
         {
@@ -146,6 +195,183 @@ internal static class InternalProcedureLifting
         }
 
         return units;
+    }
+
+    // The variables a unit declares by a type, each with the statement
+    // that declares it by itself: its type, its bounds and its length,
+    // and none of what it is given or how long it is kept, which are the
+    // unit's. One whose bounds or length are not the same wherever they
+    // are written, since they name another variable of the unit, has no
+    // such statement, and nor has an allocatable array, which is more
+    // than its address.
+    private static Dictionary<string, Construct> GetVariables(ProgramUnit unit, HashSet<string> constants)
+    {
+        var bounds = new Dictionary<string, IReadOnlyList<DimensionBound>>(StringComparer.Ordinal);
+        foreach (var construct in unit.Body)
+        {
+            if (construct is Construct.Simple { Statement.Statement: Statement.Dimension dimension })
+            {
+                foreach (var entity in dimension.Entities)
+                {
+                    bounds[entity.Name] = entity.Dimensions;
+                }
+            }
+        }
+
+        var variables = new Dictionary<string, Construct>(StringComparer.Ordinal);
+        foreach (var construct in unit.Body)
+        {
+            if (construct is not Construct.Simple { Statement: { Statement: Statement.TypeDeclaration { Constants.Count: 0, IsExternal: false, IsAllocatable: false } declaration } parsed })
+            {
+                continue;
+            }
+
+            var plain = parsed.Source with { Label = null, LeadingComments = [], InteriorComments = [] };
+            foreach (var entity in declaration.Entities.Where(entity => !constants.Contains(entity.Name)))
+            {
+                var alone = entity.Dimensions.Count == 0 && bounds.TryGetValue(entity.Name, out var declared) ? entity with { Dimensions = declared } : entity;
+                variables[entity.Name] = new Construct.Simple(new ParsedStatement(
+                    new Statement.TypeDeclaration(declaration.Type, [alone]),
+                    plain));
+            }
+        }
+
+        // A name with no bounds that is assigned to with arguments is a
+        // statement function, and no variable.
+        foreach (var construct in unit.Body)
+        {
+            if (construct is Construct.Simple { Statement.Statement: Statement.Assignment { Target: Expression.Reference defined } }
+                && variables.TryGetValue(defined.Identifier, out var declared)
+                && declared is Construct.Simple { Statement.Statement: Statement.TypeDeclaration { Entities: [{ Dimensions.Count: 0 }] } })
+            {
+                variables.Remove(defined.Identifier);
+            }
+        }
+
+        // A bound or a length that names a variable of the unit.
+        foreach (var name in variables.Keys.ToList())
+        {
+            var named = GetNames([variables[name]]);
+            named.Remove(name);
+            if (named.Overlaps(variables.Keys))
+            {
+                variables.Remove(name);
+            }
+        }
+
+        return variables;
+    }
+
+    // The variables of the unit each procedure inside it is to be given:
+    // those it names without declaring the name itself, and those a
+    // procedure beside it that it calls is given, which it hands on. In
+    // the order the unit declares them.
+    private static Dictionary<string, List<string>> GiveVariables(List<(ProgramUnit Unit, string Name)> held, Dictionary<string, Construct> variables)
+    {
+        var order = variables.Keys.Select((name, index) => (name, index)).ToDictionary(pair => pair.name, pair => pair.index, StringComparer.Ordinal);
+        var named = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        var taken = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var (inner, name) in held)
+        {
+            var names = GetNames([.. inner.Header is { } header ? [new Construct.Simple(header)] : Array.Empty<Construct>(), .. inner.Body]);
+            names.ExceptWith(UseLowering.GetOwnNames(inner));
+            named[name] = names;
+            taken[name] = [.. names.Where(variables.ContainsKey)];
+        }
+
+        // What one is given, every one that calls it is given too, until
+        // nothing more is added.
+        for (var hasGrown = true; hasGrown;)
+        {
+            hasGrown = false;
+            foreach (var (_, name) in held)
+            {
+                foreach (var called in named[name].Where(called => called != name && taken.ContainsKey(called)))
+                {
+                    var before = taken[name].Count;
+                    taken[name].UnionWith(taken[called]);
+                    hasGrown |= taken[name].Count != before;
+                }
+            }
+        }
+
+        return taken.ToDictionary(pair => pair.Key, pair => pair.Value.OrderBy(variable => order[variable]).ToList(), StringComparer.Ordinal);
+    }
+
+    // A procedure that is given variables of the unit is called and never
+    // passed: whatever was given it as a procedure would call it without
+    // them.
+    private static void RequireNotPassed(ProgramUnit unit, List<(ProgramUnit Unit, string Name)> held, Dictionary<string, List<string>> given, string host)
+    {
+        var taking = given.Where(pair => pair.Value.Count > 0).Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
+        if (taking.Count == 0)
+        {
+            return;
+        }
+
+        void Check(ProgramUnit within, string? self)
+        {
+            var own = self is null ? [] : UseLowering.GetOwnNames(within);
+            Expression? Find(Expression part) => part is Expression.Name { Identifier: var name } && taking.Contains(name) && name != self && !own.Contains(name)
+                ? throw new SourceLocation((within.Header ?? within.End).Source.Line, null).Error(
+                    $"{name}, a procedure inside {host}, uses variables of {host} and is passed as an argument, which is not handled yet.")
+                : null;
+            SyntaxRewriter.Rewrite(within.Body, parsed =>
+            {
+                SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, Find));
+                return parsed;
+            });
+        }
+
+        Check(unit, null);
+        foreach (var (inner, name) in held)
+        {
+            Check(inner, name);
+        }
+    }
+
+    // A heading with more arguments after its own.
+    private static ParsedStatement? AddParameters(ParsedStatement? header, List<string> more) => header?.Statement switch
+    {
+        _ when more.Count == 0 => header,
+        Statement.Subroutine subroutine => header with { Statement = subroutine with { Parameters = [.. subroutine.Parameters, .. more] } },
+        Statement.Function function => header with { Statement = function with { Parameters = [.. function.Parameters, .. more] } },
+        _ => header,
+    };
+
+    // The statement that declares a variable, under another name.
+    private static Construct Redeclare(Construct declared, string name) =>
+        declared is Construct.Simple { Statement: { Statement: Statement.TypeDeclaration { Entities: [var entity] } declaration } parsed } && entity.Name != name
+            ? new Construct.Simple(parsed with { Statement = declaration with { Entities = [entity with { Name = name }] } })
+            : declared;
+
+    // A unit with each call and reference of a procedure that is given
+    // variables giving them, after the arguments it has, each under the
+    // name the unit has it by.
+    private static ProgramUnit AddArguments(ProgramUnit unit, Dictionary<string, List<string>> given, Func<string, string> spell)
+    {
+        IEnumerable<Expression> Get(string name) => given[name].Select(Expression (variable) => new Expression.Name(spell(variable)));
+
+        bool IsGiven(string name) => given.TryGetValue(name, out var names) && names.Count > 0;
+
+        Expression? Replace(Expression part) => part is Expression.Reference reference && IsGiven(reference.Identifier)
+            ? reference with { Arguments = [.. reference.Arguments.Select(argument => SyntaxRewriter.Rewrite(argument, Replace)), .. Get(reference.Identifier)] }
+            : null;
+
+        Statement.Call Give(Statement.Call call) => IsGiven(call.Name) ? call with { Arguments = [.. call.Arguments, .. Get(call.Name)] } : call;
+
+        Statement Write(Statement statement) => SyntaxRewriter.Rewrite(
+            statement switch
+            {
+                Statement.Call call => Give(call),
+                Statement.LogicalIf { Body: Statement.Call call } logical => logical with { Body = Give(call) },
+                _ => statement,
+            },
+            expression => SyntaxRewriter.Rewrite(expression, Replace));
+
+        return given.Values.All(names => names.Count == 0)
+            ? unit
+            : unit with { Body = SyntaxRewriter.Rewrite(unit.Body, parsed => parsed with { Statement = Write(parsed.Statement) }) };
     }
 
     // The named constants a unit declares itself, in their order, each
@@ -239,6 +465,21 @@ internal static class InternalProcedureLifting
             };
             names.UnionWith(NameWalker.NamesIn(type?.Kind));
             names.UnionWith(NameWalker.NamesIn(type?.Length?.Value));
+
+            // The bounds and the lengths of what a statement declares.
+            var entities = parsed.Statement switch
+            {
+                Statement.TypeDeclaration declaration => declaration.Entities,
+                Statement.Dimension dimension => dimension.Entities,
+                _ => [],
+            };
+            foreach (var entity in entities)
+            {
+                names.Add(entity.Name);
+                names.UnionWith(entity.Dimensions.SelectMany(bound => NameWalker.NamesIn(bound.Lower).Concat(NameWalker.NamesIn(bound.Upper))));
+                names.UnionWith(NameWalker.NamesIn(entity.Length?.Value));
+            }
+
             SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, Note));
             return parsed;
         });

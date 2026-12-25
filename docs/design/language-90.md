@@ -721,13 +721,14 @@ program runs.
   module, anything in a block but `MODULE PROCEDURE`, an argument given
   under a name, and the name used without arguments.
 
-## A procedure inside another that uses nothing of it is written as a procedure beside it
+## A procedure inside another is written as a procedure beside it, and given what it uses of it
 
 A unit may hold procedures of its own after `CONTAINS`, which only it can
-call. One that names no variable of the unit needs nothing
-from it as the program runs, so it is taken out before the unit is looked
-into, and from there on is a program unit like any other, in the class the
-unit is in.
+call. Each is taken out before the unit is looked into, and from there on
+is a program unit like any other, in the class the unit is in. What it
+used of the unit by standing in it, it is given in so many words: the
+unit's declarations that cost nothing to repeat, and the unit's variables
+as arguments.
 
 - **Its name is the unit's, `_inner_`, and its own**, as
   `SISNAN_inner_SLAISNAN`: no program can write that, since a name is
@@ -749,11 +750,42 @@ unit is in.
   names once, `INTEGER, PARAMETER :: I8 = SELECTED_INT_KIND(18)`, is
   what its procedures declare their own variables by. A name the
   procedure declares itself stays its own.
-- **One that names a variable or a statement function of the
-  unit is refused**, by the name it uses: that is a variable two
-  procedures share while both run, which nothing here has yet. So is a
-  name it does not declare that the unit has, which the language makes
-  the unit's.
+- **A variable of the unit it names is one more argument, after its
+  own.** FORTRAN passes an argument by its address, so the procedure
+  reads and stores the unit's own variable, as the language has it, and
+  nothing new is kept anywhere: the variable stays where the unit has
+  it, a local, its place among the unit's buffers, its kept state or a
+  `COMMON` block.
+  - Each procedure is given those it names without declaring the name
+    itself, in the order the unit declares them, and is declared them as
+    the unit declares them, by type, bounds and length. Every call and
+    reference of it, in the unit and in the procedures beside it, gives
+    them.
+  - One that calls another is given what that one is given, to hand on,
+    whether it names it or not. Where it has a variable of its own under
+    that name, which hides the unit's from it, it takes the unit's under
+    a name no program writes, `STEP_of_HOST`.
+  - A unit that calls itself has its variables once for each call, and a
+    procedure inside it is given those of the call that called it.
+  - It holds because a procedure inside a unit runs only while the unit
+    does, so what it is given the address of is there for as long as it
+    has it.
+- **It costs what arguments cost, which was chosen over a block of the
+  unit's variables.** The other way is to gather what the procedures use
+  into one block and give its address alone. That is one argument
+  however many variables there are, and makes every use of them, in the
+  unit as well, a read through the block, where a procedure inside it is
+  called or not. Arguments leave the unit's own use of its variables as
+  it was, but for those whose address is now taken, and a procedure
+  given many of them takes many arguments, which the compiler that runs
+  the translation is then slower to write in line. `docs/planned` has the
+  block as what to try where a program shows that cost.
+- **Not taken yet**, and refused by the name used: a procedure given
+  variables of the unit that is passed as an argument, since what calls
+  it there would give it none; an allocatable array of the unit, which
+  is more than its address; an array or text of the unit whose bounds or
+  length name a variable of the unit; a statement function of the unit;
+  and a name the unit types by its first letter and declares nowhere.
 - **One that gives text is declared where it is called with the length
   it gives**, in the unit and in the procedures beside it, as a unit of
   FORTRAN 77 declares a function of text it calls. The length is to be
