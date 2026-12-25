@@ -39,7 +39,7 @@ internal static class Intrinsics
         "DREAL", "DCMPLX", "CDABS", "ZABS", "DIMAG", "DCONJG", "ZSQRT", "CDSQRT", "ZEXP", "CDEXP", "ZLOG", "CDLOG",
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
         "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR", "INT8",
-        "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
+        "MERGE", "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
         "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "MATMUL", "TRANSPOSE", "RESHAPE", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
 
@@ -218,6 +218,10 @@ internal static class Intrinsics
         new("BTEST", 2, 2, II, DataType.Logical),
         new("IBSET", 2, 2, II, null),
         new("IBCLR", 2, 2, II, null),
+
+        // One of two values, by a condition: the two are of one type,
+        // which is what it gives, and the third is the condition.
+        new("MERGE", 3, 3, [.. Numeric, DataType.Logical], null),
 
         // Of Fortran 90. Those that ask about a type are NumericInquiry's.
         new("LEN_TRIM", 1, 1, Text, DataType.Integer),

@@ -225,6 +225,13 @@ internal sealed class ExpressionTyper
             count = 2;
         }
 
+        // The third argument of MERGE says which of the two it gives.
+        if (intrinsic.Name == "MERGE")
+        {
+            Expect(reference.Arguments[2], DataType.Logical, "What MERGE chooses by", at);
+            count = 2;
+        }
+
         // A place among the bits, or how many, is a whole number of
         // either size whatever the number the bits are of.
         var takesPlaces = intrinsic.Name is "ISHFT" or "ISHFTC" or "IBITS" or "BTEST" or "IBSET" or "IBCLR";

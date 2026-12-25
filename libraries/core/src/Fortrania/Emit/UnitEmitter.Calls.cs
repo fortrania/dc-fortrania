@@ -379,6 +379,14 @@ internal sealed partial class UnitEmitter
             return MadeComplex(reference.Identifier, arguments, reference.Identifier == "CMPLX" ? DataType.Complex : DataType.DoubleComplex);
         }
 
+        // MERGE is the one of its two values its condition says, of any
+        // type the two share. Only that one is worked out, which the
+        // language leaves to whoever translates it.
+        if (reference.Identifier == "MERGE")
+        {
+            return new Code(new TreeExpression.Grouped(new TreeExpression.Conditional(arguments[2].Node, first.Node, arguments[1].Node)), first.Type);
+        }
+
         if (first.Type.IsComplex())
         {
             return ComplexIntrinsic(reference.Identifier, first);
