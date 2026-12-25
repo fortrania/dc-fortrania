@@ -1,5 +1,5 @@
 # Cases of Z and of G with no width where the reference compiler does not write what the
-# rule of the standard gives. With no digit asked for at least, it writes a number of 64
+# rule of the standard gives. With no digit asked for at least, under Z and O, it writes a number of 64
 # bits whose lower half is nothing as blank, as if all of it were nothing. And for a real
 # of single precision with more digits asked for than it has, it leaves out the zero
 # before the point of a negative number, for want of a place in a width it worked out for
