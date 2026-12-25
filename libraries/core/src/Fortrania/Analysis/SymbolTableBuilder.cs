@@ -59,8 +59,11 @@ internal static partial class SymbolTableBuilder
         // the unit are gathered, since what type a name has is among what
         // is gathered.
         // What a USE brings in is declared first of all: a kind is often a
-        // constant of a module.
-        var table = new Builder(resolveInclude).Build(AllocatableLowering.Lower(KindLowering.Lower(UseLowering.Lower(unit, resolveModule, host))));
+        // constant of a module. And before that, a file of statements that
+        // is included is written where it is included, so that the rest
+        // meets its statements as the unit's own.
+        var whole = IncludeLowering.Lower(unit, resolveInclude);
+        var table = new Builder(resolveInclude).Build(AllocatableLowering.Lower(KindLowering.Lower(UseLowering.Lower(whole, resolveModule, host))));
 
         // A name that stands for several procedures is written, at each
         // reference, as the one its arguments suit, which their types

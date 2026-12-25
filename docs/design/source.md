@@ -139,6 +139,16 @@ after them are the same for both.
   for any other, unless the entry of the settings that names the file
   says `"form": "free"` or `"fixed"`. A file that is included is read in
   the form of the file that includes it.
+- **A file of statements that is included is written where it is
+  included.** A file of declarations alone stays its `INCLUDE`, the
+  declarations of several units kept in one place. One that holds
+  statements that do something has them written in its place before
+  the unit's names are gathered, in the body of a unit, in the arm of a
+  block `IF` or in a loop, and a file such a file includes the same
+  way; nothing after that knows they came from another file. A file is
+  read with its blocks closed within it, so what is written is whole
+  statements and whole blocks. A fault in such a statement is told by
+  its line in the file, and not yet with the file's name.
 - **All of the form is read**: an ampersand at the end of a line that
   goes on, and at the start of the next where the statement is to go on
   from that character, which a name or a character constant cut in two
