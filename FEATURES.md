@@ -83,7 +83,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
-| Fortran 90 | 48 | 6 | 29 | 83 |
+| Fortran 90 | 49 | 6 | 28 | 83 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 1 | 1 | 7 | 9 |
@@ -275,7 +275,7 @@ standards are listed by their largest features only.
 | Array sections, with a step | done | `array-sections` |  |
 | An array section passed to a procedure, where it lies or as a copy brought back | done | `section-arguments` |  |
 | Array constructors, `(/ ... /)` | done | `array-constructors` |  |
-| Implied `DO` loops in an array constructor | not yet | `array-constructor-do` |  |
+| Implied `DO` loops in an array constructor | done | `array-constructor-do` |  |
 | Intrinsic functions applied to an array, element by element | done | `elemental-intrinsics` |  |
 | `WHERE`, as a statement and as a block with `ELSEWHERE` | not yet | `where` |  |
 | Vector subscripts, an array of places as a subscript | not yet | `vector-subscripts` |  |

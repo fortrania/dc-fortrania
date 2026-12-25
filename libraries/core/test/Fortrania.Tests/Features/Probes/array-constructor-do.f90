@@ -1,7 +1,7 @@
 !> feature: Implied `DO` loops in an array constructor
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 810
 program main
   integer :: a(5), i

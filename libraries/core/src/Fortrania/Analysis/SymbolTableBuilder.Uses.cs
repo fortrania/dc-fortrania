@@ -175,6 +175,13 @@ internal static partial class SymbolTableBuilder
                 case Expression.ArrayConstructor constructor:
                     Use(constructor.Items, location);
                     break;
+                case Expression.ImpliedDo loop:
+                    Use(loop.Items, location);
+                    Use(new Expression.Name(loop.Variable), location);
+                    Use(loop.First, location);
+                    Use(loop.Last, location);
+                    Use(loop.Step, location);
+                    break;
                 case Expression.ComplexLiteral complex:
                     Use(complex.Real, location);
                     Use(complex.Imaginary, location);

@@ -201,7 +201,7 @@ internal static class ExpressionParser
                 var items = new List<Expression>();
                 while (Current != TokenKind.Slash)
                 {
-                    items.Add(ParseExpression(0));
+                    items.Add(ParseConstructorValue());
                     if (Current == TokenKind.Comma)
                     {
                         Position++;
@@ -355,6 +355,79 @@ internal static class ExpressionParser
 
             Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after a substring range.");
             return true;
+        }
+
+        // A value of an array written out: an expression, or values in
+        // parentheses given once for each value of a variable.
+        private Expression ParseConstructorValue()
+        {
+            if (!IsImpliedDoNext())
+            {
+                return ParseExpression(0);
+            }
+
+            Position++;
+            var items = new List<Expression>();
+            while (!IsControlNext())
+            {
+                items.Add(ParseConstructorValue());
+                Expect(TokenKind.Comma, "A comma is expected after a value of an implied DO.");
+            }
+
+            if (items.Count == 0)
+            {
+                throw Fail("An implied DO in an array constructor has no value before its variable.");
+            }
+
+            var variable = statement.GetText(statement.Tokens[Position]).ToString().ToUpperInvariant();
+            Position += 2;
+            var first = ParseExpression(0);
+            Expect(TokenKind.Comma, "A comma is expected after the first value of the variable of an implied DO.");
+            var last = ParseExpression(0);
+            Expression? step = null;
+            if (Current == TokenKind.Comma)
+            {
+                Position++;
+                step = ParseExpression(0);
+            }
+
+            Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after an implied DO.");
+            return new Expression.ImpliedDo(items, variable, first, last, step);
+        }
+
+        // Whether a name and an equals sign are next: the variable an
+        // implied DO ends with.
+        private bool IsControlNext() =>
+            Current == TokenKind.Name && Position + 1 < statement.Tokens.Count && statement.Tokens[Position + 1].Kind == TokenKind.Assign;
+
+        // Whether what a parenthesis opens here is an implied DO: before
+        // the parenthesis that closes it, and inside no other, a comma, a
+        // name and an equals sign.
+        private bool IsImpliedDoNext()
+        {
+            if (Current != TokenKind.LeftParenthesis)
+            {
+                return false;
+            }
+
+            var depth = 0;
+            for (var index = Position; index < statement.Tokens.Count; index++)
+            {
+                switch (statement.Tokens[index].Kind)
+                {
+                    case TokenKind.LeftParenthesis:
+                        depth++;
+                        break;
+                    case TokenKind.RightParenthesis when --depth == 0:
+                        return false;
+                    case TokenKind.Assign when depth == 1
+                        && statement.Tokens[index - 1].Kind == TokenKind.Name
+                        && statement.Tokens[index - 2].Kind == TokenKind.Comma:
+                        return true;
+                }
+            }
+
+            return false;
         }
 
         private void Expect(TokenKind kind, string message)

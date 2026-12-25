@@ -77,8 +77,21 @@ internal abstract record Expression
     /// dimension with these values. Like a <see cref="Range"/> it stands
     /// only until the statements over arrays are written as loops.
     /// </summary>
-    /// <param name="Items">The values, in order.</param>
+    /// <param name="Items">The values, in order: each a single value, an array, or an <see cref="ImpliedDo"/>.</param>
     public sealed record ArrayConstructor(IReadOnlyList<Expression> Items) : Expression;
+
+    /// <summary>
+    /// Values of an <see cref="ArrayConstructor"/> given once for each
+    /// value a variable takes, <c>( I * I, I = 1, N )</c>. It stands only
+    /// among the values of an array written out, or of another of these,
+    /// and only until the statements over arrays are written as loops.
+    /// </summary>
+    /// <param name="Items">The values given at each turn, in order.</param>
+    /// <param name="Variable">The variable, in upper case: one of its own, whatever the unit has under the name.</param>
+    /// <param name="First">Its first value.</param>
+    /// <param name="Last">The value it does not pass.</param>
+    /// <param name="Step">How far one value is from the next, or <see langword="null"/> when omitted: one.</param>
+    public sealed record ImpliedDo(IReadOnlyList<Expression> Items, string Variable, Expression First, Expression Last, Expression? Step) : Expression;
 
     /// <summary>
     /// An argument given by the name of what it is for,

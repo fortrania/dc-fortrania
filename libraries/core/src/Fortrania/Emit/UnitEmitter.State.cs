@@ -267,9 +267,16 @@ internal sealed partial class UnitEmitter
             foreach (var value in group.Values)
             {
                 var times = value.Repeat is null ? 1 : Whole(value.Repeat, []);
-                var constant = _evaluator.TryEvaluate(value.Value, _line)
-                    ?? throw Unsupported("a DATA value that is not a constant");
-                values.AddRange(Enumerable.Repeat(constant, times));
+
+                // A first value given as an implied DO is its values,
+                // one after another.
+                var constants = _evaluator.Expand(value.Value, new SourceLocation(_line, null))
+                    .Select(given => _evaluator.TryEvaluate(given, _line) ?? throw Unsupported("a DATA value that is not a constant"))
+                    .ToList();
+                for (var time = 0; time < times; time++)
+                {
+                    values.AddRange(constants);
+                }
             }
 
             if (values.Count != places.Count)

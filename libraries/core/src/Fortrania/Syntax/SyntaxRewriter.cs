@@ -157,6 +157,13 @@ internal static class SyntaxRewriter
             Expression.Substring substring => substring with { Target = Rewrite(substring.Target, replace), First = Optional(substring.First), Last = Optional(substring.Last) },
             Expression.Range range => range with { First = Optional(range.First), Last = Optional(range.Last), Step = Optional(range.Step) },
             Expression.ArrayConstructor constructor => constructor with { Items = [.. constructor.Items.Select(item => Rewrite(item, replace))] },
+            Expression.ImpliedDo loop => loop with
+            {
+                Items = [.. loop.Items.Select(item => Rewrite(item, replace))],
+                First = Rewrite(loop.First, replace),
+                Last = Rewrite(loop.Last, replace),
+                Step = loop.Step is null ? null : Rewrite(loop.Step, replace),
+            },
             Expression.ComplexLiteral complex => complex with { Real = Rewrite(complex.Real, replace), Imaginary = Rewrite(complex.Imaginary, replace) },
             Expression.NamedArgument named => named with { Value = Rewrite(named.Value, replace) },
             Expression.Unary unary => unary with { Operand = Rewrite(unary.Operand, replace) },

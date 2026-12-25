@@ -353,6 +353,7 @@ internal sealed partial class ArrayStatementLowering
     private bool IsHoisted(Expression expression) =>
         IsReduction(expression)
         || IsArrayFunction(expression)
+        || IsLoopedConstructor(expression)
         || (expression is Expression.Reference call
             && _table.Find(call.Identifier) is { Kind: SymbolKind.ExternalFunction }
             && call.Arguments.Any(IsWorkedOut));
@@ -386,6 +387,19 @@ internal sealed partial class ArrayStatementLowering
         // its value.
         Expression? ReplaceOverArrays(Expression expression)
         {
+            // An array written out with an array or an implied DO among
+            // its values, after what is worked out inside it.
+            if (expression is Expression.ArrayConstructor constructor && IsLoopedConstructor(constructor))
+            {
+                var values = Flatten(constructor.Items);
+                RequireNothingHoistedInTurns(values, [], at);
+                return HoistConstructor(
+                    constructor with { Items = [.. values.Select(item => SyntaxRewriter.Rewrite(item, ReplaceOverArrays))] },
+                    hoisted,
+                    at,
+                    plain);
+            }
+
             var isArrayFunction = IsArrayFunction(expression);
             if (!isArrayFunction && !IsReduction(expression))
             {
@@ -550,6 +564,7 @@ internal sealed partial class ArrayStatementLowering
         SyntaxRewriter.Rewrite(expression, part => part switch
         {
             Expression.ArrayConstructor { Items: [var item, ..] } => ToFirstElement(item, at),
+            Expression.ImpliedDo { Items: [var item, ..] } => ToFirstElement(item, at),
             _ when IsTransfer(part) => ToFirstElement(((Expression.Reference)part).Arguments[1], at),
             _ when GetOperand(part, at) is { } operand => new Expression.Reference(operand.Symbol.Name, [.. operand.Subscripts.Select(subscript => subscript.First)]),
             _ => null,
@@ -652,7 +667,7 @@ internal sealed partial class ArrayStatementLowering
 
             if (constructor.Items.Any(HasArray))
             {
-                throw at.Error("An array among the values of an array constructor is not handled yet; each is a single value.");
+                throw at.Error("An array or an implied DO among the values of an array constructor stands where it is not handled yet: where its statement cannot have it worked out before.");
             }
 
             var items = constructor.Items.Select(item => LowerFunctions(item, at)).ToList();
@@ -1532,7 +1547,7 @@ internal sealed partial class ArrayStatementLowering
     private bool HasArray(Expression? expression) => expression switch
     {
         null or Expression.Literal or Expression.ComplexLiteral => false,
-        Expression.Range or Expression.ArrayConstructor => true,
+        Expression.Range or Expression.ArrayConstructor or Expression.ImpliedDo => true,
         Expression.NamedArgument named => HasArray(named.Value),
         _ when IsArray(expression) || IsTransfer(expression) => true,
         Expression.Name => false,

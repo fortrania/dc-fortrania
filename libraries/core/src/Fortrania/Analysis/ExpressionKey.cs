@@ -21,6 +21,7 @@ internal static class ExpressionKey
         Expression.Substring substring => $"{Of(substring.Target)}({(substring.First is null ? string.Empty : Of(substring.First))}:{(substring.Last is null ? string.Empty : Of(substring.Last))})",
         Expression.Range range => $"{(range.First is null ? string.Empty : Of(range.First))}:{(range.Last is null ? string.Empty : Of(range.Last))}:{(range.Step is null ? string.Empty : Of(range.Step))}",
         Expression.ArrayConstructor constructor => $"(/{Of(constructor.Items)}/)",
+        Expression.ImpliedDo loop => $"({Of(loop.Items)},{loop.Variable}={Of(loop.First)},{Of(loop.Last)},{(loop.Step is null ? "1" : Of(loop.Step))})",
         Expression.NamedArgument named => $"{named.Keyword}={Of(named.Value)}",
         Expression.Unary unary => $"{unary.Operator} {Of(unary.Operand)}",
         Expression.Binary binary => $"{Of(binary.Left)} {binary.Operator} {Of(binary.Right)}",
