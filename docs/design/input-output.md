@@ -379,6 +379,30 @@ and with one otherwise.
 - **A value that is no number is written and read as its own letter has
   it**: an integer as `I`, a logical value as `L`, characters as `A`.
   The digits after the point may then be left out.
+- **`B`, `O` and `Z` of Fortran 90 write the bits of a number** in
+  binary, octal and hexadecimal digits: a whole number of either size
+  as its bits in two's complement, and a real as the bits it is stored
+  in, as the reference compiler takes one. As many digits as the number
+  has, no fewer than the descriptor asks for, at the right end of the
+  field; a width of nothing is as wide as the digits; nothing is one
+  digit, or blanks where no digit is asked for at least; asterisks
+  where the digits do not fit; and a field with fewer places than the
+  digits it is to have at least is a fault of the format. They read a
+  whole number the same way, blanks passed over or zeros as `BN` and
+  `BZ` say, and refuse a digit the base has not and a number with more
+  bits than the variable. The digits are laid out in bytes of the
+  stack and written from there, with no string made, which is how
+  every number is to be written: `docs/planned/input-output.md`,
+  *Numbers as text, without a string for each*.
+- **`G` of no width, of Fortran 2008, is as wide as what is written**,
+  whatever its type: a whole number as `I0`, a logical value as one
+  letter, text as it is, and a real as `G` writes it with no blank
+  either side. With no digits given, a real has as many as tell it from
+  any other of its precision, seventeen or nine, and an exponent of
+  three digits or two, as the reference compiler writes them.
+- **A group repeated without limit, `*(...)` of Fortran 2008**, is used
+  as often as the list has items for it, and the format ends where the
+  list does. One that takes no item would never end, and is no format.
 - **`ES` of Fortran 90** is `E` with one digit before the point whatever
   the scale factor, and is taken as the other small forms of that
   language are.

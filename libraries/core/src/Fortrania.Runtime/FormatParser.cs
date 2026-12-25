@@ -106,6 +106,21 @@ internal ref struct FormatParser
             return true;
         }
 
+        // A group repeated without limit, of Fortran 2008: as often as
+        // the list has items for it. One that takes no item would never
+        // end, so it is no format.
+        if (Peek() == '*')
+        {
+            _position++;
+            if (Peek() != '(' || !TryGroup(out var unlimited) || !TakesData(unlimited))
+            {
+                return false;
+            }
+
+            items.Add(new FormatItem { Kind = FormatKind.Group, Repeat = int.MaxValue, Items = unlimited });
+            return true;
+        }
+
         var counted = TryNumber(out var count);
         var letter = Peek();
         if (letter == 0)
@@ -223,11 +238,34 @@ internal ref struct FormatParser
                 items.Add(new FormatItem { Kind = FormatKind.Integer, Repeat = counted ? count : 1, Width = integerWidth, Digits = least });
                 return true;
 
+            // The bits of a number, of Fortran 90: B after BN and BZ were
+            // looked for above. A width of nothing is as wide as the
+            // digits are.
+            case (byte)'B' or (byte)'O' or (byte)'Z':
+                if (!TryNumber(out var bitsWidth))
+                {
+                    return false;
+                }
+
+                var fewest = -1;
+                if (Peek() == '.')
+                {
+                    _position++;
+                    if (!TryNumber(out fewest))
+                    {
+                        return false;
+                    }
+                }
+
+                items.Add(new FormatItem { Kind = FormatKind.Bits, Repeat = counted ? count : 1, Width = bitsWidth, Digits = fewest, Letter = letter });
+                return true;
+
             case (byte)'F' or (byte)'E' or (byte)'D':
                 return TryReal(items, letter, counted ? count : 1);
 
             // The digits may be left out where no number is written with
-            // it. A width of zero is of a later Fortran, and is not read.
+            // it. A width of nothing, of Fortran 2008, is as wide as what
+            // is written, whatever its type.
             case (byte)'G':
                 return TryGeneral(items, counted ? count : 1);
 
@@ -236,9 +274,17 @@ internal ref struct FormatParser
         }
     }
 
+    private static bool TakesData(List<FormatItem> items) =>
+        items.Exists(item => item.Kind switch
+        {
+            FormatKind.Group => TakesData(item.Items),
+            FormatKind.Text or FormatKind.Integer or FormatKind.Fixed or FormatKind.Exponent or FormatKind.General or FormatKind.Logical or FormatKind.Bits => true,
+            _ => false,
+        });
+
     private bool TryGeneral(List<FormatItem> items, int repeat)
     {
-        if (!TryNumber(out var width) || width == 0)
+        if (!TryNumber(out var width))
         {
             return false;
         }
@@ -247,8 +293,10 @@ internal ref struct FormatParser
         var exponent = -1;
         if (Peek() == '.')
         {
+            // The digits of an exponent are not given with a width of
+            // nothing.
             _position++;
-            if (!TryNumber(out digits) || (Peek() == 'E' && !TryExponentDigits(out exponent)))
+            if (!TryNumber(out digits) || (Peek() == 'E' && (width == 0 || !TryExponentDigits(out exponent))))
             {
                 return false;
             }

@@ -296,6 +296,9 @@ sealed unsafe partial class FortranIOContext
                 case FormatKind.General:
                     Put(NumberEditing.Integer(value, item.Width, -1, _showsPlus));
                     break;
+                case FormatKind.Bits:
+                    PutBits(item, (uint)value);
+                    break;
                 case FormatKind.Text:
                     PutText(item, new ReadOnlySpan<byte>(&value, sizeof(int)));
                     break;
@@ -326,6 +329,9 @@ sealed unsafe partial class FortranIOContext
                 case FormatKind.General:
                     Put(NumberEditing.Integer(value, item.Width, -1, _showsPlus));
                     break;
+                case FormatKind.Bits:
+                    PutBits(item, (ulong)value);
+                    break;
                 case FormatKind.Text:
                     PutText(item, new ReadOnlySpan<byte>(&value, sizeof(long)));
                     break;
@@ -350,9 +356,13 @@ sealed unsafe partial class FortranIOContext
             {
                 PutText(item, new ReadOnlySpan<byte>(&value, sizeof(float)));
             }
+            else if (item.Kind == FormatKind.Bits)
+            {
+                PutBits(item, BitConverter.SingleToUInt32Bits(value));
+            }
             else
             {
-                PutReal(item, value);
+                PutReal(item, value, isSingle: true);
             }
         }
     }
@@ -371,9 +381,13 @@ sealed unsafe partial class FortranIOContext
             {
                 PutText(item, new ReadOnlySpan<byte>(&value, sizeof(double)));
             }
+            else if (item.Kind == FormatKind.Bits)
+            {
+                PutBits(item, BitConverter.DoubleToUInt64Bits(value));
+            }
             else
             {
-                PutReal(item, value);
+                PutReal(item, value, isSingle: false);
             }
         }
     }
@@ -506,7 +520,14 @@ sealed unsafe partial class FortranIOContext
         }
         else if (NextData() is { } item)
         {
-            if (item.Kind is not (FormatKind.Integer or FormatKind.General))
+            if (item.Kind == FormatKind.Bits)
+            {
+                if (TryReadBits(item, 32, out var bits))
+                {
+                    *value = (int)(uint)bits;
+                }
+            }
+            else if (item.Kind is not (FormatKind.Integer or FormatKind.General))
             {
                 Mismatch(item, "an integer");
             }
@@ -531,7 +552,14 @@ sealed unsafe partial class FortranIOContext
         }
         else if (NextData() is { } item)
         {
-            if (item.Kind is not (FormatKind.Integer or FormatKind.General))
+            if (item.Kind == FormatKind.Bits)
+            {
+                if (TryReadBits(item, 64, out var bits))
+                {
+                    *value = (long)bits;
+                }
+            }
+            else if (item.Kind is not (FormatKind.Integer or FormatKind.General))
             {
                 Mismatch(item, "an integer");
             }
@@ -1369,10 +1397,18 @@ sealed unsafe partial class FortranIOContext
         return true;
     }
 
-    private void PutReal(FormatItem item, double value)
+    private void PutReal(FormatItem item, double value, bool isSingle)
     {
         switch (item.Kind)
         {
+            // G with a width of nothing is the number as G writes it with
+            // the digits given, or with as many as say the number of its
+            // precision apart from any other, and no blank either side: an
+            // exponent of three digits for double precision and of two for
+            // single, as the reference compiler writes them.
+            case FormatKind.General when item.Width == 0:
+                Put(NumberEditing.General(value, 48, item.Digits >= 0 ? item.Digits : isSingle ? 9 : 17, isSingle ? 2 : 3, _scale, _showsPlus).Trim());
+                break;
             case FormatKind.Fixed:
                 Put(NumberEditing.Fixed(value, item.Width, item.Digits, _scale, _showsPlus));
                 break;
@@ -1397,7 +1433,8 @@ sealed unsafe partial class FortranIOContext
     // takes the value's first characters.
     private void PutText(FormatItem item, ReadOnlySpan<byte> text)
     {
-        var width = item.Width < 0 ? text.Length : item.Width;
+        // G with a width of nothing is as wide as the text.
+        var width = item.Width < 0 || (item.Kind == FormatKind.General && item.Width == 0) ? text.Length : item.Width;
         if (width > text.Length)
         {
             _column += width - text.Length;
@@ -1407,6 +1444,92 @@ sealed unsafe partial class FortranIOContext
         {
             PutBytes(text[..width]);
         }
+    }
+
+    // The bits of a number as digits of the base the item names, the
+    // most significant first: as many as the number has, no fewer than
+    // the item asks for, at the right end of the field. Laid out in
+    // bytes of the stack and written from there, with no string made.
+    private void PutBits(FormatItem item, ulong bits)
+    {
+        if (item.Digits > item.Width && item.Width > 0)
+        {
+            _status = Fail(FormatError, "A field of bits has fewer places than the digits it is to have at least.");
+            return;
+        }
+
+        var shift = item.Letter switch
+        {
+            (byte)'Z' => 4,
+            (byte)'O' => 3,
+            _ => 1,
+        };
+        Span<byte> digits = stackalloc byte[64];
+        var count = 0;
+        for (var left = bits; left != 0; left >>= shift)
+        {
+            digits[^++count] = "0123456789ABCDEF"u8[(int)(left & ((1UL << shift) - 1))];
+        }
+
+        // Nothing is one digit, unless the item asks for none at least,
+        // which leaves the field blank.
+        var shown = Math.Max(count, item.Digits < 0 ? 1 : item.Digits);
+        var width = item.Width > 0 ? item.Width : Math.Max(shown, 1);
+        Span<byte> field = width <= 256 ? stackalloc byte[width] : new byte[width];
+        if (shown > width)
+        {
+            field.Fill((byte)'*');
+        }
+        else
+        {
+            field[..(width - shown)].Fill(Blank);
+            field.Slice(width - shown, shown - count).Fill((byte)'0');
+            digits[^count..].CopyTo(field[(width - count)..]);
+        }
+
+        PutBytes(field);
+    }
+
+    // The bits a field holds as digits of the base the item names, read
+    // into a number of so many bits. Blanks are passed over, or are
+    // zeros where the format says so.
+    private bool TryReadBits(FormatItem item, int size, out ulong bits)
+    {
+        bits = 0;
+        var shift = item.Letter switch
+        {
+            (byte)'Z' => 4,
+            (byte)'O' => 3,
+            _ => 1,
+        };
+        foreach (var character in Field(item.Width))
+        {
+            var digit = character switch
+            {
+                >= (byte)'0' and <= (byte)'9' => character - '0',
+                >= (byte)'A' and <= (byte)'F' => character - 'A' + 10,
+                >= (byte)'a' and <= (byte)'f' => character - 'a' + 10,
+                Blank when _blanksAreZeros => 0,
+                Blank => -1,
+                _ => int.MaxValue,
+            };
+            if (digit < 0)
+            {
+                continue;
+            }
+
+            // A digit the base has not, or one more than the number has
+            // room for.
+            if (digit >= 1 << shift || bits >> (size - shift) != 0)
+            {
+                _status = Fail(BadValue, "A field read as bits does not hold a number of them that fits.");
+                return false;
+            }
+
+            bits = (bits << shift) | (uint)digit;
+        }
+
+        return true;
     }
 
     private void Put(string field)
