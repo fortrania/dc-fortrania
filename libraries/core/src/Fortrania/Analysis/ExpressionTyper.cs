@@ -59,9 +59,24 @@ internal sealed class ExpressionTyper
     /// <summary>
     /// Types an actual argument, which unlike any other expression may be the
     /// bare name of a procedure; that has no type and gives <see langword="null"/>.
+    /// It may also be a section of an array of one dimension, going by
+    /// ones, where a procedure the language supplies takes an array: that
+    /// has the type of its elements. Every other section given to a
+    /// procedure is written as FORTRAN 77 has it before anything is typed.
     /// </summary>
     internal DataType? ResolveArgumentType(Expression argument, SourceLocation at)
     {
+        var sectioned = argument switch
+        {
+            Expression.Substring { Target: Expression.Name of } => of.Identifier,
+            Expression.Reference { Arguments: [Expression.Range] } reference => reference.Identifier,
+            _ => null,
+        };
+        if (sectioned is not null && _table.Find(sectioned) is { Kind: SymbolKind.Variable, Dimensions.Count: 1, Type: { } elements })
+        {
+            return elements.Type;
+        }
+
         if (argument is Expression.Name name
             && Find(name.Identifier, at).Kind is not (SymbolKind.Variable or SymbolKind.Constant or SymbolKind.StatementFunction))
         {

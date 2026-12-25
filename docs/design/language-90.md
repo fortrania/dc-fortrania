@@ -338,8 +338,32 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   reference compiler does the same, measured, where passing the source
   itself would have been less work. It is taken with its size given,
   of elements that lie together.
-- **Not taken yet**, and refused by name: a section given to a
-  function of the program's; an array as a subscript; text read from the array stored
+- **A section given to a procedure is passed where it lies, or as a
+  copy brought back.** A procedure takes an array as the address of its
+  first element and reads on from there, as FORTRAN 77 has it.
+  - Where the elements lie one after another with none between, the
+    section is written as its first element, and nothing is copied:
+    the last dimension that runs goes by ones, and every dimension
+    before it runs over the whole of its bounds, `A(3:7)`, `M(:,2:3)`.
+    That is told from what is written; a section that lies together
+    only for the values its subscripts have as the program runs is
+    copied, which gives the same.
+  - Any other, by a step, backwards, a row or a block, is copied into a
+    temporary array before the call, which the procedure is given, and
+    copied back after it, as the reference compiler does. The
+    subscripts are kept in variables first, so that the copy goes back
+    to the elements it was taken from whatever the procedure stored
+    meanwhile. A section of a named constant is not copied back. A call
+    with labels to return to copies back whichever way it returns.
+  - It is so for a `CALL` and for a function, wherever one may stand.
+    A function given a section that lies apart is called before the
+    statement it stands in, as one given an array worked out is.
+  - Of the procedures the language supplies, `RANDOM_SEED` takes a
+    section of an array of one dimension that goes by ones, with how
+    many elements it has, and `DATE_AND_TIME` any that lies together.
+- **Not taken yet**, and refused by name: a section that lies apart
+  given to a function in a subscript of another such section, or by its
+  argument's name, or of text; an array as a subscript; text read from the array stored
   to; a whole array whose last dimension has no upper bound, which no
   statement can mean; a function over arrays, or one given an array
   worked out, in the condition of an `ELSE IF` or a `DO WHILE`, worked
@@ -349,8 +373,7 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   along one dimension of an array of more than two, of text, or given
   `KIND=`; `SIZE` and its like asked of what a function that gives an
   array gives; `RESHAPE` given `PAD=` or `ORDER=`, or its shape any
-  other way than those above; a section given
-  to a procedure outside a statement over arrays; an array among the
+  other way than those above; an array among the
   values of an array constructor; `TRANSFER` with no size, of a single value, or of a
   section whose elements do not lie together; and text in a temporary
   array, or stored to from another section of itself.
