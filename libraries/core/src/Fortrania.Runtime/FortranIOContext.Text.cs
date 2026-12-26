@@ -49,6 +49,10 @@ sealed unsafe partial class FortranIOContext
     private bool _blanksAreZeros;
     private bool _staysOnLine;
 
+    // Whether the statement leaves its record open by ADVANCE, where the
+    // place it stops at is the record's as far as it goes, blanks and all.
+    private bool _keepsPlace;
+
     // What kind of statement is in progress.
     private Transfer _transfer;
 
@@ -138,6 +142,32 @@ sealed unsafe partial class FortranIOContext
         if (BeginWrite(programUnit, unit))
         {
             BeginFormat(format);
+        }
+    }
+
+    /// <summary>
+    /// Says whether the formatted <c>WRITE</c> that has begun ends its
+    /// record, as <c>ADVANCE=</c> says it: with <c>NO</c> the record is
+    /// left open, and the next statement on the unit goes on in it.
+    /// </summary>
+    /// <param name="value">The word given: <c>YES</c> or <c>NO</c>, in either case, blanks after it or none.</param>
+    /// <param name="length">The length of the word.</param>
+    public void SetAdvance(byte* value, int length)
+    {
+        if (_status != 0)
+        {
+            return;
+        }
+
+        var word = new ReadOnlySpan<byte>(value, length).TrimEnd((byte)' ');
+        if (Ascii.EqualsIgnoreCase(word, "NO"u8))
+        {
+            _staysOnLine = true;
+            _keepsPlace = true;
+        }
+        else if (!Ascii.EqualsIgnoreCase(word, "YES"u8))
+        {
+            _status = Fail(BadOption, "ADVANCE is YES or NO.");
         }
     }
 
@@ -1065,8 +1095,21 @@ sealed unsafe partial class FortranIOContext
 
         if (_status == 0 && transfer == Transfer.TextWrite)
         {
+            // A statement that does not advance stops where its format
+            // left it, which may be past what it wrote, 4X at the end:
+            // the next goes on from there, so the blanks are the
+            // record's. The $ descriptor writes none, as it never did.
+            if (_keepsPlace && _column > _lineLength)
+            {
+                Reserve(_column);
+                _line.AsSpan(_lineLength, _column - _lineLength).Fill(Blank);
+                _lineLength = _column;
+            }
+
             WriteLine(endsLine: _isList || !_staysOnLine);
         }
+
+        _keepsPlace = false;
 
         _transfer = Transfer.None;
         _current = null;
@@ -1100,6 +1143,7 @@ sealed unsafe partial class FortranIOContext
                 _lineLength += _newLineBytes.Length;
             }
 
+            unit.HasOpenRecord = !endsLine && (unit.HasOpenRecord || _lineLength > 0);
             unit.File.Write(unit.Position, _line.AsSpan(0, _lineLength));
             unit.Position += _lineLength;
             if (unit.CanSeek)
@@ -1123,8 +1167,22 @@ sealed unsafe partial class FortranIOContext
 
     // Makes what was written last the end of the file, as writing in
     // sequence does.
-    private static void Settle(Unit unit)
+    private void Settle(Unit unit)
     {
+        // A record a statement left open is ended first, as the
+        // reference compiler ends it. What takes bytes in the order they
+        // come, the screen, is left as it is, as it is there.
+        if (unit.HasOpenRecord)
+        {
+            unit.HasOpenRecord = false;
+            if (unit.CanSeek)
+            {
+                unit.File.Write(unit.Position, _newLineBytes);
+                unit.Position += _newLineBytes.Length;
+                unit.HasWritten = true;
+            }
+        }
+
         if (unit.HasWritten)
         {
             unit.HasWritten = false;
