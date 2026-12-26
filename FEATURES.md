@@ -84,7 +84,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 7 | 0 | 2 | 9 |
-| Fortran 90 | 54 | 7 | 24 | 85 |
+| Fortran 90 | 55 | 7 | 24 | 86 |
 | Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
 | Fortran 95 | 5 | 0 | 5 | 10 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
@@ -254,6 +254,7 @@ standards are listed by their largest features only.
 | `IMPLICIT NONE` | done | `implicit-none` |  |
 | Kinds: `REAL(KIND=k)`, `SELECTED_REAL_KIND`, `SELECTED_INT_KIND`, `KIND`, and constants as `1.0_wp` | done | `kind-parameters` |  |
 | `CHARACTER(LEN=n)` and `CHARACTER(n)` | done | `character-len` |  |
+| Text of a local whose length is worked out as the call begins, `CHARACTER(LEN=LEN(S))` | done | `automatic-text` |  |
 
 ### Fortran 90: Derived types
 

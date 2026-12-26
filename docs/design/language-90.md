@@ -108,6 +108,15 @@ edited back. What does not meet both waits for the stage of that language.
   the body takes. One that is kept between calls, given a value by
   `DATA`, in a common block or sharing storage is refused, as the
   language refuses it.
+- **Text of a local whose length is worked out as the call begins**,
+  `CHARACTER ( LEN = LEN ( S ) ) T`, is automatic as such an array is,
+  and is a frame in the same way, an array of it or one value. The
+  length is put in a variable of its own as the call begins, so that
+  what it was worked out from may change after without changing it, and
+  everything that asks the length of the text reads that variable, as it
+  reads the length a caller passes for a dummy argument. A length that
+  comes to less than nothing is nothing. One kept between calls or in
+  shared storage is refused, as the language refuses it.
 - **A named constant as a part of a complex constant**, `(ZERO, ONE)`,
   which Fortran 2003 allows. Two names in parentheses with a comma
   between them are nothing in FORTRAN 77. That each is a named constant
