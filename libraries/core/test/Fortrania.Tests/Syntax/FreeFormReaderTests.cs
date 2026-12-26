@@ -29,6 +29,16 @@ public class FreeFormReaderTests
     }
 
     [Fact]
+    public void Read_WhenACharacterConstantGoesOnWithNoAmpersand_ShouldGoOnFromTheFirstCharacterThatIsNoBlank()
+    {
+        // Act
+        var source = Read("total = 'cut in &", "      two'");
+
+        // Assert
+        source.Statements.ShouldHaveSingleItem().Text.ShouldBe("total = 'cut in two'");
+    }
+
+    [Fact]
     public void Read_WhenALineHasSeveralStatements_ShouldPartThemAtEachSemicolon()
     {
         // Act
@@ -94,7 +104,7 @@ public class FreeFormReaderTests
     [InlineData("x = 1 & y", "An ampersand is the last of its line, but for a comment.")]
     [InlineData("x = 1 &", "The last line ends with an ampersand, and no line follows to go on with.")]
     [InlineData("s = 'open", "A character constant is not closed on its line, and the line does not end with an ampersand.")]
-    [InlineData("s = 'open &|   two'", "A character constant that goes on from the line before begins with an ampersand on this line.")]
+
     [InlineData("123456 continue", "A label has at most five digits.")]
     [InlineData("#ifdef X", "The #if on this line has no #endif.")]
     public void Read_WhenTheSourceBreaksARuleOfTheForm_ShouldSayWhich(string text, string expected)

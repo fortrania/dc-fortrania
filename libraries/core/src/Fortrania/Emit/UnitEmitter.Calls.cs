@@ -462,10 +462,13 @@ internal sealed partial class UnitEmitter
             case "EXPONENT":
                 return Called(Runtime("Exponent"), DataType.Integer, first.Node);
 
+            // Of numbers of two sizes or precisions the result is the
+            // wider's, which the target language's own choice of method
+            // and of remainder gives.
             case "MAX" or "MAX0" or "AMAX1" or "DMAX1":
-                return Extreme("Max", first.Type);
+                return Extreme("Max", arguments.Max(argument => argument.Type));
             case "MIN" or "MIN0" or "AMIN1" or "DMIN1":
-                return Extreme("Min", first.Type);
+                return Extreme("Min", arguments.Max(argument => argument.Type));
             case "AMAX0":
                 return Converted(Extreme("Max", DataType.Integer), DataType.Real);
             case "AMIN0":
@@ -476,7 +479,7 @@ internal sealed partial class UnitEmitter
                 return Converted(Extreme("Min", DataType.Real), DataType.Integer);
 
             case "MOD" or "AMOD" or "DMOD":
-                return new Code(new TreeExpression.Binary(TreeExpression.Operation.Remainder, first.Node, arguments[1].Node), first.Type);
+                return new Code(new TreeExpression.Binary(TreeExpression.Operation.Remainder, first.Node, arguments[1].Node), arguments.Max(argument => argument.Type));
 
             case "SIGN" or "ISIGN" or "DSIGN":
                 return first.Type.IsInteger()

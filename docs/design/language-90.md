@@ -154,6 +154,14 @@ edited back. What does not meet both waits for the stage of that language.
   - **A program's output can be held to the reference compiler's, to the
     bit**, where that compiler's program ran on the system the routines
     are ported from: the tests hold one so.
+- **`MAX`, `MIN` and `MOD` take numbers of two kinds**, whole numbers
+  of two sizes or reals of two precisions, and give the wider: `MIN ( D,
+  1.0 )`. The language asks for one kind; compilers in wide use take
+  both, and programs lean on it. A whole number beside a real is still
+  refused, and so are the other functions of two arguments.
+- **A comma may follow the control list**, `WRITE ( *, 100 ), A, B`,
+  and `READ` the same: an old extension no standard has, with a list
+  after it.
 - **Two extensions in wide use are taken**: `IMAG`, the imaginary part
   under a shorter name, and `COMPLEX ( X, Y )`, a complex value of the
   precision of its parts, of double precision where either is.

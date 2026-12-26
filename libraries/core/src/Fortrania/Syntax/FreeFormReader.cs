@@ -86,14 +86,14 @@ internal static class FreeFormReader
                 // An ampersand that begins the line says where the
                 // statement goes on, to the character: what a constant or
                 // a name cut in two needs. Without one it goes on from
-                // the line's first character.
+                // the line's first character that is no blank. The
+                // language asks for the ampersand inside a character
+                // constant; a constant cut in two without one goes on the
+                // same way, as the reference compiler has it, the blanks
+                // the line begins with being none of the constant.
                 if (line[index] == Ampersand)
                 {
                     index++;
-                }
-                else if (mark != '\0')
-                {
-                    throw new FortranSyntaxException(lineNumber, "A character constant that goes on from the line before begins with an ampersand on this line.");
                 }
             }
             else
