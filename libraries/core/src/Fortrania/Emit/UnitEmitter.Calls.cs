@@ -513,6 +513,21 @@ internal sealed partial class UnitEmitter
             case "NOT":
                 return new Code(new TreeExpression.Unary(TreeExpression.Operation.Complement, first.Node), first.Type);
 
+            // A bit tested, set and cleared, and a run of bits taken out
+            // and turned round. A place, a length and a count are whole
+            // numbers of the default size to the runtime, as how far is to
+            // ISHFT; what they give is of the size of the number itself.
+            case "BTEST":
+                return Called(Runtime("Btest"), DataType.Logical, first.Node, Converted(arguments[1], DataType.Integer).Node);
+            case "IBSET":
+                return Called(Runtime("Ibset"), first.Type, first.Node, Converted(arguments[1], DataType.Integer).Node);
+            case "IBCLR":
+                return Called(Runtime("Ibclr"), first.Type, first.Node, Converted(arguments[1], DataType.Integer).Node);
+            case "IBITS":
+                return Called(Runtime("Ibits"), first.Type, first.Node, Converted(arguments[1], DataType.Integer).Node, Converted(arguments[2], DataType.Integer).Node);
+            case "ISHFTC":
+                return Called(Runtime("Ishftc"), first.Type, [first.Node, .. arguments.Skip(1).Select(argument => Converted(argument, DataType.Integer).Node)]);
+
             // The code of a character is its byte, and the character of a
             // code is its place in a table of every byte the runtime keeps
             // in the image. The byte is widened where it is read, so that

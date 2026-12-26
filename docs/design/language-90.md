@@ -128,6 +128,17 @@ edited back. What does not meet both waits for the stage of that language.
 - **`BIT_SIZE` is a number known when translating**, 32 or 64 by the
   kind of its argument and of that kind itself, as the functions that
   ask about a type are.
+- **The functions over the bits of a whole number are the runtime's**:
+  `BTEST`, `IBSET`, `IBCLR`, `IBITS` and `ISHFTC`, each with a form for
+  a number of 32 bits and one for 64, which give a number of that size.
+  A place, a length and a count are whole numbers of the default size to
+  the runtime, whatever they are written as. `MVBITS` is one of the
+  language's own subroutines, called with its arguments by place or by
+  name; it reads its run of bits before it stores, so that the two
+  numbers may be one variable. It takes whole numbers of 32 bits for
+  now. A place or a length the language does not allow is not looked
+  for: it gives what the processor's shift does, as a compiled program
+  does.
 - **Two extensions in wide use are taken**: `IMAG`, the imaginary part
   under a shorter name, and `COMPLEX ( X, Y )`, a complex value of the
   precision of its parts, of double precision where either is.
