@@ -448,7 +448,7 @@ public sealed partial class TranslatorTests : IDisposable
     [Theory]
     [InlineData("", false)]
     [InlineData("      EXTERNAL FLOOR\n", true)]
-    public void Run_WhenAUnitReferencesAProcedureNamedAsALaterFunctionIs_ShouldAskWhichIsMeantUnlessTheUnitSays(string declaration, bool expected)
+    public void Run_WhenAUnitReferencesAProcedureNamedAsALaterFunctionIs_ShouldCallTheFunctionAndSaySoUnlessTheUnitSays(string declaration, bool isSaid)
     {
         // Arrange: FORTRAN 77 has no FLOOR, so a program of it may have
         // its own and reference it with no declaration.
@@ -459,11 +459,20 @@ public sealed partial class TranslatorTests : IDisposable
         var result = Translate(Settings(Project("Example.Toolkit", Source("Core", "core/*.f"))));
 
         // Assert
-        result.Succeeded.ShouldBe(expected);
-        if (!expected)
+        result.Succeeded.ShouldBeTrue();
+        var written = File.ReadAllText(Directory.GetFiles(_root, "USER.g.cs", SearchOption.AllDirectories).Single());
+        if (isSaid)
         {
-            result.Messages.ShouldHaveSingleItem().Text.ShouldBe(
-                "USER references FLOOR, which is a function that came after FORTRAN 77 and a procedure of the translation both; declare it EXTERNAL in USER for the procedure, or INTRINSIC for the function.");
+            result.Messages.ShouldBeEmpty();
+            written.ShouldContain("FLOOR(");
+        }
+        else
+        {
+            var message = result.Messages.ShouldHaveSingleItem();
+            message.IsError.ShouldBeFalse();
+            message.Text.ShouldBe(
+                "USER references FLOOR, which is a function that came after FORTRAN 77, and that function is called; the procedure FLOOR of the translation is not. Declare it EXTERNAL in USER to call the procedure, or INTRINSIC to say the function is meant.");
+            written.ShouldContain("MathF.Floor(");
         }
     }
 
