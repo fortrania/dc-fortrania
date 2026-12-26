@@ -111,6 +111,26 @@ edited back. What does not meet both waits for the stage of that language.
   that asks about a type does not evaluate its argument, which may be a
   whole array, and its answer is a constant: it may stand in a
   `PARAMETER` statement or in a bound, and is written as a literal.
+- **A function that rounds may be given the kind of what it gives**,
+  `NINT ( X, KIND = 8 )`, by name or as a second argument. It is written
+  as the function of FORTRAN 77 where the kind is the default one.
+  `NINT` to a whole number of 64 bits is the value rounded as a real and
+  then converted, so that it is not first cut to 32 bits; `AINT` and
+  `ANINT` to a real of another kind convert first and round in that
+  kind. `FLOOR` and `CEILING` to a whole number of 64 bits are refused
+  for now.
+- **`CHAR` and `ACHAR` of a constant are a constant**, so that
+  `CHARACTER, PARAMETER :: TAB = CHAR ( 9 )` names one. The place is one
+  of ASCII's, 0 to 127; another has no constant.
+- **The two parts of a complex value need not be of one type**, `CMPLX (
+  N, 0.0D0, KIND = 8 )`: each is converted to the precision of what is
+  made.
+- **`BIT_SIZE` is a number known when translating**, 32 or 64 by the
+  kind of its argument and of that kind itself, as the functions that
+  ask about a type are.
+- **Two extensions in wide use are taken**: `IMAG`, the imaginary part
+  under a shorter name, and `COMPLEX ( X, Y )`, a complex value of the
+  precision of its parts, of double precision where either is.
 - **The functions of Fortran 90 over text**: `TRIM`, `ADJUSTL`,
   `ADJUSTR`, `ACHAR`, `IACHAR`, `SCAN`, `VERIFY`, and a third argument
   of `INDEX`, `SCAN` and `VERIFY`, given by its place, that has them

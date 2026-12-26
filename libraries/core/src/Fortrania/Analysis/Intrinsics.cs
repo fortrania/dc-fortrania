@@ -39,7 +39,7 @@ internal static class Intrinsics
         "DREAL", "DCMPLX", "CDABS", "ZABS", "DIMAG", "DCONJG", "ZSQRT", "CDSQRT", "ZEXP", "CDEXP", "ZLOG", "CDLOG",
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
         "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR", "INT8",
-        "MERGE", "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT",
+        "MERGE", "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT", "BIT_SIZE", "IMAG", "COMPLEX",
         "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "MATMUL", "TRANSPOSE", "RESHAPE", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
 
@@ -242,6 +242,12 @@ internal static class Intrinsics
         new("DIGITS", 1, 1, IRD, DataType.Integer),
         new("MINEXPONENT", 1, 1, RD, DataType.Integer),
         new("MAXEXPONENT", 1, 1, RD, DataType.Integer),
+        new("BIT_SIZE", 1, 1, II, null),
+
+        // Extensions in wide use: the imaginary part under a shorter
+        // name, and a complex value of the precision of its two parts.
+        new("IMAG", 1, 1, CZ, DataType.Real),
+        new("COMPLEX", 2, 2, IRD, DataType.Complex),
     }.ToFrozenDictionary(intrinsic => intrinsic.Name, StringComparer.Ordinal);
 
     public static bool Contains(string name) => Table.ContainsKey(name);

@@ -392,6 +392,13 @@ internal sealed partial class UnitEmitter
             return MadeComplex(reference.Identifier, arguments, reference.Identifier == "CMPLX" ? DataType.Complex : DataType.DoubleComplex);
         }
 
+        // COMPLEX is of the precision of its parts.
+        if (reference.Identifier == "COMPLEX")
+        {
+            var isWide = arguments.Exists(argument => argument.Type == DataType.DoublePrecision);
+            return MadeComplex(reference.Identifier, arguments, isWide ? DataType.DoubleComplex : DataType.Complex);
+        }
+
         // MERGE is the one of its two values its condition says, of any
         // type the two share. Only that one is worked out, which the
         // language leaves to whoever translates it.
@@ -614,7 +621,7 @@ internal sealed partial class UnitEmitter
         return name switch
         {
             "ABS" or "CABS" or "CDABS" or "ZABS" => Called(Runtime("Abs"), part, value.Node),
-            "AIMAG" or "DIMAG" => Called(Runtime("Aimag"), part, value.Node),
+            "AIMAG" or "DIMAG" or "IMAG" => Called(Runtime("Aimag"), part, value.Node),
             "CONJG" or "DCONJG" => Called(Runtime("Conjg"), value.Type, value.Node),
             "REAL" or "DREAL" => Converted(value, part),
             "DBLE" => Converted(value, DataType.DoublePrecision),

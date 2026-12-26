@@ -127,7 +127,7 @@ public class CSharpEmitterLaterIntrinsicTests
     [Theory]
     [InlineData("      REAL X|      X = EPSILON ( 1 )", "EPSILON is given an integer, which it cannot take.")]
     [InlineData("      INTEGER N|      N = LEN_TRIM ( 1.0 )", "LEN_TRIM is given a real, which it cannot take.")]
-    [InlineData("      INTEGER N|      N = CEILING ( 1.0, 2.0 )", "CEILING is given 2 arguments, which it cannot take.")]
+    [InlineData("      INTEGER N|      N = CEILING ( 1.0, 2.0 )", "A kind is a whole number known when translating")]
     public void Emit_WhenAFunctionIsGivenWhatItCannotTake_ShouldSaySo(string body, string expected)
     {
         // Act & Assert
