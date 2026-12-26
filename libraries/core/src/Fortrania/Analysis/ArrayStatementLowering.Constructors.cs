@@ -30,7 +30,8 @@ internal sealed partial class ArrayStatementLowering
     {
         _hasLowered = true;
         var temporaries = new List<string>();
-        var type = ResolveType(ToFirstElement(constructor, at), at);
+        var first = ToFirstElement(constructor, at);
+        var type = ResolveType(first, at);
         var items = Scope(constructor.Items);
 
         // How many elements: said at once, or counted by the loops.
@@ -44,7 +45,7 @@ internal sealed partial class ArrayStatementLowering
             count = counted;
         }
 
-        var result = TakeTemporary(type, [count], "An array constructor", before, temporaries, at);
+        var result = TakeTemporary(type, [count], "An array constructor", before, temporaries, at, first);
         var place = new Expression.Name(MakeName("I", DataType.Integer));
         hoisted.AddRange(before.Select(statement => ToSimple(statement, plain)));
         hoisted.Add(ToSimple(new Statement.Assignment(place, Zero), plain));

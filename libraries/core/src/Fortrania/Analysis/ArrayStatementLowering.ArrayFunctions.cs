@@ -260,8 +260,9 @@ internal sealed partial class ArrayStatementLowering
         var rows = ToLoop(first);
         var columns = ToLoop(second);
         var element = ToElement(shaped, [rows, columns], prelude, temporaries, at);
-        var type = ResolveType(ToFirstElement(matrix, at), at);
-        var result = TakeTemporary(type, [GetCount(columns.Stored, at), GetCount(rows.Stored, at)], "TRANSPOSE", prelude, temporaries, at);
+        var corner = ToFirstElement(matrix, at);
+        var type = ResolveType(corner, at);
+        var result = TakeTemporary(type, [GetCount(columns.Stored, at), GetCount(rows.Stored, at)], "TRANSPOSE", prelude, temporaries, at, corner);
 
         // The columns innermost: they are the rows of what it gives, whose
         // elements lie one after another.
@@ -317,7 +318,7 @@ internal sealed partial class ArrayStatementLowering
 
         // Elements past those the shape holds are not taken; where it is not
         // known when translating that there are none, each is asked about.
-        var result = GiveShape(TakeTemporary(type, holds, prelude, temporaries, at), kept);
+        var result = GiveShape(TakeTemporary(type, holds, prelude, temporaries, at, ToFirstElement(source, at)), kept);
         Fill(loops, hoisted, prelude, plain, place =>
         {
             var store = new Statement.Assignment(new Expression.Reference(result.Symbol.Name, [place]), element);

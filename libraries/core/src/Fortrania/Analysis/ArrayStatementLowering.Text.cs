@@ -140,7 +140,6 @@ internal sealed partial class ArrayStatementLowering
 
         _hasLowered = true;
         void Add(Statement added) => hoisted.Add(new Construct.Simple(new ParsedStatement(added, plain)));
-        var taken = new List<string>();
         Expression? Replace(Expression expression)
         {
             if (!IsOpenText(expression))
@@ -155,19 +154,17 @@ internal sealed partial class ArrayStatementLowering
 
             // What stands inside it first, so that it is joined of values.
             var joined = RewriteJoined(expression, piece => SyntaxRewriter.Rewrite(piece, Replace));
-            var length = new Expression.Name(MakeName("L", DataType.Integer));
             var name = MakeName("T", DataType.Character, isTemporary: true);
-            _textLengths[name] = length;
-            taken.Add(name);
+            _releasedAfter.Add(name);
             var place = new Expression.Reference(name, [One]);
-            Add(new Statement.Assignment(length, new Expression.Reference("LEN", [joined])));
+            Add(MeasureText(name, joined, at));
             Add(new Statement.TakeTemporary(name, One));
             Add(new Statement.Assignment(place, joined));
             return place;
         }
 
         Expression Rewrite(Expression expression) => SyntaxRewriter.Rewrite(expression, Replace);
-        var rewritten = statement switch
+        return statement switch
         {
             Statement.Assignment assignment when IsOpenText(assignment.Value) =>
                 assignment with { Target = Rewrite(assignment.Target), Value = RewriteJoined(assignment.Value, Rewrite) },
@@ -177,7 +174,21 @@ internal sealed partial class ArrayStatementLowering
             Statement.LogicalIf held => held with { Condition = Rewrite(held.Condition) },
             _ => SyntaxRewriter.Rewrite(statement, Rewrite),
         };
+    }
 
+    // A statement that may jump, a test or what a loop counts by, with
+    // the memory taken for it given back before it and not after, so
+    // that no path leaves with it taken: each value that reads such
+    // memory is kept in a variable first.
+    private Statement ReleaseBeforeJump(Statement statement, int releasedFrom, List<Construct> hoisted, SourceLocation at, SourceStatement plain)
+    {
+        var taken = _releasedAfter.Skip(releasedFrom).ToList();
+        if (taken.Count == 0)
+        {
+            return statement;
+        }
+
+        void Add(Statement added) => hoisted.Add(new Construct.Simple(new ParsedStatement(added, plain)));
         Expression Keep(Expression tested)
         {
             if (!NameWalker.NamesIn(tested).Any(taken.Contains))
@@ -190,7 +201,7 @@ internal sealed partial class ArrayStatementLowering
             return kept;
         }
 
-        Statement? tests = rewritten switch
+        Statement? tests = statement switch
         {
             Statement.LogicalIf test => test with { Condition = Keep(test.Condition) },
             Statement.BlockIf block => block with { Condition = Keep(block.Condition) },
@@ -201,8 +212,7 @@ internal sealed partial class ArrayStatementLowering
         };
         if (tests is null)
         {
-            _releasedAfter.AddRange(taken);
-            return rewritten;
+            return statement;
         }
 
         foreach (var release in Release(taken))
@@ -210,7 +220,38 @@ internal sealed partial class ArrayStatementLowering
             Add(release);
         }
 
+        _releasedAfter.RemoveRange(releasedFrom, taken.Count);
         return tests;
+    }
+
+    // The statement that measures how long the elements of a temporary
+    // array of text are to be, into a variable made for it: as long as
+    // a value given, which LEN asks without working it out.
+    private Statement.Assignment MeasureText(string name, Expression element, SourceLocation at)
+    {
+        RequireIntrinsic("LEN", "Text worked out in a statement", at);
+        var length = new Expression.Name(MakeName("L", DataType.Integer));
+        _textLengths[name] = length;
+        return new Statement.Assignment(length, new Expression.Reference("LEN", [element]));
+    }
+
+    // The first element of an array as it stands in a statement.
+    private static Expression.Reference ToFirstElement(ArrayOperand operand) =>
+        new(operand.Symbol.Name, [.. operand.Subscripts.Select(subscript => subscript.First)]);
+
+    // The values of an array written out are of one length, as the
+    // language has it; where they are constants, that is seen here.
+    private void RequireOneLength(IReadOnlyList<Expression> items, SourceLocation at)
+    {
+        var lengths = items
+            .Select(item => (_constants.TryEvaluate(item, at.Line) as Constant.Character)?.Value.Length)
+            .Where(length => length is not null)
+            .Distinct()
+            .ToList();
+        if (lengths.Count > 1)
+        {
+            throw at.Error($"The values of an array written out are text of {lengths[0]} and of {lengths[1]} characters, and the language has them all of one length.");
+        }
     }
 
     private static bool HasJump(IReadOnlyList<IOControl> controls) =>

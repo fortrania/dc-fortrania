@@ -239,7 +239,6 @@ public sealed class TranslatorSectionArgumentTests : IDisposable
     }
 
     [Theory]
-    [InlineData("character*4 t(6)|t = 'ab'|call say ( t(1:5:2), 3 )", "An array of text worked out in a statement is not handled yet.")]
     [InlineData("integer v(*)|call show ( v(2:), 3 )", "V has no upper bound in its last dimension, so a section of it has to say where it ends.")]
     [InlineData("integer w(12)|call random_seed ( put = w(1:12:2) )", "a section given to RANDOM_SEED for PUT that is not of an array of one dimension, going by ones")]
     public void Translate_WhenASectionIsGivenWhereItIsNotHandled_ShouldSaySo(string body, string expected)

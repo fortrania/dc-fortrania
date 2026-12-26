@@ -150,7 +150,6 @@ public sealed class TranslatorArrayConstructorTests : IDisposable
 
     [Theory]
     [InlineData("integer :: a(6), b(3), i|a = 1|b = (/ (sum ( a(1:i) ), i = 1, 3) /)", "stands among the values of an implied DO and is given I, which the implied DO varies; that is not handled yet.")]
-    [InlineData("character(len=2) :: c(3)|integer :: i|c = (/ ('ab', i = 1, 3) /)", "An array of text worked out in a statement is not handled yet.")]
     [InlineData("integer :: i, n|integer, parameter :: k(3) = (/ (i, i = 1, n) /)|print '(3i3)', k", "The values I takes in an implied DO are whole numbers known when translating")]
     [InlineData("integer :: i|integer, parameter :: k(3) = (/ (i, i = 1, 3, 0) /)|print '(3i3)', k", "The step of I in an implied DO is nothing.")]
     [InlineData("integer :: a(3), i|a = (/ (i, i = 1, 3 /)", "A closing parenthesis is expected after an implied DO.")]

@@ -195,7 +195,7 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   the stored one's; and where one dimension runs, by ones, from no
   earlier than the stored one does. Anything else, and a statement
   between two arrays that share storage by `EQUIVALENCE`, is worked out
-  through a copy first, below; one of text is refused.
+  through a copy first, below.
 - **Shapes are set against each other when translating**, where they
   can be: two sections with as many elements whatever a variable in
   their subscripts is, `B(I-1:I, I-2:I)` being two by three, are seen
@@ -330,6 +330,19 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   statements no program writes say it to the rest of the translator:
   memory taken for a temporary array, given back, and the storage of
   one run of elements copied over another.
+  - **One of text has elements as long as one of its values**, which is
+    measured into a variable made for it before the memory is taken:
+    `LEN` of the first value written out, of the first element of a
+    section, or of what is stored to, none of which is worked out to be
+    measured. The values of an array written out are of one length, as
+    the language has it, and constants that are not are refused.
+  - **Where the statement that reads it may jump, it is given back
+    before the statement and not after.** For a test, a computed `GO
+    TO` and what a `DO` counts by, the value that reads the memory is
+    kept in a variable first, so that no path leaves with it taken.
+  - **A function of the program's that gives text, given an array
+    worked out**, has its value kept in a variable as long as the unit
+    declares the function to give.
 - **Text joined of pieces whose length is known only as the program
   runs is joined before its statement, in such memory.** FORTRAN 77
   allows a piece of the length a caller gives, a dummy argument declared
@@ -343,10 +356,7 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   - **The place is a temporary array of text with one element**, as
     long as was measured. The pieces are joined into it, the statement
     reads it, and the memory is given back after the statement.
-  - **Where the statement may jump, nothing leaves with the memory
-    taken.** For a test, a computed `GO TO` and what a `DO` counts by,
-    the value the text is part of is kept in a variable, and the memory
-    is given back before the statement.
+
   - **Text assigned as a whole is left as it was**: joined where it is
     stored, with no place between.
   - **Trade-off taken**: a trimmed piece is looked at twice, once to
@@ -359,7 +369,9 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
 - **The copy that two sides which overlap want** is the first use of
   it: every value is worked out into a temporary array, and stored
   from there, so `S(2:5) = S(1:4)` gives what the language says and
-  not what a loop from the first element would.
+  not what a loop from the first element would. A single value of text
+  that reads the array stored to, `C(2:4) = C(1)`, is kept the same
+  way, in one element.
 - **A subscript that is an array of places is one more dimension that
   runs**, `A ( K )`, `A ( (/ 3, 1, 2 /) )`: over as many turns as the
   array of places has elements, with the subscript at a turn the value
@@ -406,8 +418,7 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   - What is worked out once before a statement, a function over arrays
     or one that gives an array, is refused among the values of an
     implied `DO` where it is given the variable: it would be another
-    value at each turn. So is one of text, as any temporary array of
-    text is.
+    value at each turn.
   - A statement that only stores such an array stores it twice, into
     the temporary array and from there: storing it where it goes at
     once is left until a program shows the cost.
@@ -452,21 +463,19 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   compiled program's are.
 - **Not taken yet**, and refused by name: a section that lies apart
   given to a function in a subscript of another such section, or by its
-  argument's name, or of text; an array written out in a list given
-  what an implied `DO` there varies; text read from the array stored
-  to; a whole array whose last dimension has no upper bound, which no
+  argument's name; an array written out in a list given
+  what an implied `DO` there varies; a whole array whose last dimension has no upper bound, which no
   statement can mean; a function over arrays, or one given an array
   worked out, in the condition of an `ELSE IF` or a `DO WHILE`, worked
-  out again at every turn; a function given an array worked out that
-  gives text; a function over arrays in a list given what an implied
+  out again at every turn; a function over arrays in a list given what an implied
   `DO` there varies, along a dimension known only as the program runs,
   along one dimension of an array of more than two, of text, or given
   `KIND=`; `SIZE` and its like asked of what a function that gives an
   array gives; `RESHAPE` given `PAD=` or `ORDER=`, or its shape any
   other way than those above; `TRANSFER` with no size of an array
   or to one, of text or of a logical value, or of a
-  section whose elements do not lie together; and text in a temporary
-  array, or stored to from another section of itself.
+  section whose elements do not lie together; and `LEN` of an array
+  written out.
 
 ## A kind is written as the type it names, before the names of the unit are gathered
 
