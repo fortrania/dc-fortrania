@@ -139,6 +139,21 @@ edited back. What does not meet both waits for the stage of that language.
   now. A place or a length the language does not allow is not looked
   for: it gives what the processor's shift does, as a compiled program
   does.
+- **`ERF` and `ERFC` of Fortran 2008 are the library's own**, which the
+  platform does not have: routines ported to the bit from a C library in
+  long use, with the same result on every system.
+  - **In double precision there is one routine.**
+  - **In single precision the context's level of accuracy chooses
+    between two.** At the first level it is that C library's routine for
+    single precision, every step taken in it, which is what the reference
+    compiler's program gets on the system the library is of. At every
+    level above it is the function in double precision converted, which
+    is the nearest single-precision value. The level is the context's as
+    the program runs, so the choice is made in the runtime and the
+    translated code gives the context with the number.
+  - **A program's output can be held to the reference compiler's, to the
+    bit**, where that compiler's program ran on the system the routines
+    are ported from: the tests hold one so.
 - **Two extensions in wide use are taken**: `IMAG`, the imaginary part
   under a shorter name, and `COMPLEX ( X, Y )`, a complex value of the
   precision of its parts, of double precision where either is.

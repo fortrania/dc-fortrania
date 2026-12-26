@@ -29,6 +29,13 @@ sealed unsafe partial class FortranContext
     // options and the process say, and the same for the context's life.
     private readonly Kernel _kernel;
 
+    /// <summary>
+    /// Gets the level of accuracy this context's numerical work is held
+    /// to, which the kernel was made with: what chooses between two
+    /// routines of one function where there are two.
+    /// </summary>
+    internal ArithmeticAccuracy ArithmeticAccuracy => _kernel.Options.ArithmeticAccuracy;
+
     // How many plans are kept, a power of two: each shape has one place
     // among them, and takes it from whatever was there.
     private const int PlannedProductCount = 8;

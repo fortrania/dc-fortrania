@@ -31,7 +31,7 @@ use.
 | [`language-77.md`](docs/planned/language-77.md) | What of FORTRAN 77 is not handled yet |
 | [`language-90.md`](docs/planned/language-90.md) | The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need |
 | [`memory.md`](docs/planned/memory.md) | Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more |
-| [`runtime.md`](docs/planned/runtime.md) | A library and its context, a pool of contexts, a setting for each variance, settings by platform |
+| [`runtime.md`](docs/planned/runtime.md) | A library and its context, a pool of contexts, a setting for each variance, the functions of the language as the library's own, the flags of the IEEE modules, settings by platform |
 | [`optimization.md`](docs/planned/optimization.md) | What compilers do for speed, measured against the translation, and what of it is to be done: the two kinds of arithmetic and the rule between them, what chooses one, what was measured, and the plans by what they change |
 | [`planner.md`](docs/planned/planner.md) | What a context is to say of how the kernel works for it: threads and memory, which kernel, and the translator's part |
 | [`unexplained.md`](docs/planned/unexplained.md) | What was measured and not understood: what was seen, what was ruled out, the best guess, and what would settle it; empty since the kernel's entries went to its repository |
