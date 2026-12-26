@@ -111,6 +111,18 @@ internal enum StatementKind
     /// <summary><c>END SELECT</c>.</summary>
     EndSelect,
 
+    /// <summary><c>WHERE</c> with its assignment on the same line. Not FORTRAN 77's.</summary>
+    WhereStatement,
+
+    /// <summary><c>WHERE</c> that opens a block of assignments.</summary>
+    WhereConstruct,
+
+    /// <summary><c>ELSEWHERE</c>.</summary>
+    ElseWhere,
+
+    /// <summary><c>END WHERE</c>.</summary>
+    EndWhere,
+
     /// <summary><c>CONTINUE</c>.</summary>
     Continue,
 

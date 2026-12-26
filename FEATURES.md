@@ -84,9 +84,9 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 7 | 0 | 2 | 9 |
-| Fortran 90 | 52 | 7 | 26 | 85 |
+| Fortran 90 | 53 | 7 | 25 | 85 |
 | Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
-| Fortran 95 | 4 | 0 | 5 | 9 |
+| Fortran 95 | 5 | 0 | 5 | 10 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 2 | 1 | 7 | 10 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
@@ -287,7 +287,7 @@ standards are listed by their largest features only.
 | Array constructors, `(/ ... /)` | done | `array-constructors` |  |
 | Implied `DO` loops in an array constructor | done | `array-constructor-do` |  |
 | Intrinsic functions applied to an array, element by element | done | `elemental-intrinsics` |  |
-| `WHERE`, as a statement and as a block with `ELSEWHERE` | not yet | `where` |  |
+| `WHERE`, as a statement and as a block with `ELSEWHERE` | done | `where` |  |
 | Vector subscripts, an array of places as a subscript | done | `vector-subscripts` |  |
 | Automatic arrays, a local array sized by an argument | done | `automatic-arrays` |  |
 | Allocatable arrays of a routine, with `ALLOCATE`, `DEALLOCATE` and `STAT=` | done | `allocatable-local` | On a descriptor; `docs/design/language-90.md` has how. |
@@ -389,6 +389,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | `FORALL`, as a statement and as a block | not yet | `forall` |  |
+| `ELSEWHERE` with a mask of its own | done | `elsewhere-mask` |  |
 | An allocatable array of a routine given back when the routine is left | done | `automatic-deallocation` |  |
 | `MAXLOC` and `MINLOC` along a dimension of an array of several, and with `MASK=` | done | `maxloc-dim` |  |
 

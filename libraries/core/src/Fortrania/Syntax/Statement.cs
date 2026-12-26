@@ -231,6 +231,32 @@ internal abstract record Statement
     /// <summary><c>END SELECT</c>.</summary>
     public sealed record EndSelect : Statement;
 
+    /// <summary>
+    /// <c>WHERE ( A &lt; 0.0 ) A = 0.0</c>, of Fortran 90: an assignment
+    /// over arrays that stores only the elements a mask holds for.
+    /// </summary>
+    /// <param name="Mask">The mask, an array of logical values of the shape of what is stored to.</param>
+    /// <param name="Body">The assignment.</param>
+    public sealed record WhereStatement(Expression Mask, Statement Body) : Statement;
+
+    /// <summary>
+    /// <c>WHERE ( A &lt; 0.0 )</c> alone on its line, of Fortran 90: the
+    /// opening of a block of such assignments, which all go by the one mask.
+    /// </summary>
+    /// <param name="Mask">The mask.</param>
+    public sealed record WhereConstruct(Expression Mask) : Statement;
+
+    /// <summary>
+    /// <c>ELSEWHERE</c>: what follows it stores the elements no mask before
+    /// it in the block held for; and with a mask of its own, of Fortran
+    /// 95, those of them that mask holds for.
+    /// </summary>
+    /// <param name="Mask">The mask of its own, or nothing where it has none.</param>
+    public sealed record ElseWhere(Expression? Mask) : Statement;
+
+    /// <summary><c>END WHERE</c>.</summary>
+    public sealed record EndWhere : Statement;
+
     /// <summary><c>ALLOCATE</c>: memory taken for allocatable arrays, each with the bounds it then has.</summary>
     /// <param name="Arrays">The arrays, in order.</param>
     /// <param name="Status">Where <c>STAT=</c> has the outcome stored, or <see langword="null"/>: a failure then ends the program.</param>

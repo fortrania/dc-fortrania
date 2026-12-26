@@ -81,6 +81,9 @@ internal static class SyntaxRewriter
             Statement.Do loop => loop with { First = rewrite(loop.First), Last = rewrite(loop.Last), Step = Optional(loop.Step) },
             Statement.DoWhile loop => loop with { Condition = rewrite(loop.Condition) },
             Statement.SelectCase select => select with { Selector = rewrite(select.Selector) },
+            Statement.WhereStatement masked => masked with { Mask = rewrite(masked.Mask), Body = Rewrite(masked.Body, rewrite) },
+            Statement.WhereConstruct masked => masked with { Mask = rewrite(masked.Mask) },
+            Statement.ElseWhere masked => masked with { Mask = Optional(masked.Mask) },
             Statement.Case chosen => chosen with { Ranges = [.. chosen.Ranges.Select(range => range with { Low = Optional(range.Low), High = Optional(range.High) })] },
             Statement.Allocate allocate => allocate with
             {

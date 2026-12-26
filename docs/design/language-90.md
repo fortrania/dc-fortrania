@@ -259,6 +259,39 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
 - **A logical `IF` that holds such a statement becomes a block**, since
   the loops are several statements. A label on the statement is on the
   first of what it became.
+- **A `WHERE` is the loops of each of its assignments, with a test
+  around what is stored.** The mask is an array of logical values of the
+  shape of what is stored to, and an element is stored where the mask
+  holds for it: `WHERE ( A < 0.0 ) A = 0.0`, and the block with several
+  assignments under one mask.
+  - **Nothing is worked out for an element the mask leaves out.** The
+    test stands around the whole assignment of a turn, so `WHERE ( X >
+    0.0 ) Y = LOG ( X )` takes no logarithm of what is not above nothing.
+  - **After `ELSEWHERE` the test is that no mask before it held**; an
+    `ELSEWHERE` with a mask of its own, of Fortran 95, adds its mask to
+    that, and a block may have several.
+  - **The language has a mask worked out once, where it is reached.**
+    Where no assignment of the block stores to what a mask reads, asking
+    the mask at each turn gives the same, and that is what is written,
+    with no memory taken. Where one may, by its name or by storage it
+    shares, each mask is kept in a temporary array of logical values
+    where it is reached, and read from there by a place the loops move
+    on. `WHERE ( A > 0.0 ) A = -A` then tests the values `A` had.
+  - **What is worked out before a statement is worked out whatever the
+    mask says**: a function over arrays in a mask or in an assignment
+    takes the whole of its array, as the language has it.
+  - **A logical `IF` that holds a `WHERE` becomes a block**, as one that
+    holds any statement over arrays does.
+  - **One that stands where it is not written as loops is refused**, and
+    never passed over, since its assignments would be lost without a
+    word.
+  - **Trade-off taken**: a mask is kept whenever an assignment stores to
+    an array the mask names, though for many such blocks no element read
+    is one stored before. Telling those apart is the question a copy of
+    two sides that overlap already asks, and is left until a program is
+    seen to spend its time there.
+  - **Not taken yet**, and refused by name: a `WHERE` inside another, of
+    Fortran 95; and any statement in one but an assignment to an array.
 - **A condition worked out again and again is made a statement where it
   is reached**, when it has something worked out before it: a function
   over arrays, one given an array worked out, or text joined of a piece

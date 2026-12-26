@@ -152,6 +152,26 @@ internal static class SourceParser
                     // branch is empty.
                     _open.Push(new IfBlock(parsed));
                     break;
+                case Statement.WhereConstruct:
+                    // A WHERE that opens a block is kept as a block IF is,
+                    // the ELSEWHERE the header of its second branch, until
+                    // its assignments are written as loops.
+                    _open.Push(new IfBlock(parsed));
+                    break;
+                case Statement.ElseWhere:
+                    var masked = InnermostWhere(parsed, "has no WHERE to belong to");
+                    if (masked.IsAfterLastMask)
+                    {
+                        throw Misplaced(parsed, "ELSEWHERE follows one of the same WHERE that has no mask, which is the last");
+                    }
+
+                    masked.StartBranch(parsed);
+                    break;
+                case Statement.EndWhere:
+                    var whereBlock = InnermostWhere(parsed, "has no WHERE to close");
+                    _open.Pop();
+                    Target.Add(whereBlock.Close(parsed));
+                    break;
                 case Statement.Case:
                     var select = InnermostSelect(parsed, "has no SELECT CASE to belong to");
                     if (select.Body.Count > 0 && select.IsAtFirstBranch)
@@ -385,7 +405,7 @@ internal static class SourceParser
 
         private IfBlock InnermostIf(ParsedStatement statement, string problem)
         {
-            if (_open.TryPeek(out var block) && block is IfBlock { IsSelect: false } ifBlock)
+            if (_open.TryPeek(out var block) && block is IfBlock { IsSelect: false, IsWhere: false } ifBlock)
             {
                 return ifBlock;
             }
@@ -397,6 +417,16 @@ internal static class SourceParser
                 _ => "END IF",
             };
             throw Misplaced(statement, $"{word} {problem}");
+        }
+
+        private IfBlock InnermostWhere(ParsedStatement statement, string problem)
+        {
+            if (_open.TryPeek(out var block) && block is IfBlock { IsWhere: true } where)
+            {
+                return where;
+            }
+
+            throw Misplaced(statement, $"{(statement.Statement is Statement.ElseWhere ? "ELSEWHERE" : "END WHERE")} {problem}");
         }
 
         private IfBlock InnermostSelect(ParsedStatement statement, string problem)
@@ -450,6 +480,12 @@ internal static class SourceParser
 
         /// <summary>Gets a value indicating whether the block was opened by <c>SELECT CASE</c> and not by a block <c>IF</c>.</summary>
         public bool IsSelect => Header.Statement is Statement.SelectCase;
+
+        /// <summary>Gets a value indicating whether the block was opened by <c>WHERE</c>.</summary>
+        public bool IsWhere => Header.Statement is Statement.WhereConstruct;
+
+        /// <summary>Gets a value indicating whether the branch that is open is an <c>ELSEWHERE</c> with no mask, after which a <c>WHERE</c> has no other.</summary>
+        public bool IsAfterLastMask => _branchHeader.Statement is Statement.ElseWhere { Mask: null };
 
         /// <summary>Gets a value indicating whether no branch has been started since the block opened.</summary>
         public bool IsAtFirstBranch => _branches.Count == 0;

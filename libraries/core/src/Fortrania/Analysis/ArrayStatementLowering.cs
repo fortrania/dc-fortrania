@@ -163,6 +163,20 @@ internal sealed partial class ArrayStatementLowering
                                 [new IfBranch(new ParsedStatement(new Statement.BlockIf(test.Condition), parsed.Source), guardedItems)],
                                 new ParsedStatement(new Statement.EndIf(), ToPlain(parsed.Source))));
                     break;
+                case Construct.Simple { Statement: { Statement: Statement.WhereStatement held } parsed }:
+                    lowered.AddRange(LowerWhere(held, parsed.Source, parsed.Source));
+                    break;
+                case Construct.Simple { Statement: { Statement: Statement.LogicalIf { Body: Statement.WhereStatement heldByIf } test } parsed }:
+                    // A logical IF holds one statement, and the loops are
+                    // several: it becomes a block.
+                    var plainOfIf = ToPlain(parsed.Source);
+                    lowered.Add(new Construct.If(
+                        [new IfBranch(new ParsedStatement(new Statement.BlockIf(test.Condition), parsed.Source), LowerWhere(heldByIf, plainOfIf, plainOfIf))],
+                        new ParsedStatement(new Statement.EndIf(), plainOfIf)));
+                    break;
+                case Construct.If { Branches: [{ Header.Statement: Statement.WhereConstruct }, ..] } masked:
+                    lowered.AddRange(LowerWhere(masked));
+                    break;
                 case Construct.If block:
                     lowered.Add(block with { Branches = [.. block.Branches.Select(branch => branch with { Body = LowerBody(branch.Body) })] });
                     break;
@@ -1174,7 +1188,7 @@ internal sealed partial class ArrayStatementLowering
 
     // The loops of an assignment over arrays, with what is read before
     // them.
-    private List<Construct> LowerLoops(Statement.Assignment assignment, SourceStatement first, SourceStatement source)
+    private List<Construct> LowerLoops(Statement.Assignment assignment, SourceStatement first, SourceStatement source, Masking? masking = null)
     {
         _hasLowered = true;
         var plain = ToPlain(source);
@@ -1187,9 +1201,46 @@ internal sealed partial class ArrayStatementLowering
         RequireVectorsApart(target, at);
         var element = new Expression.Reference(target.Symbol.Name, PlaceVectors(target, loops, subscripts, prelude, context.Temporaries, at));
         Construct ToSimple(Statement statement) => new Construct.Simple(new ParsedStatement(statement, plain));
-        Construct Nest(params Statement[] body) => ArrayStatementLowering.Nest(loops, body, plain);
+
+        // Under a mask the last statement of a turn, the one that stores,
+        // is done only where the mask says. A mask kept beforehand is
+        // read by a place of its own, which every turn moves on.
+        Expression? condition = null;
+        var maskPlace = masking?.Place;
+        if (masking is not null && maskPlace is not null)
+        {
+            // The masks are asked all the same, with nothing of them
+            // kept, for their shape to be set against what is stored to.
+            foreach (var mask in masking.Masks)
+            {
+                ToElement(mask, new Context(target, loops, [], at) { IsStored = false });
+            }
+
+            condition = masking.Condition;
+        }
+        else if (masking is not null)
+        {
+            condition = ToElement(masking.Condition, context);
+        }
 
         var lowered = prelude.Select(ToSimple).ToList();
+        Construct Nest(params Statement[] body)
+        {
+            if (condition is null)
+            {
+                return ArrayStatementLowering.Nest(loops, body, plain);
+            }
+
+            Statement guarded = new Statement.LogicalIf(condition, body[^1]);
+            if (maskPlace is null)
+            {
+                return ArrayStatementLowering.Nest(loops, [.. body[..^1], guarded], plain);
+            }
+
+            lowered.Add(ToSimple(new Statement.Assignment(maskPlace, Zero)));
+            return ArrayStatementLowering.Nest(loops, [new Statement.Assignment(maskPlace, Add(maskPlace, One)), .. body[..^1], guarded], plain);
+        }
+
         if (!context.NeedsCopy)
         {
             lowered.Add(Nest(new Statement.Assignment(element, value)));
