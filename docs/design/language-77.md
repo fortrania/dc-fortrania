@@ -272,8 +272,10 @@ variable's name, and then joins elsewhere first. Anywhere else, as an
 argument or in a comparison, the value lies in a local of the method set
 aside for it. Such a local is as long as the value can be at most, which is
 known when translating for everything but a dummy argument of assumed
-length, and the language does not allow one of those in a concatenation
-outside an assignment. The locals are declared once at the top of the method
+length, and FORTRAN 77 does not allow one of those in a concatenation
+outside an assignment. Fortran 90 does, and such a value is joined in
+memory taken for it: [language-90.md](language-90.md), *Text joined of
+pieces whose length is known only as the program runs*. The locals are declared once at the top of the method
 and used again from statement to statement, so a loop does not grow the
 stack. One of more than 4,096 bytes is too large for it, as a local array of
 that size is, and lies where those do: a program that joins its whole

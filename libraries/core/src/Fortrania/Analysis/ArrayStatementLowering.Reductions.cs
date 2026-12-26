@@ -459,6 +459,7 @@ internal sealed partial class ArrayStatementLowering
             DataType.Complex => new Expression.ComplexLiteral(real, real),
             DataType.DoubleComplex => new Expression.ComplexLiteral(wide, wide),
             DataType.Logical => new Expression.Literal(DataType.Logical, ".FALSE."),
+            DataType.Character => new Expression.Literal(DataType.Character, "' '"),
             _ => throw new ArgumentOutOfRangeException(nameof(type)),
         };
     }

@@ -338,13 +338,13 @@ internal sealed partial class ArrayStatementLowering
                 foreach (var branch in block.Branches.Skip(1).Where(branch => HasHoisted(branch.Header.Statement)))
                 {
                     throw new SourceLocation(branch.Header.Source.Line, null).Error(
-                        "The condition of an ELSE IF calls a function over arrays or one given an array worked out, which is not handled yet; work it out before the IF.");
+                        "The condition of an ELSE IF calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet; work it out before the IF.");
                 }
 
                 return block with { Branches = [block.Branches[0] with { Header = Hoist(block.Branches[0].Header, hoisted) }, .. block.Branches.Skip(1)] };
             case Construct.Loop { Header.Statement: Statement.DoWhile } loop when HasHoisted(loop.Header.Statement):
                 throw new SourceLocation(loop.Header.Source.Line, null).Error(
-                    "The condition of a DO WHILE calls a function over arrays or one given an array worked out, which is not handled yet; work it out in the loop.");
+                    "The condition of a DO WHILE calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet; work it out in the loop.");
             case Construct.Loop loop:
                 return loop with { Header = Hoist(loop.Header, hoisted) };
             default:
@@ -367,7 +367,7 @@ internal sealed partial class ArrayStatementLowering
     {
         var found = false;
         SyntaxRewriter.Rewrite(statement, expression => SyntaxRewriter.Rewrite(expression, part => (found |= IsHoisted(part)) ? part : null));
-        return found;
+        return found || HasOpenText(statement);
     }
 
     private ParsedStatement Hoist(ParsedStatement parsed, List<Construct> hoisted)
@@ -449,6 +449,7 @@ internal sealed partial class ArrayStatementLowering
 
         var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, ReplaceOverArrays));
         statement = SyntaxRewriter.Rewrite(statement, expression => SyntaxRewriter.Rewrite(expression, Replace));
+        statement = HoistOpenText(statement, hoisted, varying, at, plain);
 
         // The array stored to stood nowhere on the right, so it is the
         // whole of the right only where the product was worked out into
@@ -1541,11 +1542,18 @@ internal sealed partial class ArrayStatementLowering
             .Select(Construct (group) => new Construct.Simple(new ParsedStatement(
                 new Statement.TypeDeclaration(
                     new TypeSpecification(group.Key, null),
-                    [.. group.Select(made => new DeclaredEntity(made.Name, made.IsTemporary ? [new DimensionBound(null, null)] : [], null))]),
+                    [.. group.Select(ToEntity)]),
                 source)));
         body.InsertRange(first, declarations);
         return body;
     }
+
+    // A variable made, as its declaration names it: a temporary array
+    // with no upper bound, and one of text with the length made for it.
+    private DeclaredEntity ToEntity((string Name, DataType Type, bool IsTemporary) made) => new(
+        made.Name,
+        made.IsTemporary ? [new DimensionBound(null, null)] : [],
+        _textLengths.TryGetValue(made.Name, out var length) ? new LengthSpecification(length) : null);
 
     private bool IsSpecification(ParsedStatement parsed) => parsed.Statement
         is Statement.TypeDeclaration or Statement.Dimension or Statement.Parameter or Statement.ImplicitNone or Statement.Implicit

@@ -83,7 +83,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
-| Fortran 90 | 50 | 6 | 27 | 83 |
+| Fortran 90 | 51 | 6 | 27 | 84 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 1 | 1 | 7 | 9 |
@@ -232,6 +232,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | Relational operators as symbols: `==`, `/=`, `<`, `<=`, `>`, `>=` | done | `relational-symbols` |  |
 | Character constants in double quotes | done | `double-quotes` |  |
+| Concatenation with an operand of assumed length, wherever a value may stand | done | `concatenation-assumed-length` |  |
 | Binary, octal and hexadecimal constants in `DATA` | not yet | `boz-constants` |  |
 
 ### Fortran 90: Declarations
