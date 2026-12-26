@@ -314,7 +314,7 @@ internal sealed partial class ArrayStatementLowering
     // IF whose statement has such a reference becomes a block, so that
     // the function is called only where the condition holds; the
     // condition of an ELSE IF or a DO WHILE, worked out again and again,
-    // is refused it for now. A function over arrays the language supplies,
+    // is made a statement where it is reached. A function over arrays the language supplies,
     // SUM and its like, and one that gives an array, MATMUL and its like,
     // are worked out before the construct the same way.
     private Construct HoistCalls(Construct construct, List<Construct> hoisted)
@@ -334,22 +334,59 @@ internal sealed partial class ArrayStatementLowering
                     hoisted);
             case Construct.Simple simple:
                 return simple with { Statement = Hoist(simple.Statement, hoisted) };
-            case Construct.If block:
-                foreach (var branch in block.Branches.Skip(1).Where(branch => HasHoisted(branch.Header.Statement)))
-                {
-                    throw new SourceLocation(branch.Header.Source.Line, null).Error(
-                        "The condition of an ELSE IF calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet; work it out before the IF.");
-                }
 
+            // What is worked out before a condition is worked out where
+            // the condition is, each time it is. An ELSE IF with such a
+            // condition becomes an ELSE that holds a block IF of its own,
+            // with the arms after it, so that its condition is reached
+            // only when those before it did not hold.
+            case Construct.If block when IndexOfHoistedElseIf(block) is var split and > 0:
+                var inner = ToPlain(block.Branches[split].Header.Source);
+                var nested = new Construct.If(
+                    [
+                        block.Branches[split] with { Header = new ParsedStatement(new Statement.BlockIf(((Statement.ElseIf)block.Branches[split].Header.Statement).Condition), block.Branches[split].Header.Source) },
+                        .. block.Branches.Skip(split + 1),
+                    ],
+                    new ParsedStatement(new Statement.EndIf(), inner));
+                return HoistCalls(
+                    block with { Branches = [.. block.Branches.Take(split), new IfBranch(new ParsedStatement(new Statement.Else(), inner), [nested])] },
+                    hoisted);
+            case Construct.If block:
                 return block with { Branches = [block.Branches[0] with { Header = Hoist(block.Branches[0].Header, hoisted) }, .. block.Branches.Skip(1)] };
-            case Construct.Loop { Header.Statement: Statement.DoWhile } loop when HasHoisted(loop.Header.Statement):
-                throw new SourceLocation(loop.Header.Source.Line, null).Error(
-                    "The condition of a DO WHILE calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet; work it out in the loop.");
+
+            // A DO WHILE with such a condition becomes a loop with no
+            // condition whose first statement leaves it where the
+            // condition does not hold: the condition is then a statement
+            // of the loop, and is worked out at each turn as any is.
+            case Construct.Loop { Header.Statement: Statement.DoWhile repeated } loop when HasHoisted(loop.Header.Statement):
+                var leaving = new Statement.LogicalIf(
+                    new Expression.Unary(UnaryOperator.Not, new Expression.Parenthesized(repeated.Condition)),
+                    new Statement.Exit());
+                return loop with
+                {
+                    Header = loop.Header with { Statement = repeated with { Condition = new Expression.Literal(DataType.Logical, ".TRUE.") } },
+                    Body = [new Construct.Simple(new ParsedStatement(leaving, ToPlain(loop.Header.Source))), .. loop.Body],
+                };
             case Construct.Loop loop:
                 return loop with { Header = Hoist(loop.Header, hoisted) };
             default:
                 return construct;
         }
+    }
+
+    // Where the first ELSE IF of a block stands whose condition has
+    // something worked out before it; below nothing where none has.
+    private int IndexOfHoistedElseIf(Construct.If block)
+    {
+        for (var index = 1; index < block.Branches.Count; index++)
+        {
+            if (block.Branches[index].Header.Statement is Statement.ElseIf && HasHoisted(block.Branches[index].Header.Statement))
+            {
+                return index;
+            }
+        }
+
+        return -1;
     }
 
     // A reference to a function over arrays or one that gives an array,

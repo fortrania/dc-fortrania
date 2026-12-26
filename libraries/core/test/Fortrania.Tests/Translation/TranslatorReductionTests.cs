@@ -159,7 +159,6 @@ public sealed class TranslatorReductionTests : IDisposable
     }
 
     [Theory]
-    [InlineData("integer i|real a(3)|a = 1.0|i = 0|do while ( sum ( a ) > i )|i = i + 1|end do", "The condition of a DO WHILE calls a function over arrays")]
     [InlineData("integer i|real a(3)|a = 1.0|write ( *, * ) ( sum ( a(1:i) ), i = 1, 3 )", "SUM in a list is given I, which an implied DO there varies; that is not handled yet.")]
     [InlineData("real a(2,2,2), b(2,2)|a = 1.0|b = sum ( a, dim = 1 )", "SUM along one dimension of an array of more than two is not handled yet.")]
     [InlineData("character*4 t(3)|t = 'ab'|write ( *, * ) maxval ( t, mask = t /= 'x' )", "MAXVAL of text is not handled yet.")]

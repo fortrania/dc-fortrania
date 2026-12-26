@@ -200,8 +200,6 @@ public sealed class TranslatorJoinedTextTests : IDisposable
     [InlineData("write ( 6, '(a)', err=10 ) 'x' // c|10 continue", "Text joined of pieces whose length is known only as the program runs is in a statement that names a label to go on at, which is not handled yet; join it into a variable first.")]
     [InlineData("call t ( 'x' // c, *10 )|10 continue", "Text joined of pieces whose length is known only as the program runs is in a statement that names a label to go on at, which is not handled yet; join it into a variable first.")]
     [InlineData("integer i|write ( 6, '(a)' ) ( 'x' // c(i:), i = 1, 2 )", "Text joined in a list has I in it, which an implied DO there varies, and a length known only as the program runs; that is not handled yet.")]
-    [InlineData("if ( c == 'a' ) then|continue|else if ( 'x' // c == 'xb' ) then|continue|end if", "The condition of an ELSE IF calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet; work it out before the IF.")]
-    [InlineData("do while ( 'x' // c == 'xb' )|c = 'q'|end do", "The condition of a DO WHILE calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet; work it out in the loop.")]
     public void Translate_WhenSuchTextIsWhereItIsNotHandled_ShouldSaySo(string body, string expected)
     {
         // Act
