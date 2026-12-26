@@ -82,8 +82,8 @@ standards are listed by their largest features only.
 |---|---|---|---|---|
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
-| Extensions to FORTRAN 77 in wide use | 5 | 0 | 2 | 7 |
-| Fortran 90 | 51 | 6 | 27 | 84 |
+| Extensions to FORTRAN 77 in wide use | 6 | 0 | 2 | 8 |
+| Fortran 90 | 51 | 7 | 27 | 85 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 1 | 1 | 7 | 9 |
@@ -210,6 +210,7 @@ standards are listed by their largest features only.
 | Integers of 64 bits, `INTEGER*8` | done | `integer-star-8` |  |
 | Integers of other sizes, `INTEGER*2` and `INTEGER*1` | not yet | `integer-star-2` | An integer is of 32 bits or of 64. |
 | `DOUBLE COMPLEX`, and its functions `DCMPLX`, `DCONJG`, `DIMAG` | done | `double-complex` |  |
+| `IMAG`, the imaginary part, and `COMPLEX`, a complex value of the precision of its parts | done | `imag-complex` |  |
 
 ### Extensions to FORTRAN 77 in wide use: Procedures
 
@@ -349,6 +350,7 @@ standards are listed by their largest features only.
 | `EXPONENT`, the power of two of a number | done | `floating-parts` |  |
 | The other parts of a number: `FRACTION`, `NEAREST`, `SPACING`, `SCALE`, `SET_EXPONENT`, `RRSPACING` | not yet | `floating-parts-rest` |  |
 | `CEILING` and `FLOOR` | done | `rounding-functions` |  |
+| A function that rounds, given the kind of what it gives: `NINT(X, KIND=k)`, and `FLOOR`, `CEILING`, `AINT`, `ANINT` | in part | `rounding-kind` | `FLOOR` and `CEILING` give a whole number of the default kind; of 64 bits not yet. |
 | `MODULO` | not yet | `modulo` |  |
 | Text: `TRIM`, `ADJUSTL`, `ADJUSTR`, `REPEAT`, `SCAN`, `VERIFY`, `ACHAR`, `IACHAR`, and `INDEX` from the back | in part | `character-functions` | All but `REPEAT`, whose length its arguments give, as a function's of the program's own will. |
 | `LEN_TRIM` | done | `len-trim` |  |

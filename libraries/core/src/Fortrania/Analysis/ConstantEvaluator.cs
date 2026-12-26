@@ -614,6 +614,11 @@ internal sealed class ConstantEvaluator
                 return new Constant.DoublePrecision(ToDouble(first));
             case ("INT" or "IFIX" or "IDINT", 1):
                 return new Constant.Integer(ToInteger((long)Math.Truncate(ToDouble(first)), at));
+
+            // The character at a place in ASCII, the collating sequence
+            // here; one outside it has no constant.
+            case ("CHAR" or "ACHAR", 1) when first is Constant.Integer { Value: >= 0 and <= 127 } place:
+                return new Constant.Character(((char)place.Value).ToString());
             case ("FLOOR", 1):
                 return new Constant.Integer(ToInteger((long)Math.Floor(ToDouble(first)), at));
             case ("CEILING", 1):

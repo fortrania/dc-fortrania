@@ -13,7 +13,7 @@ namespace Fortrania.Analysis;
 internal static class NumericInquiry
 {
     public static bool Contains(string name) =>
-        name is "HUGE" or "TINY" or "EPSILON" or "RADIX" or "DIGITS" or "MINEXPONENT" or "MAXEXPONENT";
+        name is "HUGE" or "TINY" or "EPSILON" or "RADIX" or "DIGITS" or "MINEXPONENT" or "MAXEXPONENT" or "BIT_SIZE";
 
     /// <summary>Answers one of the functions for one type.</summary>
     /// <returns>The answer, or <see langword="null"/> when the function does not take the type.</returns>
@@ -40,6 +40,11 @@ internal static class NumericInquiry
         ("DIGITS", DataType.Integer8) => new Constant.Integer(63),
         ("DIGITS", DataType.Real) => new Constant.Integer(24),
         ("DIGITS", DataType.DoublePrecision) => new Constant.Integer(53),
+
+        // The bits of the whole number, its sign among them, and of the
+        // number's own kind as the language has it.
+        ("BIT_SIZE", DataType.Integer) => new Constant.Integer(32),
+        ("BIT_SIZE", DataType.Integer8) => new Constant.Integer8(64),
 
         // The model's fraction lies below one, so its exponents are one
         // more than those of IEEE 754, whose fraction lies below two.

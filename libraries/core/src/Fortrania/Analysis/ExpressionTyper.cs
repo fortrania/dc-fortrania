@@ -248,18 +248,32 @@ internal sealed class ExpressionTyper
         // A place among the bits, or how many, is a whole number of
         // either size whatever the number the bits are of.
         var takesPlaces = intrinsic.Name is "ISHFT" or "ISHFTC" or "IBITS" or "BTEST" or "IBSET" or "IBCLR";
+
+        // The two parts of a complex value are each converted to the
+        // precision of what is made, so they need not be of one type.
+        var makesComplex = intrinsic.Name is "CMPLX" or "DCMPLX" or "COMPLEX";
+        var isWide = first == DataType.DoublePrecision;
         for (var index = 1; index < count; index++)
         {
             var next = ResolveType(reference.Arguments[index], at);
-            if (next != first && !(takesPlaces && next.IsInteger()))
+            isWide |= next == DataType.DoublePrecision;
+            var isPart = makesComplex && !first.IsComplex() && !next.IsComplex() && Array.IndexOf(intrinsic.Accepts, next) >= 0;
+            if (next != first && !(takesPlaces && next.IsInteger()) && !isPart)
             {
                 throw at.Error($"The arguments of {intrinsic.Name} differ in type: {Describe(first)} and {Describe(next)}.");
             }
         }
 
+        // COMPLEX, an extension in wide use, gives a complex value of the
+        // precision of its parts: of double precision where either is.
+        if (intrinsic.Name == "COMPLEX")
+        {
+            return isWide ? DataType.DoubleComplex : DataType.Complex;
+        }
+
         // The generic functions that give a part of a complex value, or its
         // size, give it in the precision of that value.
-        if (first.IsComplex() && intrinsic.Name is "ABS" or "AIMAG" or "REAL")
+        if (first.IsComplex() && intrinsic.Name is "ABS" or "AIMAG" or "IMAG" or "REAL")
         {
             return first == DataType.Complex ? DataType.Real : DataType.DoublePrecision;
         }

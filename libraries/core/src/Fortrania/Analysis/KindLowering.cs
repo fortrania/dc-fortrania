@@ -204,6 +204,26 @@ internal sealed class KindLowering
                 };
                 return new Expression.Reference(name, [.. arguments.Select(argument => SyntaxRewriter.Rewrite(argument, inner => TryLower(inner, at)))]);
 
+            // A function that rounds, given the kind of what it gives.
+            // To a whole number of the default kind it is the function
+            // of FORTRAN 77; NINT to one of 64 bits is the value rounded
+            // as a real and then converted, so that it is not first cut
+            // to 32. To a real, the value is converted first and rounded
+            // in that kind.
+            case Expression.Reference { Identifier: "NINT" or "FLOOR" or "CEILING" or "AINT" or "ANINT" } rounding
+                when !_types.ContainsKey(rounding.Identifier) && TrySplitKind(rounding) is var (rounded, kindGiven):
+                _hasLowered = true;
+                var value = SyntaxRewriter.Rewrite(rounded[0], inner => TryLower(inner, at));
+                var isReal = rounding.Identifier is "AINT" or "ANINT";
+                return (rounding.Identifier, GetType(isReal ? DataType.Real : DataType.Integer, Evaluate(kindGiven, at), at)) switch
+                {
+                    (_, DataType.Integer) => new Expression.Reference(rounding.Identifier, [value]),
+                    ("NINT", DataType.Integer8) => new Expression.Reference("INT8", [new Expression.Reference("ANINT", [value])]),
+                    (_, DataType.Real) => new Expression.Reference(rounding.Identifier, [new Expression.Reference("REAL", [value])]),
+                    (_, DataType.DoublePrecision) => new Expression.Reference(rounding.Identifier, [new Expression.Reference("DBLE", [value])]),
+                    _ => throw at.Error($"{rounding.Identifier} to a whole number of 64 bits is not handled yet."),
+                };
+
             default:
                 return null;
         }
