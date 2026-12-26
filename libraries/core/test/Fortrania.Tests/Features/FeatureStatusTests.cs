@@ -37,8 +37,8 @@ public sealed class FeatureStatusTests : IDisposable
 
     private static readonly string[] Standards =
     [
-        "FORTRAN 66 and before", "FORTRAN 77", "Extensions to FORTRAN 77 in wide use", "Fortran 90", "Fortran 95",
-        "Fortran 2003", "Fortran 2008", "Fortran 2018", "Fortran 2023",
+        "FORTRAN 66 and before", "FORTRAN 77", "Extensions to FORTRAN 77 in wide use", "Fortran 90",
+        "Extensions to Fortran 90 in wide use", "Fortran 95", "Fortran 2003", "Fortran 2008", "Fortran 2018", "Fortran 2023",
     ];
 
     private static readonly string Probes = RepositoryDocuments.GetPath("libraries/core/test/Fortrania.Tests/Features/Probes");
