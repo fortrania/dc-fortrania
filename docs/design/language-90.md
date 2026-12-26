@@ -13,6 +13,12 @@ by it, and it comes to what the translator already writes. The source is
 then translated as its authors publish it, which is worth more than a copy
 edited back. What does not meet both waits for the stage of that language.
 
+- **A first value given where a variable is declared may be worked out
+  with the language's functions**, `CHARACTER :: TAB = ACHAR ( 9 )`: the
+  unit refers to them there as it does in a statement, and the value is
+  worked out when translating as that of a named constant is, by the
+  functions that are worked out so. One of any other function is
+  refused, as it is in a constant.
 - **A name the language supplies is the language's function, whatever
   the program has by that name**, unless the unit says `EXTERNAL`: so
   the standard has it, and so the reference compiler and the second one

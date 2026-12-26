@@ -371,7 +371,16 @@ internal static partial class SymbolTableBuilder
                         var entry = Get(initial.Name, location);
                         entry.IsSaved = true;
                         Check(entry, location);
-                        _data.Add(ToDataGroup(initial, entry.Dimensions, location));
+                        var group = ToDataGroup(initial, entry.Dimensions, location);
+                        _data.Add(group);
+
+                        // A first value may be worked out with the
+                        // language's functions, which the unit then
+                        // refers to as it does anywhere else.
+                        foreach (var value in group.Values)
+                        {
+                            Use(value.Value, location);
+                        }
                     }
 
                     break;
