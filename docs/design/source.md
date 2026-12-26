@@ -154,6 +154,11 @@ after them are the same for both.
   from that character, which a name or a character constant cut in two
   needs; an exclamation mark before a comment; a semicolon between the
   statements of a line; a label before a statement.
+- **A character constant cut in two goes on without the ampersand
+  too.** The language asks for one at the start of the next line inside
+  a constant. Programs leave it out, most often in a format written over
+  several lines, and the reference compiler takes them: the constant
+  goes on from the line's first character that is no blank.
 - **Comments stay with their statement**, as in fixed form: those on
   lines of their own before it, those beside it, and those between its
   lines.

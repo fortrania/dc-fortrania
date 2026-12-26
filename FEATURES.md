@@ -15,6 +15,7 @@ is worked out over many elements at once, and in which arithmetic, under
 - [FORTRAN 77](#fortran-77)
 - [Extensions to FORTRAN 77 in wide use](#extensions-to-fortran-77-in-wide-use)
 - [Fortran 90](#fortran-90)
+- [Extensions to Fortran 90 in wide use](#extensions-to-fortran-90-in-wide-use)
 - [Fortran 95](#fortran-95)
 - [Fortran 2003](#fortran-2003)
 - [Fortran 2008](#fortran-2008)
@@ -82,8 +83,9 @@ standards are listed by their largest features only.
 |---|---|---|---|---|
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
-| Extensions to FORTRAN 77 in wide use | 6 | 0 | 2 | 8 |
+| Extensions to FORTRAN 77 in wide use | 7 | 0 | 2 | 9 |
 | Fortran 90 | 52 | 7 | 26 | 85 |
+| Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 2 | 1 | 7 | 10 |
@@ -217,6 +219,12 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | The procedures compilers add: `EXIT`, `IARGC`, `GETARG`, `GETENV`, `FLUSH`, `SYSTEM` | done | `system-procedures` | The context supplies them. Differs in a corner: [`system-runs-nothing-unasked`](VARIANCES.md#system-runs-nothing-unasked), [`command-line-of-the-context`](VARIANCES.md#command-line-of-the-context). |
+
+### Extensions to FORTRAN 77 in wide use: Input and output
+
+| Feature | Status | Probe | Note |
+|---|---|---|---|
+| A comma between the control list and the list, `WRITE (6, 100), A, B` | done | `comma-before-list` |  |
 
 ## Fortran 90
 
@@ -359,6 +367,20 @@ standards are listed by their largest features only.
 | `DATE_AND_TIME` | done | `date-and-time` |  |
 | `SYSTEM_CLOCK` | done | `system-clock` | Differs in a corner: [`system-clock-step`](VARIANCES.md#system-clock-step). |
 | `RANDOM_NUMBER` and `RANDOM_SEED` | done | `random-number` | Differs in a corner: [`random-seed-byte-order`](VARIANCES.md#random-seed-byte-order). |
+
+## Extensions to Fortran 90 in wide use
+
+### Extensions to Fortran 90 in wide use: Source form
+
+| Feature | Status | Probe | Note |
+|---|---|---|---|
+| A character constant cut in two with no ampersand where it goes on | done | `continued-constant-no-ampersand` |  |
+
+### Extensions to Fortran 90 in wide use: Intrinsic procedures
+
+| Feature | Status | Probe | Note |
+|---|---|---|---|
+| `MAX`, `MIN` and `MOD` of whole numbers of two sizes or reals of two precisions | done | `extremes-of-two-kinds` |  |
 
 ## Fortran 95
 

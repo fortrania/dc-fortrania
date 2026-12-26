@@ -1128,6 +1128,7 @@ internal static class StatementParser
         if (reader.TryRead(TokenKind.LeftParenthesis))
         {
             var controls = ParseControlList(reader);
+            SkipLegacyComma(reader);
             return new Statement.Read(controls, ParseIOList(reader));
         }
 
@@ -1141,7 +1142,19 @@ internal static class StatementParser
         var reader = SplitKeyword(statement, "WRITE");
         reader.Expect(TokenKind.LeftParenthesis, "An opening parenthesis is expected after WRITE.");
         var controls = ParseControlList(reader);
+        SkipLegacyComma(reader);
         return new Statement.Write(controls, ParseIOList(reader));
+    }
+
+    // A comma between the control list and the list of what is read or
+    // written, `WRITE (6, 100), A, B`: no standard has it, and compilers
+    // in wide use take it as an old extension, with a list after it.
+    private static void SkipLegacyComma(Reader reader)
+    {
+        if (reader.TryRead(TokenKind.Comma) && reader.IsAtEnd)
+        {
+            throw reader.Fail("A list is expected after the comma that follows the control list.");
+        }
     }
 
     private static Statement.Print ParsePrint(TokenizedStatement statement)

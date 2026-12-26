@@ -253,15 +253,32 @@ internal sealed class ExpressionTyper
         // precision of what is made, so they need not be of one type.
         var makesComplex = intrinsic.Name is "CMPLX" or "DCMPLX" or "COMPLEX";
         var isWide = first == DataType.DoublePrecision;
+
+        // The generic MAX, MIN and MOD take whole numbers of two sizes,
+        // or reals of two precisions, and give the wider: an extension
+        // in wide use, which the language's own rule of one kind forbids.
+        var widens = intrinsic.Name is "MAX" or "MIN" or "MOD";
+        var widest = first;
         for (var index = 1; index < count; index++)
         {
             var next = ResolveType(reference.Arguments[index], at);
             isWide |= next == DataType.DoublePrecision;
             var isPart = makesComplex && !first.IsComplex() && !next.IsComplex() && Array.IndexOf(intrinsic.Accepts, next) >= 0;
-            if (next != first && !(takesPlaces && next.IsInteger()) && !isPart)
+            var isOtherKind = widens && Array.IndexOf(intrinsic.Accepts, next) >= 0 && next.IsInteger() == first.IsInteger();
+            if (next != first && !(takesPlaces && next.IsInteger()) && !isPart && !isOtherKind)
             {
                 throw at.Error($"The arguments of {intrinsic.Name} differ in type: {Describe(first)} and {Describe(next)}.");
             }
+
+            if (isOtherKind && next > widest)
+            {
+                widest = next;
+            }
+        }
+
+        if (widens)
+        {
+            return widest;
         }
 
         // COMPLEX, an extension in wide use, gives a complex value of the
