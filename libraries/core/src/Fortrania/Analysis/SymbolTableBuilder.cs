@@ -320,7 +320,9 @@ internal static partial class SymbolTableBuilder
                     throw location.Error("An include file that holds anything but declarations and DATA is not supported yet.");
                 }
 
-                _executableSeen = true;
+                // A FORMAT may stand anywhere in a unit, among its
+                // declarations too, and ends them no more than a comment.
+                _executableSeen |= statement is not Statement.FormatSpecification;
                 Use(statement, location);
                 return;
             }
