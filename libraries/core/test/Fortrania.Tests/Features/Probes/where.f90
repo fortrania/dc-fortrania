@@ -1,7 +1,7 @@
 !> feature: `WHERE`, as a statement and as a block with `ELSEWHERE`
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 830
 program main
   real :: a(4)

@@ -99,6 +99,13 @@ internal static class StatementClassifier
                 return StatementKind.LogicalIf;
             }
 
+            // A WHERE that holds its assignment, told from an assignment
+            // to an array of that name as a logical IF is.
+            if (StartsWithCondition(statement, "WHERE", out var afterMask) && tokens[afterMask].Kind is not (TokenKind.Assign or TokenKind.LeftParenthesis))
+            {
+                return StatementKind.WhereStatement;
+            }
+
             if (FindAtDepthZero(tokens, TokenKind.Comma, assign + 1) < 0)
             {
                 return StatementKind.Assignment;
@@ -164,6 +171,17 @@ internal static class StatementClassifier
                 return StatementKind.EndDo;
             case "ENDSELECT":
                 return StatementKind.EndSelect;
+            case "ENDWHERE":
+                return StatementKind.EndWhere;
+            case "ELSEWHERE" when tokens.Count == 1 || (second == TokenKind.LeftParenthesis && FindClosingParenthesis(tokens, 1) == tokens.Count - 1):
+                return StatementKind.ElseWhere;
+            case "WHERE" when second == TokenKind.LeftParenthesis && FindClosingParenthesis(tokens, 1) == tokens.Count - 1:
+                return StatementKind.WhereConstruct;
+
+            // With anything after its mask it holds a statement, which
+            // the parser has an assignment or refuses by name.
+            case "WHERE" when StartsWithCondition(statement, "WHERE", out _):
+                return StatementKind.WhereStatement;
             case "CONTAINS" when tokens.Count == 1:
                 return StatementKind.Contains;
             case var _ when tokens.Count == 1 && first.StartsWith("ENDINTERFACE", StringComparison.Ordinal):
@@ -270,12 +288,16 @@ internal static class StatementClassifier
 
     // True for "IF ( ... ) something"; afterCondition is the index of the
     // first token past the closing parenthesis.
-    private static bool StartsWithIfCondition(TokenizedStatement statement, out int afterCondition)
+    private static bool StartsWithIfCondition(TokenizedStatement statement, out int afterCondition) =>
+        StartsWithCondition(statement, "IF", out afterCondition);
+
+    // The same for any word that is followed by a condition in parentheses.
+    private static bool StartsWithCondition(TokenizedStatement statement, string keyword, out int afterCondition)
     {
         var tokens = statement.Tokens;
         afterCondition = -1;
 
-        if (tokens.Count < 2 || tokens[0].Kind != TokenKind.Name || tokens[1].Kind != TokenKind.LeftParenthesis || statement.GetText(tokens[0]) is not "IF")
+        if (tokens.Count < 2 || tokens[0].Kind != TokenKind.Name || tokens[1].Kind != TokenKind.LeftParenthesis || !statement.GetText(tokens[0]).SequenceEqual(keyword))
         {
             return false;
         }

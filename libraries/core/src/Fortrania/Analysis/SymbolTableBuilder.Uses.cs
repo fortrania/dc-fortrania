@@ -56,6 +56,16 @@ internal static partial class SymbolTableBuilder
                 case Statement.SelectCase select:
                     Use(select.Selector, location);
                     break;
+                case Statement.WhereConstruct masked:
+                    Use(masked.Mask, location);
+                    break;
+                case Statement.ElseWhere { Mask: { } mask }:
+                    Use(mask, location);
+                    break;
+                case Statement.WhereStatement held:
+                    Use(held.Mask, location);
+                    Use(held.Body, location);
+                    break;
                 case Statement.Case chosen:
                     foreach (var range in chosen.Ranges)
                     {

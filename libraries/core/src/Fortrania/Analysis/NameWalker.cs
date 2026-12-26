@@ -31,6 +31,9 @@ internal static class NameWalker
         Statement.Do loop => NamesIn([loop.First, loop.Last, loop.Step]).Prepend(loop.Variable),
         Statement.DoWhile loop => NamesIn(loop.Condition),
         Statement.SelectCase select => NamesIn(select.Selector),
+        Statement.WhereStatement masked => NamesIn(masked.Mask).Concat(NamesIn(masked.Body)),
+        Statement.WhereConstruct masked => NamesIn(masked.Mask),
+        Statement.ElseWhere { Mask: { } mask } => NamesIn(mask),
         Statement.Case chosen => NamesIn(chosen.Ranges.SelectMany(range => new[] { range.Low, range.High })),
         Statement.Allocate allocate => allocate.Arrays
             .SelectMany(array => NamesIn(array.Bounds.SelectMany(bound => new[] { bound.Lower, bound.Upper })).Prepend(array.Name))

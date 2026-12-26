@@ -63,6 +63,10 @@ internal static class StatementParser
             StatementKind.SelectCase => ParseSelectCase(statement),
             StatementKind.Case => ParseCase(statement),
             StatementKind.EndSelect => ExpectAlone(statement, new Statement.EndSelect()),
+            StatementKind.WhereStatement => ParseWhereStatement(statement),
+            StatementKind.WhereConstruct => ParseWhereConstruct(statement),
+            StatementKind.ElseWhere => ParseElseWhere(statement),
+            StatementKind.EndWhere => ExpectAlone(statement, new Statement.EndWhere()),
             StatementKind.Continue => ExpectAlone(statement, new Statement.Continue()),
             StatementKind.Exit => ExpectAlone(statement, new Statement.Exit()),
             StatementKind.Cycle => ExpectAlone(statement, new Statement.Cycle()),
@@ -763,6 +767,41 @@ internal static class StatementParser
         }
 
         return new Statement.LogicalIf(condition, Parse(rest, kind));
+    }
+
+    private static Statement.WhereStatement ParseWhereStatement(TokenizedStatement statement)
+    {
+        var reader = SplitKeyword(statement, "WHERE");
+        var mask = reader.ParseCondition();
+
+        // What is left is a statement of its own, and the language has
+        // it an assignment.
+        var rest = reader.TakeRest();
+        var kind = StatementClassifier.Classify(rest, startsProgramUnit: false);
+        return kind == StatementKind.Assignment
+            ? new Statement.WhereStatement(mask, Parse(rest, kind))
+            : throw reader.Fail("A WHERE holds an assignment and no other statement.");
+    }
+
+    private static Statement.ElseWhere ParseElseWhere(TokenizedStatement statement)
+    {
+        var reader = SplitKeyword(statement, "ELSEWHERE");
+        if (reader.IsAtEnd)
+        {
+            return new Statement.ElseWhere(null);
+        }
+
+        var mask = reader.ParseCondition();
+        reader.ExpectEnd();
+        return new Statement.ElseWhere(mask);
+    }
+
+    private static Statement.WhereConstruct ParseWhereConstruct(TokenizedStatement statement)
+    {
+        var reader = SplitKeyword(statement, "WHERE");
+        var mask = reader.ParseCondition();
+        reader.ExpectEnd();
+        return new Statement.WhereConstruct(mask);
     }
 
     private static Statement.Do ParseDo(TokenizedStatement statement)

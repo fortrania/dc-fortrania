@@ -64,9 +64,9 @@ largest features only.
 | FORTRAN 66 and before | 2 of 4 | text kept in numbers; not a loop that always runs once, nor a jump back into a loop |
 | FORTRAN 77 | 43 of 45 | the language, but for a subroutine with alternate returns passed as an argument and complex arithmetic in a constant |
 | Extensions to FORTRAN 77 in wide use | 7 of 9 | sizes after a type, `DOUBLE COMPLEX`, integers of 64 bits, `INCLUDE`, the procedures compilers add and a comma after a control list; not tab-form source, nor integers of 8 and 16 bits |
-| Fortran 90 | 52 of 85 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, the functions that give one value from an array (`SUM`, `MAXVAL` and their like) and those that give an array (`MATMUL`, `TRANSPOSE`, `RESHAPE`), allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
+| Fortran 90 | 53 of 85 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, `WHERE`, the functions that give one value from an array (`SUM`, `MAXVAL` and their like) and those that give an array (`MATMUL`, `TRANSPOSE`, `RESHAPE`), allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
 | Extensions to Fortran 90 in wide use | 2 of 2 | a character constant cut in two with no ampersand where it goes on, and `MAX`, `MIN` and `MOD` of numbers of two kinds |
-| Fortran 95 | 4 of 9 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back, `MAXLOC` along a dimension; not `FORALL`, `PURE` or `ELEMENTAL` |
+| Fortran 95 | 5 of 10 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back, `MAXLOC` along a dimension, `ELSEWHERE` with a mask; not `FORALL`, `PURE` or `ELEMENTAL` |
 | Fortran 2003 | 2 of 12 | the kinds of `ISO_FORTRAN_ENV`, `ERRMSG=` |
 | Fortran 2008 | 2 of 10 | `G0` editing and a group of a format repeated without limit; arrays of up to fifteen dimensions in part |
 | Fortran 2018 | 0 of 3 | nothing yet |

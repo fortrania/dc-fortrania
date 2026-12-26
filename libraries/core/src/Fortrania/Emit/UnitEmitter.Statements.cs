@@ -245,6 +245,12 @@ internal sealed partial class UnitEmitter
                 _body.Add(new TreeStatement.If([new TreeStatement.Branch(condition, _body.End())]));
                 break;
 
+            // A WHERE is written as loops before anything comes here.
+            // One that was not is refused, and never passed over: its
+            // assignments would be lost without a word.
+            case Statement.WhereStatement or Statement.WhereConstruct or Statement.ElseWhere or Statement.EndWhere:
+                throw Unsupported("a WHERE that stands where it is not written as loops");
+
             case Statement.GoTo jump:
                 _body.Add(Jump(jump.Label));
                 break;
