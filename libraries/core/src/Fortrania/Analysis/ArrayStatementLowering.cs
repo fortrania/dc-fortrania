@@ -375,6 +375,7 @@ internal sealed partial class ArrayStatementLowering
         var at = new SourceLocation(parsed.Source.Line, null);
         var plain = ToPlain(parsed.Source);
         var start = hoisted.Count;
+        var releasedFrom = _releasedAfter.Count;
         var stored = FindProductTarget(parsed.Statement, at);
 
         // A function over arrays in a list given what an implied DO there
@@ -432,15 +433,22 @@ internal sealed partial class ArrayStatementLowering
 
             var call = (Expression.Reference)expression;
             var type = _table.Find(call.Identifier)?.Type?.Type ?? throw at.Error($"{call.Identifier} has no type.");
-            if (type == DataType.Character)
-            {
-                throw at.Error($"{call.Identifier} gives text and is given an array worked out, which is not handled yet.");
-            }
-
             var temporaries = new List<string>();
             var after = new List<Construct>();
             var arguments = call.Arguments.Select(argument => IsWorkedOut(argument) ? new Expression.Name(WorkOut(argument, hoisted, after, temporaries, at, plain)) : argument).ToList();
             var value = new Expression.Name(MakeName("T", type));
+            if (type == DataType.Character)
+            {
+                // The text is as long as the unit declares the function
+                // to give, which is known when translating.
+                _textLengths[value.Identifier] = _table.Find(call.Identifier)!.Type!.Length switch
+                {
+                    null => One,
+                    { Value: { } declared } => declared,
+                    _ => throw at.Error($"{call.Identifier} gives text of a length this unit does not say, and is given an array worked out, which is not handled yet."),
+                };
+            }
+
             hoisted.Add(new Construct.Simple(new ParsedStatement(new Statement.Assignment(value, call with { Arguments = arguments }), plain)));
             hoisted.AddRange(after);
             hoisted.AddRange(Release(temporaries).Select(Construct (statement) => new Construct.Simple(new ParsedStatement(statement, plain))));
@@ -450,6 +458,7 @@ internal sealed partial class ArrayStatementLowering
         var statement = SyntaxRewriter.Rewrite(parsed.Statement, expression => SyntaxRewriter.Rewrite(expression, ReplaceOverArrays));
         statement = SyntaxRewriter.Rewrite(statement, expression => SyntaxRewriter.Rewrite(expression, Replace));
         statement = HoistOpenText(statement, hoisted, varying, at, plain);
+        statement = ReleaseBeforeJump(statement, releasedFrom, hoisted, at, plain);
 
         // The array stored to stood nowhere on the right, so it is the
         // whole of the right only where the product was worked out into
@@ -543,7 +552,8 @@ internal sealed partial class ArrayStatementLowering
         var count = loops
             .Select(GetExtent)
             .Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
-        var copy = TakeTemporary(ResolveType(ToFirstElement(argument, at), at), Fold(count, at), prelude, temporaries, at);
+        var first = ToFirstElement(argument, at);
+        var copy = TakeTemporary(ResolveType(first, at), Fold(count, at), prelude, temporaries, at, first);
         var place = new Expression.Name(MakeName("I", DataType.Integer));
         prelude.Add(new Statement.Assignment(place, Zero));
         before.AddRange(prelude.Select(ToSimple));
@@ -577,17 +587,22 @@ internal sealed partial class ArrayStatementLowering
         });
 
     // Memory taken for a temporary array of a type, of so many elements.
-    private ArrayOperand TakeTemporary(DataType type, Expression count, List<Statement> before, List<string> temporaries, SourceLocation at)
+    // One of text is given a value its elements are as long as, which is
+    // measured before the memory is taken and not worked out.
+    private ArrayOperand TakeTemporary(DataType type, Expression count, List<Statement> before, List<string> temporaries, SourceLocation at, Expression? element = null)
     {
+        var name = MakeName("T", type, isTemporary: true);
+        LengthSpecification? length = null;
         if (type == DataType.Character)
         {
-            throw at.Error("An array of text worked out in a statement is not handled yet.");
+            var measured = MeasureText(name, element ?? throw at.Error("An array of text worked out in a statement is not handled yet here."), at);
+            before.Add(measured);
+            length = new LengthSpecification(measured.Target);
         }
 
-        var name = MakeName("T", type, isTemporary: true);
         temporaries.Add(name);
         before.Add(new Statement.TakeTemporary(name, count));
-        var symbol = new Symbol(name, SymbolKind.Variable, new TypeSpecification(type, null), false, [new DimensionBound(null, null)], null, false, false, false, false, false, false, null, at.Line);
+        var symbol = new Symbol(name, SymbolKind.Variable, new TypeSpecification(type, length), false, [new DimensionBound(null, null)], null, false, false, false, false, false, false, null, at.Line);
         return new ArrayOperand(symbol, [new Subscript(One, count, null, IsAxis: true)]);
     }
 
@@ -597,11 +612,11 @@ internal sealed partial class ArrayStatementLowering
     // elements are reached at the place they lie, worked out from the
     // extents; so an extent that is no number known when translating is
     // kept in a variable first, which nothing after can change.
-    private ArrayOperand TakeTemporary(DataType type, IReadOnlyList<Expression> extents, string function, List<Statement> before, List<string> temporaries, SourceLocation at)
+    private ArrayOperand TakeTemporary(DataType type, IReadOnlyList<Expression> extents, string function, List<Statement> before, List<string> temporaries, SourceLocation at, Expression? element = null)
     {
         var kept = KeepExtents(extents, function, before, at);
         var total = kept.Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
-        return GiveShape(TakeTemporary(type, Fold(total, at), before, temporaries, at), kept);
+        return GiveShape(TakeTemporary(type, Fold(total, at), before, temporaries, at, element), kept);
     }
 
     // Each extent as a number where it is one when translating, and
@@ -662,7 +677,7 @@ internal sealed partial class ArrayStatementLowering
     private ArrayOperand Materialize(Expression expression, List<Statement> before, List<string> temporaries, SourceLocation at)
     {
         _hasLowered = true;
-        ArrayOperand Take(DataType type, Expression count) => TakeTemporary(type, count, before, temporaries, at);
+        ArrayOperand Take(DataType type, Expression count, Expression? element = null) => TakeTemporary(type, count, before, temporaries, at, element);
 
         if (expression is Expression.ArrayConstructor constructor)
         {
@@ -677,7 +692,13 @@ internal sealed partial class ArrayStatementLowering
             }
 
             var items = constructor.Items.Select(item => LowerFunctions(item, at)).ToList();
-            var written = Take(ResolveType(items[0], at), ToNumber(items.Count));
+            var itemType = ResolveType(items[0], at);
+            if (itemType == DataType.Character)
+            {
+                RequireOneLength(items, at);
+            }
+
+            var written = Take(itemType, ToNumber(items.Count), items[0]);
             before.AddRange(items.Select(Statement (item, index) =>
                 new Statement.Assignment(new Expression.Reference(written.Symbol.Name, [ToNumber(index + 1)]), item)));
             return written;
@@ -1141,12 +1162,14 @@ internal sealed partial class ArrayStatementLowering
             // What is read may be what an earlier turn stored. So every
             // value is worked out into a temporary array first, and
             // stored from there, as the language has it.
-            if (target.Symbol.Type!.Type == DataType.Character)
+            var copy = MakeName("T", target.Symbol.Type!.Type, isTemporary: true);
+            if (target.Symbol.Type.Type == DataType.Character)
             {
-                throw at.Error($"{target.Symbol.Name} is text, and is stored to from another section of itself, which wants a copy first; that is not handled yet for text.");
+                // A value is cut or padded to what it is stored to in
+                // the end, so the copy's elements are as long as those.
+                lowered.Add(ToSimple(MeasureText(copy, ToFirstElement(target), at)));
             }
 
-            var copy = MakeName("T", target.Symbol.Type.Type, isTemporary: true);
             var place = new Expression.Name(MakeName("I", DataType.Integer));
             var kept = new Expression.Reference(copy, [place]);
             var count = loops
@@ -1477,10 +1500,29 @@ internal sealed partial class ArrayStatementLowering
             ? operand
             : Stabilize(operand, context.Prelude, target, context.At);
 
-    private Expression Stabilize(Expression expression, Context context, ArrayOperand? target) =>
-        context.Varying.Count > 0 && NameWalker.NamesIn(expression).Any(context.Varying.Contains)
-            ? expression
-            : Stabilize(expression, context.Prelude, target, context.At);
+    private Expression Stabilize(Expression expression, Context context, ArrayOperand? target)
+    {
+        if (context.Varying.Count > 0 && NameWalker.NamesIn(expression).Any(context.Varying.Contains))
+        {
+            return expression;
+        }
+
+        // Text that reads what the statement stores to is not the same
+        // at every turn where it stands: it is kept in memory taken for
+        // it, as long as it is.
+        if (target is not null
+            && !IsStable(expression)
+            && NameWalker.NamesIn(expression).Contains(target.Symbol.Name)
+            && ResolveType(expression, context.At) == DataType.Character)
+        {
+            var kept = TakeTemporary(DataType.Character, One, context.Prelude, context.Temporaries, context.At, expression);
+            var place = new Expression.Reference(kept.Symbol.Name, [One]);
+            context.Prelude.Add(new Statement.Assignment(place, expression));
+            return place;
+        }
+
+        return Stabilize(expression, context.Prelude, target, context.At);
+    }
 
     private static IEnumerable<string> GetNames(ArrayOperand operand) =>
         operand.Subscripts.SelectMany(subscript => NameWalker.NamesIn(subscript.First).Concat(NameWalker.NamesIn(subscript.Last)).Concat(NameWalker.NamesIn(subscript.Step)));

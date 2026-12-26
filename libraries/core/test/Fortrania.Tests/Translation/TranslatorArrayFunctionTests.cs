@@ -210,7 +210,6 @@ public sealed class TranslatorArrayFunctionTests : IDisposable
     [InlineData("real a(2,3), b(2,2)|a = 1.0|b = matmul ( a, a )", "MATMUL is given a MATRIX_A whose last dimension has another number of elements than the first of MATRIX_B.")]
     [InlineData("real a(3), b(3)|a = 1.0|b = matmul ( a, a )", "MATMUL is taken of two arrays of one or two dimensions, at least one of them of two.")]
     [InlineData("real a(4), b(4)|a = 1.0|b = transpose ( a )", "TRANSPOSE is taken of an array of two dimensions.")]
-    [InlineData("character*2 t(2,2), u(2,2)|t = 'a'|u = transpose ( t )", "An array of text worked out in a statement is not handled yet.")]
     [InlineData("real a(4), b(2,2)|a = 1.0|b = reshape ( a, (/ 2, 2 /), pad = (/ 0.0 /) )", "RESHAPE given PAD= is not handled yet.")]
     [InlineData("real a(4), b(2,2)|a = 1.0|b = reshape ( a, (/ 2, 2 /), order = (/ 2, 1 /) )", "RESHAPE given ORDER= is not handled yet.")]
     [InlineData("real a(3), b(2,2)|a = 1.0|b = reshape ( a, (/ 2, 2 /) )", "RESHAPE is given fewer elements than its shape holds, and no PAD to fill the rest from.")]

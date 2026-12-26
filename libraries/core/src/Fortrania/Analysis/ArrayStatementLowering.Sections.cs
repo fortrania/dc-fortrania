@@ -178,7 +178,7 @@ internal sealed partial class ArrayStatementLowering
         // last subscript lies before its first: no memory is taken of
         // less than none.
         Expression room = Fold(count, at) is Expression.Literal known ? known : new Expression.Reference("MAX", [count, Zero]);
-        var copy = TakeTemporary(ResolveType(element, at), room, prelude, temporaries, at);
+        var copy = TakeTemporary(ResolveType(element, at), room, prelude, temporaries, at, ToFirstElement(operand));
         var place = new Expression.Name(MakeName("I", DataType.Integer));
         var copied = new Expression.Reference(copy.Symbol.Name, [place]);
         Statement start = new Statement.Assignment(place, Zero);
