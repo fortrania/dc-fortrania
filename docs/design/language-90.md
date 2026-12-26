@@ -236,6 +236,19 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
 - **A logical `IF` that holds such a statement becomes a block**, since
   the loops are several statements. A label on the statement is on the
   first of what it became.
+- **A condition worked out again and again is made a statement where it
+  is reached**, when it has something worked out before it: a function
+  over arrays, one given an array worked out, or text joined of a piece
+  whose length is known only as the program runs.
+  - **An `ELSE IF` with such a condition becomes an `ELSE` that holds a
+    block `IF` of its own**, with the arms after it. What is worked out
+    stands inside that `ELSE`, so it runs only when no arm before held,
+    as the language has the condition looked at.
+  - **A `DO WHILE` with such a condition becomes a loop with no
+    condition** whose first statement leaves it where the condition
+    does not hold. The condition is then a statement of the loop: it is
+    worked out at each turn, a `CYCLE` comes back to it, and the memory
+    it took is given back before the test.
 - **The largest and the smallest of a section, and where they stand**,
   `MAXVAL`, `MINVAL`, `MAXLOC` and `MINLOC`, are functions of the
   runtime, wherever an expression may stand. The section is given as
@@ -395,8 +408,8 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
     pieces would look once and take more memory than the value has.
   - **Not taken yet**, and refused by name: such text in a statement
     that names a label to go on at (`ERR=`, `END=`, `EOR=`, or a call
-    with an alternate return); in the condition of an `ELSE IF` or a
-    `DO WHILE`; and in a list with what an implied `DO` there varies.
+    with an alternate return); and in a list with what an implied `DO`
+    there varies.
 - **The copy that two sides which overlap want** is the first use of
   it: every value is worked out into a temporary array, and stored
   from there, so `S(2:5) = S(1:4)` gives what the language says and
@@ -496,9 +509,7 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   given to a function in a subscript of another such section, or by its
   argument's name; an array written out in a list given
   what an implied `DO` there varies; a whole array whose last dimension has no upper bound, which no
-  statement can mean; a function over arrays, or one given an array
-  worked out, in the condition of an `ELSE IF` or a `DO WHILE`, worked
-  out again at every turn; a function over arrays in a list given what an implied
+  statement can mean; a function over arrays in a list given what an implied
   `DO` there varies, along a dimension known only as the program runs,
   along one dimension of an array of more than two, of text, or given
   `KIND=`; `SIZE` and its like asked of what a function that gives an

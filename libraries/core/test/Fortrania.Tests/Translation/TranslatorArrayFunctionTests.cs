@@ -216,7 +216,6 @@ public sealed class TranslatorArrayFunctionTests : IDisposable
     [InlineData("real a(4), b(2,2)|integer e(2,1)|a = 1.0|e = 2|b = reshape ( a, e )", "RESHAPE is given its shape as an array written out, or as an array of one dimension whose size is known when translating")]
     [InlineData("real :: q(2,2) = reshape ( (/ 1.0, 2.0, 3.0, 4.0 /), (/ 4 /) )", "Q has 2 dimension(s), and RESHAPE gives its first value 1.")]
     [InlineData("real :: q(2,2) = reshape ( (/ 1.0, 2.0, 3.0, 4.0 /), (/ 2, 2 /), order = (/ 2, 1 /) )", "Q is given its first value by RESHAPE with ORDER=, which is not handled yet.")]
-    [InlineData("real a(2,2), b(2,2)|integer i|a = 1.0|i = 1|if ( i > 1 ) then|i = 2|else if ( any ( matmul ( a, a ) > 1.0 ) ) then|i = 3|end if", "The condition of an ELSE IF calls a function over arrays")]
     public void Translate_WhenAFunctionThatGivesAnArrayStandsWhereItIsNotHandled_ShouldSaySo(string body, string expected)
     {
         // Act
