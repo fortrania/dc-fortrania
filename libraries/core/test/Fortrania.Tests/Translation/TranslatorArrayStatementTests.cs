@@ -126,8 +126,8 @@ public sealed class TranslatorArrayStatementTests : IDisposable
     }
 
     [Theory]
-    [InlineData("subroutine s ( log )|character*(*) log|double precision a(2), f|external f|integer i|i = 0|do while ( f ( a * 2 ) > i )|i = i + 1|end do|end subroutine s", "The condition of a DO WHILE calls a function over arrays or one given an array worked out, which is not handled yet")]
-    [InlineData("subroutine s ( log )|character*(*) log|double precision a(2), f|external f|if ( a(1) > 0 ) then|a(1) = 1|else if ( f ( a + 1 ) > 0 ) then|a(1) = 2|end if|end subroutine s", "The condition of an ELSE IF calls a function over arrays or one given an array worked out, which is not handled yet")]
+    [InlineData("subroutine s ( log )|character*(*) log|double precision a(2), f|external f|integer i|i = 0|do while ( f ( a * 2 ) > i )|i = i + 1|end do|end subroutine s", "The condition of a DO WHILE calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet")]
+    [InlineData("subroutine s ( log )|character*(*) log|double precision a(2), f|external f|if ( a(1) > 0 ) then|a(1) = 1|else if ( f ( a + 1 ) > 0 ) then|a(1) = 2|end if|end subroutine s", "The condition of an ELSE IF calls a function over arrays or one given an array worked out, or joins text of a length known only as the program runs, which is not handled yet")]
     [InlineData("subroutine s ( log )|character*(*) log|double precision a(2)|read ( 5, * ) a(1:2) + 1|end subroutine s", "An expression stands in a list that is read, which the language does not allow")]
     public void Translate_WhenAnArrayIsWorkedOutWhereItIsNotTaken_ShouldSayWhy(string source, string expected)
     {

@@ -179,8 +179,10 @@ internal sealed partial class UnitEmitter
                 var temporary = _table.Find(take.Name)!;
                 var held = new TreeExpression.Local(temporary.Name.ToCSharpLocal());
                 var storage = temporary.Type!.Type.ToCSharpStorageType();
-                var bytes = new TreeExpression.Product(
-                    [new TreeExpression.Converted("long", Group(Value(take.Count).Node)), new TreeExpression.Integer(temporary.Type.Type.GetStorageSize())]);
+                var size = temporary.Type.Type == DataType.Character
+                    ? GetLengthNode(temporary)
+                    : new TreeExpression.Integer(temporary.Type.Type.GetStorageSize());
+                var bytes = new TreeExpression.Product([new TreeExpression.Converted("long", Group(Value(take.Count).Node)), size]);
                 _body.Add(new TreeStatement.Declare("var", held.Name + TemporaryMark, new TreeExpression.Call(FrameArena + ".GetMark", [])));
                 _body.Add(new TreeStatement.Assign(held, new TreeExpression.Converted(storage + "*", new TreeExpression.Call(FrameArena + ".Take", [bytes]))));
                 break;

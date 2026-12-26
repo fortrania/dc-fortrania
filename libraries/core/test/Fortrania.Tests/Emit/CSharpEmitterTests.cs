@@ -314,7 +314,7 @@ public class CSharpEmitterTests
     [InlineData("      SUBROUTINE S|      INTEGER I|      DATA I / 'A' /|      END", "Line 1: a DATA value of another type than its variable cannot be translated yet.")]
     [InlineData("      SUBROUTINE S|      CHARACTER*2 C|      DATA C / 1 /|      END", "Line 1: a DATA value of another type than its variable cannot be translated yet.")]
     [InlineData("      SUBROUTINE S ( C )|      CHARACTER*(*) C|      C = C ( 2: ) // 'A'|      END", "Line 3: a concatenation of assumed length assigned to part of itself cannot be translated yet.")]
-    [InlineData("      SUBROUTINE S ( C )|      CHARACTER*(*) C|      CALL T ( C // 'A' )|      END", "Line 3: a concatenation with an operand of assumed length, outside an assignment cannot be translated yet.")]
+
     [InlineData("      SUBROUTINE S ( N )|      CHARACTER*3000 A, B|      INTEGER N, F, I|      F ( I ) = INDEX ( A // B, 'X' ) + I|      N = F ( 1 )|      END", "Line 4: a statement function that makes a character value of more than 4096 bytes cannot be translated yet.")]
     [InlineData("      SUBROUTINE S ( C )|      CHARACTER*(*) C, F|      C = F ( )|      END", "Line 3: a CHARACTER function whose length the calling unit does not fix cannot be translated yet.")]
     [InlineData("      SUBROUTINE S ( C, N )|      INTEGER N|      CHARACTER*(N) C|      C = 'A'|      END", "Line 4: a CHARACTER length that is not constant cannot be translated yet.")]

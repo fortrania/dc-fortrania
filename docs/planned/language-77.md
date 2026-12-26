@@ -137,9 +137,8 @@ each of these is reported as unsupported and never translated by guess:
   statement function of type `CHARACTER`, with an argument of assumed
   length, or that makes a value longer than the stack takes; entry points
   whose results differ in type, one used through the name of another; a
-  concatenation with an operand of assumed length outside an assignment,
-  or one assigned to part of itself; and an assumed size in a dimension
-  that is not the last.
+  concatenation of assumed length assigned to part of itself; and an
+  assumed size in a dimension that is not the last.
 
 ## Jumps: what is left
 

@@ -330,6 +330,32 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
   statements no program writes say it to the rest of the translator:
   memory taken for a temporary array, given back, and the storage of
   one run of elements copied over another.
+- **Text joined of pieces whose length is known only as the program
+  runs is joined before its statement, in such memory.** FORTRAN 77
+  allows a piece of the length a caller gives, a dummy argument declared
+  `*(*)`, only where the text is assigned; Fortran 90 allows it wherever
+  a value may stand, as in `WRITE (*, '(A)') 'file "' // TRIM(NAME) //
+  '"'`. The method keeps no place for such a value, since a place is as
+  long as the value can be at most.
+  - **The length is measured first**, into a variable made for it:
+    `LEN` of the text, which joins nothing and reads a trimmed piece
+    for where its blanks begin.
+  - **The place is a temporary array of text with one element**, as
+    long as was measured. The pieces are joined into it, the statement
+    reads it, and the memory is given back after the statement.
+  - **Where the statement may jump, nothing leaves with the memory
+    taken.** For a test, a computed `GO TO` and what a `DO` counts by,
+    the value the text is part of is kept in a variable, and the memory
+    is given back before the statement.
+  - **Text assigned as a whole is left as it was**: joined where it is
+    stored, with no place between.
+  - **Trade-off taken**: a trimmed piece is looked at twice, once to
+    measure and once to join. Joining into room for the untrimmed
+    pieces would look once and take more memory than the value has.
+  - **Not taken yet**, and refused by name: such text in a statement
+    that names a label to go on at (`ERR=`, `END=`, `EOR=`, or a call
+    with an alternate return); in the condition of an `ELSE IF` or a
+    `DO WHILE`; and in a list with what an implied `DO` there varies.
 - **The copy that two sides which overlap want** is the first use of
   it: every value is worked out into a temporary array, and stored
   from there, so `S(2:5) = S(1:4)` gives what the language says and

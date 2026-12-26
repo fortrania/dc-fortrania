@@ -264,8 +264,16 @@ internal sealed partial class UnitEmitter
                 : throw Unsupported("a CHARACTER length that is not constant");
         }
 
-        return _evaluator.TryEvaluate(length.Value!, _line) is Constant.Integer constant
-            ? new TreeExpression.Integer(constant.Value)
+        if (_evaluator.TryEvaluate(length.Value!, _line) is Constant.Integer constant)
+        {
+            return new TreeExpression.Integer(constant.Value);
+        }
+
+        // A temporary array of text, which a statement was given to keep
+        // a value in, is as long as the value was measured to be: its
+        // length is a variable made with it, set before memory is taken.
+        return symbol is { IsDummyArgument: false, Dimensions: [{ Upper: null }] } && length.Value is Expression.Name measured
+            ? Value(measured).Node
             : throw Unsupported("a CHARACTER length that is not constant");
     }
 
