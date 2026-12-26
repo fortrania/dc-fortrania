@@ -26,6 +26,9 @@ public sealed class TranslatorNonAdvancingTests : IDisposable
             write ( 26, '(2x,i4)', advance = 'no' ) i * 11
           end do
           write ( 26, '(a)', advance = 'YES' ) ' end'
+          ! Blanks the format ends with are the record's.
+          write ( 26, '(i2,3x)', advance = 'no' ) 7
+          write ( 26, '(a)' ) '|'
           ! One that does not advance and has no items; an empty one that ends it.
           write ( 26, '(a)', advance = 'no' ) 'label: '
           write ( 26, '(a)', advance = 'no' )
@@ -63,6 +66,7 @@ public sealed class TranslatorNonAdvancingTests : IDisposable
     private static readonly string[] Expected =
     [
         "    11    22    33    44 end",
+        " 7   |",
         "label:   3.50",
         "bare",
         "abc  X z",

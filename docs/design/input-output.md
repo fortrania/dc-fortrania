@@ -355,6 +355,9 @@ unit goes on in it.
   compilers has done here from the start. The statement after begins at
   that place, so a position in its format, `T` or `X`, is counted from
   where it began, as the language has it.
+- **Where the format stops past what was written, the blanks are
+  written**: after `'(I4,4X)'` the next statement begins four places on.
+  The `$` descriptor writes none, as the reference compiler's does not.
 - **The unit remembers that its record is open.** What leaves the place
   in the file ends the record first: `CLOSE`, `REWIND`, `BACKSPACE`,
   `ENDFILE` and the end of the program. What takes bytes in the order

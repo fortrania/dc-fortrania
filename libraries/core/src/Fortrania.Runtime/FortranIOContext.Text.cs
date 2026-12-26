@@ -49,6 +49,10 @@ sealed unsafe partial class FortranIOContext
     private bool _blanksAreZeros;
     private bool _staysOnLine;
 
+    // Whether the statement leaves its record open by ADVANCE, where the
+    // place it stops at is the record's as far as it goes, blanks and all.
+    private bool _keepsPlace;
+
     // What kind of statement is in progress.
     private Transfer _transfer;
 
@@ -159,6 +163,7 @@ sealed unsafe partial class FortranIOContext
         if (Ascii.EqualsIgnoreCase(word, "NO"u8))
         {
             _staysOnLine = true;
+            _keepsPlace = true;
         }
         else if (!Ascii.EqualsIgnoreCase(word, "YES"u8))
         {
@@ -1090,8 +1095,21 @@ sealed unsafe partial class FortranIOContext
 
         if (_status == 0 && transfer == Transfer.TextWrite)
         {
+            // A statement that does not advance stops where its format
+            // left it, which may be past what it wrote, 4X at the end:
+            // the next goes on from there, so the blanks are the
+            // record's. The $ descriptor writes none, as it never did.
+            if (_keepsPlace && _column > _lineLength)
+            {
+                Reserve(_column);
+                _line.AsSpan(_lineLength, _column - _lineLength).Fill(Blank);
+                _lineLength = _column;
+            }
+
             WriteLine(endsLine: _isList || !_staysOnLine);
         }
+
+        _keepsPlace = false;
 
         _transfer = Transfer.None;
         _current = null;
