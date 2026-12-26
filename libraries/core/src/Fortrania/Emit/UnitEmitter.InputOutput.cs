@@ -327,7 +327,7 @@ internal sealed partial class UnitEmitter
     {
         var controls = isRead
             ? Controls(statement, controlList, "UNIT", "FMT", "REC", "IOSTAT", "ERR", "END")
-            : Controls(statement, controlList, "UNIT", "FMT", "REC", "IOSTAT", "ERR");
+            : Controls(statement, controlList, "UNIT", "FMT", "REC", "IOSTAT", "ERR", "ADVANCE");
         if (controls.TryGetValue("FMT", out var format))
         {
             format = ResolveFormat(format);
@@ -406,6 +406,21 @@ internal sealed partial class UnitEmitter
         }
 
         _body.Add(new TreeStatement.Evaluate(unit.Length == 1 ? OnIOFromHere(method, arguments) : OnIO(method, arguments)));
+
+        // ADVANCE says whether the record is ended, and the language has
+        // it only where records follow one another in a file and a format
+        // lays them out.
+        if (controls.GetValueOrDefault("ADVANCE") is { } advance)
+        {
+            if (format is null || record is not null || unit.Length != 1)
+            {
+                throw Unsupported("ADVANCE in a list-directed statement, with a record number, or on a character variable, where the language does not have it");
+            }
+
+            var (word, wordLength) = ArgumentNode(advance, null);
+            _body.Add(new TreeStatement.Evaluate(OnIO("SetAdvance", word, wordLength ?? throw Unsupported("ADVANCE that is not of type CHARACTER"))));
+        }
+
         WriteTextItems(items, isRead);
         Finish(OnIO(isRead ? "EndRead" : "EndWrite"), controls);
     }

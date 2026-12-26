@@ -141,6 +141,31 @@ sealed unsafe partial class FortranIOContext
         }
     }
 
+    /// <summary>
+    /// Says whether the formatted <c>WRITE</c> that has begun ends its
+    /// record, as <c>ADVANCE=</c> says it: with <c>NO</c> the record is
+    /// left open, and the next statement on the unit goes on in it.
+    /// </summary>
+    /// <param name="value">The word given: <c>YES</c> or <c>NO</c>, in either case, blanks after it or none.</param>
+    /// <param name="length">The length of the word.</param>
+    public void SetAdvance(byte* value, int length)
+    {
+        if (_status != 0)
+        {
+            return;
+        }
+
+        var word = new ReadOnlySpan<byte>(value, length).TrimEnd((byte)' ');
+        if (Ascii.EqualsIgnoreCase(word, "NO"u8))
+        {
+            _staysOnLine = true;
+        }
+        else if (!Ascii.EqualsIgnoreCase(word, "YES"u8))
+        {
+            _status = Fail(BadOption, "ADVANCE is YES or NO.");
+        }
+    }
+
     /// <summary>Begins a formatted <c>READ</c>, which reads the first record.</summary>
     /// <param name="programUnit">The program unit the statement is in.</param>
     /// <param name="unit">The unit number; 5 where the statement has an asterisk.</param>
@@ -1100,6 +1125,7 @@ sealed unsafe partial class FortranIOContext
                 _lineLength += _newLineBytes.Length;
             }
 
+            unit.HasOpenRecord = !endsLine && (unit.HasOpenRecord || _lineLength > 0);
             unit.File.Write(unit.Position, _line.AsSpan(0, _lineLength));
             unit.Position += _lineLength;
             if (unit.CanSeek)
@@ -1123,8 +1149,22 @@ sealed unsafe partial class FortranIOContext
 
     // Makes what was written last the end of the file, as writing in
     // sequence does.
-    private static void Settle(Unit unit)
+    private void Settle(Unit unit)
     {
+        // A record a statement left open is ended first, as the
+        // reference compiler ends it. What takes bytes in the order they
+        // come, the screen, is left as it is, as it is there.
+        if (unit.HasOpenRecord)
+        {
+            unit.HasOpenRecord = false;
+            if (unit.CanSeek)
+            {
+                unit.File.Write(unit.Position, _newLineBytes);
+                unit.Position += _newLineBytes.Length;
+                unit.HasWritten = true;
+            }
+        }
+
         if (unit.HasWritten)
         {
             unit.HasWritten = false;

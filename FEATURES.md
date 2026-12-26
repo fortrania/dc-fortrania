@@ -84,7 +84,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 7 | 0 | 2 | 9 |
-| Fortran 90 | 55 | 7 | 24 | 86 |
+| Fortran 90 | 56 | 7 | 23 | 86 |
 | Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
 | Fortran 95 | 5 | 0 | 5 | 10 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
@@ -345,7 +345,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | `NAMELIST` | not yet | `namelist` |  |
-| Input and output that does not end the record, `ADVANCE='NO'` | not yet | `non-advancing` |  |
+| Input and output that does not end the record, `ADVANCE='NO'` | done | `non-advancing` |  |
 | The edit descriptors `B`, `O`, `Z`, `ES` and `EN` | done | `new-edit-descriptors` | Differs in a corner: [`io-en-near-a-power-of-ten`](VARIANCES.md#io-en-near-a-power-of-ten), [`io-z-of-64-bits-no-digits`](VARIANCES.md#io-z-of-64-bits-no-digits). |
 | `OPEN` with `POSITION=`, `ACTION=`, `STATUS='REPLACE'`, `DELIM=` and `PAD=` | not yet | `open-specifiers` |  |
 | `INQUIRE` of how long a record of a list is, `IOLENGTH=` | not yet | `inquire-iolength` |  |

@@ -344,6 +344,34 @@ compiler does. What the runtime writes for each kind of editing was set
 against the reference compiler's output line by line, and the tests keep
 that output.
 
+## A statement that does not advance leaves its record open
+
+`WRITE ( unit, format, ADVANCE = 'NO' )`, of Fortran 90, writes what its
+items come to and does not end the record; the next statement on the
+unit goes on in it.
+
+- **What the statement wrote goes to the file as the statement ends**,
+  without the end of a line, as the `$` edit descriptor of older
+  compilers has done here from the start. The statement after begins at
+  that place, so a position in its format, `T` or `X`, is counted from
+  where it began, as the language has it.
+- **The unit remembers that its record is open.** What leaves the place
+  in the file ends the record first: `CLOSE`, `REWIND`, `BACKSPACE`,
+  `ENDFILE` and the end of the program. What takes bytes in the order
+  they come, the screen, is left as it is, as the reference compiler
+  leaves it.
+- **A record the format ends inside the statement is ended**, by a slash
+  or by the format starting again; only the last stays open.
+- **The word is read as the program runs**: `YES` or `NO`, in either
+  case, with blanks after it or none. Any other is the statement's
+  failure, with the status of a value the language does not know, and
+  nothing is written.
+- **Refused when translating**, as the language has it: `ADVANCE` in a
+  list-directed statement, with a record number, or on a character
+  variable.
+- **Not taken yet**: a `READ` that does not advance, with `SIZE=` and
+  `EOR=`.
+
 ## A number is rounded from its exact value, half way to even
 
 The digits come from the framework's own conversion, which is exact to any

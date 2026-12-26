@@ -1189,6 +1189,11 @@ sealed unsafe partial class FortranIOContext : IDisposable
         // it wrote the end of the file.
         public bool HasWritten { get; set; }
 
+        // Whether the last record written was left open, by a statement
+        // that does not advance: the next goes on in it, and what leaves
+        // the place in the file ends it first.
+        public bool HasOpenRecord { get; set; }
+
         // Whether a read has found the end of the file.
         public bool IsAtEnd { get; set; }
 
