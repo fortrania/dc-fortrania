@@ -32,6 +32,7 @@ internal sealed partial class UnitEmitter
         ["DATE_AND_TIME"] = ("DateAndTime", Takes("DATE_AND_TIME", null, DataType.Character, DataType.Character, DataType.Character, DataType.Integer)),
         ["SYSTEM_CLOCK"] = ("SystemClock", Takes("SYSTEM_CLOCK", null, DataType.Integer, DataType.Integer, DataType.Integer)),
         ["SYSTEM"] = ("RunCommand", Takes("SYSTEM", null, DataType.Character, DataType.Integer)),
+        ["MVBITS"] = ("MoveBits", Takes("MVBITS", null, DataType.Integer, DataType.Integer, DataType.Integer, DataType.Integer, DataType.Integer)),
     };
 
     // The names the standard gives the arguments of those it defines, in
@@ -42,6 +43,7 @@ internal sealed partial class UnitEmitter
     {
         ["CPU_TIME"] = ["TIME"],
         ["DATE_AND_TIME"] = ["DATE", "TIME", "ZONE", "VALUES"],
+        ["MVBITS"] = ["FROM", "FROMPOS", "LEN", "TO", "TOPOS"],
         ["RANDOM_NUMBER"] = ["HARVEST"],
         ["RANDOM_SEED"] = ["SIZE", "PUT", "GET"],
         ["SYSTEM_CLOCK"] = ["COUNT", "COUNT_RATE", "COUNT_MAX"],

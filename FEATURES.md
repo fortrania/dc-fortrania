@@ -83,7 +83,7 @@ standards are listed by their largest features only.
 | FORTRAN 66 and before | 2 | 0 | 2 | 4 |
 | FORTRAN 77 | 43 | 0 | 2 | 45 |
 | Extensions to FORTRAN 77 in wide use | 6 | 0 | 2 | 8 |
-| Fortran 90 | 51 | 7 | 27 | 85 |
+| Fortran 90 | 52 | 7 | 26 | 85 |
 | Fortran 95 | 4 | 0 | 5 | 9 |
 | Fortran 2003 | 2 | 1 | 9 | 12 |
 | Fortran 2008 | 1 | 1 | 7 | 9 |
@@ -355,7 +355,7 @@ standards are listed by their largest features only.
 | Text: `TRIM`, `ADJUSTL`, `ADJUSTR`, `REPEAT`, `SCAN`, `VERIFY`, `ACHAR`, `IACHAR`, and `INDEX` from the back | in part | `character-functions` | All but `REPEAT`, whose length its arguments give, as a function's of the program's own will. |
 | `LEN_TRIM` | done | `len-trim` |  |
 | Bits: `IAND`, `IOR`, `IEOR`, `NOT` and `ISHFT` | done | `bit-functions` |  |
-| Bits tested, set, cleared, taken and moved: `BTEST`, `IBSET`, `IBCLR`, `IBITS`, `ISHFTC`, `MVBITS`, `BIT_SIZE` | not yet | `bit-fields` |  |
+| Bits tested, set, cleared, taken and moved: `BTEST`, `IBSET`, `IBCLR`, `IBITS`, `ISHFTC`, `MVBITS`, `BIT_SIZE` | done | `bit-fields` |  |
 | `DATE_AND_TIME` | done | `date-and-time` |  |
 | `SYSTEM_CLOCK` | done | `system-clock` | Differs in a corner: [`system-clock-step`](VARIANCES.md#system-clock-step). |
 | `RANDOM_NUMBER` and `RANDOM_SEED` | done | `random-number` | Differs in a corner: [`random-seed-byte-order`](VARIANCES.md#random-seed-byte-order). |

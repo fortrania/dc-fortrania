@@ -12,7 +12,7 @@ internal static partial class SymbolTableBuilder
 
         // The subroutines the language has of its own, which a unit may
         // name in an INTRINSIC statement as it may a function.
-        private static readonly HashSet<string> IntrinsicSubroutines = new(StringComparer.Ordinal) { "CPU_TIME", "DATE_AND_TIME", "RANDOM_NUMBER", "RANDOM_SEED", "SYSTEM_CLOCK" };
+        private static readonly HashSet<string> IntrinsicSubroutines = new(StringComparer.Ordinal) { "CPU_TIME", "DATE_AND_TIME", "MVBITS", "RANDOM_NUMBER", "RANDOM_SEED", "SYSTEM_CLOCK" };
 
         private Symbol Finish(Draft entry)
         {
