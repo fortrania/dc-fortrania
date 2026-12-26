@@ -85,7 +85,7 @@ public class CSharpEmitterArrayStatementTests
     [InlineData("      CHARACTER*4 C ( 3 )|      C ( 2:3 ) = C ( 1:2 )", "C is text, and is stored to from another section of itself, which wants a copy first; that is not handled yet for text.")]
     [InlineData("      DOUBLE PRECISION S ( * )|      S = 0", "S has no upper bound in its last dimension, so the whole of it is not known and cannot stand in a statement over arrays.")]
     [InlineData("      DOUBLE PRECISION S ( * )|      S ( 2: ) = 0", "S has no upper bound in its last dimension, so a section of it has to say where it ends.")]
-    [InlineData("      DOUBLE PRECISION S ( 9 ), T ( 9 )|      INTEGER I ( 3 )|      S ( 1:3 ) = T ( I ( 1:3 ) )", "An array is a subscript of T, which is not handled yet.")]
+
     [InlineData("      CHARACTER*4 C ( 3 )|      C ( 2:3 ) = C ( 1 ) ( 1:2 )", "Text read from C, which the statement stores to, is not handled yet.")]
     public void Emit_WhenAStatementOverArraysCannotBeWrittenAsLoops_ShouldSayWhy(string body, string expected)
     {

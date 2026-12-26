@@ -85,7 +85,7 @@ internal sealed partial class ArrayStatementLowering
     // A section whose elements lie together, as its first element; any
     // other argument as it is.
     private Expression PassTogether(Expression argument, SourceLocation at) =>
-        IsSection(argument) && GetOperand(argument, at) is { } operand && IsTogether(operand, at)
+        IsSection(argument) && !HasVector(argument) && GetOperand(argument, at) is { } operand && IsTogether(operand, at)
             ? new Expression.Reference(operand.Symbol.Name, [.. operand.Subscripts.Select(subscript => subscript.First)])
             : argument;
 
@@ -103,7 +103,7 @@ internal sealed partial class ArrayStatementLowering
             last = operand.Subscripts[index].IsAxis ? index : last;
         }
 
-        if (last < 0)
+        if (last < 0 || HasVector(operand))
         {
             return false;
         }
@@ -132,7 +132,8 @@ internal sealed partial class ArrayStatementLowering
     // in a variable first, so that the copy back goes to the elements
     // the copy was taken from whatever the procedure stored meanwhile.
     // Nothing is copied back to a named constant, which no procedure may
-    // store to.
+    // store to, nor to a section given by an array of places, which the
+    // language has none store to either.
     private string PassApart(Expression argument, List<Construct> before, List<Construct> after, List<string> temporaries, SourceLocation at, SourceStatement plain)
     {
         _hasLowered = true;
@@ -168,7 +169,7 @@ internal sealed partial class ArrayStatementLowering
             ],
         };
         var (loops, subscripts) = MakeLoops(operand);
-        var element = new Expression.Reference(operand.Symbol.Name, subscripts);
+        var element = new Expression.Reference(operand.Symbol.Name, PlaceVectors(operand, loops, subscripts, prelude, temporaries, at));
         var count = loops
             .Select(GetExtent)
             .Aggregate((all, extent) => new Expression.Binary(BinaryOperator.Multiply, all, extent));
@@ -186,7 +187,7 @@ internal sealed partial class ArrayStatementLowering
         before.AddRange(prelude.Select(ToSimple));
         before.Add(ToSimple(start));
         before.Add(Nest(loops, [step, new Statement.Assignment(copied, element)], plain));
-        if (operand.Symbol.ConstantArrayValue is null)
+        if (operand.Symbol.ConstantArrayValue is null && !HasVector(operand))
         {
             after.Add(ToSimple(start));
             after.Add(Nest(loops, [step, new Statement.Assignment(element, copied)], plain));

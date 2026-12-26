@@ -1,7 +1,7 @@
 !> feature: Vector subscripts, an array of places as a subscript
 !> standard: Fortran 90
 !> area: Arrays
-!> status: not yet
+!> status: done
 !> order: 840
 program main
   integer :: a(5), k(3), b(3)
