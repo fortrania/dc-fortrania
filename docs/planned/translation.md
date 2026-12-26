@@ -132,6 +132,20 @@ it is translated as Fortrania reads Fortran. Decided with the owner on
   66, with what that standard says and what is done here. Why the rule is
   what it is goes to the design when it is built, and each row points to
   it.
+- **The standard says which functions the language supplies.** A
+  function is supplied from the edition that brought it, `ERF` from
+  Fortran 2008, and under an earlier standard a name is the program's
+  own where the program has a procedure of it, as if it were declared
+  `EXTERNAL`: what the reference compiler does when told a standard.
+  With no standard set the language's function is called, and the unit
+  warned, which is built. The table of functions then needs the edition
+  of each.
+- **A source may name procedures of its own that stand in for the
+  language's functions**, whatever its standard: a list of names, each
+  read in every unit of the source as if it were declared `EXTERNAL`
+  there, so that a published file need not be edited. No compiler looked
+  at has this; it is the owner's idea, of 2026-12-27, to be weighed when
+  a source is seen to need it.
 - **The form of a source says nothing of its standard.** Fixed form is
   Fortran 2023's as well as FORTRAN 77's, obsolescent and not deleted,
   and the largest library is fixed form and Fortran 90; the reference

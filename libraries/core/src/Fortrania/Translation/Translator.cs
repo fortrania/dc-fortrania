@@ -1446,16 +1446,18 @@ public static partial class Translator
                 {
                     try
                     {
-                        // A unit of FORTRAN 77 that references the program's
-                        // own procedure need not declare it, and where the
-                        // name is a function of a later Fortran the unit was
-                        // read as calling that function. Which is meant is
-                        // not the translator's to guess.
+                        // A unit that references a name the language
+                        // supplies calls what the language supplies, unless
+                        // it says EXTERNAL: so the standard has it, and so
+                        // compilers do. A program of FORTRAN 77 may have a
+                        // procedure of its own by a name a later Fortran
+                        // took, and meant that one; it is not called, and
+                        // the unit is told so.
                         foreach (var symbol in unit.Table.Symbols.Where(symbol => symbol is { Kind: SymbolKind.IntrinsicFunction, IsIntrinsic: false }
                             && Intrinsics.IsLaterThanFortran77(symbol.Name)
                             && Find(symbol.Name) is not null))
                         {
-                            Error($"{unit.Name} references {symbol.Name}, which is a function that came after FORTRAN 77 and a procedure of the translation both; declare it EXTERNAL in {unit.Name} for the procedure, or INTRINSIC for the function.", unit.File);
+                            Warning($"{unit.Name} references {symbol.Name}, which is a function that came after FORTRAN 77, and that function is called; the procedure {symbol.Name} of the translation is not. Declare it EXTERNAL in {unit.Name} to call the procedure, or INTRINSIC to say the function is meant.", unit.File);
                         }
 
                         foreach (var missing in CallChecker.Check(unit.Summary, Find).Where(name => !CSharpEmitter.IsSuppliedByContext(name)))

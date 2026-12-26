@@ -13,6 +13,20 @@ by it, and it comes to what the translator already writes. The source is
 then translated as its authors publish it, which is worth more than a copy
 edited back. What does not meet both waits for the stage of that language.
 
+- **A name the language supplies is the language's function, whatever
+  the program has by that name**, unless the unit says `EXTERNAL`: so
+  the standard has it, and so the reference compiler and the second one
+  do. A program of FORTRAN 77 may have an `ERF` of its own, written when
+  the language had none, and reference it with no declaration; a later
+  Fortran's `ERF` is then what is called, and the program's is not.
+  - **The unit is warned**, with both ways out: `EXTERNAL` for the
+    procedure, `INTRINSIC` to say the function is meant. Only a name
+    that came after FORTRAN 77 is warned of, since only there could the
+    program have meant its own without saying so.
+  - **Trade-off taken**: such a program computes with the library's
+    function where its authors computed with theirs, and may differ in
+    the last digits. It is what the program does under any compiler of
+    today, which is what a translation is compared with.
 - **`EXIT` and `CYCLE`** belong to the innermost loop they are in, and
   are jumps to a label, as every other jump is written: an `EXIT` to
   one after the loop, a `CYCLE` to one at the end of its body, from
