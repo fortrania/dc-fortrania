@@ -146,12 +146,20 @@ internal abstract record Statement
     /// <param name="First">Its first value.</param>
     /// <param name="Last">Its last value.</param>
     /// <param name="Step">Its increment, or <see langword="null"/> when omitted, which means one.</param>
-    public sealed record Do(int? EndLabel, string Variable, Expression First, Expression Last, Expression? Step) : Statement;
+    public sealed record Do(int? EndLabel, string Variable, Expression First, Expression Last, Expression? Step) : Statement
+    {
+        /// <summary>Gets the name the loop is given, <c>NAME: DO</c>, of Fortran 90, by which an <c>EXIT</c> or a <c>CYCLE</c> inside another loop of it reaches it; or nothing.</summary>
+        public string? Name { get; init; }
+    }
 
     /// <summary><c>DO WHILE ( condition )</c>.</summary>
     /// <param name="EndLabel">The label of the loop's last statement, or <see langword="null"/> when the loop ends with <c>END DO</c>.</param>
     /// <param name="Condition">The condition tested before each pass.</param>
-    public sealed record DoWhile(int? EndLabel, Expression Condition) : Statement;
+    public sealed record DoWhile(int? EndLabel, Expression Condition) : Statement
+    {
+        /// <inheritdoc cref="Do.Name"/>
+        public string? Name { get; init; }
+    }
 
     /// <summary><c>END DO</c>.</summary>
     public sealed record EndDo : Statement;
@@ -330,10 +338,18 @@ internal abstract record Statement
     public sealed record FormatSpecification(string Text) : Statement;
 
     /// <summary><c>EXIT</c>: leaves the innermost loop the statement is in. Not FORTRAN 77's.</summary>
-    public sealed record Exit : Statement;
+    public sealed record Exit : Statement
+    {
+        /// <summary>Gets the name of the loop left, where it gives one, which may be a loop around the innermost.</summary>
+        public string? Name { get; init; }
+    }
 
     /// <summary><c>CYCLE</c>: goes on to the next turn of the innermost loop the statement is in. Not FORTRAN 77's.</summary>
-    public sealed record Cycle : Statement;
+    public sealed record Cycle : Statement
+    {
+        /// <summary>Gets the name of the loop gone on with, where it gives one, which may be a loop around the innermost.</summary>
+        public string? Name { get; init; }
+    }
 
     /// <summary><c>CONTINUE</c>.</summary>
     public sealed record Continue : Statement;

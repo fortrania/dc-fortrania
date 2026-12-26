@@ -532,12 +532,22 @@ internal sealed partial class UnitEmitter
 
             // An array whose size an argument gives is a frame, taken as
             // the call begins and as large as the bounds then say.
-            if (symbol.Dimensions.Any(bound => ConstantExtent(bound) is null))
+            // Text whose length is worked out as the call begins is one
+            // too, an array of it or not. The length is kept in a variable
+            // of its own, and one below nothing is nothing.
+            var hasLengthSetOnEntry = isText && HasLengthSetOnEntry(symbol);
+            if (hasLengthSetOnEntry || symbol.Dimensions.Any(bound => ConstantExtent(bound) is null))
             {
                 // A dimension whose upper bound is below its lower has no
                 // elements, and so has the array, whatever the others say.
                 var factors = new List<TreeExpression>();
-                if (isText)
+                if (hasLengthSetOnEntry)
+                {
+                    var length = new TreeExpression.Call("Math.Max", [new TreeExpression.Local("0L"), Value(symbol.Type.Length!.Value!).Node]);
+                    file.Add(new TreeStatement.Declare("int", LengthName(symbol), new TreeExpression.Converted("int", length)));
+                    factors.Add(new TreeExpression.Local(LengthName(symbol)));
+                }
+                else if (isText)
                 {
                     factors.Add(new TreeExpression.Integer(GetConstantLength(symbol)));
                 }

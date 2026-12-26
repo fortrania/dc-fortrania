@@ -19,6 +19,23 @@ edited back. What does not meet both waits for the stage of that language.
   where the loop steps on. A label is written for a loop that has the
   statement and for no other. The loop's variable keeps the value it
   had, as the language has it.
+- **A block may have a name**: `NAME: DO`, and the same before a block
+  `IF` and a `SELECT CASE`.
+  - **`EXIT NAME` and `CYCLE NAME` are of the loop that has the name**,
+    which may be one around the innermost. They are the same jumps, to
+    the labels of that loop, so leaving two loops at once costs no flag
+    and no test.
+  - **The name is taken off before the statement is read**: off the
+    front of the one that opens the block, and off the end of those that
+    may give it again, `END DO NAME`, `ELSE NAME`, `CASE ( 1 ) NAME` and
+    their like. With the blanks gone the name is one word with the
+    keyword before it, and no statement that begins and ends so is
+    anything else.
+  - **The names are checked as the language has them**: a named block is
+    closed by its name and no other block by any, and a statement inside
+    that gives a name gives that of its block.
+  - **Only a loop keeps its name** past the reading of the source, since
+    nothing refers to an `IF` or a `SELECT CASE` by name.
 - **A `DO` with no control** repeats until something leaves it, and is
   read as a `DO WHILE` of a condition that always holds: `DO` alone,
   `DO 10` that names the statement it ends at, and `DO10` as fixed form
@@ -91,6 +108,15 @@ edited back. What does not meet both waits for the stage of that language.
   the body takes. One that is kept between calls, given a value by
   `DATA`, in a common block or sharing storage is refused, as the
   language refuses it.
+- **Text of a local whose length is worked out as the call begins**,
+  `CHARACTER ( LEN = LEN ( S ) ) T`, is automatic as such an array is,
+  and is a frame in the same way, an array of it or one value. The
+  length is put in a variable of its own as the call begins, so that
+  what it was worked out from may change after without changing it, and
+  everything that asks the length of the text reads that variable, as it
+  reads the length a caller passes for a dummy argument. A length that
+  comes to less than nothing is nothing. One kept between calls or in
+  shared storage is refused, as the language refuses it.
 - **A named constant as a part of a complex constant**, `(ZERO, ONE)`,
   which Fortran 2003 allows. Two names in parentheses with a comma
   between them are nothing in FORTRAN 77. That each is a named constant

@@ -68,8 +68,8 @@ internal static class StatementParser
             StatementKind.ElseWhere => ParseElseWhere(statement),
             StatementKind.EndWhere => ExpectAlone(statement, new Statement.EndWhere()),
             StatementKind.Continue => ExpectAlone(statement, new Statement.Continue()),
-            StatementKind.Exit => ExpectAlone(statement, new Statement.Exit()),
-            StatementKind.Cycle => ExpectAlone(statement, new Statement.Cycle()),
+            StatementKind.Exit => ExpectAlone(statement, new Statement.Exit { Name = ReadLoopName(statement, "EXIT") }),
+            StatementKind.Cycle => ExpectAlone(statement, new Statement.Cycle { Name = ReadLoopName(statement, "CYCLE") }),
             StatementKind.GoTo => ParseGoTo(statement),
             StatementKind.ArithmeticIf => ParseArithmeticIf(statement),
             StatementKind.AssignLabel => ParseAssignLabel(statement),
@@ -946,6 +946,14 @@ internal static class StatementParser
     }
 
     // For a statement that is one word and nothing else.
+    // The name of a loop after a keyword, one word with it since the
+    // blanks went; or nothing where the keyword stands alone.
+    private static string? ReadLoopName(TokenizedStatement statement, string keyword)
+    {
+        var word = statement.GetText(statement.Tokens[0]);
+        return word.Length > keyword.Length ? word[keyword.Length..].ToString() : null;
+    }
+
     private static T ExpectAlone<T>(TokenizedStatement statement, T parsed)
         where T : Statement
     {

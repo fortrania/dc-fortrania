@@ -57,6 +57,8 @@ public class StatementClassifierTests
     [InlineData("DO WHILE ( I .LT. N )", StatementKind.DoWhile)]
     [InlineData("DO 10 WHILE ( I .LT. N )", StatementKind.DoWhile)]
     [InlineData("END DO", StatementKind.EndDo)]
+    [InlineData("EXIT OUTER", StatementKind.Exit)]
+    [InlineData("CYCLE OUTER", StatementKind.Cycle)]
     [InlineData("CONTINUE", StatementKind.Continue)]
     [InlineData("CALL CHKIN ( 'SPKEZ' )", StatementKind.Call)]
     [InlineData("RETURN", StatementKind.Return)]

@@ -272,10 +272,28 @@ internal sealed partial class UnitEmitter
         // A temporary array of text, which a statement was given to keep
         // a value in, is as long as the value was measured to be: its
         // length is a variable made with it, set before memory is taken.
-        return symbol is { IsDummyArgument: false, Dimensions: [{ Upper: null }] } && length.Value is Expression.Name measured
-            ? Value(measured).Node
+        if (symbol is { IsDummyArgument: false, Dimensions: [{ Upper: null }] } && length.Value is Expression.Name measured)
+        {
+            return Value(measured).Node;
+        }
+
+        // A local whose length is worked out as the call begins has it
+        // in a variable set then, which what the length was worked out
+        // from may change after without changing it.
+        return HasLengthSetOnEntry(symbol)
+            ? new TreeExpression.Local(LengthName(symbol))
             : throw Unsupported("a CHARACTER length that is not constant");
     }
+
+    // Whether a character variable is a local of a length known only as
+    // the call begins, CHARACTER ( LEN = LEN ( S ) ) T: automatic, as an
+    // array whose size an argument gives is. A dummy argument has the
+    // length the caller passes, and one kept between calls or placed in
+    // shared storage has to have its size known when translating.
+    private bool HasLengthSetOnEntry(Symbol symbol) =>
+        symbol is { Kind: SymbolKind.Variable, IsDummyArgument: false, IsEntryPoint: false, IsAllocatable: false, Type: { Type: DataType.Character, Length: { IsAssumed: false, Value: { } length } } }
+        && !IsPlaced(symbol)
+        && _evaluator.TryEvaluate(length, _line) is not Constant.Integer;
 
     // Names the argument that carries the length of a character dummy
     // argument. The underscore inside it is in no FORTRAN 77 name; where a
