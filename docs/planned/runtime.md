@@ -129,6 +129,91 @@ it, with what it costs or gains measured; a caller who turns one on has
 left the digits of the reference compiler, and the comparison with it no
 longer holds for that translation.
 
+## The functions of the language are to be the library's own, where a caller wants one result everywhere
+
+`SIN`, `EXP`, `LOG` and the rest of the functions on real values are
+written today as the platform's own, which takes them from the system's
+library: their last digit is the system's. `ERF` and `ERFC` are not: they
+are the numerics library's, ported to the bit from FreeBSD's C library,
+and the same on every system.
+
+- **The rest are to follow the same way**, each ported with the routine
+  for single precision beside the one for double, as that library has
+  them, and each held to the original by its bits and by the flags it
+  raises.
+- **What it buys**: output written once by the reference compiler's
+  program on that system can be kept, and a translation held to it to
+  the bit on any system. Tried for the three functions ported: no bit
+  differed in 51,170 values of double precision and 51,176 of single.
+- **What has to be settled first**:
+  - **A function of constants.** The reference compiler works one out
+    as it compiles, rounded correctly, which is not always what its
+    library gives as the program runs. The translator would have to do
+    the same, or leave such a call to the program.
+  - **Which routine each level of accuracy takes.** The first level is
+    the routine the reference compiler's program calls there. For the
+    levels above there are routines that are nearer, faster, or both: a
+    table of powers and a short polynomial; no table at all, which runs
+    over many numbers at once on any processor; and a result rounded
+    correctly, which is one result by definition and not by library. A
+    trial is to set them against each other for accuracy and speed, on
+    more than one kind of processor, before any is taken.
+  - **What it costs.** The ported exponential took about twice the
+    platform's a call, timed roughly.
+- **A function over an array** is a loop of the function of one number
+  today. A form over many belongs to the kernel, with the bits of the
+  function of one number at the first level.
+
+## The flags of the IEEE modules are to be kept in software, for the units that ask
+
+Fortran 2003 has three modules for IEEE arithmetic. A program reads and
+sets through them what a processor notes of its arithmetic: five flags,
+invalid, divide by zero, overflow, underflow and inexact; how a result
+is rounded; and whether a flag raised stops the program. The platform
+gives no way to the processor's own flags, and assumes one way of
+rounding throughout. Decided with the functions above, ahead of the
+modules themselves:
+
+- **Flags are kept by the runtime, not read from the processor.** A
+  function of the numerics library already tells the flags it raises to
+  whatever it is given, and tells nothing where it is given what ignores
+  them: its routines are written once for each case, so a caller that
+  reads no flag pays nothing.
+- **A unit that uses the modules is translated to ask, and no other.**
+  That is known when translating, from its `USE`. In such a unit a
+  function is called with the context's flags, and the unit's own
+  arithmetic is followed by a test of its result: an infinity or a value
+  that is not a number where the operands were neither.
+- **A setting is to choose how far that goes**: the units that use the
+  modules, which is the default and costs nothing elsewhere; or every
+  unit of a source, for a program that reads a flag raised in what it
+  calls. A flag raised in a unit translated without the tests is not
+  seen, where a processor's would be: a row of `VARIANCES.md` when it
+  is built.
+- **Overflow, divide by zero and invalid first.** The standard requires
+  the first two, and each of the three is one comparison. Underflow is
+  decided when the modules are built.
+- **Inexact is declined at first.** The standard lets a processor say
+  it does not support a flag, `IEEE_SUPPORT_FLAG`, and inexact would
+  want the rounding error of nearly every operation worked out. A
+  program that requires it, by a name taken from `IEEE_FEATURES`, is
+  refused by name. The library's functions raise it all the same, where
+  their originals do.
+- **A flag that stops the program is an exception of the runtime's**,
+  thrown where the flag is raised, for a unit that has turned halting
+  on. The standard lets halting come some time after the flag: to be
+  read again before it is leaned on.
+- **Another way of rounding is to be worked out in software**, an
+  operation's exact rounding error and then one step up or down, for the
+  units that set one. The processor's own setting is never touched: the
+  platform assumes it.
+- **Over many numbers at once**, a flag is a mask gathered across the
+  loop and looked at once after it: a flag stays raised whatever comes
+  after, so nothing is lost by looking late.
+- **At a level of accuracy above the first**, a sum is taken in another
+  order, and what overflows on the way is that order's: the flags are
+  those of the order taken.
+
 ## Settings for what differs by platform
 
 Where the reference toolkit differs by platform in a value and not in logic,

@@ -67,7 +67,7 @@ largest features only.
 | Fortran 90 | 52 of 85 | free form, kinds, modules of constants and of procedures, generic names, `SELECT CASE`, statements over arrays and sections, the functions that give one value from an array (`SUM`, `MAXVAL` and their like) and those that give an array (`MATMUL`, `TRANSPOSE`, `RESHAPE`), allocatable arrays of a routine; not derived types, pointers, arguments of assumed shape, optional arguments or variables of a module |
 | Fortran 95 | 4 of 9 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back, `MAXLOC` along a dimension; not `FORALL`, `PURE` or `ELEMENTAL` |
 | Fortran 2003 | 2 of 12 | the kinds of `ISO_FORTRAN_ENV`, `ERRMSG=` |
-| Fortran 2008 | 1 of 9 | `G0` editing and a group of a format repeated without limit; arrays of up to fifteen dimensions in part |
+| Fortran 2008 | 2 of 10 | `G0` editing and a group of a format repeated without limit; arrays of up to fifteen dimensions in part |
 | Fortran 2018 | 0 of 3 | nothing yet |
 | Fortran 2023 | 0 of 4 | nothing yet |
 
