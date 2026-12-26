@@ -99,8 +99,34 @@ internal static class SourceParser
             }
 
             var tokens = Lexer.Tokenize(source);
+
+            // A block may have a name, of Fortran 90: "NAME: DO", and the
+            // same before a block IF and a SELECT CASE. The statements of
+            // the block may then end with it. Each is taken off, and the
+            // statement read as it is without it.
+            var closingName = StatementClassifier.TakeBlockName(ref tokens);
+            string? constructName = null;
+            if (tokens.Tokens is [{ Kind: TokenKind.Name } naming, { Kind: TokenKind.Colon }, { Kind: not TokenKind.Colon }, ..])
+            {
+                constructName = tokens.GetText(naming).ToString();
+                tokens = tokens with { Tokens = [.. tokens.Tokens.Skip(2)] };
+            }
+
             var kind = StatementClassifier.Classify(tokens, startsProgramUnit: !isInclude && (!_unitIsOpen || _hasContains));
             var parsed = new ParsedStatement(StatementParser.Parse(tokens, kind), source);
+            if (constructName is not null)
+            {
+                parsed = parsed with
+                {
+                    Statement = parsed.Statement switch
+                    {
+                        Statement.Do counted => counted with { Name = constructName },
+                        Statement.DoWhile conditional => conditional with { Name = constructName },
+                        Statement.BlockIf or Statement.SelectCase => parsed.Statement,
+                        _ => throw new FortranSyntaxException(source.Line, $"{constructName} names a statement that opens no block: a name stands before a DO, a block IF or a SELECT CASE."),
+                    },
+                };
+            }
 
             switch (parsed.Statement)
             {
@@ -135,13 +161,16 @@ internal static class SourceParser
             switch (parsed.Statement)
             {
                 case Statement.BlockIf:
-                    _open.Push(new IfBlock(parsed));
+                    _open.Push(new IfBlock(parsed) { Name = constructName });
                     break;
                 case Statement.ElseIf or Statement.Else:
-                    InnermostIf(parsed, "has no block IF to belong to").StartBranch(parsed);
+                    var branched = InnermostIf(parsed, "has no block IF to belong to");
+                    RequireName(parsed, branched, closingName, parsed.Statement is Statement.Else ? "ELSE" : "ELSE IF", isClosing: false);
+                    branched.StartBranch(parsed);
                     break;
                 case Statement.EndIf:
                     var ifBlock = InnermostIf(parsed, "has no block IF to close");
+                    RequireName(parsed, ifBlock, closingName, "END IF", isClosing: true);
                     _open.Pop();
                     Target.Add(ifBlock.Close(parsed));
                     break;
@@ -150,7 +179,7 @@ internal static class SourceParser
                     // as later, each CASE the header of a branch, until
                     // the cases are written as conditions: its own first
                     // branch is empty.
-                    _open.Push(new IfBlock(parsed));
+                    _open.Push(new IfBlock(parsed) { Name = constructName });
                     break;
                 case Statement.WhereConstruct:
                     // A WHERE that opens a block is kept as a block IF is,
@@ -174,6 +203,7 @@ internal static class SourceParser
                     break;
                 case Statement.Case:
                     var select = InnermostSelect(parsed, "has no SELECT CASE to belong to");
+                    RequireName(parsed, select, closingName, "CASE", isClosing: false);
                     if (select.Body.Count > 0 && select.IsAtFirstBranch)
                     {
                         throw Misplaced(parsed, "CASE follows statements that stand between SELECT CASE and its first CASE");
@@ -183,17 +213,20 @@ internal static class SourceParser
                     break;
                 case Statement.EndSelect:
                     var selectBlock = InnermostSelect(parsed, "has no SELECT CASE to close");
+                    RequireName(parsed, selectBlock, closingName, "END SELECT", isClosing: true);
                     _open.Pop();
                     Target.Add(selectBlock.Close(parsed));
                     break;
                 case Statement.Do or Statement.DoWhile:
-                    _open.Push(new LoopBlock(parsed));
+                    _open.Push(new LoopBlock(parsed) { Name = constructName });
                     break;
                 case Statement.EndDo:
                     if (!_open.TryPeek(out var top) || top is not LoopBlock loop)
                     {
                         throw Misplaced(parsed, "END DO has no DO to close");
                     }
+
+                    RequireName(parsed, loop, closingName, "END DO", isClosing: true);
 
                     // A DO that names a label may end at an END DO that
                     // has it, from Fortran 90 on. That END DO is the last
@@ -439,6 +472,24 @@ internal static class SourceParser
             throw Misplaced(statement, $"{(statement.Statement is Statement.Case ? "CASE" : "END SELECT")} {problem}");
         }
 
+        // The language has a named block closed by its name, and no
+        // other by any. A statement inside that starts a part of the
+        // block may give the name, and gives no other.
+        private void RequireName(ParsedStatement statement, Block block, string? given, string keyword, bool isClosing)
+        {
+            if (given == block.Name || (given is null && !isClosing))
+            {
+                return;
+            }
+
+            throw Misplaced(statement, (given, block.Name) switch
+            {
+                (null, var open) => $"{keyword} closes the block named {open}, and is to give that name",
+                (var name, null) => $"{keyword} {name} is of a block that has no name",
+                var (name, open) => $"{keyword} {name} is of the block named {open}",
+            });
+        }
+
         private FortranSyntaxException Misplaced(ParsedStatement statement, string problem)
         {
             var inside = _open.TryPeek(out var block)
@@ -451,6 +502,9 @@ internal static class SourceParser
     private abstract class Block(ParsedStatement header)
     {
         public ParsedStatement Header { get; } = header;
+
+        // The name the block is given, where it has one.
+        public string? Name { get; init; }
 
         public int Line => Header.Source.Line;
 

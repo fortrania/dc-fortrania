@@ -19,6 +19,23 @@ edited back. What does not meet both waits for the stage of that language.
   where the loop steps on. A label is written for a loop that has the
   statement and for no other. The loop's variable keeps the value it
   had, as the language has it.
+- **A block may have a name**: `NAME: DO`, and the same before a block
+  `IF` and a `SELECT CASE`.
+  - **`EXIT NAME` and `CYCLE NAME` are of the loop that has the name**,
+    which may be one around the innermost. They are the same jumps, to
+    the labels of that loop, so leaving two loops at once costs no flag
+    and no test.
+  - **The name is taken off before the statement is read**: off the
+    front of the one that opens the block, and off the end of those that
+    may give it again, `END DO NAME`, `ELSE NAME`, `CASE ( 1 ) NAME` and
+    their like. With the blanks gone the name is one word with the
+    keyword before it, and no statement that begins and ends so is
+    anything else.
+  - **The names are checked as the language has them**: a named block is
+    closed by its name and no other block by any, and a statement inside
+    that gives a name gives that of its block.
+  - **Only a loop keeps its name** past the reading of the source, since
+    nothing refers to an `IF` or a `SELECT CASE` by name.
 - **A `DO` with no control** repeats until something leaves it, and is
   read as a `DO WHILE` of a condition that always holds: `DO` alone,
   `DO 10` that names the statement it ends at, and `DO10` as fixed form

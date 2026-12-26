@@ -81,7 +81,12 @@ internal sealed partial class UnitEmitter
                     Statement.DoWhile conditional => While(Condition(conditional.Condition)),
                     _ => throw new ArgumentOutOfRangeException(nameof(construct)),
                 };
-                var leaving = new LoopJumps(++_loopJumps);
+                var leaving = new LoopJumps(++_loopJumps, loop.Header.Statement switch
+                {
+                    Statement.Do counted => counted.Name,
+                    Statement.DoWhile conditional => conditional.Name,
+                    _ => null,
+                });
                 _loopsOpen.Push(leaving);
                 _body.Begin();
                 Write(loop.Body, result);
@@ -275,22 +280,14 @@ internal sealed partial class UnitEmitter
                 _body.Add(result is null ? MakeReturn(returning) : MakeReturn(result));
                 break;
 
-            case Statement.Exit:
-                if (!_loopsOpen.TryPeek(out var left))
-                {
-                    throw Fault($"EXIT is in no DO loop.");
-                }
-
+            case Statement.Exit exit:
+                var left = FindLoop("EXIT", exit.Name);
                 left.Exits = true;
                 _body.Add(new TreeStatement.GoTo(left.ExitLabel));
                 break;
 
-            case Statement.Cycle:
-                if (!_loopsOpen.TryPeek(out var turned))
-                {
-                    throw Fault($"CYCLE is in no DO loop.");
-                }
-
+            case Statement.Cycle cycle:
+                var turned = FindLoop("CYCLE", cycle.Name);
                 turned.Cycles = true;
                 _body.Add(new TreeStatement.GoTo(turned.CycleLabel));
                 break;

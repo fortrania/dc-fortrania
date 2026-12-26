@@ -24,6 +24,9 @@ internal static class StatementClassifier
 
     // Keywords recognized by prefix alone, tried in order. No entry is a
     // prefix of a later one, so the order matters only for reading.
+    // The keywords a block's name may follow as one word with them.
+    private static readonly string[] WordsBeforeBlockName = ["ENDIF", "ENDDO", "ENDSELECT", "CASEDEFAULT", "ELSE"];
+
     private static readonly (string Keyword, StatementKind Kind)[] PrefixKeywords =
     [
         ("BLOCKDATA", StatementKind.BlockData),
@@ -169,6 +172,14 @@ internal static class StatementClassifier
                 return StatementKind.EndIf;
             case "ENDDO":
                 return StatementKind.EndDo;
+
+            // Each may name the loop it is of, and with the blanks gone
+            // the name is one word with the keyword. A statement of one
+            // word that begins so is nothing else.
+            case var _ when tokens.Count == 1 && first.StartsWith("EXIT", StringComparison.Ordinal):
+                return StatementKind.Exit;
+            case var _ when tokens.Count == 1 && first.StartsWith("CYCLE", StringComparison.Ordinal):
+                return StatementKind.Cycle;
             case "ENDSELECT":
                 return StatementKind.EndSelect;
             case "ENDWHERE":
@@ -290,6 +301,69 @@ internal static class StatementClassifier
     // first token past the closing parenthesis.
     private static bool StartsWithIfCondition(TokenizedStatement statement, out int afterCondition) =>
         StartsWithCondition(statement, "IF", out afterCondition);
+
+    /// <summary>
+    /// Takes off a statement the name of the block it is of, where it
+    /// ends with one: <c>END IF NAME</c>, <c>END DO NAME</c>,
+    /// <c>END SELECT NAME</c>, <c>ELSE NAME</c>,
+    /// <c>ELSE IF ( condition ) THEN NAME</c>, <c>CASE ( values ) NAME</c>
+    /// and <c>CASE DEFAULT NAME</c>. With the blanks gone the name is one
+    /// word with the keyword before it, and no statement that begins and
+    /// ends so is anything else.
+    /// </summary>
+    /// <param name="statement">The statement, which is given back without the name where it had one.</param>
+    /// <returns>The name, or nothing where the statement ends with none.</returns>
+    public static string? TakeBlockName(ref TokenizedStatement statement)
+    {
+        var tokens = statement.Tokens;
+        var last = tokens[^1];
+        if (tokens[0].Kind != TokenKind.Name || last.Kind != TokenKind.Name)
+        {
+            return null;
+        }
+
+        // How much of the last word is the keyword.
+        var first = statement.GetText(tokens[0]);
+        int kept;
+        if (tokens.Count == 1)
+        {
+            var whole = first.ToString();
+            var keyword = WordsBeforeBlockName.FirstOrDefault(word => whole.StartsWith(word, StringComparison.Ordinal));
+            if (keyword is null || first.Length == keyword.Length || first is "ELSEWHERE")
+            {
+                return null;
+            }
+
+            kept = keyword.Length;
+        }
+        else if (tokens[1].Kind == TokenKind.LeftParenthesis && FindClosingParenthesis(tokens, 1) == tokens.Count - 2)
+        {
+            var word = statement.GetText(last);
+            if (first is "CASE")
+            {
+                kept = 0;
+            }
+            else if (first is "IF" or "ELSEIF" && word.Length > 4 && word.StartsWith("THEN", StringComparison.Ordinal))
+            {
+                kept = 4;
+            }
+            else
+            {
+                return null;
+            }
+        }
+        else
+        {
+            return null;
+        }
+
+        var name = statement.Text.Substring(last.Start + kept, last.Length - kept);
+        statement = statement with
+        {
+            Tokens = kept == 0 ? [.. tokens.Take(tokens.Count - 1)] : [.. tokens.Take(tokens.Count - 1), last with { Length = kept }],
+        };
+        return name;
+    }
 
     // The same for any word that is followed by a condition in parentheses.
     private static bool StartsWithCondition(TokenizedStatement statement, string keyword, out int afterCondition)

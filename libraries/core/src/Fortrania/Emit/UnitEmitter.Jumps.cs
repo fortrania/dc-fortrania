@@ -371,6 +371,20 @@ internal sealed partial class UnitEmitter
         ]));
     }
 
+    // The loop an EXIT or a CYCLE is of: the innermost it is in, or the
+    // one around it that has the name it gives.
+    private LoopJumps FindLoop(string keyword, string? name)
+    {
+        if (_loopsOpen.Count == 0)
+        {
+            throw Fault($"{keyword} is in no DO loop.");
+        }
+
+        return name is null
+            ? _loopsOpen.Peek()
+            : _loopsOpen.FirstOrDefault(open => open.Name == name) ?? throw Fault($"{keyword} {name} is in no DO loop of that name.");
+    }
+
     private FortranAnalysisException Fault(FormattableString message) =>
         new(_line, null, message.ToString(CultureInfo.InvariantCulture));
 
@@ -381,8 +395,9 @@ internal sealed partial class UnitEmitter
     // A loop being written: the labels an EXIT and a CYCLE in it jump to,
     // and whether it has either, since a label nothing jumps to is not
     // written.
-    private sealed class LoopJumps(int number)
+    private sealed class LoopJumps(int number, string? name)
     {
+        public string? Name { get; } = name;
         public string ExitLabel { get; } = string.Create(CultureInfo.InvariantCulture, $"_exit{number}");
 
         public string CycleLabel { get; } = string.Create(CultureInfo.InvariantCulture, $"_cycle{number}");
