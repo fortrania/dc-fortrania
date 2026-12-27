@@ -9,8 +9,10 @@
 #           on machines of their own take about as long as each other
 # The tags are in a file beside this script, named for the corpus by TAGS:
 # a line for a test, with its tag and why. A test tagged skip or
-# needs-input is in no set.
-# It reads from the environment what one.sh reads, and TAGS, and JOBS, how
+# needs-input is in no set; one tagged times prints what it measured, and
+# is compared by the shape of its lines (one.sh).
+# It reads from the environment what one.sh reads, PATCHES among it, and
+# TAGS, and JOBS, how
 # many tests run at a time, which is the machine's processors unless set.
 here=$(cd "$(dirname "$0")" && pwd)
 : "${CORPUS:?}" "${WORK:?}" "${TAGS:?}"

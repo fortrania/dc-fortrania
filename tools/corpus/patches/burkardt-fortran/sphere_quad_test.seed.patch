@@ -1,0 +1,16 @@
+A seed for the random numbers, put before the program's first statement, so that
+the test writes the same under the reference compiler and in its translation.
+Written by tools/corpus/make-seed-patches.pl; the file it changes is under the
+license of the corpus it is from.
+
+--- a/sphere_quad_test/sphere_quad_test.f90
++++ b/sphere_quad_test/sphere_quad_test.f90
+@@ -20,6 +20,8 @@
+ 
+   integer, parameter :: rk = kind ( 1.0D+00 )
+ 
++  integer, parameter :: seed_of_the_run(8) = (/ 11, 22, 33, 44, 55, 66, 77, 88 /)
++  call random_seed ( put = seed_of_the_run )
+   call timestamp ( )
+   write ( *, '(a)' ) ' '
+   write ( *, '(a)' ) 'SPHERE_QUAD_TEST'

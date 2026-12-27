@@ -68,7 +68,43 @@ compiler's build of it writes on the same machine.
 - **A test comes to a stage**: `same`, where the translation writes what
   the reference's program writes, the lines with the date and the time
   apart; or how far it came, `differs`, `run`, `build`, `translate`, and
-  `ref` or `link` where the fault is on the other side.
+  `ref`, `link` or `patch` where the fault is on the other side.
+- **A program that does not write the same twice is told from the
+  others**: the reference's program is run twice. Where its two runs
+  differ, a program that seeds its random numbers from the clock or
+  prints how long it took, the test comes to `alike` and not to `same`:
+  every line the reference wrote the same both times the translation
+  has to write so too, and every other has to be of the same shape, the
+  same words with numbers in the same places. `unstable` is the test
+  whose two reference runs cannot be set beside each other at all. A
+  line that gives a time of day is in no comparison.
+- **A test that prints what it measured is tagged `times`**: a time may
+  come out the same twice and be another the third time, so such a test
+  is compared by the shape of its lines whether the reference repeated
+  itself or not.
+- **What a run needs of a program and its author did not write is a
+  patch here**, `tools/corpus/patches`, a folder for a corpus: a unified
+  diff for a test, with its reason in its first lines, applied to a copy
+  of the test and its libraries before either compiler sees them. The
+  corpus is a faithful copy and stays one; a patch that no longer fits
+  is the stage `patch`, and a test's line says which were applied.
+- **The first patches put a seed**: a program that draws random numbers
+  and never puts a seed starts from the system's entropy under the
+  reference compiler as in the translation, and no two runs agree. The
+  runtime gives the reference compiler's numbers for the same seed, so
+  with one put the test writes the same under both, and is a test of
+  that too. `make-seed-patches.pl` writes them, two lines before the
+  program's first statement, and they are kept as it wrote them. One
+  more, made by hand, takes out of a library the call that seeds anew
+  from the system and so undoes the seed. A patch has a few lines of
+  the file it changes around what it changes, which are under the
+  corpus's license.
+- **A fault of a program that is to be mended belongs with the
+  corrections the corpus takes**, and a patch carries it only until it
+  is there.
+- **A test that is faulty in a way that is not ours to mend is left
+  out**, by the tag `skip` with why, as one that links a library the
+  corpus has not.
 - **Two sets, by tags**: `quick` is every test no tag keeps out, `full`
   has those tagged `slow` too. A test tagged `skip` or `needs-input` is
   in neither, with why beside it. The tags are a file here, named for the

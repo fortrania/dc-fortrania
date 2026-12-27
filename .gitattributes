@@ -126,3 +126,7 @@ tools/conformance/src/Fortrania.Conformance/Suites/**/*.DAT -text
 .gitattributes export-ignore
 .gitignore     export-ignore
 .gitkeep       export-ignore
+
+# The patches for a corpus are applied to its files as they are, byte for
+# byte, so they are kept so too.
+tools/corpus/patches/** -text
