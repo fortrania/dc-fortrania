@@ -86,6 +86,13 @@ that ends it are made on that local, and no longer on the context.
   reads is a copy of the record, in memory kept for the next statement.
   So a function that writes a number into text may call itself from the
   list of that very statement.
+- **An unformatted statement is one of two more types**, a reader and a
+  writer, for records in sequence and by number alike. The writer puts
+  the bytes of its items together in memory kept for the next
+  statement, as large as it grew, and the record goes to the file as
+  the statement ends; the reader finds its record as it begins and
+  reads it at its first item, straight into the item where that is the
+  whole record.
 - **A record goes to a unit by one method of the context**, whichever
   statement wrote it, which ends the line or leaves it open and notes on
   the unit what the next statement has to know; **and comes from one by
