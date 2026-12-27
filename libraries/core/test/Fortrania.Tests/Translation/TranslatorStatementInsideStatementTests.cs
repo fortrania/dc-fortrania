@@ -18,7 +18,7 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         subroutine nest ( log )
           implicit none
           character*(*) log
-          integer i, twice, depth, other
+          integer i, twice, depth, other, listed
           character ( len = 6 ) label
           integer v(4)
           character ( len = 4 ) word
@@ -40,6 +40,9 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           ! The same in a statement that does not advance, and after it.
           write ( 26, '(a,i3)', advance = 'no' ) 'x', twice ( 6 )
           write ( 26, '(a,a)' ) ' ', label ( 8 )
+          ! A list-directed WRITE with such functions in its list, and one that
+          ! is itself list-directed inside it, on another unit.
+          write ( 26, * ) 'list', twice ( 7 ), label ( 9 ), listed ( 3 )
           ! A READ whose list has a function that reads and writes: the subscript
           ! of what is read into is worked out in the middle of the statement.
           open ( 28, status='scratch' )
@@ -86,6 +89,12 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           write ( 27, '(i5)' ) k * 111
           other = k
         end function other
+        function listed ( k )
+          implicit none
+          integer listed, k
+          write ( 27, * ) 'inside', k
+          listed = k + 1
+        end function listed
         """;
 
     private static readonly string[] Expected =
@@ -98,6 +107,7 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         "<  9>",
         "  999",
         "x 12 no08! ",
+        " list          14 no09!            4",
         "  20  10  30   0 next",
     ];
 

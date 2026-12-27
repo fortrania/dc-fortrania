@@ -29,7 +29,7 @@ sealed unsafe partial class FortranIOContext
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
-        var connected = ConnectForFormatted(programUnit, unit, isWrite: false, out var status);
+        var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
         var cursor = MakeCursor(format, ref status);
         var reader = new FormattedReader(this, status == 0 ? connected : null, status, cursor);
         reader.ReadFirstRecord();
