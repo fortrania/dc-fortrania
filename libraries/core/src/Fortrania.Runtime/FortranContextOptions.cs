@@ -157,6 +157,15 @@ sealed class FortranContextOptions
     public int CallbackDepth { get; set; } = DefaultCallbackDepth;
 
     /// <summary>
+    /// Gets or sets how many formats the context keeps as read,
+    /// <see cref="FortranIOContext.FormatsKept"/>: a format is read when a
+    /// statement first has it and found again after, so that a procedure
+    /// with a handful of formats reads each once. One more than are kept
+    /// puts the oldest out. Eight unless set; at least one.
+    /// </summary>
+    public int FormatsKept { get; set; } = FortranIOContext.DefaultFormatsKept;
+
+    /// <summary>
     /// Gets what the host says of the kernel, the runtime's routines that
     /// work over many elements at once: settled as the context is made and
     /// the same for its life.

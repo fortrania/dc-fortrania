@@ -82,28 +82,34 @@ sealed unsafe partial class FortranIOContext
         return new FormattedWriter(this, null, new InternalFile(text, length, records), status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
-    // Where a statement begins in its format. The format as it was read
-    // last is kept, since a statement is mostly run again with the format
-    // it had; no statement changes what is kept, and each has its own
-    // place in it.
+    // Where a statement begins in its format. No statement changes a
+    // format that is kept, and each has its own place in it.
     private FormatCursor MakeCursor(ReadOnlySpan<byte> format, ref int status)
     {
-        if (_format is null || !format.SequenceEqual(_formatText))
+        ParsedFormat? parsed = null;
+        foreach (var kept in _formats)
         {
-            _format = FormatParser.Parse(format);
-            _formatText = format.ToArray();
-            if (_format is not null)
+            if (kept is not null && format.SequenceEqual(kept.Text))
             {
-                _reversion = Math.Max(_format.FindLastIndex(item => item.Kind == FormatKind.Group), 0);
+                parsed = kept;
+                break;
             }
         }
 
-        if (_format is null && status == 0)
+        if (parsed is null)
+        {
+            var items = FormatParser.Parse(format);
+            parsed = new ParsedFormat(format.ToArray(), items, items is null ? 0 : Math.Max(items.FindLastIndex(item => item.Kind == FormatKind.Group), 0));
+            _formats[_formatReplaced] = parsed;
+            _formatReplaced = (_formatReplaced + 1) % _formats.Length;
+        }
+
+        if (parsed.Items is null && status == 0)
         {
             status = Fail(FormatError, "The format is not one this runtime can follow: " + Encoding.UTF8.GetString(format));
         }
 
-        return new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], _format, _reversion);
+        return new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], parsed.Items, parsed.Reversion);
     }
 
     // Writes what a statement has of a record to a unit written in

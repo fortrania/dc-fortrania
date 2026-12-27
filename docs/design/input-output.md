@@ -411,7 +411,13 @@ and 1.02, each within what the pairs of one run differ by.
 
 A format is a character value, most often a constant and sometimes put
 together when the program runs, so the runtime reads it then, and keeps the
-last one read since a statement is mostly run again with the format it had.
+last few as read, eight unless a context is told another number, since a
+statement is mostly run again with the format it had and a procedure has a
+handful that it uses in turn. A format is found among those kept by what it
+says, and one more than are kept puts out the one kept longest. Where a
+statement is in its format is held in a list the context lends it, the
+places as values in the list, so that a formatted statement whose format
+is kept takes no memory of its own; a test holds the runtime to that.
 A formatted `READ` or `WRITE` is a call that begins it with the unit and the
 format, a call for each item, and one that ends it. Each item's call follows
 the format to the next part that takes a value, doing on the way what the

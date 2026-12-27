@@ -48,6 +48,9 @@ sealed unsafe partial class FortranIOContext : IDisposable
     // The reference compiler library's numbers.
     private const int OptionConflict = 5001;
     private const int BadOption = 5002;
+
+    /// <summary>How many formats a context keeps as read unless it is told another number.</summary>
+    public const int DefaultFormatsKept = 8;
     private const int MissingOption = 5003;
     private const int RecordOverrun = 5015;
     private const int ShortRecord = 5016;
@@ -139,6 +142,31 @@ sealed unsafe partial class FortranIOContext : IDisposable
     /// the default, and others count words of four.
     /// </summary>
     public int RecordLengthUnit { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets how many formats are kept as read. A statement's
+    /// format is looked for among them by what it says, and read where it
+    /// is not there, in the place of the one kept longest. Setting it
+    /// lets go of those kept.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is less than one.</exception>
+    public int FormatsKept
+    {
+        get
+        {
+            return _formats.Length;
+        }
+
+        set
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            if (value != _formats.Length)
+            {
+                _formats = new ParsedFormat?[value];
+                _formatReplaced = 0;
+            }
+        }
+    }
 
     /// <summary>
     /// Gets or sets the order unformatted files hold the bytes of their
