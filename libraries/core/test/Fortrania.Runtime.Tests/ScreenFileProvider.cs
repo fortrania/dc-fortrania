@@ -18,12 +18,12 @@ internal sealed class ScreenFileProvider(TextWriter output, TextReader? input = 
 
     public bool Exists(in FortranFileRequest request) => true;
 
-    public string Identify(in FortranFileRequest request) => request.StandardUnit.ToString();
+    public string Identify(in FortranFileRequest request) => request.StandardIO.ToString();
 
     public FortranFile Open(in FortranFileRequest request)
     {
         Opened.Add(request);
-        return new Given(this, request.StandardUnit == FortranStandardUnit.Input
+        return new Given(this, request.StandardIO == FortranStandardIO.Input
             ? new TextReaderFile(input ?? TextReader.Null)
             : new TextWriterFile(output));
     }

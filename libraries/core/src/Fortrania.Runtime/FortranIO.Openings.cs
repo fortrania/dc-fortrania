@@ -122,7 +122,7 @@ sealed partial class FortranIO
     private FortranFile Open(Connection connection)
     {
         ref readonly var request = ref connection.Request;
-        if (request.StandardUnit != FortranStandardUnit.None)
+        if (request.StandardIO != FortranStandardIO.None)
         {
             return connection.Provider.Open(in request);
         }

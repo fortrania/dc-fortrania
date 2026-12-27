@@ -71,7 +71,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
     // What each of the three is while no file is opened on it, made when
     // the unit is first used, and what it was made from: the writer or
     // reader the host set here, or the providers. They lie in the order of
-    // FortranStandardUnit, without its None.
+    // FortranStandardIO, without its None.
     private readonly Unit?[] _standardUnits = new Unit?[3];
     private readonly object?[] _standardSources = new object?[3];
 
@@ -1150,7 +1150,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
 
         // Which of the units a program starts with this is, where no file
         // was opened on it.
-        public FortranStandardUnit Standard { get; init; }
+        public FortranStandardIO StandardIO { get; init; }
 
         // What the unit's file is to the FortranIO it was opened through,
         // which it is closed and deleted through whatever a name would

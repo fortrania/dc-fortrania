@@ -223,7 +223,7 @@ sealed unsafe partial class FortranIOContext
             return false;
         }
 
-        if (_current!.Standard == FortranStandardUnit.Input)
+        if (_current!.StandardIO == FortranStandardIO.Input)
         {
             _status = Fail(OptionConflict, "Unit 5 is the keyboard and cannot be written.");
             return false;
@@ -248,7 +248,7 @@ sealed unsafe partial class FortranIOContext
             return false;
         }
 
-        if (_current!.Standard is FortranStandardUnit.Output or FortranStandardUnit.Error)
+        if (_current!.StandardIO is FortranStandardIO.Output or FortranStandardIO.Error)
         {
             _status = Fail(OptionConflict, $"Unit {unit} is the screen and cannot be read.");
             return false;
@@ -966,7 +966,7 @@ sealed unsafe partial class FortranIOContext
                 // A keyboard that has ended may be asked again, and is.
                 if (!ReadLineInSequence(unit))
                 {
-                    _status = Fail(EndOfFile, unit.Standard == FortranStandardUnit.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
+                    _status = Fail(EndOfFile, unit.StandardIO == FortranStandardIO.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
                 }
             }
             else if (unit.HasWritten || !ReadLine(unit))
@@ -1241,14 +1241,14 @@ sealed unsafe partial class FortranIOContext
     {
         var which = unit switch
         {
-            5 => FortranStandardUnit.Input,
-            6 => FortranStandardUnit.Output,
-            _ => FortranStandardUnit.Error,
+            5 => FortranStandardIO.Input,
+            6 => FortranStandardIO.Output,
+            _ => FortranStandardIO.Error,
         };
         object source = which switch
         {
-            FortranStandardUnit.Input => Input,
-            FortranStandardUnit.Output => Output,
+            FortranStandardIO.Input => Input,
+            FortranStandardIO.Output => Output,
             _ => (object?)Error,
         } ?? _io;
 
@@ -1261,7 +1261,7 @@ sealed unsafe partial class FortranIOContext
     // The context's own writer or reader first, then the providers, asked
     // once; where none gives one, a file that drops what is written and
     // is at its end when read.
-    private Unit? MakeStandard(FortranProgramUnit programUnit, int unit, FortranStandardUnit which, object source)
+    private Unit? MakeStandard(FortranProgramUnit programUnit, int unit, FortranStandardIO which, object source)
     {
         var index = (int)which - 1;
         ReleaseStandard(index);
@@ -1279,7 +1279,7 @@ sealed unsafe partial class FortranIOContext
                     file = new TextReaderFile(reader);
                     break;
                 default:
-                    var request = new FortranFileRequest { IO = this, ProgramUnit = programUnit, Unit = unit, StandardUnit = which };
+                    var request = new FortranFileRequest { IO = this, ProgramUnit = programUnit, Unit = unit, StandardIO = which };
                     file = _io.TryResolve(in request, out connection) ? connection.Open() : FortranFile.NullConsole;
                     break;
             }
@@ -1293,11 +1293,11 @@ sealed unsafe partial class FortranIOContext
 
         var name = which switch
         {
-            FortranStandardUnit.Input => "stdin",
-            FortranStandardUnit.Output => "stdout",
+            FortranStandardIO.Input => "stdin",
+            FortranStandardIO.Output => "stdout",
             _ => "stderr",
         };
-        var made = new Unit(unit, file, connection, name, isDirect: false, isFormatted: true, isScratch: false, recordLength: 0) { Standard = which };
+        var made = new Unit(unit, file, connection, name, isDirect: false, isFormatted: true, isScratch: false, recordLength: 0) { StandardIO = which };
         _standardUnits[index] = made;
         _standardSources[index] = source;
         return made;

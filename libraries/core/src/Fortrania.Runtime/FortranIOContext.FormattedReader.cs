@@ -383,7 +383,7 @@ sealed unsafe partial class FortranIOContext
                 {
                     if (!_io.ReadLineInSequence(unit))
                     {
-                        _status = _io.Fail(EndOfFile, unit.Standard == FortranStandardUnit.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
+                        _status = _io.Fail(EndOfFile, unit.StandardIO == FortranStandardIO.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
                     }
                 }
                 else if (unit.HasWritten || !_io.ReadLine(unit))

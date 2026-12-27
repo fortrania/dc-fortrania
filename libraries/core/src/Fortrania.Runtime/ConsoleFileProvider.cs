@@ -38,14 +38,14 @@ sealed class ConsoleFileProvider : IFortranFileProvider
     public bool Exists(in FortranFileRequest request) => true;
 
     /// <inheritdoc/>
-    public string Identify(in FortranFileRequest request) => request.StandardUnit.ToString();
+    public string Identify(in FortranFileRequest request) => request.StandardIO.ToString();
 
     /// <inheritdoc/>
-    public FortranFile Open(in FortranFileRequest request) => request.StandardUnit switch
+    public FortranFile Open(in FortranFileRequest request) => request.StandardIO switch
     {
-        FortranStandardUnit.Input => new TextReaderFile(Console.In, Encoding),
-        FortranStandardUnit.Output => new TextWriterFile(Console.Out, Encoding),
-        FortranStandardUnit.Error => new TextWriterFile(Console.Error, Encoding),
+        FortranStandardIO.Input => new TextReaderFile(Console.In, Encoding),
+        FortranStandardIO.Output => new TextWriterFile(Console.Out, Encoding),
+        FortranStandardIO.Error => new TextWriterFile(Console.Error, Encoding),
         _ => throw new NotSupportedException("The console is given for the units a program starts with, and for no file."),
     };
 

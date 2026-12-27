@@ -109,7 +109,7 @@ sealed unsafe partial class FortranIOContext
 
         if (!isWrite)
         {
-            if (connected.Standard is FortranStandardUnit.Output or FortranStandardUnit.Error)
+            if (connected.StandardIO is FortranStandardIO.Output or FortranStandardIO.Error)
             {
                 status = Fail(OptionConflict, $"Unit {unit} is the screen and cannot be read.");
                 return null;
@@ -118,7 +118,7 @@ sealed unsafe partial class FortranIOContext
             return connected;
         }
 
-        if (connected.Standard == FortranStandardUnit.Input)
+        if (connected.StandardIO == FortranStandardIO.Input)
         {
             status = Fail(OptionConflict, "Unit 5 is the keyboard and cannot be written.");
             return null;
