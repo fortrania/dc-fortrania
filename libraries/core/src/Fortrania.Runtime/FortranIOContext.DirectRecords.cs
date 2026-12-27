@@ -31,7 +31,7 @@ sealed unsafe partial class FortranIOContext
         {
             if (_standard.Contains(unit))
             {
-                connected = FindStandard(programUnit, unit);
+                connected = FindStandard(programUnit, unit, out status);
             }
             else if (OpenImplicitly(programUnit, unit, isFormatted: true) is not 0 and var failed)
             {
@@ -44,7 +44,11 @@ sealed unsafe partial class FortranIOContext
             }
         }
 
-        if (connected is null)
+        if (status != 0)
+        {
+            // The screen or the keyboard could not be given: that is the statement's failure.
+        }
+        else if (connected is null)
         {
             status = Fail(NotConnected, $"Unit {unit} is not connected to a file.");
         }

@@ -85,11 +85,8 @@ sealed unsafe partial class FortranIOContext
         return spare.Length >= length ? spare : new byte[length];
     }
 
-    // Reads the next record of a unit read in sequence, for a statement
-    // that holds its own record; and gives what went wrong, or nothing.
-    // The unit's own reading leaves a record with the context, where a
-    // statement that is still the context's may have one of its own:
-    // that one is put back, and the statement is given what was read.
+    // Reads the next record of a unit read in sequence, for the statement
+    // to hold; and gives what went wrong, or nothing.
     private int ReadRecordInSequence(Unit unit, ref byte[] input, ref int start, ref int length)
     {
         if (unit.CanSeek && unit.IsAtEnd)
@@ -97,7 +94,6 @@ sealed unsafe partial class FortranIOContext
             return Fail(PastEndOfFile, $"Unit {unit.Number} was read again after its end was reached.");
         }
 
-        var kept = (_input, _inputStart, _inputLength, _column);
         try
         {
             if (!unit.CanSeek)
@@ -119,10 +115,6 @@ sealed unsafe partial class FortranIOContext
         catch (IOException exception)
         {
             return Fail(SystemFailure, $"Unit {unit.Number} could not be read: {exception.Message}");
-        }
-        finally
-        {
-            (_input, _inputStart, _inputLength, _column) = kept;
         }
     }
 

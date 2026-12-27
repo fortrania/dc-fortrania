@@ -20,6 +20,8 @@ public
 #endif
 sealed unsafe partial class FortranIOContext
 {
+    private const byte Tab = 9;
+
     /// <summary>Begins a list-directed <c>READ</c> from a unit read in sequence, which reads its first record.</summary>
     /// <param name="programUnit">The program unit the statement is in.</param>
     /// <param name="unit">The unit number; 5 where the statement has an asterisk.</param>

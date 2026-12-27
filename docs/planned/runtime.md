@@ -267,8 +267,8 @@ it is built.
   value, and what the emitter writes for each, which is built,
   [*A formatted `WRITE` to a unit is a value its method holds*][], with
   a test that sets statements inside one another against the reference
-  compiler; then what the context kept for one statement is taken out
-  of it, with the calls of the way before; then the note's rule.
+  compiler, and the context keeps nothing of a statement any more;
+  then the note's rule.
 - **What is of the same shape already, and right**: text joined by `//`
   is a value passed from call to call; the memory a call takes for its
   arrays is given back to a mark the call holds; and the copy of the
