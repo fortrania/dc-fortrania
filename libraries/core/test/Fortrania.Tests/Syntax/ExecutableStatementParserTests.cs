@@ -95,6 +95,8 @@ public class ExecutableStatementParserTests
     [InlineData("STOP", "STOP")]
     [InlineData("STOP 1", "STOP 1")]
     [InlineData("STOP 'finished'", "STOP 'finished'")]
+    [InlineData("STOP ( 0 )", "STOP 0")]
+    [InlineData("STOP ( 'finished' )", "STOP 'finished'")]
     [InlineData("END", "END")]
     public void Parse_WhenStatementEndsExecution_ShouldReturnIt(string text, string expected)
     {
@@ -118,6 +120,8 @@ public class ExecutableStatementParserTests
     [InlineData("DO WHILE X")]
     [InlineData("RETURN 1, 2")]
     [InlineData("STOP X + 1")]
+    [InlineData("STOP ( 1")]
+    [InlineData("STOP ( 1, 2 )")]
     [InlineData("GO TO ( 10, ), I")]
     [InlineData("GO TO ( 10, 20 )")]
     [InlineData("GO TO K,")]

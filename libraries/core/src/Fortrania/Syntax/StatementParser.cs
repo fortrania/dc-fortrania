@@ -851,7 +851,20 @@ internal static class StatementParser
     private static Statement.Stop ParseStop(TokenizedStatement statement)
     {
         var reader = SplitKeyword(statement, "STOP");
-        var code = reader.IsAtEnd ? null : reader.ParseConstant();
+        Expression? code = null;
+        if (reader.TryRead(TokenKind.LeftParenthesis))
+        {
+            // STOP ( 0 ): a code in parentheses, which later Fortran
+            // allows as any constant expression is. It is the constant
+            // inside, and no complex constant, which has two parts.
+            code = reader.ParseConstant();
+            reader.Expect(TokenKind.RightParenthesis, "A closing parenthesis is expected after the code of a STOP.");
+        }
+        else if (!reader.IsAtEnd)
+        {
+            code = reader.ParseConstant();
+        }
+
         reader.ExpectEnd();
         return new Statement.Stop(code);
     }
