@@ -28,19 +28,19 @@ Every context is given one, to its constructor, and none makes its own:
 whoever made a `FortranIO` disposes it, after the contexts it gave it
 to. What it holds and how a request finds its way:
 
-- **Left as made it has one provider, `DiskFileProvider`:** a name is a
-  path on disk, opened through the operating system's own handle and read
-  and written a record at a time with no buffer in between; a file that
-  may only be read is opened for reading.
+- **`DiskFileProvider` has the files of the disk:** a name is a path on
+  disk, opened through the operating system's own handle and read and
+  written a record at a time with no buffer in between; a file that may
+  only be read is opened for reading.
 - **`MemoryFileProvider` keeps every file in memory:** a program that
   writes files and reads them back finds each as it left it, and nothing
   reaches the disk. Contexts given one `FortranIO` that holds it share
   its files, and a context given a `FortranIO` of its own has files no
   other sees. A file there is blocks of the heap and may be of any
-  length: *A file kept in memory is blocks of the heap, and is never
-  moved*, below. A host mounts memory of its own there under a name,
-  which a program reads and does not change: *A file a host mounts is
-  the host's*, below.
+  length: `files-in-memory.md`, [*A file kept in memory is blocks of the
+  heap, and is never moved*][]. A host mounts memory of its own there
+  under a name, which a program reads and does not change:
+  `files-in-memory.md`, [*A file a host mounts is the host's*][].
 - **A provider has a name, and a rule names the provider it means.** The
   name is the provider's type's unless it says another, `Name`, and is
   one of a kind among a `FortranIO`'s providers. A provider is never asked
@@ -49,8 +49,7 @@ to. What it holds and how a request finds its way:
   gives to another: the one `DefaultProvider` names. Where it names
   none there is none, and every rule names its provider; which provider
   was given first says nothing, so the providers are in no order. A
-  `FortranIO` given no providers makes one of the disk's files, which is
-  then the default, there being no other.
+  `FortranIO` given no providers has none, and makes none for itself.
 - **One gives the units a program starts with**, the screen and the
   keyboard: the one `ConsoleProvider` names, or the one named
   `ConsoleFileProvider`. No rule takes those units, and where there is no
@@ -85,7 +84,9 @@ to. What it holds and how a request finds its way:
 | the program unit | the statement's call |
 | the unit number | the statement; none for an `INQUIRE` by file |
 | the file's name | the statement, without trailing blanks; empty for a scratch file |
+| whether an `OPEN` asked for the file | the statement; not where the context connected a unit no `OPEN` had |
 | status, access, form and the bytes in a record | what an `OPEN` said |
+| the byte order asked for | the `CONVERT=` of the `OPEN`; none where it said none |
 | how characters are held in bytes | one value today |
 | which of the units a program starts with it is for | the unit, for the screen and keyboard; none for a file |
 
@@ -124,8 +125,9 @@ position:
   unit; it is a host's to call between two calls into a program, since
   FORTRAN 77 has no statement for it.
 - **`CanSeek` says whether positions mean anything to the file.** A file
-  that cannot seek takes bytes in the order they come: *The screen and
-  the keyboard are files that cannot seek*, below.
+  that cannot seek takes bytes in the order they come:
+  `input-output.md`, [*The screen and the keyboard are files that cannot
+  seek*][].
 
 **A provider is extended by wrapping it**, since those of the runtime are
 sealed. Two classes hand everything on to what they wrap, and a host
@@ -157,8 +159,9 @@ of values, so that a host's settings bind to it as they stand:
     }
 
 - **A rule says which files by what can be written down**: a pattern of
-  the name, the status, the program unit's name, the unit number, the
-  access method and the form. Each is left out or has to hold, so a rule
+  the name, the status, the program unit's name, the unit number,
+  whether an `OPEN` asked for the file, the access method, the form and
+  the tags of the context. Each is left out or has to hold, so a rule
   that says none takes every file.
 - **A pattern has `*` within a folder's name, `**` for any number of
   folders and `?` for one character**, and `/` and `\` are one. One from
@@ -477,7 +480,9 @@ file on disk, one kept in memory, and a stream a host mounted.
 
 `FortranIOOptions.IsSynchronized`, off unless set, says it of every file
 opened through it: a read sees each write to the file whole, of whichever
-context, and two writes to it come one after the other.
+context, and two writes to it come one after the other. The rules named
+here and in the table are the four of `runtime.md`, [*What several
+threads may do at once is one boundary*][].
 
 - **Each file has a sequence**, kept beside its count of units, so that
   every unit on it, of any context, has the same one. A write takes the
@@ -559,3 +564,8 @@ context's and the console's. Each was shown to fail with what it holds
 taken out, the lock or the order, but one: a stream unmounted between an
 `OPEN`'s look and its taking the stream, which the provider sees to under
 the stream's own lock, is too narrow a moment for a test to meet.
+
+[*A file kept in memory is blocks of the heap, and is never moved*]: files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
+[*A file a host mounts is the host's*]: files-in-memory.md#a-file-a-host-mounts-is-the-hosts
+[*The screen and the keyboard are files that cannot seek*]: input-output.md#the-screen-and-the-keyboard-are-files-that-cannot-seek
+[*What several threads may do at once is one boundary*]: runtime.md#what-several-threads-may-do-at-once-is-one-boundary

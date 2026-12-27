@@ -38,7 +38,7 @@ micro-kernels and its levels of accuracy.
 
 ## `MATMUL` of arrays and sections is the kernel's
 
-`MatrixProduct.MultiplyMatrices`, of reals of either precision and of
+`Kernel.MultiplyMatrices`, of reals of either precision and of
 integers. The lowering of `MATMUL` in
 [`language-90.md`](language-90.md) calls it for every product of
 numbers, so that each rounds as the process and its level say. The
@@ -170,14 +170,14 @@ loops the lowering writes stay for logical and complex arrays.
 ## The kernel's workspace is the caller's, and a context takes it from its heap
 
 - **A product is planned before it is worked out**:
-  `MatrixProduct.PlanMultiplyMatrices` takes the context's settings,
-  chooses the routine from the sizes, and says how many bytes of
-  workspace that routine wants, a `MatrixProductPlan`;
-  `MatrixProduct.MultiplyMatrices` carries the plan out in the workspace
-  it is given. It is LAPACK's way, whose routines are first asked how
-  much workspace they want. The kernel itself takes no memory for a
-  product and rents none: small products want none, their few sums being
-  on the stack.
+  `Kernel.PlanMultiplyMatrices`, of the context's kernel, which was made
+  of the context's settings, chooses the routine from the sizes, and
+  says how many bytes of workspace that routine wants, a
+  `MatrixProductPlan`; `Kernel.MultiplyMatrices` carries the plan out in
+  the workspace it is given. It is LAPACK's way, whose routines are
+  first asked how much workspace they want. The kernel itself takes no
+  memory for a product and rents none: small products want none, their
+  few sums being on the stack.
 - **Generated code calls the context**, `_context.MultiplyMatrices`,
   which has the kernel plan, brings the workspace, and has it carried
   out. A static routine, with no context, would have nowhere to ask for
@@ -250,6 +250,12 @@ loops the lowering writes stay for logical and complex arrays.
   It changes speed and never a bit. The libraries it is set beside can
   be held to narrower vectors only for a whole process, by a variable
   read as they start.
+- **A host may say the level of the kernel's arithmetic the same way**:
+  the application's setting `Fortrania.KernelArithmeticAccuracy`, and
+  else the environment variable `FORTRANIA_KernelArithmeticAccuracy`,
+  read once. A level is given by its name, in any case. Unset or empty
+  is the kernel's own choice, and what names no level is refused as the
+  first context is made.
 - **A context says the same for itself, and the level of the
   kernel's arithmetic**: `FortranContextOptions.Kernel` has
   `MaxVectorBitWidth` and `ArithmeticAccuracy`, each left unset
@@ -266,20 +272,24 @@ loops the lowering writes stay for logical and complex arrays.
     of a context's options and the process's; the kernel's files
     name nothing of the runtime. It is the line the kernel was taken
     out along, into a library of its own, which knows nothing of
-    Fortran. The runtime references it and names three of its types:
-    `Kernel`, `KernelOptions` and a plan. It has a repository and a
-    package of its own, and the runtime's package names that one as
-    what it depends on.
+    Fortran. The runtime references it and names five of its types:
+    `Kernel`, `KernelOptions`, `ArithmeticAccuracy`, a plan and
+    `SpecialFunctions`. It has a repository and a package of its own,
+    and the runtime's package names that one as what it depends on.
   - **The kernel is entered by one class, `Kernel`**, made of its
     `KernelOptions`: the level of its arithmetic, and the most bits a
     vector may have. It gives plans, and what plans give;
     a level that is none there is, or fewer bits than none, it refuses
     as it is made. A context holds one. Beside it the runtime's own
-    files name the options and a plan, and nothing else of the kernel,
-    whose types no longer bear the language's name.
+    files name the options, the level, a plan and the special
+    functions, and nothing else of the kernel, whose types no longer
+    bear the language's name.
   - **The level is a context's to say, and nothing of it is the
     process's alone**: no code the translator writes holds a choice
     of arithmetic, so two contexts of one process may take two levels.
+    The level also chooses, in the runtime, between the two routines of
+    `ERF` and `ERFC` in single precision:
+    [`language-90.md`](language-90.md).
   - **Tested**: what the options give and leave to the process; that
     each level plans its order, a cap below any vector the scalar
     backend, and a cap of 128, 256 or 511 bits no wider vector; that a

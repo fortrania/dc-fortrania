@@ -40,7 +40,9 @@ count is worked out first, as the language defines it, and counted down.
 `COMPLEX*8` the types they are without the number. `COMPLEX*16`, also
 written `DOUBLE COMPLEX`, is the one type here that FORTRAN 77 has not. The
 number is no part of that language, and the libraries of its time are full
-of it. Any other size, `INTEGER*8` or `REAL*16`, is refused with its line:
+of it. `INTEGER*8` is the whole number of 64 bits that
+[language-90.md](language-90.md) has. Any other size, `INTEGER*2` or
+`REAL*16`, is refused with its line:
 the number was once read and dropped, which made a `REAL*8` variable single
 precision without a word, and nothing translated so far had one.
 
@@ -253,13 +255,13 @@ through the call by itself, and the call is what reads as the FORTRAN
 does. One character assigned to one is the exception, and is a store. A
 test of equality that does not find the order of the two was first
 measured as no faster and left, and was taken later, when it was measured
-again on values that differ early: *Equality of character values is
-tested as equality* and *A short character value is assigned without the
-framework*, below. And a copy for two values known not to
-overlap, which need not look which way to go: against the runtime's own
-copy it was level at 4 bytes, 5% ahead at 8, 7% behind at 20 and 32 and
-13% behind at 100, and it would copy wrongly the day two values did
-overlap.
+again on values that differ early: `emitted-code.md`, [*Equality of
+character values is tested as equality*][] and [*A short character value
+is assigned without the framework*][]. And a copy for two values known
+not to overlap, which need not look which way to go: against the
+runtime's own copy it was level at 4 bytes, 5% ahead at 8, 7% behind at
+20 and 32 and 13% behind at 100, and it would copy wrongly the day two
+values did overlap.
 
 ## A character value that is made needs a place, and gets the cheapest that is right
 
@@ -274,8 +276,9 @@ aside for it. Such a local is as long as the value can be at most, which is
 known when translating for everything but a dummy argument of assumed
 length, and FORTRAN 77 does not allow one of those in a concatenation
 outside an assignment. Fortran 90 does, and such a value is joined in
-memory taken for it: [language-90.md](language-90.md), *Text joined of
-pieces whose length is known only as the program runs*. The locals are declared once at the top of the method
+memory taken for it: [language-90.md](language-90.md), under *Text
+joined of pieces whose length is known only as the program runs is joined
+before its statement, in such memory*. The locals are declared once at the top of the method
 and used again from statement to statement, so a loop does not grow the
 stack. One of more than 4,096 bytes is too large for it, as a local array of
 that size is, and lies where those do: a program that joins its whole
@@ -418,9 +421,8 @@ Where the unit never calls it, or two of its calls take it differently, the
 parameter is `void*` and is cast at each call. A pointer is likewise cast
 wherever it goes from one of these forms to another. The casts exist for the
 compiler alone: nothing is checked when the program runs, and a procedure of
-the wrong shape does there what it does in FORTRAN. Not translated yet are a
-function of the language passed as an argument, and a procedure passed that
-the program does not define.
+the wrong shape does there what it does in FORTRAN. Not translated yet is a
+procedure passed that the program does not define.
 
 ## A function of the language passed as an argument is a method of the runtime
 
@@ -442,3 +444,5 @@ gets a `Main` that does.
 
 [*Text outside ASCII is not handled yet*]: ../planned/language-77.md#text-outside-ascii-is-not-handled-yet
 [*`COMPLEX`: what is left*]: ../planned/language-77.md#complex-what-is-left
+[*Equality of character values is tested as equality*]: emitted-code.md#equality-of-character-values-is-tested-as-equality
+[*A short character value is assigned without the framework*]: emitted-code.md#a-short-character-value-is-assigned-without-the-framework

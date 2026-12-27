@@ -164,15 +164,15 @@ from disk, three runs, and once written 0.02, as a snapshot.
 `MemoryRetention` is the third setting of a file on disk, and has two
 answers:
 
-- **`UntilClosed`, which it is unless set.** What a provider holds of a
-  file goes when the last unit connected to it is closed. A snapshot is
+- **`UntilClosed`, which it is unless set.** What the `FortranIO` holds
+  of a file goes when the last unit connected to it is closed. A snapshot is
   taken anew by the next `OPEN`, and under `CopyOnWrite` what a program
   wrote, made and deleted is gone.
-- **`UntilCleared`.** It stays until the provider is told to let go,
-  `Clear`. A snapshot that is only read stays for the next `OPEN`, which
-  takes another only where the file's time or length has changed on the
-  disk; and under `CopyOnWrite` what a program did stays so for whoever
-  opens the file next.
+- **`UntilCleared`.** It stays until the `FortranIO` is told to let go,
+  `FileEntries.Clear`. A snapshot that is only read stays for the next
+  `OPEN`, which takes another only where the file's time or length has
+  changed on the disk; and under `CopyOnWrite` what a program did stays
+  so for whoever opens the file next.
 
 One answer for every way of holding a file, so that a host need learn no
 exception, and one word to look for: wherever memory may be held after a
@@ -264,9 +264,8 @@ system's unless set:
   read without a lock while it grows. A file kept in memory is one with
   a name and a count of its units around it. It stands by itself so that
   it can be put after memory of a fixed length, a snapshot or a mapping,
-  for a file that outgrows it: `docs/planned/input-output.md`,
-  [*Input and output still to build*][], under *What a write does to a
-  file on disk is a setting of its own*.
+  for a file that outgrows it: *What a program may do to a file on disk
+  is a setting of its own*, above.
 
 ## Or a file kept in memory is one block, made longer as it grows
 
@@ -354,7 +353,7 @@ did kept until the host lets go of it:
         MemoryRetention = FortranFileMemoryRetention.UntilCleared,
     };
     using var io = new FortranIO(options, FortranHeap.Native, [new DiskFileProvider()]);
-    using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, io);
+    using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
 
 It is not a snapshot that can be written: a snapshot is one copy every
 context reads, and what is written is somebody's own. Whose, the host
@@ -442,8 +441,8 @@ file is:
   call that copies bytes in.
 - **The same memory may be mounted with any number of providers**, and
   read by any number of contexts at once; written by several, it is as
-  any file shared is,
-  under *What several threads may do at once is one boundary*.
+  any file shared is, under `runtime.md`, [*What several threads may do
+  at once is one boundary*][].
 - **The files programs make come from the provider's heap**, given when
   it is made, and are laid out as it says. One provider is both: memory
   the host mounted, and a disk of memory for the rest.
@@ -513,11 +512,9 @@ program:
   one is asked nothing. With none, `DefaultProvider` left unset, it takes
   what one of its rules takes, and each of those rules names its
   provider, or the `FortranIO` is refused when it is made. A condition
-  that asks the provider whether it has the file, as above, makes it what
-  registering a stream is: what is mounted is its own, and the rest goes
-  on.
-- **Registered bytes and streams come before it, and the screen and the
-  keyboard are the shared one's.**
+  that asks the provider whether it has the file, as above, has what is
+  mounted its own, and the rest goes on.
+- **The screen and the keyboard are the shared one's.**
 - **A unit keeps the `FortranIO` that opened its file**, beside its
   provider, and is read, written, closed and deleted through it after
   `Local` is set to another or to none. Setting it is a field set, and
@@ -559,4 +556,4 @@ gigabytes.
   deleted while a host is saving it keeps its memory until the stream is
   disposed.
 
-[*Input and output still to build*]: ../planned/input-output.md#input-and-output-still-to-build
+[*What several threads may do at once is one boundary*]: runtime.md#what-several-threads-may-do-at-once-is-one-boundary

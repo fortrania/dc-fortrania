@@ -16,8 +16,9 @@ it. A project that publishes a translation says what its terms are.
 
 ## A project is translated apart by the summaries of those it calls into
 
-What a unit shows another is its summary, above; what a project shows
-another is the same, gathered. Each project a run translates writes
+What a unit shows another is its summary, `analysis.md`, [*What crosses
+program units is a summary, not a tree*][]; what a project shows another
+is the same, gathered. Each project a run translates writes
 `<name>.fortrania-summary.json` beside its project file: for each of its
 sources the class it became, and for each procedure its interface, what
 it does with each argument, how deep a call of it can go and how deep
@@ -170,7 +171,8 @@ elsewhere refuses such a file.
 - **When to translate is not the settings' to say.** A file is translated
   when the project is; whether the project is, its build says, as protobuf
   leaves a file out of generation by an item's metadata and not by the
-  file; *A project translates its FORTRAN as it builds* has how.
+  file; `tooling.md`, [*A project translates its FORTRAN as it
+  builds*][], has how.
 - **References between projects follow from the calls**, since the
   translator knows which source defines every routine called; there is
   nothing to say of them. Projects that call each other in a circle are
@@ -491,3 +493,6 @@ the translator no longer makes is told from one somebody wrote.
 
 The settings files, the command line and the build step all read into the
 same description, kept in the translator's library and not in any of them.
+
+[*What crosses program units is a summary, not a tree*]: analysis.md#what-crosses-program-units-is-a-summary-not-a-tree
+[*A project translates its FORTRAN as it builds*]: tooling.md#a-project-translates-its-fortran-as-it-builds

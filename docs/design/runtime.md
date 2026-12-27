@@ -202,20 +202,20 @@ Three rules:
 | `DiskFileProvider`, `ConsoleFileProvider`, `NullFileProvider` | nothing | nothing they keep | nothing |
 | `FortranIO` | its options, read once; a heap; its providers; what its rules' conditions name | what it holds of files in memory | nothing; what is kept in memory is let go through `FileEntries` |
 | `FortranClock` | a `TimeProvider` | nothing | nothing |
-| `FortranContext` | its options, read once; a clock; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `StateMemory` and `StaticLayoutArena`; each library, the first time it is asked for | nothing of its own |
+| `FortranContext` | its options, read once; a clock; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `StateMemory`, `FortranSharedMemoryContext`, `StaticLayoutArena` and `DynamicLayoutArena`; each library, the first time it is asked for | nothing of its own |
 | `FortranIOContext` | the `FortranIO`; a `FortranIO` of its own, `Local`; the writers and reader of the screen and keyboard | its units, and the file of each | all it is given but the first, each read at the next `OPEN` or the next statement |
 | `FortranHeapContext` | the heap | every block it took | nothing |
 | `StateMemory`, `StaticLayoutArena` | the context's `FortranHeapContext` | nothing: their memory goes back with it | nothing |
-| A translated library | the context | nothing: its state is the context's memory | nothing |
+| A translated library | the context, or the libraries it calls into | nothing: its state is the context's memory | nothing |
 
 - **A context is fixed in everything but its files.** Its name, tag,
-  properties, operating system, command line, clock and leave to run
-  commands are read from its options when it is made, and have no
-  setter: a translated library and a provider are handed the context, and
-  neither can give the program a leave its host did not. What stays
-  open to change is on its `FortranIOContext`, by the host, between
-  calls: where the screen goes, a `FortranIO` of its own, and how its
-  next file is opened.
+  properties, operating system, command line and leave to run commands
+  are read from its options when it is made, its clock is given beside
+  them, and none has a setter: a translated library and a provider are
+  handed the context, and neither can give the program a leave its host
+  did not. What stays open to change is on its `FortranIOContext`, by
+  the host, between calls: where the screen goes, a `FortranIO` of its
+  own, and how its next file is opened.
 - **A context gives its memory back whatever closing its files throws.**
   A host's handler of `FileClosing` may throw, and so may a file that
   cannot write what it still held. Every unit is closed all the same,
@@ -224,9 +224,9 @@ Three rules:
   native memory back, so it must not stop half way.
 - **A translated library takes what it needs from the context when it is
   made:** the state memory, its region of the arena, and the input and
-  output, each kept in a field. Another library is asked of the context
-  the first time a call needs it. It is not disposable, since it holds
-  nothing that is its own.
+  output, each kept in a field. Another library it calls is given to
+  its constructor and kept in a field too. It is not disposable, since
+  it holds nothing that is its own.
 - **What only a context makes, only a context can make.** A
   `FortranIOContext`, a `FortranHeapContext`, a `StateMemory` and a
   `StaticLayoutArena` have no public constructor: a host has them of its
@@ -265,10 +265,11 @@ contexts*][].
 
 ## A constructor of theirs leaves nothing to a default
 
-`FortranIO(options, heap, providers)` and `FortranContext(options, heap,
-io)` take the options first and the services after them, every one of them
-said, and refuse one left `null`: what a host gives is then what it said, in
-its own code as through a container, and nothing is made behind it. A
+`FortranIO(options, heap, providers)` and `FortranContext(options, clock,
+heap, io)` take the options first and the services after them, every one
+of them said, and refuse one left `null`: what a host gives is then what
+it said, in its own code as through a container, and nothing is made
+behind it. A
 `FortranIO` given no providers has none, and one whose options name no
 default provider has no default one, where it once made a provider of the
 disk's files for itself. The system's own heap is said too,
@@ -307,10 +308,12 @@ called could still be handed it, for what the FORTRAN did or met:
   ended itself, which is caught with the rest since it too is the
   program's doing, and before them by a host that tells it apart;
   `FortranCallbackDepthException` calls through a procedure argument
-  running one inside another past what the context allows.
+  running one inside another past what the context allows;
+  `FortranAllocationException` an `ALLOCATE` or a `DEALLOCATE` that
+  failed with no `STAT=` to tell the program.
 - **It could not: the platform's own.** An argument that cannot be, an
-  object used after it is disposed, a library made twice over one
-  context: these are faults of the host's code, and are thrown as any
+  object used after it is disposed, a library made on libraries of two
+  contexts: these are faults of the host's code, and are thrown as any
   .NET library throws them.
 - **What a file's provider throws is the platform's too**, an
   `IOException` and its kinds, since that is what a host's own provider

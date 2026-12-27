@@ -8,8 +8,7 @@ the design, which [`DESIGN.md`](../../DESIGN.md) lists.
 
 Kept are the variables a unit declares `SAVE` or initializes with `DATA`,
 the second because every compiler since has kept those and programs count on
-it, and local arrays too large for the stack, which may be kept since the
-language has no recursion. Each unit has one block of the program's memory
+it. Nothing is kept for its size alone. Each unit has one block of the program's memory
 for them, handed out zeroed on the unit's first call, when the `DATA` values
 are stored; a value of zero needs no storing, and a run of equal values is
 one fill. A method that names a kept variable loads the block's address,
@@ -569,9 +568,10 @@ one context's, serves one caller at a time and takes no lock.
 - **A heap is told what the memory is for**, `FortranHeapUsage`, with
   every block and again when it is given back: saved state, local
   buffers, what is held of a file, common blocks, the frames of calls,
-  or an allocatable array. One that keeps the memory of each
-  use apart, pinned arrays for one and the system's for another, chooses
-  by it and finds by it where a block goes back.
+  an allocatable array, or what the kernel packs a large product of
+  matrices into. One that keeps the memory of each use apart, pinned
+  arrays for one and the system's for another, chooses by it and finds
+  by it where a block goes back.
 - **A `FortranHeap` is a heap that only says where the bytes come
   from**, and has two calls to derive, one to take a bare block and one
   to give it back; `Rent` and the block are made of those for it.

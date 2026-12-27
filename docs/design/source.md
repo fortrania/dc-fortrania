@@ -170,7 +170,8 @@ after them are the same for both.
   which a blank outside a character constant is nothing. A program in
   free form reads the same with its blanks taken out, but for one that
   names a variable as a keyword and leans on the blank to tell the two.
-- **A line for the C preprocessor is refused**, as before.
+- **A line for the C preprocessor that is no condition is refused**, as
+  in fixed form.
 
 ## The conditions of the C preprocessor say which lines of a file are read
 

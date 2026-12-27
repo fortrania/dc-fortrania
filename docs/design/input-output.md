@@ -53,8 +53,8 @@ that ends it are made on that local, and no longer on the context.
   place in the format, its record so far and the column, the scale, the
   sign, whether it advances, and its status. What is the unit's stays the
   unit's, where it is in its file and whether its record is open, and the
-  format as it was read last stays the context's, since no statement
-  changes it.
+  formats as they were read last stay the context's, since no statement
+  changes them.
 - **Its record and its place in the format are in memory kept for the
   next statement**, taken as it begins and given back as it ends. One
   that is left unfinished gives none back, and what it had is then
@@ -68,9 +68,8 @@ that ends it are made on that local, and no longer on the context.
 - **A formatted `READ` from a unit is one too**, of a type of its own,
   so that a call for reading cannot be made on a statement that writes.
   It reads its first record as it begins. The unit's own reading of a
-  line leaves the record with the context, where a statement that is
-  still the context's may have one: the reader takes what was read for
-  itself and puts the context's back.
+  line leaves the record with the context, and the reader takes what was
+  read for itself.
 - **A list-directed `WRITE` or `PRINT` to a unit is one too**, of a type
   of its own, which has no format to follow: it keeps its record so far
   and whether what it wrote last was text, which is what decides the
@@ -109,8 +108,8 @@ that ends it are made on that local, and no longer on the context.
   itself, since what those do differs between reading and writing. Each
   formatted statement has one.
 - **Every `READ` and `WRITE` is such a value**, and the context keeps
-  nothing of a statement: it has the units, the format as read last,
-  the memory statements take and give back, and what went wrong last.
+  nothing of a statement: it has the units, the formats read last, the
+  memory statements take and give back, and what went wrong last.
   The runtime's own tests begin statements as translated code does.
 - **Not taken yet**: a statement on a unit that has one not ended, which
   the language forbids and nothing refuses yet.
@@ -334,7 +333,7 @@ benchmark tool has no way yet to set one build against another.
 
 Direct access divides a file into records of the length `OPEN` gives, and a
 statement names its record. Reading fetches the record once, into a buffer
-the instance keeps, and copies each item out; an item that is the whole
+the statement holds, and copies each item out; an item that is the whole
 record is read straight to where it goes. Writing puts the items together in
 the buffer, zeros where they do not fill it, and writes the record when the
 statement ends, so a statement that fails writes nothing. Bytes are copied
@@ -355,7 +354,7 @@ reads. An empty record is two zeros, and the file ends where it ends.
   statement and the file. A file sees bytes at an offset as for any other
   access, so every file serves records in sequence, a host's own among
   them.
-- **Writing puts the items together in the context's buffer**, which
+- **Writing puts the items together in the statement's buffer**, which
   grows with them, the count before and after, and all of it goes to the
   file by one call when the statement ends. The record is then the last
   of the file, as with text: what the file held after it is cut off when
@@ -539,8 +538,8 @@ and with one otherwise.
   line of text as long, before and after: under `F12.4` 77 times a line
   of text and then 17, under `E12.4` 85 and 17, under `G12.5` 163 and
   30, by a list 49 and 20, and whole numbers under `I12` 6 and 4. A line
-  of numbers allocates what a line of text does, the statement's own 40
-  bytes, and nothing for its numbers.
+  of numbers allocates what a line of text does, and nothing for its
+  numbers.
 - **Held to the code it replaced**: 57 million fields of numbers and
   descriptors drawn at random, among them numbers of any bits, exact
   halves, numbers a hair from a power of ten and the smallest there
@@ -752,7 +751,7 @@ double precision values, in a file in memory, three runs:
 | written | 1.62, 1.62, 1.59 | |
 
 That is 35 to 70 ns a record for its two items and two counts. A unit in
-the machine's order pays one test for an item, of a value the context
+the machine's order pays one test for an item, of a value the statement
 holds; what that did to it was not measured, the benchmark tool having no
 way to set one build against another.
 
@@ -883,6 +882,8 @@ takes characters and has an encoding of its own:
 One thing is as it was and differs from the reference compiler: after a
 `CLOSE` of unit 6, a `WRITE` to it fails as to a unit that is not
 connected, where the reference compiler opens a file named for the unit.
+A context that names such files, `ImplicitOpenFileNameTemplate`, opens
+that file as the reference compiler does.
 
 ## List-directed output is laid out as the reference compiler lays it out
 

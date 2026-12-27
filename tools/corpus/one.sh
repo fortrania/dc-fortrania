@@ -115,7 +115,7 @@ PROJECT
 
 cp "$dir"/* "$w/ours/" 2>/dev/null
 started=$(date +%s)
-(cd "$w/ours" && FORTRANIA_EnableFusedArithmetic=0 timeout "$TIMEOUT" dotnet "$p/bin/Prog.dll" < /dev/null > ../ours.txt 2> ../ours.err)
+(cd "$w/ours" && timeout "$TIMEOUT" dotnet "$p/bin/Prog.dll" < /dev/null > ../ours.txt 2> ../ours.err)
 status=$?
 ours=$(( $(date +%s) - started ))
 [ $status -eq 124 ] && say run "ran longer than ${TIMEOUT}s; the reference's took ${seconds}s"

@@ -1,6 +1,6 @@
 # Fortrania
 
-Fortrania's translator as a library: it reads fixed-form FORTRAN 77 and
+Fortrania's translator as a library: it reads FORTRAN sources and
 writes C# that keeps the original routines, their names and their
 comments.
 

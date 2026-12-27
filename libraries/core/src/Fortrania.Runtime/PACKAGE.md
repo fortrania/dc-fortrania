@@ -20,17 +20,18 @@ compiler's library:
   both, so two programs, or two copies of one, run side by side in a
   process.
 
-A translated library is reached through a context, which is given where
+A translated library is reached through a context, which is given its clock, where
 its memory comes from and what decides what a file name stands for, here
-the system's own memory and files on disk:
+the system's own clock and memory and files on disk:
 
     var options = new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) };
     using var io = new FortranIO(options, FortranHeap.Native, [new DiskFileProvider()]);
-    using var context = new FortranContext(new FortranContextOptions(), FortranHeap.Native, io);
+    using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, io);
     var core = context.GetOrCreate<Example.Library.Core>();
 
-It is written in managed C# with no native code, and depends on nothing
-but the base class library. The translator and the runtime carry one
+It is written in managed C# with no native code, and depends on the base
+class library and on one package, `Dracocephalum.Numerics`, the kernel
+for work over many elements at once. The translator and the runtime carry one
 version number: a translation runs on the runtime of the version that
 made it.
 
