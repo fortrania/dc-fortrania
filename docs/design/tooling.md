@@ -232,7 +232,7 @@ layout already, for what is never published.
     empty means there is nothing to. So how much of the stack each
     procedure takes is not there, being a row for every procedure
     whether or not anything is the matter; a chain that takes more than
-    a limit would be, and is `TODO.md`'s.
+    a limit would be.
   - **It is written whether the translation was done or not**, a
     failed one having its errors there, and holds every path in full,
     so it is the build's own and lies in its intermediate folder as the
@@ -296,10 +296,11 @@ development dependency, which a package of the project does not pass on.
 - **References are what the project references.** The build passes the
   translator the assemblies its project and package references resolve
   to, the framework's left out, and the translator reads the summary each
-  translated one carries; *A summary comes in an assembly or as a file*,
-  above, has it. MSBuild is the one place references are said, and a
-  program that has a translated library only as a package is translated
-  against it rightly.
+  translated one carries; `translation.md`, [*A project is translated
+  apart by the summaries of those it calls into*][], under *A summary
+  comes in an assembly or as a file*, has it. MSBuild is the one place
+  references are said, and a program that has a translated library only
+  as a package is translated against it rightly.
 - **The summary is kept beside the project file and embedded**, as
   `<assembly>.fortrania-summary.json` and `Fortrania.Summary.json`, for a
   project that references this one, and a copy is put beside the assembly
@@ -442,3 +443,5 @@ and whole addresses for the rest. The component's `README.md` is for someone
 in the repository, with links that hold only there, and is not packed. A
 change to a `PACKAGE.md` alone starts the pipeline that publishes, as no
 other document does, since it changes what a package holds.
+
+[*A project is translated apart by the summaries of those it calls into*]: translation.md#a-project-is-translated-apart-by-the-summaries-of-those-it-calls-into

@@ -92,13 +92,13 @@ edited back. What does not meet both waits for the stage of that language.
   is refused, as the language refuses it.
 - **`RECURSIVE` before `SUBROUTINE`**, and the subroutine may call
   itself. A routine on a chain of calls that comes back to itself has
-  no place in the arena and keeps its buffers on the stack, *Where a
-  method keeps its local buffers is the context's to say*, so two calls
-  of it that are both running have each their own, and what the routine
-  keeps between calls is one for both, as the language has it. What is
-  too large for the stack is a frame each call takes: *A call that
-  needs buffers of its own takes a frame*. It may pass itself to a
-  procedure that calls it back.
+  no place in the arena and keeps its buffers on the stack, `memory.md`,
+  [*Where a method keeps its local buffers is the context's to say*][],
+  so two calls of it that are both running have each their own, and
+  what the routine keeps between calls is one for both, as the language
+  has it. What is too large for the stack is a frame each call takes:
+  `memory.md`, [*A call that needs buffers of its own takes a frame*][].
+  It may pass itself to a procedure that calls it back.
   A subroutine that calls itself without the word is refused as
   before.
 - **`RESULT` after the arguments of a function** names the variable
@@ -115,11 +115,12 @@ edited back. What does not meet both waits for the stage of that language.
   W(N)` where `N` is a dummy argument and `W` is not: an automatic
   array, which FORTRAN 77 has only for dummy arguments. Its bounds are
   worked out as the call begins, and it is a frame of the context's
-  arena of frames of that size, let go of as the call returns: *A call
-  that needs buffers of its own takes a frame*. One that fits what the
-  call may still take of the stack is on the stack, and every one in a
-  context that chose the stack for everything: *One call takes a page
-  of the stack for its buffers and no more*. A dimension whose upper
+  arena of frames of that size, let go of as the call returns:
+  `memory.md`, [*A call that needs buffers of its own takes a frame*][].
+  One that fits what the call may still take of the stack is on the
+  stack, and every one in a context that chose the stack for
+  everything: `memory.md`, [*One call takes a page of the stack for its
+  buffers and no more*][]. A dimension whose upper
   bound is below its lower has no elements, and then neither has the
   array. It is indexed as a dummy array with such bounds is, and passed
   on as any array. A procedure that has buffers of a known size beside
@@ -239,7 +240,7 @@ edited back. What does not meet both waits for the stage of that language.
   standard has it. `REPEAT`, whose length its arguments give, waits for
   a function of the program's own that gives such text.
 - **A name that is such a function and a procedure of the translation
-  both is refused until the unit says which it means.** Here a program
+  both is the language's function, and the unit is warned.** Here a program
   of FORTRAN 77 could mean something else: it may have a `FLOOR` of its
   own and reference it with no declaration, since its language has no
   function of that name. A unit that does is told to declare the name
@@ -758,8 +759,8 @@ instance.
   are an array written out for more than one dimension, a value of
   another number of elements, and values of different lengths.
 - **Not taken yet**, and refused: an element of one in the value of
-  another constant, a `DO` implied in its array written out, one of a
-  module, and one that a procedure inside the unit names.
+  another constant, one of a module, and one that a procedure inside the
+  unit names.
 
 ## A module of constants is a class of them, nested in its library's, and a `USE` is the declaration of what it brings in
 
@@ -1132,3 +1133,6 @@ lies.
 
 [*Arrays: what is still to build*]: ../planned/language-90.md#arrays-what-is-still-to-build
 [*Modules: what is still to build*]: ../planned/language-90.md#modules-what-is-still-to-build
+[*Where a method keeps its local buffers is the context's to say*]: memory.md#where-a-method-keeps-its-local-buffers-is-the-contexts-to-say
+[*A call that needs buffers of its own takes a frame*]: memory.md#a-call-that-needs-buffers-of-its-own-takes-a-frame
+[*One call takes a page of the stack for its buffers and no more*]: memory.md#one-call-takes-a-page-of-the-stack-for-its-buffers-and-no-more

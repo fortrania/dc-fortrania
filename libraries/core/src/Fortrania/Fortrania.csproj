@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Description>Fortrania, a FORTRAN 77 to C# translator: reads fixed-form sources and writes C# that runs on Fortrania.Runtime.</Description>
+    <Description>Fortrania, a FORTRAN 77 to C# translator: reads FORTRAN sources and writes C# that runs on Fortrania.Runtime.</Description>
   </PropertyGroup>
 
   <ItemGroup>

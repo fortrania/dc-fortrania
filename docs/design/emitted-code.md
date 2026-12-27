@@ -21,9 +21,10 @@ calls their main one, is a class of its own. Both are made over the one
 context of their program, and the second finds the first there. They may
 be one project or two: two are translated apart, the first's summary kept
 beside its project file and the translation of the second reading it, as
-*A project is translated apart by the summaries of those it calls into*
-has it; *What is translated is set out in settings files, and the project
-is its own* says how each is described.
+`translation.md`, [*A project is translated apart by the summaries of
+those it calls into*][], has it; [*What is translated is set out in
+settings files, and the project is its own*][], there too, says how each
+is described.
 
 A main program is a method like any other, and where a project is
 scaffolded as a program a `Main` is written that makes the context, gives
@@ -581,3 +582,6 @@ the emitted class a method of the class is found before anything a `using`
 brings in, so where the program has a procedure emitted under the very name
 that would be written, the runtime's method is written with the full name of
 its class.
+
+[*A project is translated apart by the summaries of those it calls into*]: translation.md#a-project-is-translated-apart-by-the-summaries-of-those-it-calls-into
+[*What is translated is set out in settings files, and the project is its own*]: translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own

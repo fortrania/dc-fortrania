@@ -38,11 +38,11 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 ## Planned: decided and not built
 
 - [PLANNED.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/PLANNED.md): How the plans are kept, and what each file below holds
-- [docs/planned/emitted-code.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/emitted-code.md): A tree between the analysis and the writers, what could be written more simply, a checked build, measurements still to make
+- [docs/planned/emitted-code.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/emitted-code.md): A tree between the analysis and the writers, what could be written more simply, a checked build, a format read once, measurements still to make, a variable off its alignment
 - [docs/planned/language-77.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/language-77.md): What of FORTRAN 77 is not handled yet
-- [docs/planned/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/language-90.md): The designs Fortran 90 is built from: arrays, free form and modules, and what the libraries still need
+- [docs/planned/language-90.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/language-90.md): The designs Fortran 90 is built from: arrays, free form, modules and the C preprocessor, and what the libraries still need
 - [docs/planned/memory.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/memory.md): Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more
-- [docs/planned/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/runtime.md): A library and its context, a pool of contexts, a setting for each variance, settings by platform
+- [docs/planned/runtime.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/runtime.md): A library and its context, a pool of contexts, a setting for each variance, the functions of the language as the library's own, the flags of the IEEE modules, what is left of a statement as a value the method holds, settings by platform
 - [docs/planned/optimization.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/optimization.md): What compilers do for speed, measured against the translation, and what of it is to be done: the two kinds of arithmetic and the rule between them, what chooses one, and the plans by what they change
 - [docs/planned/planner.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/planner.md): What a context is to say of how the kernel works for it: threads and memory, which kernel and plan and what each promises, and what the translator and the tests take of it
 - [docs/planned/unexplained.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/docs/planned/unexplained.md): What was measured and not understood: what was seen, what was ruled out, the best guess, and what would settle it
@@ -62,4 +62,5 @@ plans are in parts by area, under the same names in `docs/design` and `docs/plan
 - [libraries/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/libraries/README.md): The components that are published
 - [tools/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/README.md): The components that build, test or measure the rest
 - [tools/conformance/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/conformance/README.md): The tool that sets a translation of a suite of programs against a reference compiler
+- [tools/corpus/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/corpus/README.md): The scripts that take a corpus of real programs through the translator and set what each writes against the reference compiler's build of it.
 - [tools/trials/README.md](https://raw.githubusercontent.com/fortrania/dc-fortrania/main/tools/trials/README.md): The tool that measures the runtime and the forms the translator could write
