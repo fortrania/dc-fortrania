@@ -1,0 +1,103 @@
+using Shouldly;
+
+namespace Fortrania.Tests.Translation;
+
+/// <summary>
+/// A formatted WRITE whose list calls a function that itself reads or
+/// writes: into a character variable and back out of it, twice in one
+/// list, as text, in a function that calls itself between its own
+/// statements, and on another unit;
+/// and the same in a statement that does not advance. The statement is a
+/// value its method holds, so the one inside has its own. The expected
+/// lines are what the reference compiler's program wrote.
+/// </summary>
+public sealed class TranslatorStatementInsideStatementTests : IDisposable
+{
+    private const string Source =
+        """
+        subroutine nest ( log )
+          implicit none
+          character*(*) log
+          integer i, twice, depth, other
+          character ( len = 6 ) label
+          open ( 26, file=log, status='new' )
+          open ( 27, status='scratch' )
+          ! A function of the list writes a number into text and reads it back.
+          do i = 1, 3
+            write ( 26, '(a,i4,a)' ) 'b', twice ( i ), 'c'
+          end do
+          ! Two of them in one list, and one that gives text.
+          write ( 26, '(i3,1x,a,1x,i3)' ) twice ( 4 ), label ( 7 ), twice ( 5 )
+          ! One that calls itself, each call with a statement of its own.
+          write ( 26, '(a,i3,a)' ) '[', depth ( 3 ), ']'
+          ! One that writes to another unit, by a format, in the middle.
+          write ( 26, '(a,i3,a)' ) '<', other ( 9 ), '>'
+          rewind ( 27 )
+          read ( 27, '(i5)' ) i
+          write ( 26, '(i5)' ) i
+          ! The same in a statement that does not advance, and after it.
+          write ( 26, '(a,i3)', advance = 'no' ) 'x', twice ( 6 )
+          write ( 26, '(a,a)' ) ' ', label ( 8 )
+          close ( 27 )
+          close ( 26 )
+        end subroutine nest
+        function twice ( k )
+          implicit none
+          integer twice, k
+          character ( len = 8 ) s
+          write ( s, '(i8)' ) 2 * k
+          read ( s, '(i8)' ) twice
+        end function twice
+        function label ( k )
+          implicit none
+          character ( len = 6 ) label
+          integer k
+          write ( label, '(a,i2.2,a)' ) 'no', k, '!'
+        end function label
+        recursive function depth ( k ) result ( r )
+          implicit none
+          integer k, r
+          character ( len = 12 ) s
+          if ( k == 0 ) then
+            r = 0
+          else
+            r = depth ( k - 1 )
+            write ( s, '(i4,i4)' ) k, r
+            read ( s, '(4x,i4)' ) r
+            r = r + k
+          end if
+        end function depth
+        function other ( k )
+          implicit none
+          integer other, k
+          write ( 27, '(i5)' ) k * 111
+          other = k
+        end function other
+        """;
+
+    private static readonly string[] Expected =
+    [
+        "b   2c",
+        "b   4c",
+        "b   6c",
+        "  8 no07!   10",
+        "[  6]",
+        "<  9>",
+        "  999",
+        "x 12 no08! ",
+    ];
+
+    private readonly LoggedTranslation _translation = new();
+
+    public void Dispose() => _translation.Dispose();
+
+    [Fact]
+    public void Run_WhenAFunctionOfAListReadsOrWrites_ShouldWriteWhatTheReferenceCompilersProgramWrites()
+    {
+        // Act
+        var lines = _translation.Run("nest.f90", Source, "NEST");
+
+        // Assert
+        lines.ShouldBe(Expected);
+    }
+}

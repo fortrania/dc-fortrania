@@ -115,6 +115,10 @@ internal sealed partial class UnitEmitter
     private Symbol? _result;
     private int _loops;
     private int _tests;
+
+    // How many statements of the method are values it holds, each in a
+    // local numbered by this.
+    private int _heldStatements;
     private int _line;
 
     public UnitEmitter(SymbolTable table, EmitOptions options, Func<string, ProcedureInterface?> findProcedure, string? sourceFile = null, PlatformVariant? variant = null)

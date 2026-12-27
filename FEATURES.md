@@ -87,7 +87,7 @@ standards are listed by their largest features only.
 | Fortran 90 | 56 | 7 | 23 | 86 |
 | Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
 | Fortran 95 | 5 | 0 | 5 | 10 |
-| Fortran 2003 | 2 | 1 | 9 | 12 |
+| Fortran 2003 | 2 | 2 | 9 | 13 |
 | Fortran 2008 | 2 | 1 | 7 | 10 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
 | Fortran 2023 | 0 | 0 | 4 | 4 |
@@ -471,6 +471,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Stream access, `ACCESS='STREAM'`, and `FLUSH` as a statement | not yet | `stream-io` | Translates; the runtime refuses the `OPEN` as the program runs. |
+| A function in the list of a `READ` or `WRITE` that itself reads or writes a character variable | in part | `statement-inside-statement` | Where the outer statement is a formatted `WRITE` to a unit; not yet inside a `READ`, a list-directed or unformatted statement, or one on a character variable. |
 
 ### Fortran 2003: Intrinsic procedures
 

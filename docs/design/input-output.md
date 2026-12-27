@@ -38,6 +38,41 @@ where `IOSTAT` says, and where the statement has none it goes to `Require`,
 which throws for anything but zero: FORTRAN ends the program there, and a
 library must not.
 
+## A formatted `WRITE` to a unit is a value its method holds
+
+The call that begins it gives the statement, a value of a type of the
+runtime kept in a local of the method; the calls for its items and the one
+that ends it are made on that local, and no longer on the context.
+
+- **A statement begun while it is not ended has one of its own.** A
+  function of the list that writes a number into a character variable, or
+  reads one, or writes another unit, changes nothing of the statement it
+  was called from, which goes on where it was. The language allows that
+  since Fortran 2003, and both compilers looked at run it.
+- **What the statement holds is what one statement is at**: its unit, its
+  place in the format, its record so far and the column, the scale, the
+  sign, whether it advances, and its status. What is the unit's stays the
+  unit's, where it is in its file and whether its record is open, and the
+  format as it was read last stays the context's, since no statement
+  changes it.
+- **Its record and its place in the format are in memory kept for the
+  next statement**, taken as it begins and given back as it ends. One
+  that is left unfinished gives none back, and what it had is then
+  nobody's.
+- **It is not to be copied**: a copy would go on from where the statement
+  was when it was made. The type cannot be kept anywhere but in a local,
+  and the translator writes it nowhere else.
+- **It costs nothing that was measured**: a statement of four items to a
+  file in memory took the same time and the same memory either way, on
+  one machine.
+- **Trade-off taken**: until the other statements are values too, the
+  runtime follows a format in two places, here and in the context, which
+  still has the `READ`, the statements on a character variable and those
+  by record number. The plan has the order they go in.
+- **Not taken yet**: a statement inside one of those others, which fails
+  as it did; and a statement on a unit that has one not ended, which the
+  language forbids and nothing refuses yet.
+
 ## A statement that names a unit or a file says which program unit it is in
 
 For every program unit the translator emits a class, which holds the one
