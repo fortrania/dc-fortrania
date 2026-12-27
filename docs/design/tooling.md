@@ -110,13 +110,20 @@ compiler's build of it writes on the same machine.
 - **A fault of a program that is to be mended belongs with the
   corrections the corpus takes**, and a patch carries it only until it
   is there.
-- **A test that is faulty in a way that is not ours to mend is left
-  out**, by the tag `skip` with why, as one that links a library the
-  corpus has not.
+- **A test that is faulty is mended by a patch where it is worth it,
+  and left out where it is not.** A patch is made where the test tells
+  something, the corpus is one whose source is kept and whose license
+  allows the change, and the fault is plain: one test prints a value
+  before setting it, and its library asks one question with the wrong
+  coordinate, which left a result as the memory was; with two patches
+  it writes what the reference writes, two thousand lines. A test is
+  left out, by the tag `skip` with why, where the fault is not ours to
+  mend, as one that links a library the corpus has not.
 - **Two sets, by tags**: `quick` is every test no tag keeps out, `full`
   has those tagged `slow` too. A test tagged `skip` or `needs-input` is
-  in neither, with why beside it. The tags are a file here, named for the
-  corpus; the run's page lists the tests whose reference took five
+  in neither, with why beside it. A test with two tags has two lines,
+  as one that is slow and prints the times it measured. The tags are a
+  file here, named for the corpus; the run's page lists the tests whose reference took five
   seconds or more, which is where `slow` comes from.
 - **The translation runs with strict arithmetic**, the plain loop's
   bits, since that is what the reference compiler's build computes.

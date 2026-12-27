@@ -8,7 +8,8 @@
 #           of how many parts: the tests are dealt round, so that parts run
 #           on machines of their own take about as long as each other
 # The tags are in a file beside this script, named for the corpus by TAGS:
-# a line for a test, with its tag and why. A test tagged skip or
+# a line for a test, with its tag and why, and a line more for each tag
+# more that a test has. A test tagged skip or
 # needs-input is in no set; one tagged times prints what it measured, and
 # is compared by the shape of its lines (one.sh).
 # It reads from the environment what one.sh reads, PATCHES among it, and
@@ -20,14 +21,14 @@ set=${1:-quick}; part=${2:-0}; parts=${3:-1}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2> /dev/null || echo 2)}
 mkdir -p "$WORK"
 
-tag() { awk -F'\t' -v n="$1" '$1 == n { print $2 }' "$here/$TAGS" | head -n 1; }
+tags() { awk -F'\t' -v n="$1" '$1 == n { printf " %s ", $2 }' "$here/$TAGS"; }
 
 for d in "$CORPUS"/*_test/; do
   n=$(basename "$d")
   [ -f "$d/$n.f90" ] || continue
-  case "$(tag "$n")" in
-    skip|needs-input) continue ;;
-    slow) [ "$set" = full ] || continue ;;
+  case "$(tags "$n")" in
+    *" skip "*|*" needs-input "*) continue ;;
+    *" slow "*) [ "$set" = full ] || continue ;;
   esac
   echo "$n"
 done | awk -v part="$part" -v parts="$parts" 'NR % parts == part' > "$WORK/names.txt"

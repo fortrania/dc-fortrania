@@ -1,0 +1,19 @@
+P10_BOUNDARY_NEAREST, for a point inside the unit square, asks whether the top
+edge is the nearest with the point's first coordinate where its second is meant.
+A point nearest the top edge then matches no case, and its boundary point is left
+as the memory was: other values on each run under the reference compiler. The
+second coordinate is put, as in the three cases beside it.
+This patch is offered under the MIT license, which is the license of the file it
+changes; LICENSE, in the folder above, has its text.
+
+--- a/test_triangulation/test_triangulation.f90
++++ b/test_triangulation/test_triangulation.f90
+@@ -15396,7 +15396,7 @@ subroutine p10_boundary_nearest ( m, n, point, boundary )
+         else if ( x2 - point(1,j) == temp  ) then
+           boundary(1,j) = x2
+           boundary(2,j) = point(2,j)
+-        else if ( y2 - point(1,j) == temp  ) then
++        else if ( y2 - point(2,j) == temp  ) then
+           boundary(1,j) = point(1,j)
+           boundary(2,j) = y2
+         end if
