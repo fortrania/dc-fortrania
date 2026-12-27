@@ -210,10 +210,12 @@ internal ref struct FormatParser
                 items.Add(new FormatItem { Kind = FormatKind.Text, Repeat = counted ? count : 1, Width = TryNumber(out var width) ? width : -1 });
                 return true;
 
+            // An L with no width is no standard's, and is in programs all
+            // the same: it is one column, as the reference compiler takes it.
             case (byte)'L':
                 if (!TryNumber(out var logicalWidth))
                 {
-                    return false;
+                    logicalWidth = 1;
                 }
 
                 items.Add(new FormatItem { Kind = FormatKind.Logical, Repeat = counted ? count : 1, Width = logicalWidth });

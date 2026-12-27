@@ -547,6 +547,10 @@ and with one otherwise.
   are, came out the same from both, to the character. That was run
   once, on the machine this was written on; what stays in the tests is
   every case of a field's characters the reference compiler wrote.
+- **`L` of no width is one column wide**, written and read. No
+  standard has it, programs do, and the reference compiler takes it so;
+  another compiler takes it as two columns, and the reference's reading
+  is the one followed.
 - **`G` of no width, of Fortran 2008, is as wide as what is written**,
   whatever its type: a whole number as `I0`, a logical value as one
   letter, text as it is, and a real as `G` writes it with no blank
