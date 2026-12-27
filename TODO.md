@@ -75,18 +75,13 @@ undecided adds it here rather than mentioning it once in a conversation.
 - [ ] **Where the publishing pipeline runs.** [*Before
       Fortrania is published*][], has what weighs in it. Close by: choosing,
       before the first release.
-- [ ] **The release pipeline is not written.** Decided: pushing a tag
-      starts it, `v` and the version for everything that follows the
-      root `Version.props`, the component's folder name before it
-      (`build/v0.3.1`) for a component with a file of its own; it builds
-      that commit as a release and publishes to nuget.org, and nothing
-      else ever publishes there. It refuses a tag that is not the version
-      in the code, a commit that is not on the default branch, and a
-      version nuget.org already has. It also makes the release on the
-      repository's host and attaches the command to it as a program that
-      stands alone, [*What the command does not do yet*][].
-      Close by: the workflow, and trusted publishing set up on the
-      nuget.org account, before the first release.
+- [ ] **The release pipeline is not written.** What starts it, what it
+      publishes and what it refuses are decided:
+      [`docs/planned/product.md`](docs/planned/product.md), [*Before
+      Fortrania is published*][]. It also attaches the command to the
+      release as a program that stands alone, [*What the command does
+      not do yet*][]. Close by: the workflow, and trusted publishing set
+      up on the nuget.org account, before the first release.
 - [ ] **What the packages show a caller is reviewed whole before the
       first release without a label.** That release is the first whose
       surface is promised; until it, a public member is changed for

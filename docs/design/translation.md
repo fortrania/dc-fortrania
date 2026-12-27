@@ -242,7 +242,9 @@ the project's:
   only one there is. A file one of them includes is read with its imports.
 - **With two and nothing said, a `USE` takes both as one**: a name only one
   has comes from it, and one both have is refused where the unit names it,
-  with both projects in the message and this setting.
+  with both projects in the message and this setting. Two modules of one
+  name that both have a procedure of one name are refused whatever is
+  said, since a call could not tell them apart.
 - **A name is compared without regard to case**, as the language compares
   it. One that imports from a project the run does not have, or from one
   that has no module of the name, is refused: the setting would otherwise

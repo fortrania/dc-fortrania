@@ -7,13 +7,12 @@ in [`docs/design`](../design).
 
 ## Saved state is placed at translation and loaded at run time
 
-Measured from the declarations of the main library: 329 of its 1,420 files
-keep state between calls, 105.8 MB in all, and the support library 21.8 MB
-more. The 50 units that keep more than 4 KB hold all but 0.2 MB of it,
-the kernel pool alone 27.6 MB, and only 0.7 MB belongs to variables a
-`DATA` statement initializes. A megabyte here is a million bytes. A program
-that converts times and nothing else should not pay for the rest, so state
-is not all allocated with the instance.
+The design has what the reference sources keep, [*What a unit keeps
+between calls lies in a block of the instance, and is a pointer inside
+the method*][]: 105.8 MB in the main library, all but 0.2 MB of it in the
+50 units that keep more than 4 KB. A program that converts times and
+nothing else should not pay for the rest, so state is not all allocated
+with the instance.
 
 Two decisions are kept apart, because the second cannot undo the first.
 Of them the emitter so far has one placement, *Lazy*, and one loading, on
@@ -93,7 +92,11 @@ it. Left of what was decided:
     project's arena, so the sizes are chosen from what translations hold.
     It belongs to the hosting package, with the pool of contexts that
     `runtime.md` plans, which spares a context its kernels where this
-    spares it its memory.
+    spares it its memory. Its settings are to be one object that is
+    never changed, only replaced whole, and each taking and each giving
+    back reads it once, so that changing them as the program runs takes
+    no lock, and a block taken under the old settings is given back
+    rightly under the new.
 
   So where memory comes from and whether it is pooled are two questions,
   native or pinned, pooled or not. The pool is a heap put around another,
@@ -284,8 +287,6 @@ call that needs buffers of its own takes a frame*][]. Left:
   context keeps nothing on the stack**, those of the buffers that fit
   the stack of a procedure without a place: what it keeps while empty
   is sized for the others.
-- **A statement function's few bytes for a value on its way keep the
-  stack** in every context.
 - **The page, the 64 bytes and the page and a half are constants of the
   translator**, and are to be tried at other values when settings are: the reference
   toolkit translated again says how many of its procedures they move a
@@ -297,11 +298,9 @@ call that needs buffers of its own takes a frame*][]. Left:
   run twice keeping its place in the arena for the first call and a
   frame for the calls inside it. The test of whether it is running
   costs what the frame does.
-- **A heap that keeps blocks ready**, under the context and unknown to
-  it, so that a block given back is not the system's to take and give
-  again, and contexts that take turns share what is warm. With it the
-  arena could keep nothing while empty. It serves the copies of the
-  other arena and the buffers of files as well.
+- **With a pool of blocks under the context's heap**, *A context's
+  native memory comes from one heap*, the arena could keep nothing
+  while empty.
 - **Settings**, when the rest has settled: the two sizes, what is held
   while empty, and a way to have a context take less memory ahead of
   need where memory is short: smaller blocks, a slower growth, nothing
@@ -344,11 +343,7 @@ call that needs buffers of its own takes a frame*][]. Left:
 ## Local buffers: what is not built
 
 [*Where a method keeps its local buffers is the context's to
-say*][], has what is built: a context chooses the stack or its arena, each
-method with arrays or character variables takes them as one piece from
-one or the other by a test on entry, each project has a region laid out
-from its own calls, and a call through a procedure argument runs in a
-copy of the arena of its own. Left to do:
+say*][], has what is built. Left to do:
 
 - **A translation fixed to one mode**, stack only or arena only, a setting
   of the translator's that writes each procedure as one method with no
@@ -409,27 +404,18 @@ copy of the arena of its own. Left to do:
 **A routine called again while it runs is treated as the reference
 compiler treats it.** FORTRAN 77 does not allow a procedure to call
 itself by any way round, and leaves that to the program: a compiler need
-not find it. The reference compiler does three things, tried with it, and
-a translation is to do the same three, and does the first two. A
-procedure declared `RECURSIVE`
-is none of this: it may call itself, and is built,
+not find it. The reference compiler does three things, tried with it.
+A translation does two of them: a unit that calls itself is refused,
+and one reached again through others runs, [*Where a method keeps its
+local buffers is the context's to say*][]. A procedure declared
+`RECURSIVE` is none of this: it may call itself, and is built,
 [*Small forms of later Fortran are taken where they are simple and
-change nothing*][].
+change nothing*][]. The third is left:
 
-- **A unit that calls itself is refused when translating**, unless it is
-  declared `RECURSIVE`. A call in a
-  unit to the unit's own procedure, or to another of its entry points, is
-  an error that names the line, as the reference compiler's is; a build
-  that translates fails with it. Built: the analysis finds it as it
-  settles what each name of the unit stands for.
-- **A unit reached again through others runs.** It sees what the first
-  call stored in what the unit keeps, as it does in the reference
-  compiler's build, where kept state is static. Built: [*A
-  kept scalar is in a local while its method runs*][].
 - **A setting has such a unit throw**, as the reference compiler's
   `-fcheck=recursion` has it stop, for finding such a call in a program
   thought to have none. Off unless asked for, since it refuses what the
-  reference compiler's build runs. Not built.
+  reference compiler's build runs.
 
 What the setting writes: a flag of the instance for the unit, tested and
 set where a method of the unit starts and cleared before every return.
@@ -456,24 +442,16 @@ a unit is also reported when translating, as a warning that names the
 chain. It would cost a translation nothing as it runs, and is more than
 the reference compiler can say, which sees one file at a time.
 
-**Where the memory comes from** is under *A context's native memory comes
-from one heap*, which takes the place of an earlier plan here, an
-allocator in two layers. A block is asked for zeroed or not, what a unit
-keeps zeroed and local buffers not; nothing is given back before the
-context is disposed; and a pool shared between contexts belongs to the
-hosting package. One thing of the earlier plan is kept for that pool: its
-settings are one object that is never changed, only replaced whole, and
-each taking and each giving back reads it once, so that changing them as
-the program runs takes no lock, and a block taken under the old settings
-is given back rightly under the new.
-
 ## Storage of two gigabytes or more in a program unit
 
-Refused today, with an error that names the line: "kept variables of two
-gigabytes or more in one program unit". The limit is the translator's
-own and not the language's or the machine's, and is to go. The reference
-sources come nowhere near it; their largest unit, the kernel pool, keeps
-27.6 MB.
+Refused today for what a unit keeps, with an error that names the line:
+"kept variables of two gigabytes or more in one program unit". The limit
+is the translator's own and not the language's or the machine's, and is
+to go. The reference sources come nowhere near it; their largest unit,
+the kernel pool, keeps 27.6 MB. A local array that is not kept lies in no
+unit's block, however large, [*Where a method keeps its local buffers is
+the context's to say*][], and does not meet this refusal: left for it are
+where an element lies, and the tests, both below.
 
 **What the language allows.** Each subscript is an `INTEGER`, 32 bits, so
 no one dimension has more than 2,147,483,647 elements. An array of several
@@ -488,14 +466,16 @@ static data. On Windows the program does not link, with or without
 `-mcmodel=medium`: an executable there holds under 2 GB of such data. On
 64-bit Linux that option is what lifts the same limit; this was not
 tried here. So its switch chooses how the machine code addresses static
-data, which a translation has none of: a unit's block is taken from the
+data, which a translation has none of: such an array lies in the
+context's arena, and what a unit keeps in its block, both taken from the
 heap as the program runs. No setting is needed for the same reason, and
 the same translation serves every system.
 
 **What is to change.**
 
-- **The size of a block and the places in it** are 64 bits wide: what the
-  runtime is asked for, and what a unit adds to its block's address.
+- **The size of a unit's block and the places in it** are 64 bits wide:
+  what the runtime is asked for, and what a unit adds to its block's
+  address.
 - **Where an element lies is worked out in 64 bits where 32 may not hold
   it**, and in 32 as today everywhere else. The translator knows the size
   of every array that is not an argument, so it chooses for each.
@@ -520,7 +500,7 @@ the same arithmetic, with the sizes known only then.
 [*A call that needs buffers of its own takes a frame*]: ../design/memory.md#a-call-that-needs-buffers-of-its-own-takes-a-frame
 [*A common block is storage of the context, declared by each library and taken on its first use*]: ../design/memory.md#a-common-block-is-storage-of-the-context-declared-by-each-library-and-taken-on-its-first-use
 [*A context's memory comes from one heap*]: ../design/memory.md#a-contexts-memory-comes-from-one-heap
-[*A kept scalar is in a local while its method runs*]: ../design/emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
+[*What a unit keeps between calls lies in a block of the instance, and is a pointer inside the method*]: ../design/memory.md#what-a-unit-keeps-between-calls-lies-in-a-block-of-the-instance-and-is-a-pointer-inside-the-method
 [*Where a method keeps its local buffers is the context's to say*]: ../design/memory.md#where-a-method-keeps-its-local-buffers-is-the-contexts-to-say
 [*An allocatable array of a routine is an address, a record of it, and its bounds as variables*]: ../design/language-90.md#an-allocatable-array-of-a-routine-is-an-address-a-record-of-it-and-its-bounds-as-variables
 [*Small forms of later Fortran are taken where they are simple and change nothing*]: ../design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing

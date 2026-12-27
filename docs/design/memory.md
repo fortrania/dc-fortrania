@@ -18,6 +18,13 @@ a pointer, so the rest of the emitter does not tell the two apart. The
 memory is the program's, held by its context, and is freed when the context
 is disposed; the garbage collector does not free it.
 
+Measured from the declarations of the reference sources' main library:
+329 of its 1,420 files keep state between calls, 105.8 MB in all, and the
+support library 21.8 MB more. The 50 units that keep more than 4 KB hold
+all but 0.2 MB of it, the kernel pool alone 27.6 MB, and only 0.7 MB
+belongs to variables a `DATA` statement initializes. A megabyte here is a
+million bytes.
+
 ## A common block is storage of the context, declared by each library and taken on its first use
 
 `COMMON` is the one storage FORTRAN 77 has that every unit of a program
@@ -211,8 +218,9 @@ arena cannot.
   - **Sized on the reference sources**: 26 such buffers in the library,
     4 KB to 111 KB, take its region from 73 KB to 380 KB, and the test
     program's from 114 KB to 1.9 MB with the library's. What the units
-    keep for good, 127.6 MB in the library and its support library,
-    105.8 MB of it the library's, is all the program's own `SAVE`.
+    keep for good is all the program's own `SAVE`: *What a unit keeps
+    between calls lies in a block of the instance, and is a pointer
+    inside the method*, above, has how much.
   - **Measured** on the reference sources' test program, its families
     summed, against the translation before, turn about on the stack:
     484.2 s against 476.7 s, the mean of five runs each, 1.02 of it,
@@ -238,6 +246,16 @@ arena cannot.
   names the chain the translator found. Each of its calls then has
   buffers of its own, which is what compilers that allow recursion give
   it, and its thread is to have the stack for them.
+- **A unit that calls itself is refused when translating**, unless it
+  is declared `RECURSIVE`: a call in a unit to the unit's own
+  procedure, or to another of its entry points, is an error that names
+  the line, as the reference compiler's is, and a build that translates
+  fails with it. The analysis finds it as it settles what each name of
+  the unit stands for. A unit reached again through others runs, and
+  sees what the first call stored in what the unit keeps, as it does in
+  the reference compiler's build, where kept state is static:
+  `emitted-code.md`, [*A kept scalar is in a local while its method
+  runs*][].
 - **The arena is data and lies nowhere near a return address**, so an
   overrun there cannot turn a return aside as one on the stack can; what
   is lost is that the stack's own check stops the program, where an
@@ -641,5 +659,6 @@ code over the two layouts:
   is the addresses and not the heap: states laid one after another lie
   as their sizes have it.
 
+[*A kept scalar is in a local while its method runs*]: emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
 [*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
 [*The arena of frames: what is left*]: ../planned/memory.md#the-arena-of-frames-what-is-left

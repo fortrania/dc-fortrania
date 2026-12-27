@@ -410,11 +410,8 @@ part of arrays as Fortran 90 has them; `docs/planned/language-90.md`,
     array of one dimension is a row where it comes first, and a column
     where second.
     Where both are reals or integers, the runtime's kernel works the
-    product out with the same bits, over many elements at once, an
-    array or a section taken where it lies, and an expression, or
-    numbers of another type than the product's, worked out into a
-    temporary array first:
-    [`optimization.md`](optimization.md).
+    product out with the same bits: `optimization.md`, [*`MATMUL` of
+    arrays and sections is the kernel's*][].
   - Where such a product is all a statement stores, to the whole of an
     array, the kernel works it out in that array, and no temporary
     array is taken: `C = MATMUL ( A, B )`. That holds only where no
@@ -682,7 +679,8 @@ of the language and not of the form, and are taken in fixed form as well.
 - **A function of the language over constants is a constant**, as
   Fortran 90 has it, for those whose value here is the one a compiler
   works out: the conversions, rounding to a whole number, the square
-  root, the absolute value and the largest and the smallest. With the
+  root, the absolute value, the largest and the smallest, and the
+  character at a place in ASCII. With the
   functions that ask about a type, they are what the constants of a
   library say the limits of its numbers by, and those come out to the
   last bit as the reference compiler's do.
@@ -733,12 +731,14 @@ instance.
   length as a constant's value is, and an array of `CHARACTER(LEN=*)`
   takes the length of its values, which is one for all of them.
 - **Text is one constant of the library's block**, its elements end to
-  end: *A library keeps its character constants in one block*. The
-  method reaches it by a name of the class for where it begins,
-  `_text + _MONTH_of_TIMESTAMP`, and the block's file writes every
-  element, with its subscripts, above that name, where an editor finds
-  them from any use. With `"textConstantPooling": "disabled"` the method
-  takes the address of a literal of the whole, as it does a constant's.
+  end: `emitted-code.md`, [*A library keeps its character constants in
+  one block*][]. The method reaches it by a name of the class for where
+  it begins, and not by a number, `_text + _MONTH_of_TIMESTAMP`, and the
+  block's file writes every element, with its subscripts, above that
+  name, where an editor finds them from any use; a unit that names it
+  is written the same when a constant added elsewhere moves it. With
+  `"textConstantPooling": "disabled"` the method takes the address of a
+  literal of the whole, as it does a constant's.
 - **Numbers are a span of constants the class gives**,
   `private static ReadOnlySpan<double> _TAB_of_UNIT => [...]`, which the
   compiler keeps in the image: two numbers for each complex element, the
@@ -747,10 +747,9 @@ instance.
   its address. On a machine that keeps the most significant byte first
   the runtime gives a copy in that order, made once and never moved:
   [*Byte order*](../rules/portability.md#byte-order).
-- **It is read-only where the image is.** Code that writes through the
-  address of one, which FORTRAN forbids, stops as it does in the
-  reference compiler's program, under CoreCLR; under Mono it goes on
-  with a changed constant, as for any constant: [*A character constant's
+- **It is read-only where a character constant is**, and code that
+  writes through the address of one, which FORTRAN forbids, meets what
+  it meets there: `emitted-code.md`, [*A character constant's
   address is taken as it
   stands*](emitted-code.md#a-character-constants-address-is-taken-as-it-stands).
 - **What would give it a value is refused**, as the reference compiler
@@ -836,13 +835,9 @@ rest.
 - **Two projects may each have a module of one name**, which the
   language does not allow in one program:
   [`module-of-one-name-in-two-projects`](../../VARIANCES.md#module-of-one-name-in-two-projects).
-  A unit takes the module of its own project, or the one its settings
-  import, `"imports": { "UNITS": "Example.Geometry" }` on its source or
-  on the entry of its files, the entry's first; or the only one there
-  is. With two and nothing said, the two are taken as one: what only
-  one has comes from it, and a name both have is ambiguous where the
-  unit names it, as above. Two modules of one name with a procedure of
-  one name are refused, since a call could not tell them apart.
+  Which of them a unit takes its settings may say, `imports`:
+  `translation.md`, [*A source says which project a module of one name
+  in several is taken from*][], has the order and what is refused.
 - **The language's own module of kinds**, `ISO_FORTRAN_ENV`, is known
   to the translator and written nowhere: its kinds are the bytes of one
   number, as everywhere here.
@@ -1133,6 +1128,9 @@ lies.
 
 [*Arrays: what is still to build*]: ../planned/language-90.md#arrays-what-is-still-to-build
 [*Modules: what is still to build*]: ../planned/language-90.md#modules-what-is-still-to-build
+[*`MATMUL` of arrays and sections is the kernel's*]: optimization.md#matmul-of-arrays-and-sections-is-the-kernels
+[*A library keeps its character constants in one block*]: emitted-code.md#a-library-keeps-its-character-constants-in-one-block
+[*A source says which project a module of one name in several is taken from*]: translation.md#a-source-says-which-project-a-module-of-one-name-in-several-is-taken-from
 [*Where a method keeps its local buffers is the context's to say*]: memory.md#where-a-method-keeps-its-local-buffers-is-the-contexts-to-say
 [*A call that needs buffers of its own takes a frame*]: memory.md#a-call-that-needs-buffers-of-its-own-takes-a-frame
 [*One call takes a page of the stack for its buffers and no more*]: memory.md#one-call-takes-a-page-of-the-stack-for-its-buffers-and-no-more

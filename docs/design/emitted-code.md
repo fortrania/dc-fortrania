@@ -85,15 +85,12 @@ in [`docs/planned/product.md`](../planned/product.md).
   takes that application down with it, as a native library of FORTRAN
   called from .NET does.
 - **Which memory is protected is the system's and the host's to say, and
-  not the translation's.** A constant is read-only where the assembly is
-  loaded from a file. One loaded from a stream, as the tests here load
-  what they compile, is a copy in ordinary memory, and a store to a
-  constant there succeeds and is seen by every later use of it. So it is
-  under Mono, on any machine: it reads an assembly into ordinary memory
-  even from a file, and a constant there is not protected. Mono is the
-  runtime .NET has where its own has not been brought, s390x Linux among
-  them, and one a host may choose elsewhere. A native program is the same: its loader makes constants read-only, and a
-  system without protection lets the store through.
+  not the translation's.** A constant is read-only under one runtime
+  and one way of loading an assembly, and not under others, where a
+  store to it succeeds and is seen by every later use of it: [*A
+  character constant's address is taken as it stands*][] has which. A
+  native program is the same: its loader makes constants read-only, and
+  a system without protection lets the store through.
 
 None of these is listed as a variance: each is a program the language
 does not allow, and each fails here as it does elsewhere.
@@ -141,11 +138,21 @@ Being read-only is useful in itself: translated code that writes through
 the address of a constant, which FORTRAN forbids and faulty code does,
 stops at once and does not go on with a changed constant, as long as the
 assembly was loaded from a file by CoreCLR, .NET's runtime on x64 and Arm.
-Measured by reading the process's map of its memory, Mono's page of the
-constant was its heap, and writable, on x64 Linux under .NET 8.0.34 and on
-an emulated s390x Linux under .NET 10.0.16, where CoreCLR's was the file's
-own and read-only: [*A store the language forbids does what
-it does in a compiled
+It is so nowhere else:
+
+- **An assembly loaded from a stream**, as the tests here load what they
+  compile, is a copy in ordinary memory, and a constant there is not
+  protected.
+- **Mono reads an assembly into ordinary memory even from a file**, on
+  any machine. Mono is the runtime .NET has where its own has not been
+  brought, s390x Linux among them, and one a host may choose elsewhere.
+  Measured by reading the process's map of its memory, Mono's page of
+  the constant was its heap, and writable, on x64 Linux under .NET
+  8.0.34 and on an emulated s390x Linux under .NET 10.0.16, where
+  CoreCLR's was the file's own and read-only.
+
+What a store to a constant does there is under [*A store the language
+forbids does what it does in a compiled
 program*](#a-store-the-language-forbids-does-what-it-does-in-a-compiled-program).
 
 ## A value with no address is passed through an expression
@@ -231,9 +238,11 @@ one for a file turn it into C#, and choose spelling and layout. Nothing
 reads emitted text back any more, and what was collected as text and
 searched to decide a blank line is asked of the tree. It was moved a part at
 a time, each part checked by translating the reference sources and comparing
-every file with the one before. Passes change it before it is written: the
-layout of local buffers, the character constants' block, and the rewrites
-below.
+every file with the one before. Five passes change it before it is
+written, in this order: the layout of local buffers, equality of character
+values, the loops over an array done at once, the scalars kept in locals,
+and the character constants' block. The sections below have each but the
+first, which is `memory.md`'s.
 
 ## Constants are joined when translating
 
@@ -444,6 +453,20 @@ four pairs showing nothing; all the quick families, run one after another
 twice each way, show nothing. The 8,604 values compared with the
 reference compiler's are the same.
 
+## A block of kept variables holds no memory until it is written to
+
+A unit's kept variables lie in a block of its own, handed out zeroed on
+the unit's first call and tested for where a method starts: `memory.md`,
+[*What a unit keeps between calls lies in a block of the instance, and is
+a pointer inside the method*][]. What that costs was measured on Windows,
+for the reference sources. The six largest blocks of their main library,
+89 MB together, zeroed as the runtime asks for them, took 3.6 ms to get
+and added nothing to the memory the process holds until written to, only
+to what it has reserved; written to on every page and then freed, 17 ms
+to free. The test on entry is a load and a branch, and shows in no
+profile. Linux and macOS are not measured:
+[*Measurements still to make*][].
+
 ## A loop that copies or fills an array is done at once where it is long
 
 A `DO` loop from the first element, one at a time, whose one statement
@@ -536,12 +559,10 @@ number as a note: `_text + 310 /* "thu w" */`. The same method then takes
 - **The bytes are in the assembly**, as a literal's are, so nothing is
   made when a program starts, and a procedure that stores into a
   constant it was passed fails as it did.
-- **A named constant that is an array is one constant of the block**,
-  its elements end to end, and is reached by a name and not a number:
-  `_text + _MONTH_of_TIMESTAMP`. The block's file writes the name with
-  every element above it, each with its subscripts, so a reader finds
-  the values from any use, and a unit that names it is written the same
-  when a constant added elsewhere moves it.
+- **A named constant that is an array of text is one constant of the
+  block**, reached by a name and not a number: `language-90.md`, [*A
+  named constant that is an array lies where the translation keeps its
+  constants*][].
 - **A setting writes them the old way**, `"textConstantPooling":
   "disabled"` under `emit`: each constant where it is used, as the FORTRAN has it, for a small program
   or for whoever reads the translation.
@@ -583,5 +604,9 @@ brings in, so where the program has a procedure emitted under the very name
 that would be written, the runtime's method is written with the full name of
 its class.
 
+[*A character constant's address is taken as it stands*]: #a-character-constants-address-is-taken-as-it-stands
+[*A named constant that is an array lies where the translation keeps its constants*]: language-90.md#a-named-constant-that-is-an-array-lies-where-the-translation-keeps-its-constants
 [*A project is translated apart by the summaries of those it calls into*]: translation.md#a-project-is-translated-apart-by-the-summaries-of-those-it-calls-into
+[*Measurements still to make*]: ../planned/emitted-code.md#measurements-still-to-make
+[*What a unit keeps between calls lies in a block of the instance, and is a pointer inside the method*]: memory.md#what-a-unit-keeps-between-calls-lies-in-a-block-of-the-instance-and-is-a-pointer-inside-the-method
 [*What is translated is set out in settings files, and the project is its own*]: translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own

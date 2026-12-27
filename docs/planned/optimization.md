@@ -35,11 +35,9 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   the platform uses the instructions a processor has without being
   asked: `Higher` where nobody says, [*Choosing the arithmetic, and
   what runs it*](#choosing-the-arithmetic-and-what-runs-it). The
-  textbook's bits are had there by choosing `Basic`, and whatever is
-  set against the reference compiler chooses it: the runtime's tests
-  and the translator's, and the programs the conformance tool and the
-  corpus harness translate. The code a program wrote is strict
-  arithmetic's always.
+  textbook's bits are had there by choosing `Basic`, as whatever is
+  set against the reference compiler does; the same section has what
+  chooses it. The code a program wrote is strict arithmetic's always.
 - **Each is set against one thing, and the two make a chain.** The
   reference compiler's optimized build has no one answer to match: its
   digits are its processor's and its options'. So:
@@ -162,10 +160,8 @@ nvfortran's `-fast` do, which is where their surprises come from.
   and a sum the program wrote, joined into one rounding, is no longer
   what was written: it relaxes the order, as other compilers do unless
   told not to and this one does not. A mode that did would make of
-  this one more of them; an idea, and far off. The switch there was,
-  `FORTRANIA_EnableFusedArithmetic`, reached the kernel and nothing
-  else, and the level has taken its place.
-  - **What was measured for it stands for any setting read once**: the
+  this one more of them; an idea, and far off.
+  - **What was measured of a setting read once**: the
     platform's compiler, given a field read once and kept `readonly`,
     in a helper written in line in a tight loop, left no check in the
     code it recompiled with full optimization; a method marked to be
@@ -181,14 +177,10 @@ nvfortran's `-fast` do, which is where their surprises come from.
     was left. The kernel's routines are built so, and the platform's
     own routines over spans: an operator as a structure given to one
     loop.
-- **The backend is the platform's, and a host may narrow it.** `Simd`
-  by default, in the widest vectors the processor has, 512, 256 or 128
-  bits, then single elements; and `Scalar`, one element at a time,
-  where it has none. `FORTRANIA_KernelMaxVectorBitWidth`, or a
-  context's own setting, holds the kernel to narrower vectors or to
-  none, and the platform's `DOTNET_EnableHWIntrinsic=0` a whole process
-  to none; either runs the scalar backend, which is how a result is
-  diagnosed. It changes speed and never a bit:
+- **The backend is the platform's, and a host may narrow it**, to
+  narrower vectors or to none, which is how a result is diagnosed; the
+  platform's `DOTNET_EnableHWIntrinsic=0` holds a whole process to
+  none. The settings are in
   [`docs/design/optimization.md`, *The kernel takes vectors of 512 bits
   where the processor has
   them*](../design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them).
@@ -244,7 +236,11 @@ Left to measure:
   translated, with `-ffp-contract=off` as at `-O2`. On the test above it
   changed no bits but those of the arguments that overlap, which is what
   the comparison at `-O2` is there for, more strongly. To be measured on
-  the libraries before it replaces or joins `-O2`.
+  the libraries before it replaces or joins `-O2`. The corpus is not
+  part of this: its reference builds are not optimized, which a run at
+  `-O2` decided, [`docs/design/tooling.md`, *A corpus of real programs
+  is run on the host's
+  machines*](../design/tooling.md#a-corpus-of-real-programs-is-run-on-the-hosts-machines).
 - **The same tests on Linux and FreeBSD**, where the compilers target
   other processors by default and the systems' libraries differ.
 

@@ -12,9 +12,9 @@ use.
 
 ## How it is kept
 
-- **What is built moves.** When a section is built, its reasoning moves
-  to the file of the same name in `docs/design`, in the same change, and
-  the section is deleted from `docs/planned`.
+- **What is built moves** to the file of the same name in `docs/design`,
+  in the change that builds it: [`AGENTS.md`](AGENTS.md), [*The
+  documents, and how to read and change them*][].
 - **What is merely owed or undecided is not here**, but in
   [`TODO.md`](TODO.md).
 - **The order things are to be done in**, and what waits for what, is in
@@ -40,3 +40,5 @@ use.
 | [`translation.md`](docs/planned/translation.md) | What the settings do not do yet, which Fortran a source is written in, how wide its default integer is, what a translation reports, the translator's own speed and shape |
 | [`tooling.md`](docs/planned/tooling.md) | What the command does not do yet, translating as a step of the build, FORTRAN written beside C# and called from it, conformance |
 | [`product.md`](docs/planned/product.md) | What comes with publishing and after: variants of a library, messages in other languages, other back ends, a managed layer |
+
+[*The documents, and how to read and change them*]: AGENTS.md#the-documents-and-how-to-read-and-change-them

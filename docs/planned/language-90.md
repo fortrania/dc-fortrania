@@ -180,9 +180,9 @@ where their terms allow. Left:
   every path is refused when translating**, on the same terms: a literal,
   a named constant, or an element or the whole of a named constant that
   is an array. A program of the language never stores into a constant,
-  and memory that is read-only is no guarantee of it: a constant's is
-  read-only only in an image CoreCLR loads from a file, and under Mono or
-  in a browser a store goes on with a changed constant, [*A character
+  and memory that is read-only is no guarantee of it, a constant's being
+  so under one runtime and not under another:
+  `docs/design/emitted-code.md`, [*A character
   constant's address is taken as it
   stands*](../design/emitted-code.md#a-character-constants-address-is-taken-as-it-stands).
   A refusal is the same on every platform. What a procedure does with

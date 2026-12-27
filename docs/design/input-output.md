@@ -47,8 +47,12 @@ that ends it are made on that local, and no longer on the context.
 - **A statement begun while it is not ended has one of its own.** A
   function of the list that writes a number into a character variable, or
   reads one, or writes another unit, changes nothing of the statement it
-  was called from, which goes on where it was. The language allows that
-  since Fortran 2003, and both compilers looked at run it.
+  was called from, which goes on where it was. The language allows the
+  first two since Fortran 2003 and a statement on another unit since
+  Fortran 2008, and both compilers looked at run them. They hold a
+  statement the same way: one keeps its description in the caller's own
+  storage and gives it to every call, the other gives back a handle
+  from the call that begins it.
 - **What the statement holds is what one statement is at**: its unit, its
   place in the format, its record so far and the column, the scale, the
   sign, whether it advances, and its status. What is the unit's stays the
@@ -112,7 +116,10 @@ that ends it are made on that local, and no longer on the context.
   memory statements take and give back, and what went wrong last.
   The runtime's own tests begin statements as translated code does.
 - **Not taken yet**: a statement on a unit that has one not ended, which
-  the language forbids and nothing refuses yet.
+  the language forbids and nothing refuses yet. `docs/planned/runtime.md`,
+  [*A statement on a unit that has one not ended is to be refused, and
+  what else is of several calls is to keep its own*][], has the rule to
+  come.
 
 ## A statement that names a unit or a file says which program unit it is in
 
@@ -715,7 +722,11 @@ says one decides:
    compiler's alone.
 3. *The context*, `FortranIOContext.ByteOrder`, from
    `FortranContextOptions.ByteOrder`.
-4. *The shared `FortranIO`*, `ByteOrder`, for every context given it.
+4. *The `FortranIO` the name was resolved by*, `ByteOrder`, which it
+   has from `FortranIOOptions.ByteOrder`: the shared one for every
+   context given it, or the context's own, `Local`, where that took the
+   file. The connection says it, a context not knowing which of the two
+   answered.
 
 - **The order is the reference compiler's own:** what is said from
   outside the program before the statement, and the statement before a
@@ -814,9 +825,13 @@ when the unit is first used, in the two places a file name is asked in:
 - **The context's own first**: the writers and the reader a host set on
   it, `Output`, `Error` and `Input`. `UseConsole` sets the three to the
   process's console.
-- **Then the providers**, with a request that has no name and says which
-  of the three it is for. `ConsoleFileProvider` takes those requests and
-  gives the process's console; the providers for files take none of them.
+- **Then the console's provider of the shared `FortranIO`**: the one
+  its options name, `ConsoleProvider`, or the one named
+  `ConsoleFileProvider` where they name none. It is given a request that
+  has no name and says which of the three it is for.
+  `ConsoleFileProvider` takes those requests and gives the process's
+  console; the providers for files take none of them, and no rule takes
+  those units.
 - **Where nothing gives one**, what is written is dropped and a read
   finds the end of the file, `FortranFile.NullConsole`: a console that
   is not there, which takes bytes in order alone as a console does, so
@@ -900,3 +915,5 @@ count and an asterisk before a value given several times, two commas for an
 item that keeps its value, and a slash that ends the list. The item's own
 type says how its value is read, as with a format, and the item's call is
 the same call.
+
+[*A statement on a unit that has one not ended is to be refused, and what else is of several calls is to keep its own*]: ../planned/runtime.md#a-statement-on-a-unit-that-has-one-not-ended-is-to-be-refused-and-what-else-is-of-several-calls-is-to-keep-its-own

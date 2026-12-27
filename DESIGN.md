@@ -50,9 +50,8 @@ is in [`PLANNED.md`](PLANNED.md).
 
 ## How it is written and cited
 
-- **A decision is a heading that states it**, and what follows says why,
-  what was measured and what was not taken.
-- **Another document cites a decision by a link to its heading.** A test
-  follows every such link.
-- **A file stays short enough to be read in one piece.** One that grows
-  past that is parted by what it is about.
+[`AGENTS.md`](AGENTS.md), [*The documents, and how to read and change
+them*][], has how a decision is written, how another document cites it,
+and what the tests hold the files to.
+
+[*The documents, and how to read and change them*]: AGENTS.md#the-documents-and-how-to-read-and-change-them

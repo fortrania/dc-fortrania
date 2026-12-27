@@ -111,12 +111,21 @@ request and publish each merge are built; the design has them under *A
 package's version is in the code, and the build says what kind it is*.
 Left:
 
-- **A publishing pipeline, started by a tag and by nothing else.** It
-  builds the commit the tag names, and publishes to nuget.org with trusted publishing, which trades
-  a short-lived token for the pipeline's own identity, so that no API key
-  is stored anywhere. nuget.org offers it to GitHub Actions; a publishing
-  pipeline elsewhere, Azure DevOps say, would need a key, and that weighs
-  in the choice `TODO.md` lists.
+- **A publishing pipeline, started by a tag and by nothing else.** The
+  tag is `v` and the version for everything that follows the root
+  `Version.props`, with the component's folder name before it
+  (`build/v0.3.1`) for a component with a file of its own. It builds
+  the commit the tag names as a release, and publishes to nuget.org
+  with trusted publishing, which trades a short-lived token for the
+  pipeline's own identity, so that no API key is stored anywhere;
+  nothing else ever publishes there. It refuses a tag that is not the
+  version in the code, a commit that is not on the default branch, and
+  a version nuget.org already has. It also makes the release on the
+  repository's host and attaches the command to it as a program that
+  stands alone, `tooling.md`, *What the command does not do yet*.
+  nuget.org offers trusted publishing to GitHub Actions; a publishing
+  pipeline elsewhere, Azure DevOps say, would need a key, and that
+  weighs in the choice `TODO.md` lists.
 - **Its tests need nothing of NAIF's.** Fortrania's samples are its own,
   checked against the reference compiler by hand, so the pipelines that
   build every pull request and every merge need neither the toolkit's
@@ -508,9 +517,9 @@ built:
   over a span and its dimensions: stored column by column as the
   language has them, which an array of two dimensions of C# is not, and
   with the rows declared kept apart from the rows in use, which the
-  layer then gives for the caller. They are designed with the
-  descriptor, in `language-90.md`, *Arrays: what is still to build*, since the two hold
-  nearly the same.
+  layer then gives for the caller. They are still to be designed,
+  beside the descriptor, which is built and holds nearly the same:
+  `language-90.md`, *Arrays: what is still to build*.
 - **A procedure that is passed in is a delegate of the managed
   signature.** Translated code takes a procedure as the address of a
   static method and an object that is handed back to it. The layer

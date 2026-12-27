@@ -123,34 +123,19 @@ loops the lowering writes stay for logical and complex arrays.
     [`docs/planned/optimization.md`, *The kernel takes sections whose
     rows lie
     apart*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart).
-- **Three paths, by size.** A product large enough is packed and taken by
+- **How the kernel takes a product goes by its size, and is its own
+  design.** A product large enough is packed and taken by
   micro-kernels: [*A large product is packed and taken by
   micro-kernels*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).
   One of few rows and few products is taken by plain loops: [*A very
   small product is taken by plain
   loops*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-very-small-product-is-taken-by-plain-loops).
-  What lies between is taken by tiles that read the matrices where they lie, as
-  follows, faster while what they read fits the caches.
-- **Blocks for the cache, tiles for the registers.** The shared dimension
-  is taken 128 at a time, and the rows 512 at a time, so that the part of
-  the first matrix being worked on stays in the processor's caches while the
-  columns of the product go by. Within a block, a tile of the product two
-  vectors tall and four columns wide is kept in registers, eight sums under
-  way at once, and the elements of the first matrix are read as they lie.
-  Each element of the product still has its products added in order: block
-  after block, and within a block one after another.
-- **The product starts from zeros**, as the loops' sums start from nothing,
-  so an element whose products are none is zero, and the first product is
-  added to a zero, as the textbook has it.
-- **The blocks' sizes were measured** against 128 by 256, 256 by 64,
-  512 by 32 and 128 by 1,024: each was slower on the largest product,
-  by up to half, and none clearly faster on the smaller ones.
-- **These tiles read the first matrix where it lies.** Copying each
-  block into a buffer laid out as their inner loop reads it gave the
-  same bits and took a fifth to two fifths longer. A tile of eight sums
-  waits on its arithmetic, which copying does not shorten; a tile of 24
-  waits on memory, and copying both matrices is what makes it fast, in
-  the next section.
+  What lies between is taken by tiles that read the matrices where
+  they lie.
+- **The kernel's blocks, 128 of the shared dimension by 512 rows, were
+  measured** against 128 by 256, 256 by 64, 512 by 32 and 128 by
+  1,024: each was slower on the largest product, by up to half, and
+  none clearly faster on the smaller ones.
 - **The product is worked out in the array it is stored to** where the
   statement stores nothing else and storing as it goes changes nothing:
   [`language-90.md`](language-90.md) has when. A temporary array that a
@@ -270,20 +255,18 @@ loops the lowering writes stay for logical and complex arrays.
     is said outside the program is read on the runtime's side,
     `FortranContextOptionsExtensions`, which makes the kernel's settings
     of a context's options and the process's; the kernel's files
-    name nothing of the runtime. It is the line the kernel was taken
-    out along, into a library of its own, which knows nothing of
-    Fortran. The runtime references it and names five of its types:
-    `Kernel`, `KernelOptions`, `ArithmeticAccuracy`, a plan and
-    `SpecialFunctions`. It has a repository and a package of its own,
-    and the runtime's package names that one as what it depends on.
+    name nothing of the runtime. The kernel is a library of its own,
+    which knows nothing of Fortran, with a repository and a package of
+    its own, and the runtime's package names that one as what it
+    depends on.
   - **The kernel is entered by one class, `Kernel`**, made of its
     `KernelOptions`: the level of its arithmetic, and the most bits a
     vector may have. It gives plans, and what plans give;
     a level that is none there is, or fewer bits than none, it refuses
-    as it is made. A context holds one. Beside it the runtime's own
-    files name the options, the level, a plan and the special
-    functions, and nothing else of the kernel, whose types no longer
-    bear the language's name.
+    as it is made. A context holds one. The runtime names five of the
+    kernel's types and no other: `Kernel`, `KernelOptions`,
+    `ArithmeticAccuracy`, a plan, `MatrixProductPlan`, and
+    `SpecialFunctions`.
   - **The level is a context's to say, and nothing of it is the
     process's alone**: no code the translator writes holds a choice
     of arithmetic, so two contexts of one process may take two levels.
@@ -298,27 +281,17 @@ loops the lowering writes stay for logical and complex arrays.
 - **What the wider vectors gain**, no setting made, against those the
   platform prefers: 0.42 to 0.58 of the time for every arithmetic at
   64 by 56 by 64 and at 256 by 252 by 256.
-- **The micro-kernels are written for each width by name**, 128, 256
-  and 512 bits, by the generator, from one text in which only the
-  number in the vectors' names differs; `MicroKernelShape` lists the
-  tile of each. Written in the vectors whose width the platform
-  chooses, as they first were, a width could not be asked for, nor the
-  128 bits of Arm tried on a machine of 256. The loops of a very small
-  product and of the eight lanes are built for each width too. Those of
-  the strict tiles, of `Highest` and of the pass that adds a block with
-  its errors are in vectors of 512 bits and then in those whose width
-  the platform chooses, and are to follow.
-  - **At 256 bits the tile stays 3 vectors of rows by 4 columns.** On a
-    processor of 256 bits a routine has 16 registers, and 12 sums, the
-    3 vectors read of the first matrix and one value of the second fill
-    them. Tried against it with the platform held to such a processor's
-    instructions, a fused product of 256 by 252 by 256: 2 by 6 took
-    1.05 times as long, 4 by 3 from 1.04 to 1.18, and 1 by 12 from 1.15
-    to 1.22. The tile of 512 bits, 2 by 14, has 32 registers to fill.
-  - **At 128 bits the tile is the same, and is not measured**: a
-    processor of Arm64 has 32 registers and may want a larger one,
-    which is for a machine of that kind to say.
+- **The kernel has micro-kernels for each width**, 128, 256 and 512
+  bits, so that a width can be asked for, and the 128 bits of Arm
+  tried on any machine. Their shapes, and the tool that writes them,
+  are the kernel's: [*A large product is packed and taken by
+  micro-kernels*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).
+- **At 256 bits the tile is 3 vectors of rows by 4 columns.** On a
+  processor of 256 bits a routine has 16 registers, and 12 sums, the
+  3 vectors read of the first matrix and one value of the second fill
+  them. Tried against it with the platform held to such a processor's
+  instructions, a fused product of 256 by 252 by 256: 2 by 6 took
+  1.05 times as long, 4 by 3 from 1.04 to 1.18, and 1 by 12 from 1.15
+  to 1.22.
 - **Tested**: how the setting and the variable are read and what is
   refused; that with nothing set the kernel follows the processor.
-  Every routine's bytes are held to the scalar backend's in
-  micro-kernels of each of the three widths, whatever the machine.
