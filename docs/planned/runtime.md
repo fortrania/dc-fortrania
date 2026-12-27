@@ -264,8 +264,8 @@ it is built.
   weighed against it when this is reached, a note that needs no setting
   right among them.
 - **The order of the work**: the formatted `WRITE` and what the emitter
-  writes for it, the formatted `READ` and the list-directed statements
-  after it, which are built,
+  writes for it, the formatted `READ`, the list-directed statements
+  and those on a character variable after it, which are built,
   [*A formatted `WRITE` to a unit is a value its method holds*][]; the
   other kinds of statement, list-directed and
   unformatted, reading and writing, and those on a character variable;

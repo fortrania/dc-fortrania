@@ -3,7 +3,8 @@ using Shouldly;
 namespace Fortrania.Tests.Translation;
 
 /// <summary>
-/// A formatted WRITE or READ whose list calls a function that itself reads or
+/// A READ or WRITE, on a unit or on a character variable, whose list calls
+/// a function that itself reads or
 /// writes: into a character variable and back out of it, twice in one
 /// list, as text, in a function that calls itself between its own
 /// statements, and on another unit;
@@ -18,7 +19,8 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         subroutine nest ( log )
           implicit none
           character*(*) log
-          integer i, twice, depth, other, listed
+          integer i, twice, depth, other, listed, deep
+          character ( len = 30 ) line
           character ( len = 6 ) label
           integer v(4)
           character ( len = 4 ) word
@@ -62,6 +64,16 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           read ( 29, * ) v(twice ( 2 )), v(1), v(twice ( 1 )), v(3)
           write ( 26, '(4i4)' ) v
           close ( 29 )
+          ! A statement on a character variable with such functions in its list:
+          ! one that calls itself from the list of its own statement, a
+          ! list-directed one, and reads of both kinds.
+          write ( 26, '(a,i3,a)' ) '{', deep ( 3 ), '}'
+          write ( line, * ) twice ( 11 ), label ( 3 )
+          write ( 26, '(a)' ) line
+          line = ' 5 6'
+          read ( line, * ) v(twice ( 1 )), v(1)
+          read ( line, '(i2,i2)' ) v(3), v(twice ( 2 ))
+          write ( 26, '(4i4)' ) v
           close ( 27 )
           close ( 26 )
         end subroutine nest
@@ -103,6 +115,18 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           write ( 27, * ) 'inside', k
           listed = k + 1
         end function listed
+        recursive function deep ( k ) result ( r )
+          implicit none
+          integer k, r
+          character ( len = 12 ) s
+          if ( k == 0 ) then
+            r = 0
+          else
+            write ( s, '(i4,i4)' ) k, deep ( k - 1 )
+            read ( s, '(4x,i4)' ) r
+            r = r + k
+          end if
+        end function deep
         """;
 
     private static readonly string[] Expected =
@@ -118,6 +142,9 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         " list          14 no09!            4",
         "  20  10  30   0 next",
         "   8   9   9   7",
+        "{  6}",
+        "          22 no03!            ",
+        "   6   5   5   6",
     ];
 
     private readonly LoggedTranslation _translation = new();

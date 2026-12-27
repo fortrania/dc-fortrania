@@ -300,7 +300,7 @@ public class CSharpEmitterInputOutputTests
         var file = TranslatedProgram.Translate(Source)[0];
 
         // Assert
-        file.ShouldContain("_io.WriteFormatted(line, line_len, 1, \"(I4)\"u8);");
+        file.ShouldContain("= _io.BeginFormattedWrite(line, line_len, 1, \"(I4)\"u8);");
         file.ShouldNotContain("ProgramUnits.SHOW.Value");
     }
 

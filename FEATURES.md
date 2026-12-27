@@ -471,7 +471,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | Stream access, `ACCESS='STREAM'`, and `FLUSH` as a statement | not yet | `stream-io` | Translates; the runtime refuses the `OPEN` as the program runs. |
-| A function in the list of a `READ` or `WRITE` that itself reads or writes a character variable | in part | `statement-inside-statement` | Where the outer statement is a `READ` or `WRITE` of text on a unit, formatted or list-directed; not yet inside an unformatted statement, one on a character variable, or one by record number. |
+| A function in the list of a `READ` or `WRITE` that itself reads or writes a character variable | in part | `statement-inside-statement` | Where the outer statement is a `READ` or `WRITE` of text, formatted or list-directed, on a unit or on a character variable; not yet inside an unformatted statement or one by record number. |
 
 ### Fortran 2003: Intrinsic procedures
 

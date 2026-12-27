@@ -28,7 +28,19 @@ sealed unsafe partial class FortranIOContext
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
         var connected = ConnectForText(programUnit, unit, isWrite: true, out var status);
-        return new ListWriter(this, connected, status, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        return new ListWriter(this, connected, default, status, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+    }
+
+    /// <summary>Begins a list-directed <c>WRITE</c> to a character variable.</summary>
+    /// <param name="text">The first byte of the character variable, array or substring written to.</param>
+    /// <param name="length">The length of one record.</param>
+    /// <param name="records">The number of records.</param>
+    /// <returns>The statement, on which its items are written and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public ListWriter BeginListWrite(byte* text, int length, int records)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        return new ListWriter(this, null, new InternalFile(text, length, records), 0, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
     /// <summary>
@@ -47,16 +59,18 @@ sealed unsafe partial class FortranIOContext
     {
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
+        private InternalFile _internal;
         private int _status;
         private bool _wroteItem;
         private bool _wroteText;
         private byte[] _line;
         private int _lineLength;
 
-        internal ListWriter(FortranIOContext io, Unit? unit, int status, byte[] line)
+        internal ListWriter(FortranIOContext io, Unit? unit, InternalFile target, int status, byte[] line)
         {
             _io = io;
             _unit = unit;
+            _internal = target;
             _status = status;
             _line = line;
         }
@@ -207,9 +221,11 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, or what went wrong.</returns>
         public int End()
         {
-            if (_status == 0 && _io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine: true) is not 0 and var failed)
+            if (_status == 0)
             {
-                _status = failed;
+                _status = _internal.IsSet
+                    ? _internal.Write(_io, _line.AsSpan(0, _lineLength))
+                    : _io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine: true);
             }
 
             _io._spareLines.Push(_line);
