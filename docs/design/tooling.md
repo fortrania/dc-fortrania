@@ -19,9 +19,7 @@ reference compiler too; runs both, each in a folder of its own with the
 program's data on the keyboard; and compares what they print line for line,
 and what they end with. It is started by hand, on a developer's machine
 or on the host's by `.github/workflows/conformance.yml`: it takes minutes,
-and the pipeline that builds every change is to stay quick. The workflow
-shows too that the copy of the suite kept here is what its publisher
-handed out.
+and the pipeline that builds every change is to stay quick.
 
 **The suite is the validation suite of FORTRAN 77 of the United States'
 standards institute**, version 2.1: 192 programs that test a compiler
@@ -32,14 +30,23 @@ lines, and ends with the same status. Four of the suite's tests fail
 under the reference compiler, in three programs, and the same four fail
 here.
 
-**It is kept with the tool**, under `Suites/fcvs21` in the tool's
-project, byte for byte as the institute published it but for two lines
-taken off 40 of its programs, which no compiler takes as they were
-archived. The README beside it has where it is from, the institute's
-statement on its use, and the alteration; `NOTICE` says that it is not
-this repository's work. The tool's `verify` command fetches the archive
-it came from, as sources are fetched, and shows that the copy kept is
-that archive and the one alteration.
+**It is kept in a repository of its own**, `nist-fcvs21` of this
+organization, byte for byte as the institute published it, so that it
+can be fetched alone and is nothing of this repository's. That
+repository has where it is from, the institute's statement on its use,
+and a script that sets the copy against the archive it came from.
+
+- **Forty of its programs no compiler takes as they were archived**, a
+  line `PROGRAM` having been put before a program that has its own. The
+  two lines put before are taken off by a patch of this repository,
+  `tools/conformance/patches/nist-fcvs21`, as a corpus's tests are
+  patched: `tools/conformance/suite.sh` copies a checkout, applies the
+  patches to the copy and gives it to the tool.
+- **The patch holds lines of the suite and none of ours**, and is the
+  institute's work as they are; `NOTICE` says so.
+- **It was kept with the tool at first**, with the forty altered. A
+  copy of the suite as published with the patch applied is that copy,
+  byte for byte, which was shown before it was taken out.
 
 **A construct is tested as it is built**, by a small program of this
 repository's own in the emitter's tests, with what the reference

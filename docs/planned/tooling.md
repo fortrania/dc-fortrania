@@ -160,7 +160,7 @@ it comes with the library handed to other languages.
 
 Built: `tools/conformance`, which sets a translation of a suite of
 programs against the reference compiler's builds of them, and the
-validation suite of FORTRAN 77 kept with it. [*The
+validation suite of FORTRAN 77. [*The
 validation suite of the language prints what the reference compiler's
 builds print*][], has the result. Left:
 

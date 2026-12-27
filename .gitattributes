@@ -117,10 +117,9 @@
 # records the hash of each (agentics/rules/dependencies.md)
 licenses/** -text
 
-# A validation suite kept as its publisher has it, byte for byte: the
-# README beside each says where it is from and what was altered.
-tools/conformance/src/Fortrania.Conformance/Suites/**/*.FOR -text
-tools/conformance/src/Fortrania.Conformance/Suites/**/*.DAT -text
+# A patch for a validation suite's programs is kept as its bytes are, as
+# the programs it is applied to are.
+tools/conformance/patches/** -text
 
 # Exclude files from exporting
 .gitattributes export-ignore

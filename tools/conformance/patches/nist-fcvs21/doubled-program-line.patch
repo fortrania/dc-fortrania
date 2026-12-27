@@ -1,0 +1,331 @@
+In the archive every program begins with a line PROGRAM and its name, and an
+empty line, put before the program as it was. Forty of the programs have a
+PROGRAM statement of their own as well, and so two of them, which is not
+FORTRAN 77: the reference compiler refuses each of the forty, and so does the
+translator. The line put before, and the empty line after it, are taken off
+each of the forty, and nothing else is changed.
+What follows holds lines of the suite and none of anyone else's: it is the
+work of NIST, in the public domain in the United States under the statement
+the suite was released with, which the LICENSE of its repository has. A copy of the
+suite with this applied is an altered one, to be said so where it is passed on.
+
+--- a/FM200.FOR
++++ b/FM200.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM200
+-
+       PROGRAM FM200                                                     00010200
+ C                                                                       00020200
+ C                                                                       00030200
+--- a/FM201.FOR
++++ b/FM201.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM201
+-
+       PROGRAM FM201                                                     00010201
+ C                                                                       00020201
+ C                                                                       00030201
+--- a/FM202.FOR
++++ b/FM202.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM202
+-
+       PROGRAM FM202                                                     00010202
+ C                                                                       00020202
+ C                                                                       00030202
+--- a/FM203.FOR
++++ b/FM203.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM203
+-
+       PROGRAM FM203                                                     00010203
+ C                                                                       00020203
+ C                                                                       00030203
+--- a/FM204.FOR
++++ b/FM204.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM204
+-
+       PROGRAM FM204                                                     00010204
+ C                                                                       00020204
+ C                                                                       00030204
+--- a/FM205.FOR
++++ b/FM205.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM205
+-
+       PROGRAM FM205                                                     00010205
+ C                                                                       00020205
+ C                                                                       00030205
+--- a/FM251.FOR
++++ b/FM251.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM251
+-
+       PROGRAM FM251                                                     00010251
+ C                                                                       00020251
+ C                                                                       00030251
+--- a/FM252.FOR
++++ b/FM252.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM252
+-
+       PROGRAM FM252                                                     00010252
+ C                                                                       00020252
+ C                                                                       00030252
+--- a/FM253.FOR
++++ b/FM253.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM253
+-
+       PROGRAM FM253                                                     00010253
+ C                                                                       00020253
+ C                                                                       00030253
+--- a/FM254.FOR
++++ b/FM254.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM254
+-
+       PROGRAM FM254                                                     00010254
+ C                                                                       00020254
+ C                                                                       00030254
+--- a/FM255.FOR
++++ b/FM255.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM255
+-
+       PROGRAM FM255                                                     00010255
+ C                                                                       00020255
+ C                                                                       00030255
+--- a/FM256.FOR
++++ b/FM256.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM256
+-
+       PROGRAM FM256                                                     00010256
+ C                                                                       00020256
+ C                                                                       00030256
+--- a/FM257.FOR
++++ b/FM257.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM257
+-
+       PROGRAM FM257                                                     00010257
+ C                                                                       00020257
+ C                                                                       00030257
+--- a/FM300.FOR
++++ b/FM300.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM300
+-
+       PROGRAM FM300                                                     00010300
+ C                                                                       00020300
+ C                                                                       00030300
+--- a/FM301.FOR
++++ b/FM301.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM301
+-
+       PROGRAM FM301                                                     00010301
+ C                                                                       00020301
+ C                                                                       00030301
+--- a/FM302.FOR
++++ b/FM302.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM302
+-
+       PROGRAM FM302                                                     00010302
+ C                                                                       00020302
+ C                                                                       00030302
+--- a/FM306.FOR
++++ b/FM306.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM306
+-
+       PROGRAM FM306                                                     00010306
+ C                                                                       00020306
+ C                                                                       00030306
+--- a/FM307.FOR
++++ b/FM307.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM307
+-
+       PROGRAM FM307                                                     00010307
+ C                                                                       00020307
+ C                                                                       00030307
+--- a/FM308.FOR
++++ b/FM308.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM308
+-
+       PROGRAM FM308                                                     00010308
+ C                                                                       00020308
+ C                                                                       00030308
+--- a/FM311.FOR
++++ b/FM311.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM311
+-
+       PROGRAM FM311                                                     00010311
+ C                                                                       00020311
+ C                                                                       00030311
+--- a/FM317.FOR
++++ b/FM317.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM317
+-
+       PROGRAM FM317                                                     00010317
+ C                                                                       00020317
+ C                                                                       00030317
+--- a/FM328.FOR
++++ b/FM328.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM328
+-
+       PROGRAM FM328                                                     00010328
+ C                                                                       00020328
+ C                                                                       00030328
+--- a/FM351.FOR
++++ b/FM351.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM351
+-
+       PROGRAM FM351                                                     00010351
+ C                                                                       00020351
+ C                                                                       00030351
+--- a/FM352.FOR
++++ b/FM352.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM352
+-
+       PROGRAM FM352                                                     00010352
+ C                                                                       00020352
+ C                                                                       00030352
+--- a/FM401.FOR
++++ b/FM401.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM401
+-
+       PROGRAM FM401                                                     00010401
+ C                                                                       00020401
+ C                                                                       00030401
+--- a/FM402.FOR
++++ b/FM402.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM402
+-
+       PROGRAM FM402                                                     00010402
+ C                                                                       00020402
+ C                                                                       00030402
+--- a/FM411.FOR
++++ b/FM411.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM411
+-
+       PROGRAM FM411                                                     00010411
+ C                                                                       00020411
+ C                                                                       00030411
+--- a/FM413.FOR
++++ b/FM413.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM413
+-
+       PROGRAM FM413                                                     00010413
+ C                                                                       00020413
+ C                                                                       00030413
+--- a/FM509.FOR
++++ b/FM509.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM509
+-
+       PROGRAM FM509                                                     00010509
+ C                                                                       00020509
+ C     THIS ROUTINE TESTS SUBROUTINE SUBPROGRAMS AND        ANS REF.     00030509
+--- a/FM514.FOR
++++ b/FM514.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM514
+-
+       PROGRAM FM514                                                     00010514
+ C                                                                       00020514
+ C     THIS ROUTINE TESTS SUBROUTINE STATEMENT WITH         ANS REF.     00030514
+--- a/FM517.FOR
++++ b/FM517.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM517
+-
+       PROGRAM FM517                                                     00010517
+ C                                                                       00020517
+ C     THIS PROGRAM TESTS THE RETURN STATEMENT              ANS REF.     00030517
+--- a/FM520.FOR
++++ b/FM520.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM520
+-
+       PROGRAM FM520                                                     00010520
+ C                                                                       00020520
+ C     TESTING PARAMETER STATEMENT                                       00030520
+--- a/FM700.FOR
++++ b/FM700.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM700
+-
+       PROGRAM FM700                                                     00010700
+ C                                                                       00020700
+ C     THIS PROGRAM TESTS THE DATA STATEMENT WITH           ANS REF.     00030700
+--- a/FM701.FOR
++++ b/FM701.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM701
+-
+       PROGRAM FM701                                                     00010701
+ C                                                                       00020701
+ C     THIS ROUTINE TESTS ARRAY DECLARATORS WHERE DIMENSION      ANS REF.00030701
+--- a/FM710.FOR
++++ b/FM710.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM710
+-
+       PROGRAM FM710                                                     00010710
+ C                                                                       00020710
+ C     THIS ROUTINE TESTS SUBSCRIPT EXPRESSIONS AND          ANS REF.    00030710
+--- a/FM711.FOR
++++ b/FM711.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM711
+-
+       PROGRAM FM711                                                     00010711
+ C                                                                       00020711
+ C     THIS ROUTINE TESTS ADJUSTABLE ARRAYS AND ADJUSTABLE       ANS REF.00030711
+--- a/FM715.FOR
++++ b/FM715.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM715
+-
+       PROGRAM FM715                                                     00010715
+ C                                                                       00020715
+ C     THIS ROUTINE TESTS CHARACTER EXPRESSIONS           ANS REF.       00030715
+--- a/FM718.FOR
++++ b/FM718.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM718
+-
+       PROGRAM FM718                                                     00010718
+ C                                                                       00020718
+ C     THIS ROUTINE TESTS LOGICAL EXPRESSIONS AND            ANS REF.    00030718
+--- a/FM719.FOR
++++ b/FM719.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM719
+-
+       PROGRAM FM719                                                     00010719
+ C                                                                       00020719
+ C     THIS ROUTINE TESTS DO STATEMENTS USING REAL,         ANS REF.     00030719
+--- a/FM722.FOR
++++ b/FM722.FOR
+@@ -1,5 +1,3 @@
+-      PROGRAM FM722
+-
+       PROGRAM FM722                                                     00010722
+ C                                                                       00020722
+ C     *************************************************************     00030722
