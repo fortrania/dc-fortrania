@@ -69,9 +69,9 @@ public unsafe class FortranProgramUnitTests
         // Act
         io.Open(TestLibrary.ProgramUnits.OPENER.Value, 11, file: "records"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
         var afterOpen = io.CurrentProgramUnit;
-        io.WriteUnformatted(TestLibrary.ProgramUnits.WRITER.Value, 11, 1);
-        io.Put(&value, 4, 4);
-        io.EndWrite().ShouldBe(0);
+        var writer1 = io.BeginUnformattedWrite(TestLibrary.ProgramUnits.WRITER.Value, 11, 1);
+        writer1.Write(&value, 4, 4);
+        writer1.End().ShouldBe(0);
 
         // Assert
         afterOpen.ShouldBeSameAs(TestLibrary.ProgramUnits.OPENER.Value);
@@ -87,9 +87,9 @@ public unsafe class FortranProgramUnitTests
         var text = stackalloc byte[8];
 
         // Act
-        io.WriteFormatted(text, 8, 1, "(I4)"u8);
-        io.Write(12);
-        io.EndWrite().ShouldBe(0);
+        var writer2 = io.BeginFormattedWrite(text, 8, 1, "(I4)"u8);
+        writer2.Write(12);
+        writer2.End().ShouldBe(0);
 
         // Assert
         io.CurrentProgramUnit.ShouldBeSameAs(Caller);

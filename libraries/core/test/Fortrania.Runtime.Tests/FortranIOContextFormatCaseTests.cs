@@ -136,14 +136,15 @@ public unsafe class FortranIOContextFormatCaseTests
         double value;
 
         // Act
+        FortranIOContext.FormattedReader reader1 = default;
         fixed (byte* first = bytes)
         {
-            io.ReadFormatted(first, bytes.Length, 1, Encoding.ASCII.GetBytes(format));
-            io.Read(&value);
+            reader1 = io.BeginFormattedRead(first, bytes.Length, 1, Encoding.ASCII.GetBytes(format));
+            reader1.Read(&value);
         }
 
         // Assert
-        io.EndRead().ShouldBe(0);
+        reader1.End().ShouldBe(0);
         value.ShouldBe(expected);
     }
 
@@ -158,16 +159,17 @@ public unsafe class FortranIOContextFormatCaseTests
         int answer;
 
         // Act
+        FortranIOContext.FormattedReader reader2 = default;
         fixed (byte* first = bytes, taken = text)
         {
-            io.ReadFormatted(first, bytes.Length, 1, "(G5,G5,G6)"u8);
-            io.Read(&number);
-            io.ReadLogical(&answer);
-            io.Read(taken, text.Length);
+            reader2 = io.BeginFormattedRead(first, bytes.Length, 1, "(G5,G5,G6)"u8);
+            reader2.Read(&number);
+            reader2.ReadLogical(&answer);
+            reader2.Read(taken, text.Length);
         }
 
         // Assert
-        io.EndRead().ShouldBe(0);
+        reader2.End().ShouldBe(0);
         number.ShouldBe(-17);
         answer.ShouldBe(1);
         Encoding.ASCII.GetString(text).ShouldBe("abcdef");
@@ -182,16 +184,17 @@ public unsafe class FortranIOContextFormatCaseTests
         var text = "abc"u8.ToArray();
 
         // Act
+        FortranIOContext.FormattedWriter writer3 = default;
         fixed (byte* first = field, given = text)
         {
-            io.WriteFormatted(first, field.Length, 1, "(G5,G4,G7.2)"u8);
-            io.Write(given, text.Length);
-            io.Write(true);
-            io.Write(-42);
+            writer3 = io.BeginFormattedWrite(first, field.Length, 1, "(G5,G4,G7.2)"u8);
+            writer3.Write(given, text.Length);
+            writer3.Write(true);
+            writer3.Write(-42);
         }
 
         // Assert
-        io.EndWrite().ShouldBe(0);
+        writer3.End().ShouldBe(0);
         Encoding.ASCII.GetString(field).ShouldBe("  abc   T    -42");
     }
 
@@ -205,15 +208,15 @@ public unsafe class FortranIOContextFormatCaseTests
         double number;
         fixed (byte* first = bytes)
         {
-            io.ReadFormatted(first, bytes.Length, 1, Encoding.ASCII.GetBytes("(" + format + ")"));
+            var reader4 = io.BeginFormattedRead(first, bytes.Length, 1, Encoding.ASCII.GetBytes("(" + format + ")"));
             if (kind == "I")
             {
-                io.Read(&whole);
-                return io.EndRead() == 0 ? whole.ToString(CultureInfo.InvariantCulture) : "!";
+                reader4.Read(&whole);
+                return reader4.End() == 0 ? whole.ToString(CultureInfo.InvariantCulture) : "!";
             }
 
-            io.Read(&number);
-            return io.EndRead() == 0 ? BitConverter.DoubleToInt64Bits(number).ToString("X16", CultureInfo.InvariantCulture) : "!";
+            reader4.Read(&number);
+            return reader4.End() == 0 ? BitConverter.DoubleToInt64Bits(number).ToString("X16", CultureInfo.InvariantCulture) : "!";
         }
     }
 
@@ -223,26 +226,26 @@ public unsafe class FortranIOContextFormatCaseTests
     {
         var field = stackalloc byte[FieldLength];
         new Span<byte>(field, FieldLength).Fill((byte)' ');
-        io.WriteFormatted(field, FieldLength, 1, Encoding.ASCII.GetBytes("(" + format + ")"));
+        var writer5 = io.BeginFormattedWrite(field, FieldLength, 1, Encoding.ASCII.GetBytes("(" + format + ")"));
         switch (kind)
         {
             case "D":
-                io.Write(BitConverter.Int64BitsToDouble(long.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
+                writer5.Write(BitConverter.Int64BitsToDouble(long.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
                 break;
             case "R":
-                io.Write(BitConverter.Int32BitsToSingle(int.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
+                writer5.Write(BitConverter.Int32BitsToSingle(int.Parse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)));
                 break;
             case "I":
-                io.Write(int.Parse(value, CultureInfo.InvariantCulture));
+                writer5.Write(int.Parse(value, CultureInfo.InvariantCulture));
                 break;
             case "J":
-                io.Write(long.Parse(value, CultureInfo.InvariantCulture));
+                writer5.Write(long.Parse(value, CultureInfo.InvariantCulture));
                 break;
             default:
-                io.Write(value == ".TRUE.");
+                writer5.Write(value == ".TRUE.");
                 break;
         }
 
-        return io.EndWrite() == 0 ? "[" + Encoding.ASCII.GetString(field, FieldLength) + "]" : "!";
+        return writer5.End() == 0 ? "[" + Encoding.ASCII.GetString(field, FieldLength) + "]" : "!";
     }
 }

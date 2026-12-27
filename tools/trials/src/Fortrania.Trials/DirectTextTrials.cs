@@ -68,9 +68,9 @@ public unsafe class DirectTextTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _text[0] = (byte)('0' + (repeat & 7));
-            io.WriteFormatted(Caller, ByNumber, "(A)"u8, record: repeat + 1);
-            io.Write(_text, Length);
-            sum += io.EndWrite();
+            var writer1 = io.BeginFormattedWrite(Caller, ByNumber, "(A)"u8, record: repeat + 1);
+            writer1.Write(_text, Length);
+            sum += writer1.End();
         }
 
         return sum;
@@ -84,9 +84,9 @@ public unsafe class DirectTextTrials : IDisposable
         var sum = io.Rewind(Caller, InSequence);
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadFormatted(Caller, InSequence, "(A)"u8);
-            io.Read(_text, Length);
-            sum += io.EndRead() + _text[0] - '0';
+            var reader2 = io.BeginFormattedRead(Caller, InSequence, "(A)"u8);
+            reader2.Read(_text, Length);
+            sum += reader2.End() + _text[0] - '0';
         }
 
         return sum;
@@ -100,9 +100,9 @@ public unsafe class DirectTextTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadFormatted(Caller, ByNumber, "(A)"u8, record: repeat + 1);
-            io.Read(_text, Length);
-            sum += io.EndRead() + _text[0] - '0';
+            var reader3 = io.BeginFormattedRead(Caller, ByNumber, "(A)"u8, record: repeat + 1);
+            reader3.Read(_text, Length);
+            sum += reader3.End() + _text[0] - '0';
         }
 
         return sum;
@@ -115,9 +115,9 @@ public unsafe class DirectTextTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _text[0] = (byte)('0' + (repeat & 7));
-            io.WriteFormatted(Caller, InSequence, "(A)"u8);
-            io.Write(_text, Length);
-            sum += io.EndWrite();
+            var writer4 = io.BeginFormattedWrite(Caller, InSequence, "(A)"u8);
+            writer4.Write(_text, Length);
+            sum += writer4.End();
         }
 
         return sum;

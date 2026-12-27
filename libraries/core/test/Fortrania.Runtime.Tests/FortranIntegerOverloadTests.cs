@@ -51,6 +51,7 @@ public class FortranIntegerOverloadTests
         missing.ShouldBeEmpty();
         held.ShouldContain("Fortran.Pow");
         held.ShouldContain("Fortran.Arg");
-        held.ShouldContain("FortranIOContext.Write");
+        held.ShouldContain("FormattedWriter.Write");
+        held.ShouldContain("ListWriter.Write");
     }
 }

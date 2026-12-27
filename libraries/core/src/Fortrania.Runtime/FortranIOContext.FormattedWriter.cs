@@ -156,7 +156,7 @@ sealed unsafe partial class FortranIOContext
         {
             if (_standard.Contains(unit))
             {
-                connected = FindStandard(programUnit, unit);
+                connected = FindStandard(programUnit, unit, out status);
             }
             else if (OpenImplicitly(programUnit, unit, isFormatted: true) is not 0 and var failed)
             {
@@ -177,6 +177,11 @@ sealed unsafe partial class FortranIOContext
         else if (connected.IsDirect)
         {
             status = Fail(MissingOption, $"Unit {unit} is opened for direct access, and the statement names no record.");
+        }
+
+        if (connected is null && status == 0)
+        {
+            status = Fail(NotConnected, $"Unit {unit} is not connected to a file.");
         }
 
         if (status != 0 || connected is null)

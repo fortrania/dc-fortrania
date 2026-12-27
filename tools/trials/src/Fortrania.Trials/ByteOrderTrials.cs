@@ -80,10 +80,10 @@ public unsafe class ByteOrderTrials : IDisposable
         int number;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Caller, unit);
-            io.Get(&number, sizeof(int), sizeof(int));
-            io.Get(_values, Values * sizeof(double), sizeof(double));
-            sum += io.EndRead() + number;
+            var reader1 = io.BeginUnformattedRead(Caller, unit);
+            reader1.Read(&number, sizeof(int), sizeof(int));
+            reader1.Read(_values, Values * sizeof(double), sizeof(double));
+            sum += reader1.End() + number;
         }
 
         return sum;
@@ -98,10 +98,10 @@ public unsafe class ByteOrderTrials : IDisposable
             _number = repeat & 7;
             fixed (int* number = &_number)
             {
-                io.WriteUnformatted(Caller, unit);
-                io.Put(number, sizeof(int), sizeof(int));
-                io.Put(_values, Values * sizeof(double), sizeof(double));
-                sum += io.EndWrite();
+                var writer2 = io.BeginUnformattedWrite(Caller, unit);
+                writer2.Write(number, sizeof(int), sizeof(int));
+                writer2.Write(_values, Values * sizeof(double), sizeof(double));
+                sum += writer2.End();
             }
         }
 

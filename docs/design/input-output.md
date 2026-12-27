@@ -106,16 +106,12 @@ that ends it are made on that local, and no longer on the context.
   statement is in its format and gives it the parts it has to act on,
   one at a time: one that takes a value of the list, or a blank, a
   position, a sign, a slash, a scale, a constant. It acts on none
-  itself, since what those do differs between reading and writing. This
-  statement has one, the `READ` has one, and the context has one for the
-  statements that are still its own, those on a character variable and
-  those by record number; the plan has the order they go in.
-- **Trade-off taken**: until those are values too, how a number or text
-  is laid into a record or taken out of one is written twice, here and
-  in the context.
-- **Every `READ` and `WRITE` the translator writes is such a value now.**
-  The context still has the calls and the fields of the way before,
-  which nothing translated uses; they go next.
+  itself, since what those do differs between reading and writing. Each
+  formatted statement has one.
+- **Every `READ` and `WRITE` is such a value**, and the context keeps
+  nothing of a statement: it has the units, the format as read last,
+  the memory statements take and give back, and what went wrong last.
+  The runtime's own tests begin statements as translated code does.
 - **Not taken yet**: a statement on a unit that has one not ended, which
   the language forbids and nothing refuses yet.
 
@@ -292,14 +288,17 @@ there in the change that makes it.
 
 ## The call that begins a transfer is named for whether it has a format, and takes its record by name
 
-A `READ` or a `WRITE` has a format or none, and names its record by `REC` or
-does not, and the translator sees both in the statement. So there are two
-names, `ReadFormatted` and `ReadUnformatted`, and `WriteFormatted` and
-`WriteUnformatted` beside them, and the record is an argument given by name:
-`ReadUnformatted(unit, u, record: n)`. A statement without `REC` is then the
-same call without that argument, and no third and fourth name. All four are
-built; the reference sources use two, formatted without a record and
-unformatted with one.
+A `READ` or a `WRITE` has a format, an asterisk for one, or none, and
+names its record by `REC` or does not, and the translator sees both in the
+statement. So there are three names for each direction,
+`BeginFormattedRead`, `BeginListRead` and `BeginUnformattedRead`, and
+`BeginFormattedWrite`, `BeginListWrite` and `BeginUnformattedWrite` beside
+them, and the record is an argument given by name:
+`BeginUnformattedRead(unit, u, record: n)`. A statement without `REC` is
+then the same call without that argument, and no name more. A statement on
+a character variable is the same call again with the variable in the
+unit's place. The reference sources use two of them most, formatted
+without a record and unformatted with one.
 
 ## An unformatted item says in what size its bytes would be turned round
 
@@ -394,8 +393,8 @@ record, where one by number calls it once, and that is the third it is
 slower by, some 45 ns. A write is faster, since a record by number is
 cleared to its length first. A record by number goes through the same
 calls for its items as before, changed in two places: where a record ends
-is read from the context and no longer from the unit, and what `Put` does
-for an item that does not fit is a method apart. What that did to it was
+is read from the statement and no longer from the unit, and what a writer
+does for an item that does not fit is a method apart. What that did to it was
 not measured, the benchmark tool having no way to set one build against
 another.
 

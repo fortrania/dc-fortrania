@@ -26,9 +26,9 @@ public unsafe class IFortranIOTests
         io.InquireFile(Caller, "table.bin"u8, exist: &exist, opened: &opened).ShouldBe(0);
         var before = (exist, opened);
         io.Open(Caller, 11, file: "table.bin"u8, status: "OLD"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
-        io.ReadUnformatted(Caller, 11, 1);
-        io.Get(record, 4, 1);
-        io.EndRead().ShouldBe(0);
+        var reader1 = io.BeginUnformattedRead(Caller, 11, 1);
+        reader1.Read(record, 4, 1);
+        reader1.End().ShouldBe(0);
         io.InquireFile(Caller, "table.bin"u8, opened: &opened, number: &number).ShouldBe(0);
         var whileOpen = (opened, number, sut.Held);
         var none = io.Open(Caller, 12, file: "none.bin"u8, status: "OLD"u8);

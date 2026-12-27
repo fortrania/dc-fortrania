@@ -37,10 +37,10 @@ public unsafe class DelegatingFortranFileProviderTests
         io.Open(Caller, 11, file: "a"u8, access: "DIRECT"u8, recl: 8).ShouldBe(0);
 
         // Act
-        io.WriteUnformatted(Caller, 11, 1);
-        io.Put(&first, 4, 4);
-        io.Put(&second, 4, 4);
-        io.EndWrite().ShouldBe(0);
+        var writer1 = io.BeginUnformattedWrite(Caller, 11, 1);
+        writer1.Write(&first, 4, 4);
+        writer1.Write(&second, 4, 4);
+        writer1.End().ShouldBe(0);
         io.Flush();
         io.Close(Caller, 11).ShouldBe(0);
 

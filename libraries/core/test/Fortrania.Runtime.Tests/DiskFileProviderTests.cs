@@ -50,14 +50,14 @@ public unsafe class DiskFileProviderTests
             for (var record = 40; record >= 1; record--)
             {
                 long value = record * 1000;
-                io.WriteUnformatted(Caller, 11, record);
-                io.Put(&value, 8, 8);
-                io.EndWrite().ShouldBe(0);
+                var writer1 = io.BeginUnformattedWrite(Caller, 11, record);
+                writer1.Write(&value, 8, 8);
+                writer1.End().ShouldBe(0);
             }
 
-            io.ReadUnformatted(Caller, 11, 17);
-            io.Get(&read, 8, 8);
-            io.EndRead().ShouldBe(0);
+            var reader2 = io.BeginUnformattedRead(Caller, 11, 17);
+            reader2.Read(&read, 8, 8);
+            reader2.End().ShouldBe(0);
             io.Close(Caller, 11).ShouldBe(0);
 
             // Assert
@@ -102,12 +102,12 @@ public unsafe class DiskFileProviderTests
     private static void WriteLine(FortranIOContext io, string text)
     {
         var bytes = Encoding.ASCII.GetBytes(text);
-        io.WriteFormatted(Caller, 11, "(A)"u8);
+        var writer3 = io.BeginFormattedWrite(Caller, 11, "(A)"u8);
         fixed (byte* first = bytes)
         {
-            io.Write(first, bytes.Length);
+            writer3.Write(first, bytes.Length);
         }
 
-        io.EndWrite().ShouldBe(0);
+        writer3.End().ShouldBe(0);
     }
 }

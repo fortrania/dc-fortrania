@@ -100,10 +100,10 @@ public unsafe class NumberTextTrials : IDisposable
         var sum = io.Rewind(Caller, Unit);
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.WriteList(Caller, Unit);
-            io.Write(_numbers[repeat]);
-            io.Write(_numbers[repeat + 1]);
-            sum += io.EndWrite();
+            var writer1 = io.BeginListWrite(Caller, Unit);
+            writer1.Write(_numbers[repeat]);
+            writer1.Write(_numbers[repeat + 1]);
+            sum += writer1.End();
         }
 
         Written = sum == 0 ? TrialConfig.Repeats : 0;
@@ -116,31 +116,31 @@ public unsafe class NumberTextTrials : IDisposable
         var sum = io.Rewind(Caller, Unit);
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.WriteFormatted(Caller, Unit, format);
+            var writer2 = io.BeginFormattedWrite(Caller, Unit, format);
             if (isText)
             {
                 fixed (byte* text = _text)
                 {
                     text[0] = (byte)('0' + (repeat & 7));
-                    io.Write(text, Length);
+                    writer2.Write(text, Length);
                 }
             }
             else if (isWhole)
             {
-                io.Write(_whole[repeat]);
-                io.Write(_whole[repeat + 1]);
-                io.Write(_whole[repeat + 2]);
-                io.Write(_whole[repeat + 3]);
+                writer2.Write(_whole[repeat]);
+                writer2.Write(_whole[repeat + 1]);
+                writer2.Write(_whole[repeat + 2]);
+                writer2.Write(_whole[repeat + 3]);
             }
             else
             {
-                io.Write(_numbers[repeat]);
-                io.Write(_numbers[repeat + 1]);
-                io.Write(_numbers[repeat + 2]);
-                io.Write(_numbers[repeat + 3]);
+                writer2.Write(_numbers[repeat]);
+                writer2.Write(_numbers[repeat + 1]);
+                writer2.Write(_numbers[repeat + 2]);
+                writer2.Write(_numbers[repeat + 3]);
             }
 
-            sum += io.EndWrite();
+            sum += writer2.End();
         }
 
         Written = sum == 0 ? TrialConfig.Repeats : 0;

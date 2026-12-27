@@ -19,16 +19,16 @@ public unsafe class FortranIOContextDirectTextTests
         using var io = Open(stream);
 
         // Act
-        io.WriteFormatted(Caller, 11, "(I3)"u8, record: 3);
-        io.Write(42);
-        io.EndWrite().ShouldBe(0);
+        var writer1 = io.BeginFormattedWrite(Caller, 11, "(I3)"u8, record: 3);
+        writer1.Write(42);
+        writer1.End().ShouldBe(0);
         Write(io, 1, "(A)", "ABCDEFGH").ShouldBe(0);
-        io.WriteFormatted(Caller, 11, "(I2,/,I2)"u8, record: 5);
-        io.Write(11);
-        io.Write(22);
-        io.EndWrite().ShouldBe(0);
-        io.WriteFormatted(Caller, 11, "()"u8, record: 8);
-        io.EndWrite().ShouldBe(0);
+        var writer2 = io.BeginFormattedWrite(Caller, 11, "(I2,/,I2)"u8, record: 5);
+        writer2.Write(11);
+        writer2.Write(22);
+        writer2.End().ShouldBe(0);
+        var writer3 = io.BeginFormattedWrite(Caller, 11, "()"u8, record: 8);
+        writer3.End().ShouldBe(0);
 
         // Assert: what the reference compiler's file holds, the records
         // never written zeros.
@@ -45,17 +45,17 @@ public unsafe class FortranIOContextDirectTextTests
         byte* text = stackalloc byte[12];
 
         // Act
-        io.ReadFormatted(Caller, 11, "(I6,I6)"u8, record: 1);
-        io.Read(&first);
-        io.Read(&second);
-        var pastEnd = io.EndRead();
-        io.ReadFormatted(Caller, 11, "(I2,/,I2)"u8, record: 2);
-        io.Read(&third);
-        io.Read(&fourth);
-        var slash = io.EndRead();
-        io.ReadFormatted(Caller, 11, "(A)"u8, record: 5);
-        io.Read(text, 12);
-        var cutShort = io.EndRead();
+        var reader4 = io.BeginFormattedRead(Caller, 11, "(I6,I6)"u8, record: 1);
+        reader4.Read(&first);
+        reader4.Read(&second);
+        var pastEnd = reader4.End();
+        var reader5 = io.BeginFormattedRead(Caller, 11, "(I2,/,I2)"u8, record: 2);
+        reader5.Read(&third);
+        reader5.Read(&fourth);
+        var slash = reader5.End();
+        var reader6 = io.BeginFormattedRead(Caller, 11, "(A)"u8, record: 5);
+        reader6.Read(text, 12);
+        var cutShort = reader6.End();
 
         // Assert
         (pastEnd, first, second).ShouldBe((0, 42, 0));
@@ -77,12 +77,12 @@ public unsafe class FortranIOContextDirectTextTests
         byte* text = stackalloc byte[2];
 
         // Act
-        io.ReadFormatted(Caller, 11, "(I2)"u8, record: 1);
-        io.Read(&number);
-        var asNumber = io.EndRead();
-        io.ReadFormatted(Caller, 11, "(A2)"u8, record: 2);
-        io.Read(text, 2);
-        var asText = io.EndRead();
+        var reader7 = io.BeginFormattedRead(Caller, 11, "(I2)"u8, record: 1);
+        reader7.Read(&number);
+        var asNumber = reader7.End();
+        var reader8 = io.BeginFormattedRead(Caller, 11, "(A2)"u8, record: 2);
+        reader8.Read(text, 2);
+        var asText = reader8.End();
 
         // Assert
         (asNumber, number).ShouldBe((5010, 7));
@@ -101,9 +101,9 @@ public unsafe class FortranIOContextDirectTextTests
         int value = 7;
 
         // Act
-        io.ReadFormatted(Caller, 11, "(I2)"u8, record);
-        io.Read(&value);
-        var status = io.EndRead();
+        var reader9 = io.BeginFormattedRead(Caller, 11, "(I2)"u8, record);
+        reader9.Read(&value);
+        var status = reader9.End();
 
         // Assert
         status.ShouldBe(expected);
@@ -123,10 +123,10 @@ public unsafe class FortranIOContextDirectTextTests
         int first = 0, second = 7;
 
         // Act
-        io.ReadFormatted(Caller, 11, "(I2,/,I2)"u8, record: 1);
-        io.Read(&first);
-        io.Read(&second);
-        var status = io.EndRead();
+        var reader10 = io.BeginFormattedRead(Caller, 11, "(I2,/,I2)"u8, record: 1);
+        reader10.Read(&first);
+        reader10.Read(&second);
+        var status = reader10.End();
 
         // Assert
         (status, first, second).ShouldBe((5002, 11, 7));
@@ -142,14 +142,14 @@ public unsafe class FortranIOContextDirectTextTests
         // Act
         var whole = Write(io, 1, "(A)", "ABCDEFGH");
         var tooLong = Write(io, 1, "(A)", "abcdefghi");
-        io.WriteFormatted(Caller, 11, "(I2,/,A)"u8, record: 2);
-        io.Write(33);
+        var writer11 = io.BeginFormattedWrite(Caller, 11, "(I2,/,A)"u8, record: 2);
+        writer11.Write(33);
         fixed (byte* text = "abcdefghi"u8)
         {
-            io.Write(text, 9);
+            writer11.Write(text, 9);
         }
 
-        var secondTooLong = io.EndWrite();
+        var secondTooLong = writer11.End();
 
         // Assert: the record before the slash is written, as the reference
         // compiler writes it; of the one too long it leaves a part, and
@@ -176,11 +176,11 @@ public unsafe class FortranIOContextDirectTextTests
         Write(io, 1, "(A)", "X", unit: 12).ShouldBe(5001);
         Write(io, 1, "(A)", "X", unit: 19).ShouldBe(5005);
         Write(io, 1, "(A)", "X", unit: 13).ShouldBe(13);
-        io.ReadFormatted(Caller, 12, "(I2)"u8, record: 1);
-        io.EndRead().ShouldBe(5001);
-        io.ReadFormatted(Caller, 13, "(I2)"u8, record: 1);
-        io.Read(&value);
-        io.EndRead().ShouldBe(0);
+        var reader12 = io.BeginFormattedRead(Caller, 12, "(I2)"u8, record: 1);
+        reader12.End().ShouldBe(5001);
+        var reader13 = io.BeginFormattedRead(Caller, 13, "(I2)"u8, record: 1);
+        reader13.Read(&value);
+        reader13.End().ShouldBe(0);
         value.ShouldBe(12);
         io.CurrentRecord.ShouldBe(1);
     }
@@ -196,13 +196,13 @@ public unsafe class FortranIOContextDirectTextTests
     private static int Write(FortranIOContext io, int record, string format, string text, int unit = 11)
     {
         var bytes = Encoding.ASCII.GetBytes(text);
-        io.WriteFormatted(Caller, unit, Encoding.ASCII.GetBytes(format), record);
+        var writer14 = io.BeginFormattedWrite(Caller, unit, Encoding.ASCII.GetBytes(format), record);
         fixed (byte* first = bytes)
         {
-            io.Write(first, bytes.Length);
+            writer14.Write(first, bytes.Length);
         }
 
-        return io.EndWrite();
+        return writer14.End();
     }
 
     private static string Zeros(int count) => new('\0', count);

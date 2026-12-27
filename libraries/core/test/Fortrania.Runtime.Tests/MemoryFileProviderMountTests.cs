@@ -274,26 +274,26 @@ public unsafe class MemoryFileProviderMountTests
 
     private static int Read(FortranIOContext io, int record, long* value)
     {
-        io.ReadUnformatted(Caller, 11, record);
-        io.Get(value, 8, 1);
-        return io.EndRead();
+        var reader1 = io.BeginUnformattedRead(Caller, 11, record);
+        reader1.Read(value, 8, 1);
+        return reader1.End();
     }
 
     private static int WriteLine(FortranIOContext io, ReadOnlySpan<byte> line)
     {
-        io.WriteFormatted(Caller, 11, "(A)"u8);
+        var writer2 = io.BeginFormattedWrite(Caller, 11, "(A)"u8);
         fixed (byte* text = line)
         {
-            io.Write(text, line.Length);
+            writer2.Write(text, line.Length);
         }
 
-        return io.EndWrite();
+        return writer2.End();
     }
 
     private static int Write(FortranIOContext io, int record, long* value)
     {
-        io.WriteUnformatted(Caller, 11, record);
-        io.Put(value, 8, 1);
-        return io.EndWrite();
+        var writer3 = io.BeginUnformattedWrite(Caller, 11, record);
+        writer3.Write(value, 8, 1);
+        return writer3.End();
     }
 }

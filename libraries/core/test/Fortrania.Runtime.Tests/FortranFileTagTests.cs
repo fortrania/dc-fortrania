@@ -154,9 +154,9 @@ public unsafe class FortranFileTagTests
             return status;
         }
 
-        io.WriteUnformatted(Caller, 11, 1);
-        io.Put(&value, 8, 1);
-        status = io.EndWrite();
+        var writer1 = io.BeginUnformattedWrite(Caller, 11, 1);
+        writer1.Write(&value, 8, 1);
+        status = writer1.End();
         io.Close(Caller, 11).ShouldBe(0);
         return status;
     }
@@ -166,9 +166,9 @@ public unsafe class FortranFileTagTests
     {
         long value = 0;
         io.Open(Caller, 11, file: Encoding.ASCII.GetBytes(name), access: "DIRECT"u8, recl: 8).ShouldBe(0);
-        io.ReadUnformatted(Caller, 11, 1);
-        io.Get(&value, 8, 1);
-        io.EndRead().ShouldBe(0);
+        var reader2 = io.BeginUnformattedRead(Caller, 11, 1);
+        reader2.Read(&value, 8, 1);
+        reader2.End().ShouldBe(0);
         io.Close(Caller, 11).ShouldBe(0);
         return value;
     }

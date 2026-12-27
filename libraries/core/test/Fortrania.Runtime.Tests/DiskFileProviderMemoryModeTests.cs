@@ -26,8 +26,8 @@ public unsafe class DiskFileProviderMemoryModeTests
             var opened = io.Open(Caller, 11, file: Encoding.UTF8.GetBytes(path), status: "OLD"u8, access: "DIRECT"u8, recl: 8);
             var read = Read(io, 17, &value);
             var past = Read(io, 41, &other);
-            io.WriteUnformatted(Caller, 11, 1);
-            var written = io.EndWrite();
+            var writer1 = io.BeginUnformattedWrite(Caller, 11, 1);
+            var written = writer1.End();
             var closed = io.Close(Caller, 11);
 
             // Assert
@@ -126,12 +126,12 @@ public unsafe class DiskFileProviderMemoryModeTests
 
             // Act
             io.Open(Caller, 11, file: Encoding.UTF8.GetBytes(made), status: "NEW"u8, access: "DIRECT"u8, recl: 8).ShouldBe(0);
-            io.WriteUnformatted(Caller, 11, 1);
-            io.Put(&value, 8, 8);
-            var written = io.EndWrite();
+            var writer2 = io.BeginUnformattedWrite(Caller, 11, 1);
+            writer2.Write(&value, 8, 8);
+            var written = writer2.End();
             io.Open(Caller, 12, status: "SCRATCH"u8, access: "DIRECT"u8, recl: 8).ShouldBe(0);
-            io.WriteUnformatted(Caller, 12, 1);
-            var scratch = io.EndWrite();
+            var writer3 = io.BeginUnformattedWrite(Caller, 12, 1);
+            var scratch = writer3.End();
             io.Close(Caller, 11).ShouldBe(0);
             io.Open(Caller, 11, file: Encoding.UTF8.GetBytes(made), access: "DIRECT"u8, recl: 8).ShouldBe(0);
             Read(io, 1, &read).ShouldBe(0);
@@ -239,15 +239,15 @@ public unsafe class DiskFileProviderMemoryModeTests
 
     private static int Read(FortranIOContext io, int record, long* value)
     {
-        io.ReadUnformatted(Caller, 11, record);
-        io.Get(value, 8, 1);
-        return io.EndRead();
+        var reader4 = io.BeginUnformattedRead(Caller, 11, record);
+        reader4.Read(value, 8, 1);
+        return reader4.End();
     }
 
     private static int ReadNumber(FortranIOContext io, int unit, int* value)
     {
-        io.ReadFormatted(Caller, unit, "(I4)"u8);
-        io.Read(value);
-        return io.EndRead();
+        var reader5 = io.BeginFormattedRead(Caller, unit, "(I4)"u8);
+        reader5.Read(value);
+        return reader5.End();
     }
 }

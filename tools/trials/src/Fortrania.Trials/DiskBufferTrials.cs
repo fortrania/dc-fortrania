@@ -89,9 +89,9 @@ public unsafe class DiskBufferTrials : IDisposable
         for (var record = 1; record <= RecordCount; record++)
         {
             _record[0] = (byte)record;
-            io.WriteUnformatted(Caller, Records, record);
-            io.Put(_record, RecordLength, 1);
-            io.Require(io.EndWrite());
+            var writer1 = io.BeginUnformattedWrite(Caller, Records, record);
+            writer1.Write(_record, RecordLength, 1);
+            io.Require(writer1.End());
         }
 
         io.Flush();
@@ -103,9 +103,9 @@ public unsafe class DiskBufferTrials : IDisposable
         var sum = io.Rewind(Caller, Lines);
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.WriteFormatted(Caller, Lines, "(A)"u8);
-            io.Write(_record, LineLength);
-            sum += io.EndWrite();
+            var writer2 = io.BeginFormattedWrite(Caller, Lines, "(A)"u8);
+            writer2.Write(_record, LineLength);
+            sum += writer2.End();
         }
 
         return sum;
@@ -116,9 +116,9 @@ public unsafe class DiskBufferTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Caller, Records, 1 + (repeat & (RecordCount - 1)));
-            io.Get(_record, RecordLength, 1);
-            sum += io.EndRead() + _record[0];
+            var reader3 = io.BeginUnformattedRead(Caller, Records, 1 + (repeat & (RecordCount - 1)));
+            reader3.Read(_record, RecordLength, 1);
+            sum += reader3.End() + _record[0];
         }
 
         return sum;
