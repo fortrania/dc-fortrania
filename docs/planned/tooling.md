@@ -162,11 +162,15 @@ Built: `tools/conformance`, which sets a translation of a suite of
 programs against the reference compiler's builds of them, and the
 validation suite of FORTRAN 77. [*The
 validation suite of the language prints what the reference compiler's
-builds print*][], has the result. Left:
+builds print*][], has the result. The suite tests what a compiler must
+take, one feature at a time; what programs do with several at once is
+run too, a corpus of programs written by others, each with its libraries
+against the reference compiler's build on the host's machines:
+[*A corpus of real programs is run on the host's machines*][]. Left:
 
-- **The workflow on more systems.** `conformance.yml`, started by hand,
-  runs the suite on Linux alone. It is not one that runs for every
-  change: the tool needs the reference compiler and takes minutes.
+- **The workflows on more systems.** `conformance.yml` and `corpus.yml`,
+  started by hand, run on Linux alone. Neither is one that runs for
+  every change: both need the reference compiler and take minutes.
 - **The cases of formats made by the tool**: a command for what scripts
   outside the repository do now, from lists kept in the tool's project,
   with the second compiler beside the first, and a third. More cases
@@ -175,18 +179,14 @@ builds print*][], has the result. Left:
 - **An exact referee**, for results that may differ from the reference
   compiler's by a bit: `language-90.md`, *Arrays: what is still to
   build*, has what it is for.
-- **The libraries' own test programs** run as the suite is. The suite
-  tests what a compiler must take, one feature at a time, and little of
-  what programs do with several at once; the libraries are the other
-  half. BLAS and LINPACK were run against the reference compiler's
-  builds, by a program that is not kept, and agreed; so did LAPACK's own
+- **The libraries' own test programs** run as the suite and the corpus
+  are, by what is kept. BLAS and LINPACK were run against the
+  reference compiler's builds, by a program that is not kept, and
+  agreed; so did LAPACK's own
   test programs, in all 94 runs its build makes of them, by scripts that
   are not kept either. The others translate and are not run.
-- **Small programs of this repository's own, one for a construct**, are
-  tests of the emitter today, each with what the reference compiler's
-  build printed. They are written as a construct is built, and not as a
-  set of their own.
 
+[*A corpus of real programs is run on the host's machines*]: ../design/tooling.md#a-corpus-of-real-programs-is-run-on-the-hosts-machines
 [*A project translates its FORTRAN as it builds*]: ../design/tooling.md#a-project-translates-its-fortran-as-it-builds
 [*The command is `fortrania`, and its first word what to do*]: ../design/tooling.md#the-command-is-fortrania-and-its-first-word-what-to-do
 [*The validation suite of the language prints what the reference compiler's builds print*]: ../design/tooling.md#the-validation-suite-of-the-language-prints-what-the-reference-compilers-builds-print

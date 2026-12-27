@@ -131,12 +131,11 @@ each by the address that gives it as text.
   file of `docs/design` and `docs/planned` holds; the two folders use the
   same names, so what is built of an area and what is planned for it are
   one name apart.
-- **A decision is a heading that states it.** Cite it by a link to that
-  heading; in prose the link is by reference, `[*Title*][]`, with where it
-  leads at the end of the file, so that lines stay short.
-- **When a plan is built, move its section** from the file in
-  `docs/planned` to the file of the same name in `docs/design`, in the
-  same change, as headings that state what was decided.
+- **A decision is a heading that states it, cited by a link to that
+  heading, and a plan that is built moves to the design in the change
+  that builds it.** The toolkit's rule has each in full:
+  [`agentics/rules/layout.md`](agentics/rules/layout.md), [*A root
+  document that has outgrown one read*][].
 - **A row of [`FEATURES.md`](FEATURES.md) is the heading of its probe**,
   in `libraries/core/test/Fortrania.Tests/Features/Probes`.
   Change a status there, then have the tables written: the tests with
@@ -240,3 +239,5 @@ pass `-p:RunIntegrationTests=true` to run them.
 Do not report work as complete until `dotnet build` and `dotnet test` both pass,
 with the test count you expect: zero tests and a green exit is a misconfigured
 runner, not success.
+
+[*A root document that has outgrown one read*]: agentics/rules/layout.md#a-root-document-that-has-outgrown-one-read

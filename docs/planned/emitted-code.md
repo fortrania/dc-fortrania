@@ -48,11 +48,9 @@ pass through every stage. It is the translator's own, and so its shape is
 ours, which is why the emitter writes text and not the C# compiler's
 tree; see *Back ends beyond C# source*.
 
-**A pass takes a tree and gives one.** Five exist: the layout of working
-buffers, the character constants' block, equality of character values,
-the loops over an array done at once, and the scalars kept in locals;
-`docs/design/emitted-code.md` has each.
-Still to become passes:
+**A pass takes a tree and gives one.** `docs/design/emitted-code.md` has
+those there are, under [*A program unit is a tree before it is a
+file*][]. Still to become passes:
 
 - joining constants, which the emitter does as it builds the tree;
 - the SPICE tool's platform rewrite, which becomes a pass the tool gives
@@ -105,10 +103,9 @@ this section's plan:
 - **The part of a class that belongs to no program unit**, how an
   instance is made over its context, is still written as text.
 - **The settings name no pass of a user's own**, and the tree is not
-  public. Two settings switch a pass of the translator's off,
-  `textConstantPooling` and `arrayLoopOptimization`, and a third,
-  `argumentAliasing`, the part of one that keeps arguments in
-  locals; all three are in the settings' `emit`.
+  public. The settings that switch a pass of the translator's off are
+  in `docs/design/translation.md`, under [*What is translated is set
+  out in settings files, and the project is its own*][].
 
 **Opened to others last.** Once the tree has settled under the C# writer,
 it is the published interface for tools of others: its types public in
@@ -213,13 +210,10 @@ this list, for the design where the answer shaped the code.
   to take such a call as writing what it is passed. A closer answer is
   for a program translated whole, which has every caller before it.
 - **Saved state.** The two questions at the end of *Saved state is placed
-  at translation and loaded at run time*, answered on Windows and for the
-  reference sources. The six largest blocks of their main library, 89 MB
-  together, zeroed as the runtime asks for them, took 3.6 ms to get and
-  added nothing to the memory the process holds until written to, only to
-  what it has reserved; written to on every page and then freed, 17 ms
-  to free. The test on entry is a load and a branch, and shows in no
-  profile. Left: the same on Linux and macOS, and what many contexts made
+  at translation and loaded at run time*, in `memory.md`, are answered on
+  Windows and for the reference sources: `docs/design/emitted-code.md`,
+  [*A block of kept variables holds no memory until it is written to*][].
+  Left: the same on Linux and macOS, and what many contexts made
   and disposed one after another pay, which *A context's native memory
   comes from one heap* is about.
 - **Callbacks from native code.** What the two transitions cost when a C
@@ -269,5 +263,8 @@ Not built until a program needs it. A type of fewer than 4 bytes, should
 `INTEGER*2`, `LOGICAL*1` or `BYTE` ever be read, would be a second source.
 
 [*A scalar argument is kept in a local*]: ../design/emitted-code.md#a-scalar-argument-is-kept-in-a-local
+[*A block of kept variables holds no memory until it is written to*]: ../design/emitted-code.md#a-block-of-kept-variables-holds-no-memory-until-it-is-written-to
+[*A program unit is a tree before it is a file*]: ../design/emitted-code.md#a-program-unit-is-a-tree-before-it-is-a-file
 [*Every argument is an address*]: ../design/emitted-code.md#every-argument-is-an-address
+[*What is translated is set out in settings files, and the project is its own*]: ../design/translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own
 [*A loop that copies or fills an array is done at once where it is long*]: ../design/emitted-code.md#a-loop-that-copies-or-fills-an-array-is-done-at-once-where-it-is-long

@@ -216,45 +216,24 @@ modules themselves:
   order, and what overflows on the way is that order's: the flags are
   those of the order taken.
 
-## An operation of several calls is to be a value the method holds, and not the context's
+## A statement on a unit that has one not ended is to be refused, and what else is of several calls is to keep its own
 
 Some operations are several calls with the program's own code running
 between them, and a `READ` or `WRITE` is the largest: a call that begins
 it, one for each item, one that ends it. What such an operation keeps
 between its calls has to be its own, since the code between may begin
-another. Decided with the owner on 2026-12-28, after a trial. Every
-`READ` and `WRITE` is such a value, [*A formatted `WRITE` to a unit is a
-value its method holds*][], and the context keeps nothing of a
-statement. Open are the rule for a unit that has a statement not ended,
-what a statement left unfinished leaves, and the others of the same
-shape.
+another. Every `READ` and `WRITE` keeps its own, in a value its method
+holds: `docs/design/input-output.md`, [*A formatted `WRITE` to a unit
+is a value its method holds*][]. Left open, as decided with the owner
+on 2026-12-28:
 
-- **The fault that showed it**: a statement whose list calls a function
-  that itself reads or writes, which the reference compiler and the
-  second one run. Where a context keeps what one statement is at, in
-  fields of its own, the statement inside ends with the outer one's
-  state gone. A function that writes a number into a character variable
-  and is called in a `WRITE` is the common case, which the language
-  allows since Fortran 2003; since Fortran 2008 the statement inside may
-  be on another unit too.
-- **A statement is a value the calling method holds**: the call
-  that begins it gives the value, the calls for the items and the one
-  that ends it are made on it. A statement inside another then has its
-  own with nothing to set aside and nothing to put back. The compilers
-  looked at do the same in their way: one keeps a statement's
-  description in the caller's own storage and gives it to every call,
-  another gives back a handle from the call that begins it.
-- **The trial**, a formatted `WRITE` to a file in sequence written so by
-  hand beside one whose state the context keeps: the statement inside
-  another ran and wrote what the reference compiler's writes; one on the
-  same unit was refused with a status and the outer went on; and the
-  time of a statement of four items was the same within what the
-  machine's runs differ by, with the same memory taken. It was timed on
-  one machine, and is to be timed again on hosted ones.
 - **A statement on a unit that has one not ended is the statement's
   failure**, with a status, as the language forbids it and as the
   reference compiler refuses it. The unit is to note that a statement
-  has it; nothing refuses yet.
+  has it; nothing refuses yet. In a trial written by hand such a
+  statement was refused with a status and the outer one went on.
+- **What a statement as a value costs is to be timed again on hosted
+  machines.** It was timed on one machine.
 - **A statement left unfinished leaves that note behind**, and nothing
   else: what it held is the method's, and gone with it. No program of
   Fortran leaves a statement so; it happens where an exception passes

@@ -142,14 +142,13 @@ where nothing may be written.
   every way of holding a file, and the price of nothing being held that
   a host did not ask to have held.
 - **A host that keeps what programs did takes it afterwards, and says
-  when it is done with it.** The `FortranIO`'s `FileEntries` has an entry for
-  every file kept, saying what a program did to it, written, made or
-  deleted, which the host opens to read; it lets go of one, `Release`,
-  or of all, `Clear`, which has the deleted files found again. One
-  dropped without being cleared or disposed
-  gives its memory back when the collector comes to it, which is told of
-  what is held. A host that keeps nothing takes a file when it is
-  closed, `FortranIOContext.FileClosing`.
+  when it is done with it**, through the `FortranIO`'s `FileEntries`:
+  `files.md`, [*A `FortranIO` knows every file a unit has open through
+  it, and a host sees them as its `FileEntries`*][]. A `FortranIO`
+  dropped without being cleared or disposed gives its memory back when
+  the collector comes to it, which is told of what is held. A host that
+  keeps nothing takes a file when it is closed,
+  `FortranIOContext.FileClosing`.
 - **A file mapped as the program's own is kept open** for as long as a
   unit has it or it is kept, and is not to be made shorter by anyone
   meanwhile.
@@ -214,7 +213,9 @@ and which file a name is, opens it and deletes it.
   was written to a held file is written back first where it goes back,
   then every file, snapshot and kept change is given back, and nothing
   more is opened. No statement may run meanwhile, as with any object
-  that is disposed, so a host disposes its contexts first.
+  that is disposed, so a host disposes its contexts first: `runtime.md`,
+  [*What an object of the runtime is given it leaves, and what it makes
+  it disposes*][], has the order.
 - **A unit left connected fails, and reads nothing given back.** Its
   file says so at its next statement, which ends with a status. Nothing
   more is asked of a read for it: a held file that is given back has no
@@ -483,6 +484,9 @@ file is:
   been sent yet holds up no write, which would be sent the question it
   waits on the answer to. A stream that cannot seek is read once, by
   whoever reads first.
+- **A host does not read or write a stream while it is mounted or a
+  unit has it.** The locks are the provider's, and a call of the host's
+  own on the stream is outside them.
 - **Whether the provider disposes a stream** is said when it is mounted,
   as a reader of a stream says, and it is disposed when it is unmounted
   and its last unit is closed, or when the provider is disposed.
@@ -529,7 +533,8 @@ program:
   that gives each call a `FortranIO` of its own leaves none of them
   behind: fifty thousand such calls on one context left nothing after a
   collection.
-- **Whoever sets it owns it**, and the context never disposes it. One
+- **Whoever sets it owns it**, and the context never disposes it, as
+  with anything an object of the runtime is given. One
   disposed under a unit still open fails that unit's next statement with
   a status, and the unit is still closed.
 - **A context with none of its own pays nothing for it.** An `OPEN` and a
@@ -557,3 +562,5 @@ gigabytes.
   disposed.
 
 [*What several threads may do at once is one boundary*]: runtime.md#what-several-threads-may-do-at-once-is-one-boundary
+[*What an object of the runtime is given it leaves, and what it makes it disposes*]: runtime.md#what-an-object-of-the-runtime-is-given-it-leaves-and-what-it-makes-it-disposes
+[*A `FortranIO` knows every file a unit has open through it, and a host sees them as its `FileEntries`*]: files.md#a-fortranio-knows-every-file-a-unit-has-open-through-it-and-a-host-sees-them-as-its-fileentries

@@ -66,10 +66,9 @@ each of these is reported as unsupported and never translated by guess:
   runtime's, which the translator would have to hold a second copy of.
 - An intrinsic function in a constant expression, which later standards
   allow and FORTRAN 77 does not, but for those whose value is the one a
-  compiler works out, which are taken: the conversions, rounding to a
-  whole number, the square root, the absolute value, the largest and the
-  smallest, the character at a place in ASCII, and the functions that
-  ask about a type. The reference sources have none.
+  compiler works out, which are taken: `docs/design/language-90.md` has
+  which, under [*A kind is written as the type it names, before the
+  names of the unit are gathered*][]. The reference sources have none.
 - An include file that holds an `ENTRY`. Every
   include file of the reference sources holds declarations alone.
 - A type of a size other than `INTEGER*4`, `INTEGER*8`, `LOGICAL*4`,
@@ -109,6 +108,18 @@ each of these is reported as unsupported and never translated by guess:
   does not fix; a concatenation of assumed length assigned to part of
   itself; and a statement function that passes a procedure on, or calls
   one its unit was passed.
+- A `DATA` statement for a variable of a common block, outside a block
+  data subprogram.
+- A `DATA` value of another type than its variable.
+- Input or output that names no unit by its number.
+- Input or output on a unit that is not an integer.
+- A format given by an integer that is not a variable.
+- `STOP` or `PAUSE` with anything but digits or a character constant. A
+  `STOP` takes either in parentheses too, `STOP ( 0 )`.
+- A statement function with an argument named as a variable that a
+  statement function it refers to uses.
+- A function of a complex value other than the conversions, `ABS`,
+  `AIMAG`, `CONJG`, `SQRT`, `EXP`, `LOG`, `SIN` and `COS`.
 - The other functions compilers add to the language's own. To be
   surveyed in one round: which names the common compilers take beyond
   those taken already, and which of them the libraries use. Where a
@@ -118,7 +129,8 @@ each of these is reported as unsupported and never translated by guess:
 - A jump from the statements of one entry point into those of another,
   which comes with `GO TO`. A method per entry point cannot hold it; such a
   unit needs the form `f2c` writes, one body with every entry's arguments
-  and a selector that says where to start, and a thin method per entry.
+  and a selector that says where to start, and a thin method per entry,
+  which costs every other unit with `ENTRY` its shape.
   It is refused with its line, and not built until a source has it: none
   of the eight libraries counted has an `ENTRY` at all, and the four
   units of the validation suite that have one have no jump.
@@ -128,9 +140,8 @@ each of these is reported as unsupported and never translated by guess:
   logical argument of a statement function passed on to a procedure; a
   statement function of type `CHARACTER`, with an argument of assumed
   length, or that makes a value longer than the stack takes; entry points
-  whose results differ in type, one used through the name of another; a
-  concatenation of assumed length assigned to part of itself; and an
-  assumed size in a dimension that is not the last.
+  whose results differ in type, one used through the name of another; and
+  an assumed size in a dimension that is not the last.
 
 ## Jumps: what is left
 
@@ -152,12 +163,9 @@ lines. Left:
   statement of a loop jumping to its first. Decompilers and compilers
   to stack machines have published ways of doing it; none is needed for
   the translation to be right.
-- **A jump from the statements of one entry point into those of
-  another** stays refused. It wants the unit written as one method that
-  every entry point enters by a number, which costs every other unit
-  with `ENTRY` its shape. Nothing counted has one: the libraries have
-  no `ENTRY`, and the validation suite's units that have one do not
-  jump.
+
+A jump from the statements of one entry point into those of another is
+refused, and is in the list above.
 
 ## `COMPLEX`: what is left
 
@@ -190,6 +198,7 @@ Left:
 [*A complex value is one of two types of the runtime's*]: ../design/language-77.md#a-complex-value-is-one-of-two-types-of-the-runtimes
 [*A function of the language passed as an argument is a method of the runtime*]: ../design/language-77.md#a-function-of-the-language-passed-as-an-argument-is-a-method-of-the-runtime
 [*A Hollerith constant is a character constant that a number may take*]: ../design/source.md#a-hollerith-constant-is-a-character-constant-that-a-number-may-take
+[*A kind is written as the type it names, before the names of the unit are gathered*]: ../design/language-90.md#a-kind-is-written-as-the-type-it-names-before-the-names-of-the-unit-are-gathered
 [*A jump is written as a jump, and a label as a label*]: ../design/language-77.md#a-jump-is-written-as-a-jump-and-a-label-as-a-label
 [*Small forms of later Fortran are taken where they are simple and change nothing*]: ../design/language-90.md#small-forms-of-later-fortran-are-taken-where-they-are-simple-and-change-nothing
 [*The bytes of a character value are UTF-8*]: ../design/language-77.md#the-bytes-of-a-character-value-are-utf-8

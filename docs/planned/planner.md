@@ -63,9 +63,6 @@ from, what a kernel and a plan promise, and the file of a plan:
     promises*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/planner.md#kernels-and-plans-and-what-each-promises).
     A context says what it will take, and a plan that promises less is
     refused as the context is made.
-  - **A context's level is its own**: no code the translator writes
-    holds a choice of arithmetic, so two contexts of one process may
-    take two levels. The level is for the kernel's routines.
 
 ## The translator's part
 
@@ -82,7 +79,10 @@ from, what a kernel and a plan promise, and the file of a plan:
   products of three by three pay for no call.
 - **What is tested here is what a translation hands over**: the
   runtime's tests and the translator's hold `MATMUL` to the reference
-  compiler's results at `Basic`, [`optimization.md`](optimization.md).
+  compiler's results at `Basic`, [`optimization.md`, *Choosing the
+  arithmetic, and what runs
+  it*](optimization.md#choosing-the-arithmetic-and-what-runs-it), which
+  has everything that chooses it.
   The kernel's own tests, the libraries it is checked against and the
   processors it is measured on are its repository's:
   [`docs/planned/planner.md`, *The tests, the libraries beside, and

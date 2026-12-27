@@ -11,6 +11,18 @@ The design has what exists. Left:
 
 - A unit given otherwise than by an integer, and an `INQUIRE` that names
   both a file and a unit.
+- **A `READ` that does not advance**, of Fortran 90, with `SIZE=` and
+  `EOR=`: refused when translating, `READ with ADVANCE`.
+- **`NAMELIST`**, of Fortran 90: the translator knows no such
+  statement, and refuses a transfer that names a group, `READ with NML`.
+- **The specifiers of `OPEN` of Fortran 90**, `POSITION=`, `ACTION=`,
+  `DELIM=` and `PAD=`, and `NEWUNIT=` of Fortran 2008: refused when
+  translating, `OPEN with POSITION` and its like.
+- **`INQUIRE` of how long a record of a list is**, `IOLENGTH=`, of
+  Fortran 90: not translated.
+- **Stream access**, `ACCESS='STREAM'` of Fortran 2003: it translates,
+  and the `OPEN` fails as the program runs, with the status of a value
+  the language does not know.
 - In formats, the descriptors of later Fortran that are not read yet,
   each a format error as the program runs: `DC` and `DP` for a decimal
   comma, and `RU`, `RD`, `RZ`, `RN`, `RC` and `RP` for the rounding, of
@@ -50,10 +62,7 @@ The design has what exists. Left:
 
 **The screen and keyboard are files**, built, [*The screen and
 the keyboard are units 6, 0 and 5 until a file is opened on them, and are
-asked for as any file is*][]. A `WRITE` to unit 6 after it was closed
-opens a file named for the unit, `fort.6`, as the reference compiler's
-build does, measured, where the context has a name for such files,
-`ImplicitOpenFileNameTemplate`. Left of it:
+asked for as any file is*][]. Left of it:
 
 - **The first column of a line written to a printer** was once an
   instruction to it, a blank for a new line, `1` for a new page. The
@@ -68,17 +77,15 @@ informed, and so depends on how the code being run uses that output.
 A program translated to run on its own has the console, as the FORTRAN
 did; a library leaves the screen and keyboard unset, and the managed
 layer decides what it shows of what the program writes there, its error
-messages above all. Two things about files are decided:
+messages above all. One thing more is decided and not built:
 
 - A program's contexts are to be configurable from the host's settings, the
   usual application settings among them. `FortranContextOptions` is what
-  they are read into, and the clock, the heap and the input and output a
-  context is made with are given beside it, to its constructor, as services a
-  container of the host's can hold. Several named contexts are wanted,
-  each its own program. Not built: the hosting package's.
-- A stream a host mounts is not read or written by the host while it is
-  mounted. Built: [*A stream a host mounts is the host's
-  too*][].
+  they are read into, and the services a context is made with are given
+  beside it, to its constructor, where a container of the host's can
+  hold them: `docs/design/runtime.md`, [*A constructor of theirs leaves
+  nothing to a default*][]. Several named contexts are wanted, each its
+  own program. It is the hosting package's.
 
 **A file read from memory, as a snapshot or mapped**, is built:
 [*A file on disk may be held in memory while it is read, as
@@ -112,9 +119,10 @@ nothing it does reaches the disk*][]. Left of it:
   `CopyOnWrite` where the provider holds nothing in memory: a snapshot
   is taken at the first write. A host that would have a page copied in
   place of the file says `Mapped`.
-- **What a `FortranIO` is told to keep it keeps until it is let go**,
-  one file at a time, `FileEntries.Release`, or all at once,
-  `FileEntries.Clear`. Nothing lets go of those not opened for a time.
+- **Nothing lets go of what a `FortranIO` keeps and no unit has opened
+  for a time.** A host lets go of it itself: `docs/design/files.md`,
+  [*A `FortranIO` knows every file a unit has open through it, and a
+  host sees them as its `FileEntries`*][].
 - **A context does not show its own files.** Each keeps a list of its
   units for the `FortranIO`'s `FileEntries`, so a view of one context's,
   which files it has open and under which unit numbers, costs little:
@@ -235,7 +243,8 @@ written and read.
 
 [*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
-[*A stream a host mounts is the host's too*]: ../design/files-in-memory.md#a-stream-a-host-mounts-is-the-hosts-too
+[*A constructor of theirs leaves nothing to a default*]: ../design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
+[*A `FortranIO` knows every file a unit has open through it, and a host sees them as its `FileEntries`*]: ../design/files.md#a-fortranio-knows-every-file-a-unit-has-open-through-it-and-a-host-sees-them-as-its-fileentries
 [*The screen and the keyboard are units 6, 0 and 5 until a file is opened on them, and are asked for as any file is*]: ../design/input-output.md#the-screen-and-the-keyboard-are-units-6-0-and-5-until-a-file-is-opened-on-them-and-are-asked-for-as-any-file-is
 [*Under `CopyOnWrite` a program reads and writes, and nothing it does reaches the disk*]: ../design/files-in-memory.md#under-copyonwrite-a-program-reads-and-writes-and-nothing-it-does-reaches-the-disk
 [*What a program may do to a file on disk is a setting of its own*]: ../design/files-in-memory.md#what-a-program-may-do-to-a-file-on-disk-is-a-setting-of-its-own

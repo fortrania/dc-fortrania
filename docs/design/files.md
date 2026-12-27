@@ -24,9 +24,11 @@ What a name stands for is asked in two places, the context's own first.
 `FortranIO` is the shared half of a program's input and output, as
 `FortranIOContext` is one context's. A host makes one and may give it to
 several contexts, which then find the same files under the same names.
-Every context is given one, to its constructor, and none makes its own:
-whoever made a `FortranIO` disposes it, after the contexts it gave it
-to. What it holds and how a request finds its way:
+Every context is given one, to its constructor, and none makes its own.
+How the two are made, and who disposes which and when, is in
+`runtime.md`: [*A constructor of theirs leaves nothing to a default*][]
+and [*What an object of the runtime is given it leaves, and what it
+makes it disposes*][]. What it holds and how a request finds its way:
 
 - **`DiskFileProvider` has the files of the disk:** a name is a path on
   disk, opened through the operating system's own handle and read and
@@ -51,10 +53,9 @@ to. What it holds and how a request finds its way:
   was given first says nothing, so the providers are in no order. A
   `FortranIO` given no providers has none, and makes none for itself.
 - **One gives the units a program starts with**, the screen and the
-  keyboard: the one `ConsoleProvider` names, or the one named
-  `ConsoleFileProvider`. No rule takes those units, and where there is no
-  such provider what a program writes to them goes nowhere unless its
-  context is given a writer.
+  keyboard, and no rule takes those units: `input-output.md`, [*The
+  screen and the keyboard are units 6, 0 and 5 until a file is opened on
+  them, and are asked for as any file is*][].
 - **A file is routed once.** A unit keeps the provider that opened its
   file and how the file was treated, and a `CLOSE` that deletes goes to
   that one as it was, whatever the rules would say of the `CLOSE`.
@@ -64,7 +65,9 @@ to. What it holds and how a request finds its way:
 - **Where there is no provider for a request**, none given or none but
   the console's, an `OPEN` fails with status 2, as for a file that is not
   there, and an `INQUIRE` says the file does not exist.
-- **A `FortranIO` is as it was made.** Its providers, its rules and its
+- **A `FortranIO` is as it was made**, by the second rule of
+  `runtime.md`, [*What an object of the runtime is given it leaves, and
+  what it makes it disposes*][]. Its providers, its rules and its
   options are given once, to its one constructor, and what does not fit
   is refused then and not at the first `OPEN` hours into a run: two
   providers of one name, a name of a provider or a condition that is not
@@ -190,9 +193,9 @@ of values, so that a host's settings bind to it as they stand:
   others. A condition on the library or on the context tells more than
   the program unit.
 - **The byte order of the options is the last asked, and a rule's the
-  first.** A rule's says what the file holds, before what an `OPEN` or the
-  context says; the options' is for every context that says none, after
-  both, as it was on `FortranIO` before there were options.
+  first**, with what an `OPEN` and the context say between them:
+  `input-output.md`, [*An unformatted file of the other byte order is
+  read and written*][].
 
 ## A context has a tag, and a rule may say which tags it is for
 
@@ -279,7 +282,8 @@ refused for who else has the file, and what lets a host see what is open.
   opens for it, which holds nothing.
 - **What is kept is let go through it**: `Release` lets go of one file
   no unit has, and is refused for one a unit has; `Clear` lets go of
-  everything no unit has.
+  everything no unit has. A file a program deleted is found again once
+  it is let go.
 - **An enumeration walks a copy** taken when it begins, so it never sees
   a list half changed. An entry may be out of date by the time it is
   used, and one let go meanwhile is opened no more. Reading a file a
@@ -359,9 +363,10 @@ nothing. `FortranIO` is the runtime's own, providers and rules.
   how it is had: another policy whole, or a stand-in that records what
   a program opened.
 - **A connection says the byte order its input and output would have.**
-  An `OPEN` asks the file, the statement and the context first, and what
-  the name was resolved by last; that is the connection's to say, a
-  context not knowing which of two answered.
+  It is the last of the four places an `OPEN` asks, `input-output.md`,
+  [*An unformatted file of the other byte order is read and
+  written*][], and the connection's to say, a context not knowing which
+  of two answered.
 - **Two connections are compared by asking one of them**,
   `IsEquivalentTo`, and what an identity is is its giver's to say.
   The runtime's own compares the provider and the name the provider
@@ -472,9 +477,10 @@ file on disk, one kept in memory, and a stream a host mounted.
 - **A handler runs on the program's thread, inside the statement.** The
   program waits for it, it is not to use the context's units meanwhile,
   and an exception it throws comes out of the call into the program and
-  is no status of the statement. The file is closed all the same, and a
-  context that is disposed closes every unit before the first such
-  exception is thrown.
+  is no status of the statement. The file is closed all the same. What
+  a context that is disposed does where one throws is in `runtime.md`,
+  [*What an object of the runtime is given it leaves, and what it makes
+  it disposes*][].
 
 ## A `FortranIO` that is synchronized makes the third rule exact
 
@@ -569,3 +575,7 @@ the stream's own lock, is too narrow a moment for a test to meet.
 [*A file a host mounts is the host's*]: files-in-memory.md#a-file-a-host-mounts-is-the-hosts
 [*The screen and the keyboard are files that cannot seek*]: input-output.md#the-screen-and-the-keyboard-are-files-that-cannot-seek
 [*What several threads may do at once is one boundary*]: runtime.md#what-several-threads-may-do-at-once-is-one-boundary
+[*A constructor of theirs leaves nothing to a default*]: runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
+[*What an object of the runtime is given it leaves, and what it makes it disposes*]: runtime.md#what-an-object-of-the-runtime-is-given-it-leaves-and-what-it-makes-it-disposes
+[*An unformatted file of the other byte order is read and written*]: input-output.md#an-unformatted-file-of-the-other-byte-order-is-read-and-written
+[*The screen and the keyboard are units 6, 0 and 5 until a file is opened on them, and are asked for as any file is*]: input-output.md#the-screen-and-the-keyboard-are-units-6-0-and-5-until-a-file-is-opened-on-them-and-are-asked-for-as-any-file-is

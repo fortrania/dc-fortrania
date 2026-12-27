@@ -139,14 +139,16 @@ has them said once for every provider.
 
 `FortranContextOptions` holds it, and the clock, the heap and the input and
 output a context takes its times, its memory and its files from are given
-beside it, to the constructor, in that order: the context's name and what
-else tells it from another, whether the console is the program's, its
-command line, whether it may run commands, what `RECL` counts, how a line ends, where local buffers are kept and how
+beside it, to the constructor, in that order. Among what it holds are
+the context's name and what else tells it from another, whether the
+console is the program's, its command line, whether it may run commands,
+what `RECL` counts, how a line ends, where local buffers are kept and how
 deep calls through an argument may go, `LocalBufferPlacement` and
-`CallbackDepth`. Left as made it gives nothing but files on disk, and
-`Standalone` is what a FORTRAN program run on its own has. A context is made
-from one. A call inside a library is unchanged, and one across libraries
-costs a load of that member more.
+`CallbackDepth`; the type's own members say all of it. Left as made it
+gives nothing but files on disk, and `Standalone` is what a FORTRAN
+program run on its own has. A context is made from one. A call inside a
+library is unchanged, and one across libraries costs a load of that
+member more.
 
 ## What several threads may do at once is one boundary
 
