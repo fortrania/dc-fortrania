@@ -320,7 +320,7 @@ standards are listed by their largest features only.
 |---|---|---|---|
 | Internal procedures that use nothing of the unit they stand in | done | `internal-procedures` | Written as a procedure beside the unit. |
 | Internal procedures that use the variables of the unit they stand in | in part | `host-association` | Not one that is passed as an argument, nor an allocatable array or an array whose bounds name a variable of the unit. |
-| `RECURSIVE` subroutines | done | `recursive` | A setting says what a unit reached again meets. Differs in a corner: [`stack-recursive-large-array`](VARIANCES.md#stack-recursive-large-array). |
+| `RECURSIVE` subroutines | done | `recursive` | Differs in a corner: [`stack-recursive-large-array`](VARIANCES.md#stack-recursive-large-array). |
 | `RESULT`, a name for what a function gives | done | `result-clause` |  |
 | `RECURSIVE` functions | done | `recursive-function` |  |
 | `INTENT(IN)`, `INTENT(OUT)` and `INTENT(INOUT)` | done | `intent` |  |

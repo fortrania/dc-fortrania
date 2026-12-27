@@ -78,6 +78,9 @@ public class CSharpEmitterTypeSizeTests
             () => TranslatedProgram.Translate(source.Replace('|', '\n') + "\n"));
         exception.Line.ShouldBe(line);
         exception.Message.ShouldContain($"is declared {declared}, which is not supported");
+
+        // The sizes it names as taken are all of those the translator takes.
+        exception.Message.ShouldContain("INTEGER*4, INTEGER*8, LOGICAL*4, REAL*4, REAL*8, COMPLEX*8 and COMPLEX*16 are.");
     }
 
     [Fact]
