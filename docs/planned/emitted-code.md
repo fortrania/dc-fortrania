@@ -164,6 +164,26 @@ rewrite of arithmetic is checked against that compiler and not argued.
 The toolkit's translation is the measure of which are worth it: each is
 counted there before it is built, as the joined constants were.
 
+## A format written in the source is to be read once, where it stands
+
+A statement gives the runtime its format as text, and the runtime finds it
+among the few it keeps as read. For a format that is a constant of the
+source, which most are, the translator could write one read form for the
+place the statement stands at, made the first time it is reached, and
+give the statement that: nothing to look for, however many formats a
+procedure has. Asked for by the owner on 2027-01-01, to be done after
+the corpus work; nothing of it is built.
+
+- **It is on unless a setting of the translation turns it off**, as the
+  gathering of a library's text is: what it writes is more code, and a
+  project may want the plainer form.
+- **A format put together as the program runs stays as it is**, found by
+  what it says among those kept.
+- **It is to be measured first**: what a statement costs with its format
+  found among eight against one given outright, on hosted machines.
+- **The read form becomes a type of the runtime that others see**, where
+  it is the runtime's alone today.
+
 ## Measurements still to make
 
 [`docs/rules/performance.md`](../rules/performance.md) asks that a change

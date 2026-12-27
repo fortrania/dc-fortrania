@@ -31,9 +31,11 @@ sealed unsafe partial class FortranIOContext
 
     private const byte Blank = (byte)' ';
 
-    private List<FormatItem>? _format;
-    private byte[] _formatText = [];
-    private int _reversion;
+    // The formats read last, each as it was written and as it was read,
+    // since a statement is mostly run again with the format it had, and a
+    // procedure has a handful of them that it uses in turn.
+    private ParsedFormat?[] _formats = new ParsedFormat?[DefaultFormatCacheSize];
+    private int _formatReplaced;
 
     // The record a unit's reading found last: where its bytes lie.
     private byte[] _input = [];
@@ -360,14 +362,22 @@ sealed unsafe partial class FortranIOContext
     // A place in a list of format items: the item whose turn it is, how
     // often that item is still to be used, and how often the list is
     // still to be gone through.
-    internal sealed class Frame(List<FormatItem> items, int rounds)
+    internal struct Frame(List<FormatItem> items, int rounds)
     {
-        public List<FormatItem> Items { get; } = items;
+        public readonly List<FormatItem> Items = items;
+        public int Index;
+        public int Used;
+        public int Rounds = rounds;
+    }
 
-        public int Index { get; set; }
+    // A format as it was written, its parts, and the part it starts again
+    // at when it is used up with items left.
+    private sealed class ParsedFormat(byte[] text, List<FormatItem>? items, int reversion)
+    {
+        public byte[] Text { get; } = text;
 
-        public int Used { get; set; }
+        public List<FormatItem>? Items { get; } = items;
 
-        public int Rounds { get; set; } = rounds;
+        public int Reversion { get; } = reversion;
     }
 }

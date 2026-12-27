@@ -4,6 +4,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 
 namespace Fortrania.Runtime;
 
@@ -73,7 +74,9 @@ sealed unsafe partial class FortranIOContext
 
             while (true)
             {
-                var frame = _frames[^1];
+                // The frame is changed where it lies in the list, which is
+                // looked at again after anything is added or taken away.
+                ref var frame = ref CollectionsMarshal.AsSpan(_frames)[^1];
                 if (frame.Index == frame.Items.Count)
                 {
                     if (_frames.Count > 1)
