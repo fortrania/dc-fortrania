@@ -264,8 +264,9 @@ it is built.
   weighed against it when this is reached, a note that needs no setting
   right among them.
 - **The order of the work**: the formatted `WRITE` and what the emitter
-  writes for it, which is built, [*A formatted `WRITE` to a unit is a
-  value its method holds*][]; the other kinds of statement, list-directed and
+  writes for it, and the formatted `READ` after it, which are built,
+  [*A formatted `WRITE` to a unit is a value its method holds*][]; the
+  other kinds of statement, list-directed and
   unformatted, reading and writing, and those on a character variable;
   then what the context kept for one statement is taken out of it; then
   the note's rule, and a test that sets each kind of statement inside

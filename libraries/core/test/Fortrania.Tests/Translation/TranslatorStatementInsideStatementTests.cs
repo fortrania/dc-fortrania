@@ -3,7 +3,7 @@ using Shouldly;
 namespace Fortrania.Tests.Translation;
 
 /// <summary>
-/// A formatted WRITE whose list calls a function that itself reads or
+/// A formatted WRITE or READ whose list calls a function that itself reads or
 /// writes: into a character variable and back out of it, twice in one
 /// list, as text, in a function that calls itself between its own
 /// statements, and on another unit;
@@ -20,6 +20,8 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           character*(*) log
           integer i, twice, depth, other
           character ( len = 6 ) label
+          integer v(4)
+          character ( len = 4 ) word
           open ( 26, file=log, status='new' )
           open ( 27, status='scratch' )
           ! A function of the list writes a number into text and reads it back.
@@ -38,6 +40,17 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           ! The same in a statement that does not advance, and after it.
           write ( 26, '(a,i3)', advance = 'no' ) 'x', twice ( 6 )
           write ( 26, '(a,a)' ) ' ', label ( 8 )
+          ! A READ whose list has a function that reads and writes: the subscript
+          ! of what is read into is worked out in the middle of the statement.
+          open ( 28, status='scratch' )
+          write ( 28, '(3i4)' ) 10, 20, 30
+          write ( 28, '(a)' ) 'next'
+          rewind ( 28 )
+          v = 0
+          read ( 28, '(i4,i4,i4)' ) v(twice ( 1 )), v(twice ( 2 ) - 3), v(3)
+          read ( 28, '(a)' ) word
+          write ( 26, '(4i4,1x,a)' ) v, word
+          close ( 28 )
           close ( 27 )
           close ( 26 )
         end subroutine nest
@@ -85,6 +98,7 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         "<  9>",
         "  999",
         "x 12 no08! ",
+        "  20  10  30   0 next",
     ];
 
     private readonly LoggedTranslation _translation = new();

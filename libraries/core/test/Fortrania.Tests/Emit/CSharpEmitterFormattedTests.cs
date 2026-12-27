@@ -102,16 +102,16 @@ public class CSharpEmitterFormattedTests
                     var _writer3 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, "(A)"u8);
                     _writer3.Write(name, name_len);
                     _io.Require(_writer3.End());
-                    _io.ReadFormatted(ProgramUnits.SHOW.Value, *unit, "(A,I4,F8.2,L2)"u8);
-                    _io.Read(name + 1, 2);
-                    _io.Read(n);
-                    _io.Read(x);
-                    _io.ReadLogical(flag);
-                    _io.Require(_io.EndRead());
-                    _io.ReadFormatted(ProgramUnits.SHOW.Value, 5, "(3I4,2A)"u8);
-                    _io.Read(table, 3);
-                    _io.Read(words, words_len, 2);
-                    _io.Require(_io.EndRead());
+                    var _reader4 = _io.BeginFormattedRead(ProgramUnits.SHOW.Value, *unit, "(A,I4,F8.2,L2)"u8);
+                    _reader4.Read(name + 1, 2);
+                    _reader4.Read(n);
+                    _reader4.Read(x);
+                    _reader4.ReadLogical(flag);
+                    _io.Require(_reader4.End());
+                    var _reader5 = _io.BeginFormattedRead(ProgramUnits.SHOW.Value, 5, "(3I4,2A)"u8);
+                    _reader5.Read(table, 3);
+                    _reader5.Read(words, words_len, 2);
+                    _io.Require(_reader5.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

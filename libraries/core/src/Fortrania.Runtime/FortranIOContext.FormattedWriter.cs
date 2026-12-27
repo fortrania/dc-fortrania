@@ -38,11 +38,18 @@ sealed unsafe partial class FortranIOContext
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
-        var connected = ConnectForFormattedWrite(programUnit, unit, out var status);
+        var connected = ConnectForFormatted(programUnit, unit, isWrite: true, out var status);
 
-        // The format as it was read last is kept, since a statement is
-        // mostly run again with the format it had. No statement changes
-        // what is kept: each has its own place in it.
+        var cursor = MakeCursor(format, ref status);
+        return new FormattedWriter(this, connected, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+    }
+
+    // Where a statement begins in its format. The format as it was read
+    // last is kept, since a statement is mostly run again with the format
+    // it had; no statement changes what is kept, and each has its own
+    // place in it.
+    private FormatCursor MakeCursor(ReadOnlySpan<byte> format, ref int status)
+    {
         if (_format is null || !format.SequenceEqual(_formatText))
         {
             _format = FormatParser.Parse(format);
@@ -58,14 +65,13 @@ sealed unsafe partial class FortranIOContext
             status = Fail(FormatError, "The format is not one this runtime can follow: " + Encoding.UTF8.GetString(format));
         }
 
-        var cursor = new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], _format, _reversion);
-        return new FormattedWriter(this, connected, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        return new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], _format, _reversion);
     }
 
-    // The unit a formatted WRITE in sequence writes, connected as a
-    // statement connects one no OPEN has; or why it cannot be written.
-    // Nothing of a statement is kept here.
-    private Unit? ConnectForFormattedWrite(FortranProgramUnit programUnit, int unit, out int status)
+    // The unit a formatted statement in sequence reads or writes, connected
+    // as a statement connects one no OPEN has; or why it cannot be read or
+    // written. Nothing of a statement is kept here.
+    private Unit? ConnectForFormatted(FortranProgramUnit programUnit, int unit, bool isWrite, out int status)
     {
         status = 0;
         var connected = Find(unit);
@@ -99,6 +105,17 @@ sealed unsafe partial class FortranIOContext
         if (status != 0 || connected is null)
         {
             return null;
+        }
+
+        if (!isWrite)
+        {
+            if (connected.Standard is FortranStandardUnit.Output or FortranStandardUnit.Error)
+            {
+                status = Fail(OptionConflict, $"Unit {unit} is the screen and cannot be read.");
+                return null;
+            }
+
+            return connected;
         }
 
         if (connected.Standard == FortranStandardUnit.Input)

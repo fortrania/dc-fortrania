@@ -65,16 +65,23 @@ that ends it are made on that local, and no longer on the context.
 - **It costs nothing that was measured**: a statement of four items to a
   file in memory took the same time and the same memory either way, on
   one machine.
+- **A formatted `READ` from a unit is one too**, of a type of its own,
+  so that a call for reading cannot be made on a statement that writes.
+  It reads its first record as it begins. The unit's own reading of a
+  line leaves the record with the context, where a statement that is
+  still the context's may have one: the reader takes what was read for
+  itself and puts the context's back.
 - **A format is followed in one place**, by a value that says where a
   statement is in its format and gives it the parts it has to act on,
   one at a time: one that takes a value of the list, or a blank, a
   position, a sign, a slash, a scale, a constant. It acts on none
   itself, since what those do differs between reading and writing. This
-  statement has one, and the context has one for the statements that are
-  still its own, the `READ`, those on a character variable and those by
-  record number; the plan has the order they go in.
+  statement has one, the `READ` has one, and the context has one for the
+  statements that are still its own, those on a character variable and
+  those by record number; the plan has the order they go in.
 - **Trade-off taken**: until those are values too, how a number or text
-  is laid into a record is written twice, here and in the context.
+  is laid into a record or taken out of one is written twice, here and
+  in the context.
 - **Not taken yet**: a statement inside one of those others, which fails
   as it did; and a statement on a unit that has one not ended, which the
   language forbids and nothing refuses yet.
