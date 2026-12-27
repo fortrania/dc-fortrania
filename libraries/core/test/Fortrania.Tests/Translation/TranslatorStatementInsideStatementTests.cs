@@ -82,6 +82,15 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           read ( 30 ) v(twice ( 1 )), v(twice ( 2 ))
           write ( 26, '(4i4)' ) v
           close ( 30 )
+          ! Formatted statements that name a record, with such functions.
+          open ( 31, status='scratch', access='direct', form='formatted', recl=8 )
+          write ( 31, '(2i4)', rec = twice ( 1 ) ) twice ( 30 ), twice ( 31 )
+          write ( 31, '(2i4)', rec = 1 ) 1, 2
+          v = 0
+          read ( 31, '(2i4)', rec = 2 ) v(twice ( 1 )), v(twice ( 2 ))
+          read ( 31, '(2i4)', rec = 1 ) v(1), v(3)
+          write ( 26, '(4i4)' ) v
+          close ( 31 )
           close ( 27 )
           close ( 26 )
         end subroutine nest
@@ -154,6 +163,7 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         "          22 no03!            ",
         "   6   5   5   6",
         "   0  40   0  42",
+        "   1  60   2  62",
     ];
 
     private readonly LoggedTranslation _translation = new();

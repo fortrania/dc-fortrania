@@ -263,16 +263,12 @@ it is built.
   has the case, the owner asked on 2026-12-28 that ways which do less be
   weighed against it when this is reached, a note that needs no setting
   right among them.
-- **The order of the work**: the formatted `WRITE` and what the emitter
-  writes for it, the formatted `READ`, the list-directed statements,
-  those on a character variable and the unformatted ones after it,
-  which are built,
-  [*A formatted `WRITE` to a unit is a value its method holds*][]; the
-  other kinds of statement, list-directed and
-  unformatted, reading and writing, and those on a character variable;
-  then what the context kept for one statement is taken out of it; then
-  the note's rule, and a test that sets each kind of statement inside
-  each other against the reference compiler.
+- **The order of the work**: every kind of `READ` and `WRITE` as such a
+  value, and what the emitter writes for each, which is built,
+  [*A formatted `WRITE` to a unit is a value its method holds*][], with
+  a test that sets statements inside one another against the reference
+  compiler; then what the context kept for one statement is taken out
+  of it, with the calls of the way before; then the note's rule.
 - **What is of the same shape already, and right**: text joined by `//`
   is a value passed from call to call; the memory a call takes for its
   arrays is given back to a mark the call holds; and the copy of the

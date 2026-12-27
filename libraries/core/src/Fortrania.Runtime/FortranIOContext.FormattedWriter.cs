@@ -44,6 +44,29 @@ sealed unsafe partial class FortranIOContext
         return new FormattedWriter(this, connected, default, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
+    /// <summary>Begins a formatted <c>WRITE</c> of the record a statement names by <c>REC</c>, of a unit opened for direct access.</summary>
+    /// <param name="programUnit">The program unit the statement is in.</param>
+    /// <param name="unit">The unit number.</param>
+    /// <param name="format">The format, parentheses included.</param>
+    /// <param name="record">The record number, counted from one.</param>
+    /// <returns>The statement, on which its items are written and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format, int record)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        SetCurrent(programUnit, unit, record);
+        var connected = ConnectForDirectText(programUnit, unit, record, out var start, out var status);
+        status = RequireWritable(connected, unit, status);
+        var cursor = MakeCursor(format, ref status);
+        var writer = new FormattedWriter(this, null, default, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        if (status == 0)
+        {
+            writer.SetRecords(new DirectRecords(connected!, start));
+        }
+
+        return writer;
+    }
+
     /// <summary>Begins a formatted <c>WRITE</c> to a character variable.</summary>
     /// <param name="text">The first byte of the character variable, array or substring written to.</param>
     /// <param name="length">The length of one record.</param>
@@ -203,6 +226,7 @@ sealed unsafe partial class FortranIOContext
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
         private InternalFile _internal;
+        private DirectRecords _direct;
         private FormatCursor _cursor;
         private int _status;
         private int _scale;
@@ -222,6 +246,9 @@ sealed unsafe partial class FortranIOContext
             _cursor = cursor;
             _line = line;
         }
+
+        // The records the statement writes by number, where it names one.
+        internal void SetRecords(DirectRecords records) => _direct = records;
 
         /// <summary>Writes a character value, as the next part of the format that takes a value says.</summary>
         /// <param name="text">The first byte of the value.</param>
@@ -583,7 +610,9 @@ sealed unsafe partial class FortranIOContext
             // statement would have ended a line or not.
             var failed = _internal.IsSet
                 ? _internal.Write(_io, _line.AsSpan(0, _lineLength))
-                : _io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine);
+                : _direct.IsSet
+                    ? _direct.Write(_io, ref _line, _lineLength)
+                    : _io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine);
             if (failed != 0)
             {
                 _status = failed;

@@ -93,6 +93,11 @@ that ends it are made on that local, and no longer on the context.
   the statement ends; the reader finds its record as it begins and
   reads it at its first item, straight into the item where that is the
   whole record.
+- **A formatted statement that names a record by `REC=` is the formatted
+  reader or writer again**, begun with the record's number. Where its
+  next record begins in the file is the statement's own, a small value
+  beside its other state, as the next record of a character variable
+  is.
 - **A record goes to a unit by one method of the context**, whichever
   statement wrote it, which ends the line or leaves it open and notes on
   the unit what the next statement has to know; **and comes from one by
@@ -108,9 +113,11 @@ that ends it are made on that local, and no longer on the context.
 - **Trade-off taken**: until those are values too, how a number or text
   is laid into a record or taken out of one is written twice, here and
   in the context.
-- **Not taken yet**: a statement inside one of those others, which fails
-  as it did; and a statement on a unit that has one not ended, which the
-  language forbids and nothing refuses yet.
+- **Every `READ` and `WRITE` the translator writes is such a value now.**
+  The context still has the calls and the fields of the way before,
+  which nothing translated uses; they go next.
+- **Not taken yet**: a statement on a unit that has one not ended, which
+  the language forbids and nothing refuses yet.
 
 ## A statement that names a unit or a file says which program unit it is in
 
