@@ -54,6 +54,14 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           read ( 28, '(a)' ) word
           write ( 26, '(4i4,1x,a)' ) v, word
           close ( 28 )
+          ! A list-directed READ with such a function in a subscript.
+          open ( 29, status='scratch' )
+          write ( 29, '(a)' ) ' 7, 8  2*9'
+          rewind ( 29 )
+          v = 0
+          read ( 29, * ) v(twice ( 2 )), v(1), v(twice ( 1 )), v(3)
+          write ( 26, '(4i4)' ) v
+          close ( 29 )
           close ( 27 )
           close ( 26 )
         end subroutine nest
@@ -109,6 +117,7 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         "x 12 no08! ",
         " list          14 no09!            4",
         "  20  10  30   0 next",
+        "   8   9   9   7",
     ];
 
     private readonly LoggedTranslation _translation = new();

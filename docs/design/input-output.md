@@ -75,9 +75,13 @@ that ends it are made on that local, and no longer on the context.
   of its own, which has no format to follow: it keeps its record so far
   and whether what it wrote last was text, which is what decides the
   blank before the next value.
+- **A list-directed `READ` from a unit is one as well**, with the value
+  it read last, a count of how often that value is still to be given,
+  and whether a slash has ended the list.
 - **A record goes to a unit by one method of the context**, whichever
   statement wrote it, which ends the line or leaves it open and notes on
-  the unit what the next statement has to know.
+  the unit what the next statement has to know; **and comes from one by
+  one method**, which gives the statement what was read.
 - **A format is followed in one place**, by a value that says where a
   statement is in its format and gives it the parts it has to act on,
   one at a time: one that takes a value of the list, or a blank, a

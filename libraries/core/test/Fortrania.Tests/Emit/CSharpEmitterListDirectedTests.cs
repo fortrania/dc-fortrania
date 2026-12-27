@@ -93,14 +93,14 @@ public class CSharpEmitterListDirectedTests
                     var _writer2 = _io.BeginListWrite(ProgramUnits.SHOW.Value, 6);
                     _writer2.Write(table, 3);
                     _io.Require(_writer2.End());
-                    _io.ReadList(ProgramUnits.SHOW.Value, *unit);
-                    _io.Read(name, name_len);
-                    _io.Read(n);
-                    _io.Read(x);
-                    _io.Require(_io.EndRead());
-                    _io.ReadList(ProgramUnits.SHOW.Value, 5);
-                    _io.Read(table, 3);
-                    _io.Require(_io.EndRead());
+                    var _reader3 = _io.BeginListRead(ProgramUnits.SHOW.Value, *unit);
+                    _reader3.Read(name, name_len);
+                    _reader3.Read(n);
+                    _reader3.Read(x);
+                    _io.Require(_reader3.End());
+                    var _reader4 = _io.BeginListRead(ProgramUnits.SHOW.Value, 5);
+                    _reader4.Read(table, 3);
+                    _io.Require(_reader4.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

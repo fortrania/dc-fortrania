@@ -36,6 +36,47 @@ sealed unsafe partial class FortranIOContext
         return reader;
     }
 
+    // Reads the next record of a unit read in sequence, for a statement
+    // that holds its own record; and gives what went wrong, or nothing.
+    // The unit's own reading leaves a record with the context, where a
+    // statement that is still the context's may have one of its own:
+    // that one is put back, and the statement is given what was read.
+    private int ReadRecordInSequence(Unit unit, ref byte[] input, ref int start, ref int length)
+    {
+        if (unit.CanSeek && unit.IsAtEnd)
+        {
+            return Fail(PastEndOfFile, $"Unit {unit.Number} was read again after its end was reached.");
+        }
+
+        var kept = (_input, _inputStart, _inputLength, _column);
+        try
+        {
+            if (!unit.CanSeek)
+            {
+                if (!ReadLineInSequence(unit))
+                {
+                    return Fail(EndOfFile, unit.StandardIO == FortranStandardIO.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
+                }
+            }
+            else if (unit.HasWritten || !ReadLine(unit))
+            {
+                unit.IsAtEnd = true;
+                return Fail(EndOfFile, $"Unit {unit.Number} has no more records.");
+            }
+
+            (input, start, length) = (_input, _inputStart, _inputLength);
+            return 0;
+        }
+        catch (IOException exception)
+        {
+            return Fail(SystemFailure, $"Unit {unit.Number} could not be read: {exception.Message}");
+        }
+        finally
+        {
+            (_input, _inputStart, _inputLength, _column) = kept;
+        }
+    }
+
     /// <summary>
     /// A formatted <c>READ</c> that has begun: its items are read on it,
     /// each as the format says, and it is then ended. The method that has
@@ -362,45 +403,12 @@ sealed unsafe partial class FortranIOContext
             return null;
         }
 
-        // Reads the next record of the unit. The unit's own reading leaves
-        // a record with the context, where a statement that is still the
-        // context's may have one of its own: that one is put back, and
-        // this statement keeps what was read.
         private void NextRecord()
         {
             _column = 0;
-            var unit = _unit!;
-            if (unit.CanSeek && unit.IsAtEnd)
+            if (_io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength) is not 0 and var failed)
             {
-                _status = _io.Fail(PastEndOfFile, $"Unit {unit.Number} was read again after its end was reached.");
-                return;
-            }
-
-            var (input, inputStart, inputLength, column) = (_io._input, _io._inputStart, _io._inputLength, _io._column);
-            try
-            {
-                if (!unit.CanSeek)
-                {
-                    if (!_io.ReadLineInSequence(unit))
-                    {
-                        _status = _io.Fail(EndOfFile, unit.StandardIO == FortranStandardIO.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
-                    }
-                }
-                else if (unit.HasWritten || !_io.ReadLine(unit))
-                {
-                    unit.IsAtEnd = true;
-                    _status = _io.Fail(EndOfFile, $"Unit {unit.Number} has no more records.");
-                }
-
-                (_input, _inputStart, _inputLength) = (_io._input, _io._inputStart, _io._inputLength);
-            }
-            catch (IOException exception)
-            {
-                _status = _io.Fail(SystemFailure, $"Unit {unit.Number} could not be read: {exception.Message}");
-            }
-            finally
-            {
-                (_io._input, _io._inputStart, _io._inputLength, _io._column) = (input, inputStart, inputLength, column);
+                _status = failed;
             }
         }
 
