@@ -7,8 +7,7 @@ same is in [`docs/design`](../design).
 
 ## Input and output still to build
 
-The design has what exists, which is the input and output of FORTRAN
-77. Left:
+The design has what exists. Left:
 
 - A unit given otherwise than by an integer, and an `INQUIRE` that names
   both a file and a unit.
@@ -53,7 +52,8 @@ The design has what exists, which is the input and output of FORTRAN
 the keyboard are units 6, 0 and 5 until a file is opened on them, and are
 asked for as any file is*][]. A `WRITE` to unit 6 after it was closed
 opens a file named for the unit, `fort.6`, as the reference compiler's
-build does, measured. Left of it:
+build does, measured, where the context has a name for such files,
+`ImplicitOpenFileNameTemplate`. Left of it:
 
 - **The first column of a line written to a printer** was once an
   instruction to it, a blank for a new line, `1` for a new page. The
@@ -72,8 +72,8 @@ messages above all. Two things about files are decided:
 
 - A program's contexts are to be configurable from the host's settings, the
   usual application settings among them. `FortranContextOptions` is what
-  they are read into, and the heap and the input and output a context is
-  made with are given beside it, to its constructor, as services a
+  they are read into, and the clock, the heap and the input and output a
+  context is made with are given beside it, to its constructor, as services a
   container of the host's can hold. Several named contexts are wanted,
   each its own program. Not built: the hosting package's.
 - A stream a host mounts is not read or written by the host while it is
@@ -210,17 +210,10 @@ program runs, and none of it is measured yet. Each is to be built with
 the trial `docs/rules/performance.md` asks for, and where a trial shows
 nothing to gain it is to be left.
 
-- **A formatted statement makes an object for its place in the format,
-  and one more for every group it enters.** They are the 40 bytes a
-  line of text and a line of numbers each allocate today. A statement's
-  places could be kept in the context and used again, as its record is.
-- **A context keeps the last format it read, and no other.** A loop
-  that writes by two formats in turn reads each again at every turn,
-  into a list of items of its own, with a copy of its text to know it
-  by. To be tried: a few formats kept, found by their text; or, since
-  nearly every format is a constant the translation knows, a format
-  read once for the statement that has it and handed to the runtime as
-  it is.
+- **A format is read as the program runs**, and found again by its
+  text among the few a context keeps. To be tried: since nearly every
+  format is a constant the translation knows, a format read once for
+  the statement that has it and handed to the runtime as it is.
 - **An `OPEN`, a `CLOSE` and an `INQUIRE` make a string of each name
   and each word they are given**, `STATUS='OLD'` among them. That is
   nothing to a program that opens a file once, and something to one

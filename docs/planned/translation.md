@@ -38,14 +38,15 @@ one a file that gives none gets. Left to do:
   - **`standard`**, the language the source is written in, which
     decides whatever two standards read differently. With `f77`, a
     name that is a later function and a procedure of the translation
-    both is asked about, as [*Small forms of later Fortran
-    are taken where they are simple and change nothing*][], has it; with
-    a later standard it is the function. FORTRAN 66 is where this
+    both is the program's own; with a later standard it is the
+    function, as [*Small forms of later Fortran are taken where they
+    are simple and change nothing*][], has it for a source that says
+    none. FORTRAN 66 is where this
     setting would matter most, a `DO` loop that runs once whatever its
     bounds and text kept in numbers among its differences, and it is
     far off: no source of that language is supported or planned.
-  - **`accept`**, the latest standard whose forms are taken on top.
-    `standard` and `accept` both `f77` is that language and nothing
+  - **`limit`**, the latest standard whose forms are taken on top.
+    `standard` and `limit` both `f77` is that language and nothing
     else, which is of use to check that a source is portable. A
     standard named here is taken as far as the translator has it, and
     what it has not is refused as it is now.
@@ -87,9 +88,9 @@ one a file that gives none gets. Left to do:
   call ours; it decides names, how a logical result comes back and where
   the length of a text argument goes. A settings file cannot name one
   yet. It is to decide one more thing: whether an argument the procedure
-  never writes may be passed by value, which *Measurements still to make*
-  has under *Arguments by value*. Under `f2c` every argument stays an
-  address.
+  never writes may be passed by value, which `emitted-code.md`,
+  *Measurements still to make*, has as arguments by value. Under `f2c`
+  every argument stays an address.
 - **The diagnostics each emitted file switches off for itself**, which
   are fixed.
 - **An interface over a library's public routines.**
@@ -175,8 +176,8 @@ it is translated as Fortrania reads Fortran. Decided with the owner on
 A source may say that an `INTEGER` written with no kind is of 64 bits,
 as the compilers' option for it does; where it says nothing, it is of
 32, as the language's default is everywhere. Decided with the owner on
-2026-12-25; nothing of it is built, and it waits on integers of 64 bits
-as a type, which are built first.
+2026-12-25; nothing of it is built. Integers of 64 bits as a type, which
+it stands on, are.
 
 - **It is set for a source in `fortrania.json`, beside its standard**,
   since one project may hold a library translated wide and another
@@ -257,11 +258,11 @@ is to be given to it, with no feature in it:
 
 - **How long a translation takes, and where the time goes**: the
   reference toolkit, the largest of the libraries and the validation
-  suite, each from reading to the last file written, by stage. The
-  benchmark project measures what is translated and not the
+  suite, each from reading to the last file written, by stage.
+  `tools/trials` measures what is translated and not the
   translating; a measure of the second belongs there.
 - **What has grown past its shape.** The emitter of a unit is one class
-  in fifteen files that share its fields, and each feature added to
+  in seventeen files that share its fields, and each feature added to
   them; the symbol table builder is one class in three, and the
   statement parser one file of some fifteen hundred lines. What is to be
   split, and what more the tree between the analysis and the writers

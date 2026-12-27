@@ -63,9 +63,9 @@ from, what a kernel and a plan promise, and the file of a plan:
     promises*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/planner.md#kernels-and-plans-and-what-each-promises).
     A context says what it will take, and a plan that promises less is
     refused as the context is made.
-  - **A context's arithmetic is not the process's to split**: generated
-    code has the process's choice written into it. A context's own level
-    is for the kernel's routines.
+  - **A context's level is its own**: no code the translator writes
+    holds a choice of arithmetic, so two contexts of one process may
+    take two levels. The level is for the kernel's routines.
 
 ## The translator's part
 

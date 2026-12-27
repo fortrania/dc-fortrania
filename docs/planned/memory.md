@@ -63,8 +63,8 @@ memory comes from one heap*.
 
 What an allocated and untouched block costs, and what the test on entry
 costs, were to be measured before the defaults are fixed, and are for
-Windows: *Measurements still to make*, *Saved state*, has the answers and
-what is left.
+Windows: `emitted-code.md`, *Measurements still to make*, *Saved state*,
+has the answers and what is left.
 
 ## A context's native memory comes from one heap
 
@@ -91,8 +91,9 @@ it. Left of what was decided:
     would have to be pinned for a context's whole life, which fragments
     the heap they lie in. The summaries give each unit's state and each
     project's arena, so the sizes are chosen from what translations hold.
-    It belongs to the hosting package, with the pool of contexts above,
-    which spares a context its kernels where this spares it its memory.
+    It belongs to the hosting package, with the pool of contexts that
+    `runtime.md` plans, which spares a context its kernels where this
+    spares it its memory.
 
   So where memory comes from and whether it is pooled are two questions,
   native or pinned, pooled or not. The pool is a heap put around another,
@@ -174,9 +175,8 @@ it. Left of what was decided:
 - **What `ALLOCATE` takes** is built for the allocatable array of a
   routine, with `STAT=` and the reference compiler's numbers:
   [*An allocatable array of a routine is an address, a record of it, and
-  its bounds as variables*][]. Left: `ERRMSG=`, from Fortran 2003, a
-  message beside the status; and what an assignment makes larger, from
-  Fortran 2003 too, which takes no `STAT=`, so that a failure there
+  its bounds as variables*][]. Left: what an assignment makes larger,
+  from Fortran 2003, which takes no `STAT=`, so that a failure there
   always ends the program.
 - **A block of address space kept, and filled as it is needed**, for a
   file in one block that is to be very large: the operating system is
@@ -192,8 +192,9 @@ it. Left of what was decided:
   written would read as zeros and take nothing.
 - **What a program's speed makes of state that lies together.** A unit's
   state is carved beside its neighbours' where each was a block of the
-  system's wherever that put it. It is to be measured on the reference
-  sources' tests when they next run against a package with it.
+  system's wherever that put it. The design has a trial of the two
+  layouts; it is still to be measured on the reference sources' tests
+  when they next run against a package with it.
 
 An earlier library for translated C, outside this repository, had a heap
 of this kind and more besides: the allocators of COM, a block made
@@ -208,10 +209,7 @@ from chosen call by call, which is here the heap's own to say.
 
 [*A common block is storage of the context, declared by each
 library and taken on its first use*][], has what is built: `COMMON` for the
-libraries of one project. A procedure of a module that names a common
-block is refused until the variables of a module are built, both being
-storage of the context's that a container holds. Left, in the order it
-is to be built:
+libraries of one project. Left, in the order it is to be built:
 
 1. **The library that holds a block's `BLOCK DATA` is made with those
    that name the block.** `BLOCK DATA` is built, the design has it,
@@ -372,32 +370,29 @@ copy of the arena of its own. Left to do:
   with no test is to be measured again before either is built.
 - **A library's own default mode**, a setting of the translator's that
   makes a library prefer the arena where its context asks for neither,
-  instead of the stack that is everyone's default now. To be settled
+  instead of the balanced mode that is everyone's default now. To be settled
   first: which preference wins when a context holds libraries that
   prefer different modes. Not needed for speed so far: SPICE's quick test
   families, run three times in each mode turn about, summed to 520–541 s
   on the stack and 488–570 s in the arena, the same within their spread.
-  The stack stays the default for the check .NET makes on it, which an
-  overrun of a buffer in the arena does not have.
-- **The three modes for where a unit's local buffers lie are built**,
-  as the context's setting: [*Where a method keeps its
-  local buffers is the context's to say*][]. Left of it:
-  - **Whether 4,096 bytes is the line to draw** between what is small
-    and what is too large for the stack, and whether a translation is
-    to be told another.
-  - **A call through a procedure argument where nothing is in the
-    arena** still opens and closes a copy, some 20 ns, since a
-    translation serves every mode; the item above, *A translation fixed
-    to one mode*, would leave it out.
-  - **An arena that grows**, one address moved on entry and put back on
-    return, in place of fixed places and copies: a call through a
-    procedure argument would then cost nothing more, every call a
-    little, and an exception would have something to undo. A
-    `RECURSIVE` subroutine is served without it, its buffers on the
-    stack and what is too large a frame each call takes; a size known
-    only when running is served by frames as well. Whether an arena
-    that grows serves both better, and FORTRAN 77 too, is to be
-    measured.
+  The stack stays the default for what is small, for the check .NET
+  makes on it, which an overrun of a buffer in the arena does not have.
+- **Whether 4,096 bytes is the line to draw** between what is small
+  and what is too large for the stack, and whether a translation is
+  to be told another.
+- **A call through a procedure argument where nothing is in the
+  arena** still opens and closes a copy, some 20 ns, since a
+  translation serves every mode; the item above, *A translation fixed
+  to one mode*, would leave it out.
+- **An arena that grows**, one address moved on entry and put back on
+  return, in place of fixed places and copies: a call through a
+  procedure argument would then cost nothing more, every call a
+  little, and an exception would have something to undo. A
+  `RECURSIVE` procedure is served without it, its buffers on the
+  stack and what is too large a frame each call takes; a size known
+  only when running is served by frames as well. Whether an arena
+  that grows serves both better, and FORTRAN 77 too, is to be
+  measured.
 - **What a statement function takes** stays on the stack in both modes, a
   few bytes for a value on its way.
 - **A procedure the host passes** reaches translated code through no
@@ -415,13 +410,14 @@ copy of the arena of its own. Left to do:
 compiler treats it.** FORTRAN 77 does not allow a procedure to call
 itself by any way round, and leaves that to the program: a compiler need
 not find it. The reference compiler does three things, tried with it, and
-a translation is to do the same three. A subroutine declared `RECURSIVE`
+a translation is to do the same three, and does the first two. A
+procedure declared `RECURSIVE`
 is none of this: it may call itself, and is built,
 [*Small forms of later Fortran are taken where they are simple and
 change nothing*][].
 
 - **A unit that calls itself is refused when translating**, unless it is
-  a subroutine declared `RECURSIVE`. A call in a
+  declared `RECURSIVE`. A call in a
   unit to the unit's own procedure, or to another of its entry points, is
   an error that names the line, as the reference compiler's is; a build
   that translates fails with it. Built: the analysis finds it as it
@@ -517,13 +513,6 @@ the same translation serves every system.
 - **Tests** that translate, compile and run an array past each of the
   bounds: 2 GB in bytes, and 2,147,483,647 elements. They need the memory
   and are to be marked so that a pipeline may leave them out.
-
-**Not settled:** whether such an array should lie in the unit's block at
-all where the program did not ask for it to be kept. The block is held
-until the context is disposed, as the reference compiler holds static
-data until the program ends; on the working side, under *Local buffers:
-what is not built*, a place could be shared by procedures that are never
-active together.
 
 A later standard's arrays that are allocated as the program runs come to
 the same arithmetic, with the sizes known only then.

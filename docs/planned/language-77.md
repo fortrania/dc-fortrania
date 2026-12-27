@@ -68,16 +68,17 @@ each of these is reported as unsupported and never translated by guess:
   allow and FORTRAN 77 does not, but for those whose value is the one a
   compiler works out, which are taken: the conversions, rounding to a
   whole number, the square root, the absolute value, the largest and the
-  smallest, and the functions that ask about a type. The reference
-  sources have none.
-- An include file that holds an executable statement or an `ENTRY`. Every
+  smallest, the character at a place in ASCII, and the functions that
+  ask about a type. The reference sources have none.
+- An include file that holds an `ENTRY`. Every
   include file of the reference sources holds declarations alone.
-- A type of a size other than `INTEGER*4`, `LOGICAL*4`, `REAL*4`,
-  `REAL*8`, `COMPLEX*8` and `COMPLEX*16`. The number of bytes after a
-  type is no part of FORTRAN 77 and is in nearly every library; those
-  six name a type the translator has and are taken as it, and any other
-  is refused with its line. To come, for completeness and after what the libraries need:
-  every size the platform has a type for, `INTEGER*1`, `*2` and `*8` and
+- A type of a size other than `INTEGER*4`, `INTEGER*8`, `LOGICAL*4`,
+  `REAL*4`, `REAL*8`, `COMPLEX*8` and `COMPLEX*16`. The number of bytes
+  after a type is no part of FORTRAN 77 and is in nearly every library;
+  those seven name a type the translator has and are taken as it, and
+  any other is refused with its line. To come, for completeness and
+  after what the libraries need: every size the platform has a type
+  for, `INTEGER*1` and `*2` and
   `LOGICAL*1`, `*2` and `*8`, each a second integer type through the
   arithmetic, the functions of the language, input and output and the
   check of arguments. A size the platform has none for, `REAL*16` or
@@ -86,11 +87,8 @@ each of these is reported as unsupported and never translated by guess:
   one size any of them names is `COMPLEX*16`.
 - **More of the small forms of Fortran 90**, taken as
   [*Small forms of later Fortran are taken where they are simple and
-  change nothing*][], says. Not taken, because they are not simple, and
-  left to the stage of that language: a
-  `RECURSIVE` function, which
-  wants `RESULT`; a value given where a variable is declared, `INTEGER
-  :: N = 0`, which keeps the variable between calls; and what the C
+  change nothing*][], says. Not taken, because it is not simple, and
+  left to the stage of that language: what the C
   preprocessor does beyond its conditions.
 - **`INTENT` is read and not used.** What a procedure reads and writes
   through each argument is worked out and is in the summary a library
@@ -111,15 +109,9 @@ each of these is reported as unsupported and never translated by guess:
   does not fix; a concatenation of assumed length assigned to part of
   itself; and a statement function that passes a procedure on, or calls
   one its unit was passed.
-- The bit functions `BTEST`, `IBCLR`, `IBITS`, `IBSET` and `ISHFTC`,
-  which are not FORTRAN 77's but compilers of its time have. The
-  translator knows the names and refuses the calls.
 - The other functions compilers add to the language's own. To be
-  surveyed in one round: which names the common compilers take, the
-  error function `ERF` and `ERFC`, the bit functions above, the specific
-  names for the complex type of double precision, the clock and the
-  calls into the system, and which of them the libraries use. The
-  platform has no error function, so that one is written here; where a
+  surveyed in one round: which names the common compilers take beyond
+  those taken already, and which of them the libraries use. Where a
   compiler hands such a function to its C library, the digits are that
   library's and the row goes to `VARIANCES.md`, *Where a result is one
   of several*.

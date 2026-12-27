@@ -134,10 +134,11 @@ where their terms allow. Left:
   nothing else is.
 - **Memory taken as a routine runs is given back as it leaves**: built
   for a temporary array and an allocatable array of a routine, however
-  it is left, `STOP` too. An array sized by an argument is to be the
-  same. An allocatable that is kept, and one of a module, lives as long
-  as its context. What a pointer was allocated is the program's to
-  give back, and the context gives back what is left.
+  it is left, `STOP` too. An array sized by an argument is a frame, let
+  go of as the call returns. An allocatable that is kept lives as long
+  as its context, and one of a module is to. What a pointer was
+  allocated is the program's to give back, and the context gives back
+  what is left.
 - **The translator gives back what a pointer was allocated only where
   it can prove nothing reaches it any more**, which no program can tell
   from its own memory left as it was: the value of a function that
