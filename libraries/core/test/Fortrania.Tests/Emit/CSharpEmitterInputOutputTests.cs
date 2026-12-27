@@ -152,9 +152,9 @@ public class CSharpEmitterInputOutputTests
         var file = TranslatedProgram.Translate(RecordSample.Source)[2];
 
         // Assert
-        file.ShouldContain("_io.WriteFormatted(ProgramUnits.FDIR.Value, 14, \"(I2,/,I2)\"u8, record: n);", Case.Sensitive);
-        file.ShouldContain("_io.WriteFormatted(ProgramUnits.FDIR.Value, 14, \"()\"u8, record: n + 2);", Case.Sensitive);
-        file.ShouldContain("_io.ReadFormatted(ProgramUnits.FDIR.Value, 14, \"(I3)\"u8, record: 3);", Case.Sensitive);
+        file.ShouldContain("= _io.BeginFormattedWrite(ProgramUnits.FDIR.Value, 14, \"(I2,/,I2)\"u8, record: n);", Case.Sensitive);
+        file.ShouldContain("= _io.BeginFormattedWrite(ProgramUnits.FDIR.Value, 14, \"()\"u8, record: n + 2);", Case.Sensitive);
+        file.ShouldContain("= _io.BeginFormattedRead(ProgramUnits.FDIR.Value, 14, \"(I3)\"u8, record: 3);", Case.Sensitive);
     }
 
     [Fact]

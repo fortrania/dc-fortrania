@@ -36,6 +36,29 @@ sealed unsafe partial class FortranIOContext
         return reader;
     }
 
+    /// <summary>Begins a formatted <c>READ</c> of the record a statement names by <c>REC</c>, of a unit opened for direct access.</summary>
+    /// <param name="programUnit">The program unit the statement is in.</param>
+    /// <param name="unit">The unit number.</param>
+    /// <param name="format">The format, parentheses included.</param>
+    /// <param name="record">The record number, counted from one.</param>
+    /// <returns>The statement, on which its items are read and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format, int record)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        SetCurrent(programUnit, unit, record);
+        var connected = ConnectForDirectText(programUnit, unit, record, out var start, out var status);
+        var cursor = MakeCursor(format, ref status);
+        var reader = new FormattedReader(this, connected, default, status, cursor, status == 0 ? TakeRecord(connected!.RecordLength) : []);
+        if (status == 0)
+        {
+            reader.SetRecords(new DirectRecords(connected!, start));
+        }
+
+        reader.ReadFirstRecord();
+        return reader;
+    }
+
     /// <summary>Begins a formatted <c>READ</c> from a character variable, which reads its first record.</summary>
     /// <param name="text">The first byte of the character variable, array or substring read from.</param>
     /// <param name="length">The length of one record.</param>
@@ -119,6 +142,7 @@ sealed unsafe partial class FortranIOContext
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
         private InternalFile _internal;
+        private DirectRecords _direct;
         private FormatCursor _cursor;
         private int _status;
         private int _scale;
@@ -342,7 +366,7 @@ sealed unsafe partial class FortranIOContext
         public int End()
         {
             Next(atEnd: true);
-            if (_internal.IsSet)
+            if (_internal.IsSet || _direct.IsSet)
             {
                 _io._spareLines.Push(_input);
             }
@@ -355,6 +379,9 @@ sealed unsafe partial class FortranIOContext
 
             return _status;
         }
+
+        // The records the statement reads by number, where it names one.
+        internal void SetRecords(DirectRecords records) => _direct = records;
 
         // The first record, which the statement reads as it begins.
         internal void ReadFirstRecord()
@@ -444,7 +471,9 @@ sealed unsafe partial class FortranIOContext
             // memory the statement has for it; one of a unit is the unit's.
             var failed = _internal.IsSet
                 ? _internal.Read(_io, _input, out _inputLength)
-                : _io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength);
+                : _direct.IsSet
+                    ? _direct.Read(_io, _input, out _inputLength)
+                    : _io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength);
             if (failed != 0)
             {
                 _status = failed;
