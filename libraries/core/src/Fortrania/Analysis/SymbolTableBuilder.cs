@@ -657,7 +657,7 @@ internal static partial class SymbolTableBuilder
             return sized is { } known
                 ? new TypeSpecification(known, null)
                 : throw location.Error(
-                    $"{name} is declared {keyword}*{size}, which is not supported: INTEGER*4, LOGICAL*4, REAL*4, REAL*8, COMPLEX*8 and COMPLEX*16 are.");
+                    $"{name} is declared {keyword}*{size}, which is not supported: INTEGER*4, INTEGER*8, LOGICAL*4, REAL*4, REAL*8, COMPLEX*8 and COMPLEX*16 are.");
         }
 
         // A name made a constant, by PARAMETER or by the attribute of
