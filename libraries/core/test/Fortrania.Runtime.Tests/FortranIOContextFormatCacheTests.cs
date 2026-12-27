@@ -8,9 +8,10 @@ namespace Fortrania.Runtime.Tests;
 /// takes of memory: nothing once its format is kept, whether the format
 /// has groups or a procedure uses several formats in turn.
 /// </summary>
-public unsafe class FortranIOContextFormatsKeptTests
+public unsafe class FortranIOContextFormatCacheTests
 {
     [Theory]
+    [InlineData(0)]
     [InlineData(1)]
     [InlineData(2)]
     [InlineData(8)]
@@ -18,7 +19,7 @@ public unsafe class FortranIOContextFormatsKeptTests
     {
         // Arrange
         using var output = new StringWriter();
-        using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n", FormatsKept = kept };
+        using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n", FormatCacheSize = kept };
 
         // Act
         for (var turn = 0; turn < 3; turn++)
@@ -40,15 +41,15 @@ public unsafe class FortranIOContextFormatsKeptTests
     }
 
     [Theory]
-    [InlineData(0)]
     [InlineData(-1)]
-    public void FormatsKept_WhenLessThanOne_ShouldRefuseIt(int kept)
+    [InlineData(int.MinValue)]
+    public void FormatCacheSize_WhenNegative_ShouldRefuseIt(int kept)
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
 
         // Act & Assert
-        Should.Throw<ArgumentOutOfRangeException>(() => io.FormatsKept = kept);
+        Should.Throw<ArgumentOutOfRangeException>(() => io.FormatCacheSize = kept);
     }
 
     [Fact]

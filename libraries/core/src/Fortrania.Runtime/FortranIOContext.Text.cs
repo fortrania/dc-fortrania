@@ -34,7 +34,7 @@ sealed unsafe partial class FortranIOContext
     // The formats read last, each as it was written and as it was read,
     // since a statement is mostly run again with the format it had, and a
     // procedure has a handful of them that it uses in turn.
-    private ParsedFormat?[] _formats = new ParsedFormat?[DefaultFormatsKept];
+    private ParsedFormat?[] _formats = new ParsedFormat?[DefaultFormatCacheSize];
     private int _formatReplaced;
 
     // The record a unit's reading found last: where its bytes lie.

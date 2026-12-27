@@ -100,8 +100,11 @@ sealed unsafe partial class FortranIOContext
         {
             var items = FormatParser.Parse(format);
             parsed = new ParsedFormat(format.ToArray(), items, items is null ? 0 : Math.Max(items.FindLastIndex(item => item.Kind == FormatKind.Group), 0));
-            _formats[_formatReplaced] = parsed;
-            _formatReplaced = (_formatReplaced + 1) % _formats.Length;
+            if (_formats.Length > 0)
+            {
+                _formats[_formatReplaced] = parsed;
+                _formatReplaced = (_formatReplaced + 1) % _formats.Length;
+            }
         }
 
         if (parsed.Items is null && status == 0)

@@ -50,7 +50,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
     private const int BadOption = 5002;
 
     /// <summary>How many formats a context keeps as read unless it is told another number.</summary>
-    public const int DefaultFormatsKept = 8;
+    public const int DefaultFormatCacheSize = 8;
     private const int MissingOption = 5003;
     private const int RecordOverrun = 5015;
     private const int ShortRecord = 5016;
@@ -146,11 +146,12 @@ sealed unsafe partial class FortranIOContext : IDisposable
     /// <summary>
     /// Gets or sets how many formats are kept as read. A statement's
     /// format is looked for among them by what it says, and read where it
-    /// is not there, in the place of the one kept longest. Setting it
-    /// lets go of those kept.
+    /// is not there, in the place of the one kept longest. With none kept
+    /// every statement reads its format. Setting it lets go of those
+    /// kept.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">The value is less than one.</exception>
-    public int FormatsKept
+    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    public int FormatCacheSize
     {
         get
         {
@@ -159,7 +160,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
 
         set
         {
-            ArgumentOutOfRangeException.ThrowIfLessThan(value, 1);
+            ArgumentOutOfRangeException.ThrowIfNegative(value);
             if (value != _formats.Length)
             {
                 _formats = new ParsedFormat?[value];

@@ -158,12 +158,13 @@ sealed class FortranContextOptions
 
     /// <summary>
     /// Gets or sets how many formats the context keeps as read,
-    /// <see cref="FortranIOContext.FormatsKept"/>: a format is read when a
+    /// <see cref="FortranIOContext.FormatCacheSize"/>: a format is read when a
     /// statement first has it and found again after, so that a procedure
     /// with a handful of formats reads each once. One more than are kept
-    /// puts the oldest out. Eight unless set; at least one.
+    /// puts the oldest out. Eight unless set; none kept has every
+    /// statement read its format.
     /// </summary>
-    public int FormatsKept { get; set; } = FortranIOContext.DefaultFormatsKept;
+    public int FormatCacheSize { get; set; } = FortranIOContext.DefaultFormatCacheSize;
 
     /// <summary>
     /// Gets what the host says of the kernel, the runtime's routines that

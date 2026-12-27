@@ -93,7 +93,7 @@ sealed partial class FortranContext : IDisposable
         Name = options.Name ?? string.Empty;
         Properties = options.Properties.ToFrozenDictionary(StringComparer.Ordinal);
         IO.RecordLengthUnit = options.RecordLengthUnit;
-        IO.FormatsKept = options.FormatsKept;
+        IO.FormatCacheSize = options.FormatCacheSize;
         try
         {
             IO.ImplicitOpenFileNameTemplate = options.ImplicitOpenFileNameTemplate is { } template
