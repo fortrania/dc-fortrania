@@ -1,7 +1,8 @@
 # A program and its host: what is planned
 
 What is open of a library and its context, a pool of contexts, the
-environment, a setting for each variance, and settings by platform. One of
+environment, a setting for each variance, what an operation of several
+calls keeps and where, and settings by platform. One of
 the parts of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists;
 what is built of the same is in [`docs/design`](../design).
 
@@ -213,6 +214,81 @@ modules themselves:
 - **At a level of accuracy above the first**, a sum is taken in another
   order, and what overflows on the way is that order's: the flags are
   those of the order taken.
+
+## An operation of several calls is to be a value the method holds, and not the context's
+
+Some operations are several calls with the program's own code running
+between them, and a `READ` or `WRITE` is the largest: a call that begins
+it, one for each item, one that ends it. What such an operation keeps
+between its calls has to be its own, since the code between may begin
+another. Decided with the owner on 2026-12-28, after a trial; nothing of
+it is built.
+
+- **The fault that showed it**: a statement whose list calls a function
+  that itself reads or writes fails, where the reference compiler and
+  the second one run it. The context keeps what one statement is at, in
+  fields of its own, and the statement inside ends with the outer one's
+  state gone. A function that writes a number into a character variable
+  and is called in a `WRITE` is the common case, which the language
+  allows since Fortran 2003; since Fortran 2008 the statement inside may
+  be on another unit too.
+- **A statement is to be a value the calling method holds**: the call
+  that begins it gives the value, the calls for the items and the one
+  that ends it are made on it. A statement inside another then has its
+  own with nothing to set aside and nothing to put back. The compilers
+  looked at do the same in their way: one keeps a statement's
+  description in the caller's own storage and gives it to every call,
+  another gives back a handle from the call that begins it.
+- **The trial**, a formatted `WRITE` to a file in sequence written so by
+  hand beside what the translator writes today: the statement inside
+  another ran and wrote what the reference compiler's writes; one on the
+  same unit was refused with a status and the outer went on; and the
+  time of a statement of four items was the same within what the
+  machine's runs differ by, with the same memory taken. It was timed on
+  one machine, and is to be timed again on hosted ones.
+- **A statement on a unit that has one not ended is the statement's
+  failure**, with a status, as the language forbids it and as the
+  reference compiler refuses it. The unit notes that a statement has it.
+- **A statement left unfinished leaves that note behind**, and nothing
+  else: what it held is the method's, and gone with it. No program of
+  Fortran leaves a statement so; it happens where an exception passes
+  through one, a failure of the runtime or of a host's own code that the
+  host catches before it calls again. The reference compiler does
+  nothing for it: a statement left by a jump out of its list leaves the
+  unit refusing every statement after. Here the note is to carry which
+  entry into translated code made it, the outermost call or a call
+  through a procedure argument, and one of an entry that has ended is no
+  note: translated code catches nothing, so an exception always comes to
+  such an entry.
+- **The order of the work**: the formatted `WRITE` and what the emitter
+  writes for it; the other kinds of statement, list-directed and
+  unformatted, reading and writing, and those on a character variable;
+  then what the context kept for one statement is taken out of it; then
+  the note's rule, and a test that sets each kind of statement inside
+  each other against the reference compiler.
+- **What is of the same shape already, and right**: text joined by `//`
+  is a value passed from call to call; the memory a call takes for its
+  arrays is given back to a mark the call holds; and the copy of the
+  kept variables for a call that may come back in is opened and closed
+  around that call.
+- **What is of the same shape and still to come**, each to be looked at
+  with this in mind when it is reached:
+  - **What a statement notes for a message**, its unit, its record and
+    its program unit, is the context's too, and a statement inside
+    another leaves the outer one's message naming the wrong ones. It
+    goes with the statement's value.
+  - **The modes of the IEEE modules**, rounding and halting, are to be
+    as they were when a procedure returns, and a flag that signals as a
+    procedure is entered is quiet inside it and signals again after:
+    kept and put back around a procedure, where the flags above are
+    built. A flag raised inside stays raised for the caller.
+  - **Input and output of a derived type by a procedure of the
+    program**, of Fortran 2003, is a statement that runs inside another
+    and has to reach it: the outer statement's value is what the inner
+    is given.
+  - **A host's own code called in the middle of a statement**, a
+    handler for a file that closes among them, may call translated code
+    that reads or writes. It is the same nesting, entered from outside.
 
 ## Settings for what differs by platform
 
