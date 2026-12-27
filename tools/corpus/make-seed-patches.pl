@@ -40,8 +40,9 @@ for my $name (@tests) {
   open my $p, '>', "$out/$name.seed.patch" or die; binmode $p;
   print $p "A seed for the random numbers, put before the program's first statement, so that\n",
            "the test writes the same under the reference compiler and in its translation.\n",
-           "Written by tools/corpus/make-seed-patches.pl; the file it changes is under the\n",
-           "license of the corpus it is from.\n\n";
+           "Written by tools/corpus/make-seed-patches.pl. This patch is offered under the MIT\n",
+           "license, which is the license of the file it changes; LICENSE, in the folder\n",
+           "above, has its text.\n\n";
   print $p "--- a/$name/$name.f90\n+++ b/$name/$name.f90\n";
   printf $p "\@\@ -%d,%d +%d,%d \@\@\n", $from + 1, $count, $from + 1, $count + 2;
   print $p " $l[$_]" for $from .. $first - 1;

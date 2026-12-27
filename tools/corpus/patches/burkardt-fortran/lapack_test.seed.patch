@@ -1,7 +1,8 @@
 A seed for the random numbers, put before the program's first statement, so that
 the test writes the same under the reference compiler and in its translation.
-Written by tools/corpus/make-seed-patches.pl; the file it changes is under the
-license of the corpus it is from.
+Written by tools/corpus/make-seed-patches.pl. This patch is offered under the MIT
+license, which is the license of the file it changes; LICENSE, in the folder
+above, has its text.
 
 --- a/lapack_test/lapack_test.f90
 +++ b/lapack_test/lapack_test.f90

@@ -99,9 +99,14 @@ compiler's build of it writes on the same machine.
   that too. `make-seed-patches.pl` writes them, two lines before the
   program's first statement, and they are kept as it wrote them. One
   more, made by hand, takes out of a library the call that seeds anew
-  from the system and so undoes the seed. A patch has a few lines of
-  the file it changes around what it changes, which are under the
-  corpus's license.
+  from the system and so undoes the seed.
+- **The patches are under the MIT license, and not this repository's**:
+  it is the license of the files they change, a few lines of which a
+  patch shows around what it changes, so that a file with a patch
+  applied is under one license and whoever has the corpus may use the
+  patches with it. `tools/corpus/patches/LICENSE` has the text, each
+  patch says so in its first lines, and `NOTICE` names the folder.
+  Decided with the owner on 2026-12-28.
 - **A fault of a program that is to be mended belongs with the
   corrections the corpus takes**, and a patch carries it only until it
   is there.
