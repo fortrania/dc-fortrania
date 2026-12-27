@@ -1,7 +1,8 @@
 # The code that is written: what is planned
 
 A tree between the analysis and the writers, what could be written more
-simply, a checked build, and measurements still to make. One of the parts of
+simply, a checked build, a format read once, measurements still to make,
+and a variable off its alignment. One of the parts of
 what is planned, which [`PLANNED.md`](../../PLANNED.md) lists; what is built
 of the same is in [`docs/design`](../design).
 
@@ -159,7 +160,8 @@ rewrite of arithmetic is checked against that compiler and not argued.
   to 2, 3 or 4 is done, in the runtime and not by a pass; the design
   has it under *An integer power multiplies, in the reference compiler's
   order*. An integer raised to such a power still goes through the
-  runtime's loop, and is rare in the reference sources.
+  runtime's loop, but for the square of a constant or of a plain name,
+  and is rare in the reference sources.
 
 The toolkit's translation is the measure of which are worth it: each is
 counted there before it is built, as the joined constants were.
@@ -249,7 +251,7 @@ when translating: an `EQUIVALENCE` that shares a `CHARACTER` variable with
 a number; a number of a common block that the language puts straight
 after one of another size; and a variable of 4 bytes passed where a
 procedure takes a `DOUBLE PRECISION` argument. The translation reports the
-second as `unaligned-variable` and the third as `widened-argument`, and
+first two as `unaligned-variable` and the third as `widened-argument`, and
 writes each as it writes any other.
 
 - **Each such variable is read and written through `Unsafe.ReadUnaligned`

@@ -75,7 +75,8 @@ says of itself whether it is.
   FORTRAN 77 that was counted is translated whole.
 - **Tab-form source**, and the smaller refusals the translator lists.
 - **A setting that has a unit reached again throw**, as the reference
-  compiler has one. A unit that calls itself is refused already.
+  compiler has one. A unit that calls itself is refused already, unless
+  it is declared `RECURSIVE`.
 - **Storage of two gigabytes or more in a program unit.**
 - **The functions compilers add to the language's own**, surveyed and
   ported in one round, and with them the sizes of integer and logical
@@ -160,7 +161,8 @@ Built: free-form source, with a reader of its own; kinds; statements
 over whole arrays and sections, with the functions that take the largest
 and the smallest of one; `SELECT CASE`; modules of constants and of
 procedures, `USE`, and one name for several procedures; procedures
-inside procedures that use nothing of their host; the allocatable array
+inside procedures that use nothing of their host or, in part, its
+variables; the allocatable array
 of a routine, on a descriptor; and the conditions of the C
 preprocessor. Each of these took what a library at hand wanted and
 refuses the rest by name, and the design of each says what.
@@ -173,11 +175,11 @@ Three things the translator rests on stop holding, and are met in part:
   one is not.
 - **No procedure calls itself.** Kept state, the layout of working
   buffers, and a large local array kept in its unit's block all rest on
-  that. A `RECURSIVE` subroutine is taken, with its large arrays from an
-  arena at every call; a `RECURSIVE` function is not yet.
+  that. A `RECURSIVE` subroutine or function is taken, with its large
+  arrays from an arena at every call.
 - **Every size is known when translating.** An allocatable array of a
-  routine is sized as the program runs; one that is kept, of a module or
-  an argument, and a pointer are not yet.
+  routine is sized as the program runs, kept or not; one of a module or
+  that is an argument, and a pointer are not yet.
 
 Left of the language, largest first: derived types; arguments of assumed
 shape and the interfaces that tell a caller of them; the variables of a
@@ -275,8 +277,8 @@ it needs.
 - **The runtime handed out as source.** [*The runtime can
   be handed out as source*][].
 - **Numbers that are not FORTRAN's alone, and the kernel, in a library
-  of their own.** The complex types, the error function when it is
-  written, a floating point number of 128 bits if one is, and the
+  of their own.** The complex types, the error function,
+  a floating point number of 128 bits if one is written, and the
   kernel with its planner: each is of use to a program that has nothing
   to do with FORTRAN. Their place is a base library,
   `Dracocephalum.Numerics`, in a repository of its own, which knows
@@ -284,8 +286,8 @@ it needs.
   rounds of its tuning and sooner than once it had settled: its tests
   were most of the runtime's and ran with every change to the
   translator, and a library by itself is raced against other libraries
-  with no translation between. The rest are the runtime's until they
-  follow. Decided for it:
+  with no translation between. The error function is there too; the
+  rest are the runtime's until they follow. Decided for it:
   - **The runtime always stands on it**: there is no runtime without
     the library, and no kernel kept back in the runtime for when it is
     missing.

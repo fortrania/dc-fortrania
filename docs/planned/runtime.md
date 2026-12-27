@@ -1,8 +1,9 @@
 # A program and its host: what is planned
 
 What is open of a library and its context, a pool of contexts, the
-environment, a setting for each variance, what an operation of several
-calls keeps and where, and settings by platform. One of
+environment, a setting for each variance, the functions of the language
+as the library's own, the flags of the IEEE modules, what an operation
+of several calls keeps and where, and settings by platform. One of
 the parts of what is planned, which [`PLANNED.md`](../../PLANNED.md) lists;
 what is built of the same is in [`docs/design`](../design).
 
@@ -221,18 +222,22 @@ Some operations are several calls with the program's own code running
 between them, and a `READ` or `WRITE` is the largest: a call that begins
 it, one for each item, one that ends it. What such an operation keeps
 between its calls has to be its own, since the code between may begin
-another. Decided with the owner on 2026-12-28, after a trial; nothing of
-it is built.
+another. Decided with the owner on 2026-12-28, after a trial. Every
+`READ` and `WRITE` is such a value, [*A formatted `WRITE` to a unit is a
+value its method holds*][], and the context keeps nothing of a
+statement. Open are the rule for a unit that has a statement not ended,
+what a statement left unfinished leaves, and the others of the same
+shape.
 
 - **The fault that showed it**: a statement whose list calls a function
-  that itself reads or writes fails, where the reference compiler and
-  the second one run it. The context keeps what one statement is at, in
-  fields of its own, and the statement inside ends with the outer one's
+  that itself reads or writes, which the reference compiler and the
+  second one run. Where a context keeps what one statement is at, in
+  fields of its own, the statement inside ends with the outer one's
   state gone. A function that writes a number into a character variable
   and is called in a `WRITE` is the common case, which the language
   allows since Fortran 2003; since Fortran 2008 the statement inside may
   be on another unit too.
-- **A statement is to be a value the calling method holds**: the call
+- **A statement is a value the calling method holds**: the call
   that begins it gives the value, the calls for the items and the one
   that ends it are made on it. A statement inside another then has its
   own with nothing to set aside and nothing to put back. The compilers
@@ -240,7 +245,7 @@ it is built.
   description in the caller's own storage and gives it to every call,
   another gives back a handle from the call that begins it.
 - **The trial**, a formatted `WRITE` to a file in sequence written so by
-  hand beside what the translator writes today: the statement inside
+  hand beside one whose state the context keeps: the statement inside
   another ran and wrote what the reference compiler's writes; one on the
   same unit was refused with a status and the outer went on; and the
   time of a statement of four items was the same within what the
@@ -248,7 +253,8 @@ it is built.
   one machine, and is to be timed again on hosted ones.
 - **A statement on a unit that has one not ended is the statement's
   failure**, with a status, as the language forbids it and as the
-  reference compiler refuses it. The unit notes that a statement has it.
+  reference compiler refuses it. The unit is to note that a statement
+  has it; nothing refuses yet.
 - **A statement left unfinished leaves that note behind**, and nothing
   else: what it held is the method's, and gone with it. No program of
   Fortran leaves a statement so; it happens where an exception passes
@@ -263,12 +269,9 @@ it is built.
   has the case, the owner asked on 2026-12-28 that ways which do less be
   weighed against it when this is reached, a note that needs no setting
   right among them.
-- **The order of the work**: every kind of `READ` and `WRITE` as such a
-  value, and what the emitter writes for each, which is built,
-  [*A formatted `WRITE` to a unit is a value its method holds*][], with
-  a test that sets statements inside one another against the reference
-  compiler, and the context keeps nothing of a statement any more;
-  then the note's rule.
+- **The order of the work**: the note's rule next, the refusal and what
+  a statement left unfinished leaves; then what is of the same shape
+  and still to come, each when it is reached.
 - **What is of the same shape already, and right**: text joined by `//`
   is a value passed from call to call; the memory a call takes for its
   arrays is given back to a mark the call holds; and the copy of the

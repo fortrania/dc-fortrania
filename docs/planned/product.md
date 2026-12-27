@@ -118,17 +118,19 @@ Left:
   pipeline elsewhere, Azure DevOps say, would need a key, and that weighs
   in the choice `TODO.md` lists.
 - **Its tests need nothing of NAIF's.** Fortrania's samples are its own,
-  checked against the reference compiler by hand, so the pipelines need
-  neither the toolkit's sources nor the compiler.
+  checked against the reference compiler by hand, so the pipelines that
+  build every pull request and every merge need neither the toolkit's
+  sources nor the compiler.
 - **The reference compiler comes from the machine, not from a package.**
   No package of the .NET ecosystem carries gfortran, and one would weigh
-  some hundreds of megabytes for each platform. Where a pipeline needs
-  it, to check Fortrania's samples again, the pipeline installs it as a
+  some hundreds of megabytes for each platform. The two workflows that
+  need it, `conformance.yml` and `corpus.yml`, take the one their
+  runner has. Where a runner has none, the pipeline is to install it as a
   step of its own, as the Fortran community's setup action does on Linux,
   macOS and Windows runners. A test that needs it is to look for it on
   the path and, where it is missing, say that it was skipped and why, and
   never pass in silence. None of the tests needs it yet: the conformance
-  tool takes it, by `--compiler`, and is run by hand.
+  tool takes it, by `--compiler`.
 
 What is learnt setting these up, the steps, what failed and the rules
 that came of it, is written down as it happens, to become rules and
@@ -409,7 +411,9 @@ the same files as source, for use without the tool, can follow.
 For the files to compile in a project that is not ours, the runtime keeps
 to these rules, all of which hold today:
 
-- It depends on nothing but the base class library.
+- It depends on nothing but the base class library and the numerics
+  library, `Dracocephalum.Numerics`, whose source is to go with it as
+  [`ROADMAP.md`](../../ROADMAP.md) has it.
 - Each file stands alone: it states its own `using` directives and nullable
   setting, and relies on nothing the repository's build configuration
   supplies.
@@ -488,7 +492,7 @@ built:
   its own.
 - **Three layers, each depending only on the one before.** The
   translator and the runtime: addresses, and no type but those
-  translated code itself uses, as the descriptor of an array is to be.
+  translated code itself uses, as the descriptor of an array is.
   A package of views over managed memory: a matrix and its like, the
   pinning, and the way from a view to a descriptor; it refers to the
   runtime, and the runtime never to it. And the layer made for each
@@ -523,7 +527,7 @@ built:
   there for a caller that counts.
 - **What makes it needs what the translator knows of each argument**,
   which the summary of a project holds, so it can stand apart from the
-  translator. The summary owes it the procedures of modules.
+  translator.
 
 It is to be looked at when the first such layer is wanted, which is the
 translated toolkit's, before that one is written by hand. Open:

@@ -37,8 +37,9 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   what runs it*](#choosing-the-arithmetic-and-what-runs-it). The
   textbook's bits are had there by choosing `Basic`, and whatever is
   set against the reference compiler chooses it: the runtime's tests
-  and the translator's, and the programs the conformance tool
-  translates. The code a program wrote is strict arithmetic's always.
+  and the translator's, and the programs the conformance tool and the
+  corpus harness translate. The code a program wrote is strict
+  arithmetic's always.
 - **Each is set against one thing, and the two make a chain.** The
   reference compiler's optimized build has no one answer to match: its
   digits are its processor's and its options'. So:
@@ -97,7 +98,7 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   architecture made since 2013, and IBM's of the z family that the
   platform runs on all have it.
 - **A program chooses its arithmetic as it runs**, by the kernel's
-  level, which the process reads once: [*Choosing the arithmetic, and
+  level, the process's or a context's own: [*Choosing the arithmetic, and
   what runs it*](#choosing-the-arithmetic-and-what-runs-it). The other way tried, a
   class of the runtime's that derives from `Fortran` and hides some of
   its members, taken in by a second `using static` line, chooses when
@@ -134,7 +135,8 @@ nvfortran's `-fast` do, which is where their surprises come from.
   does today, and what is planned, is in [*The plans, by what is
   changed*](#the-plans-by-what-is-changed).
 - **The kernel has a level, `ArithmeticAccuracy`**, of what is handed
-  to it by name: `MATMUL` today. `Basic` is the plain loop's result to
+  to it by name: `MATMUL` today. The runtime reads the same level for
+  `ERF` and `ERFC` of single precision. `Basic` is the plain loop's result to
   the bit, strict arithmetic. Each level above it is fused arithmetic,
   a product and its sum rounded once and a sum taken in an order of the
   kernel's, and promises nearness: a ceiling on a sum's error, and one
@@ -155,7 +157,7 @@ nvfortran's `-fast` do, which is where their surprises come from.
   one setting away, with nothing translated again. What is set against
   the reference compiler says `Basic`: the runtime's tests and the
   translator's, by their projects' settings, and the programs the
-  conformance tool translates.
+  conformance tool and the corpus harness translate.
 - **There is no switch that fuses the code a program wrote.** A product
   and a sum the program wrote, joined into one rounding, is no longer
   what was written: it relaxes the order, as other compilers do unless
@@ -321,7 +323,7 @@ Left to measure:
   caches, packed where large and over many elements at once, with the
   definition's order kept in each element under strict arithmetic and
   a level's order under fused, which the lowering calls for arrays
-  whose rows lie together,
+  whose rows lie together or apart,
   [`docs/design/optimization.md`](../design/optimization.md). Planned
   here: the same routines for the products of matrices in the
   libraries translated; an expression given as a matrix handed over by

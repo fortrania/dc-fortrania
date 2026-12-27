@@ -23,7 +23,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       that restores the runtime's package needs the same registry until
       then. Close by: that library's first release; the reference then
       names it, and the action, the secret's use in `build.yml`,
-      `docs.yml` and `platforms.yml`, and the import of
+      `docs.yml`, `platforms.yml`, `corpus.yml` and `conformance.yml`,
+      its handing on by `ci.yml` and `dev.yml`, and the import of
       `Build.local.props` go.
 - [ ] **The registry keeps a hundred ci versions, for now.** It kept
       twenty, and while the translator changes several times a day those
@@ -142,8 +143,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       The runtime is a contender there through a shim in C#. The
       Fortran shim, `matmul.f90`, is written without arguments of the
       command line and files of stream access, which the translator has
-      not, and is not translated for three things more that
-      [`FEATURES.md`](FEATURES.md) has as not yet: whole numbers of 64
+      not, and uses three things more that
+      [`FEATURES.md`](FEATURES.md) has as done or in part: whole numbers of 64
       bits, which its generator, its clock and its checksums are in; a
       procedure inside the program that uses the program's constants,
       for its kinds; and `TRANSFER` of one value. Close by: the three

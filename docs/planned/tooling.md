@@ -164,9 +164,9 @@ validation suite of FORTRAN 77. [*The
 validation suite of the language prints what the reference compiler's
 builds print*][], has the result. Left:
 
-- **A workflow started by hand**, for the systems other than the one it
-  was run on, and not one that runs for every change: the tool needs
-  the reference compiler and takes minutes.
+- **The workflow on more systems.** `conformance.yml`, started by hand,
+  runs the suite on Linux alone. It is not one that runs for every
+  change: the tool needs the reference compiler and takes minutes.
 - **The cases of formats made by the tool**: a command for what scripts
   outside the repository do now, from lists kept in the tool's project,
   with the second compiler beside the first, and a third. More cases
