@@ -1,1 +1,10 @@
+cvtp_test	slow	the reference's program takes most of a minute
+eigs_test	skip	it links LAPACK, which the corpus has not
+fftw_test	skip	it includes a file of FFTW, which the corpus has not
 lapack_test	skip	it links LAPACK, which the corpus has not
+lcvt_test	slow	the reference's program takes half a minute
+poisson_2d_test	slow	the reference's program takes ten seconds
+prime_test	slow	the reference's program takes twenty seconds
+sphere_quad_test	slow	the reference's program takes twenty seconds
+svd_test	skip	it links LAPACK, which the corpus has not
+wtime_test	slow	the reference's program takes half a minute

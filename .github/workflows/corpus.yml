@@ -33,6 +33,9 @@ env:
   # The corpus, another repository of this owner's, and its tags here.
   CORPUS_REPOSITORY: fortrania/burkardt-fortran
   TAGS: burkardt.tags.tsv
+  # The patches of this repository for the corpus's tests, a folder of
+  # tools/corpus/patches.
+  PATCHES: burkardt-fortran
   # How many machines the tests are dealt to; the matrix below has as many.
   PARTS: 8
 
