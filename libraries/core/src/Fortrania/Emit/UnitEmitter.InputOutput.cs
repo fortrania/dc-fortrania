@@ -420,8 +420,8 @@ internal sealed partial class UnitEmitter
             throw Unsupported("ADVANCE in a list-directed statement, with a record number, or on a character variable, where the language does not have it");
         }
 
-        // A statement of text on a unit in sequence is a value the
-        // method holds: the call that begins it gives the value, and the
+        // A statement of text on a unit in sequence, or on a character
+        // variable, is a value the method holds: the call that begins it gives the value, and the
         // calls for its items and the one that ends it are made on it. A
         // statement that a function of its list begins then has its own.
         var begin = (format is not null, isRead) switch
@@ -431,10 +431,12 @@ internal sealed partial class UnitEmitter
             (false, true) => "BeginListRead",
             (false, false) => "BeginListWrite",
         };
-        if (record is null && unit.Length == 1)
+        if (record is null)
         {
+            // A unit given by its number says which program unit names
+            // it; a character variable is no unit and says nothing.
             var held = string.Create(CultureInfo.InvariantCulture, $"_{(isRead ? "reader" : "writer")}{++_heldStatements}");
-            _body.Add(new TreeStatement.Declare("var", held, OnIOFromHere(begin, arguments)));
+            _body.Add(new TreeStatement.Declare("var", held, unit.Length == 1 ? OnIOFromHere(begin, arguments) : OnIO(begin, arguments)));
             if (advance is not null)
             {
                 var (word, wordLength) = ArgumentNode(advance, null);

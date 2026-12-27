@@ -70,11 +70,11 @@ public class CSharpEmitterInternalFileTests
         var file = TranslatedProgram.Translate(Source)[0];
 
         // Assert
-        file.ShouldContain("_io.WriteFormatted(line, line_len, 1, \"(I4)\"u8);");
-        file.ShouldContain("_io.WriteList(line + 1, 4, 1);");
-        file.ShouldContain("_io.ReadFormatted(lines, lines_len, *m, \"(I4)\"u8);");
-        file.ShouldContain("_io.ReadList(lines + 1 * lines_len, lines_len, 1);");
-        file.ShouldContain("_io.WriteFormatted(box, 10, 3, \"(I4)\"u8);");
+        file.ShouldContain("= _io.BeginFormattedWrite(line, line_len, 1, \"(I4)\"u8);");
+        file.ShouldContain("= _io.BeginListWrite(line + 1, 4, 1);");
+        file.ShouldContain("= _io.BeginFormattedRead(lines, lines_len, *m, \"(I4)\"u8);");
+        file.ShouldContain("= _io.BeginListRead(lines + 1 * lines_len, lines_len, 1);");
+        file.ShouldContain("= _io.BeginFormattedWrite(box, 10, 3, \"(I4)\"u8);");
         file.ShouldContain("_io.Require(_io.Backspace(ProgramUnits.SHOW.Value, *n));");
         file.ShouldContain("*n = Ishft(*n, -*m);");
     }

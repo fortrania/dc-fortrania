@@ -41,7 +41,22 @@ sealed unsafe partial class FortranIOContext
         var connected = ConnectForText(programUnit, unit, isWrite: true, out var status);
 
         var cursor = MakeCursor(format, ref status);
-        return new FormattedWriter(this, connected, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        return new FormattedWriter(this, connected, default, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+    }
+
+    /// <summary>Begins a formatted <c>WRITE</c> to a character variable.</summary>
+    /// <param name="text">The first byte of the character variable, array or substring written to.</param>
+    /// <param name="length">The length of one record.</param>
+    /// <param name="records">The number of records.</param>
+    /// <param name="format">The format, parentheses included.</param>
+    /// <returns>The statement, on which its items are written and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedWriter BeginFormattedWrite(byte* text, int length, int records, ReadOnlySpan<byte> format)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        var status = 0;
+        var cursor = MakeCursor(format, ref status);
+        return new FormattedWriter(this, null, new InternalFile(text, length, records), status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
     // Where a statement begins in its format. The format as it was read
@@ -187,6 +202,7 @@ sealed unsafe partial class FortranIOContext
     {
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
+        private InternalFile _internal;
         private FormatCursor _cursor;
         private int _status;
         private int _scale;
@@ -197,10 +213,11 @@ sealed unsafe partial class FortranIOContext
         private int _lineLength;
         private int _column;
 
-        internal FormattedWriter(FortranIOContext io, Unit? unit, int status, FormatCursor cursor, byte[] line)
+        internal FormattedWriter(FortranIOContext io, Unit? unit, InternalFile target, int status, FormatCursor cursor, byte[] line)
         {
             _io = io;
             _unit = unit;
+            _internal = target;
             _status = status;
             _cursor = cursor;
             _line = line;
@@ -562,7 +579,12 @@ sealed unsafe partial class FortranIOContext
 
         private void WriteLine(bool endsLine)
         {
-            if (_io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine) is not 0 and var failed)
+            // A character variable takes the record whole, whether the
+            // statement would have ended a line or not.
+            var failed = _internal.IsSet
+                ? _internal.Write(_io, _line.AsSpan(0, _lineLength))
+                : _io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine);
+            if (failed != 0)
             {
                 _status = failed;
             }

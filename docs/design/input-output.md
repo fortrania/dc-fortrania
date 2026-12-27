@@ -78,6 +78,14 @@ that ends it are made on that local, and no longer on the context.
 - **A list-directed `READ` from a unit is one as well**, with the value
   it read last, a count of how often that value is still to be given,
   and whether a slash has ended the list.
+- **A statement on a character variable is the same four types**, begun
+  with the variable's address, the length of a record and how many
+  records there are, in the unit's place. Which record comes next is the
+  statement's own, a small value beside its other state. What it writes
+  goes to the variable as a record ends, with blanks after it; what it
+  reads is a copy of the record, in memory kept for the next statement.
+  So a function that writes a number into text may call itself from the
+  list of that very statement.
 - **A record goes to a unit by one method of the context**, whichever
   statement wrote it, which ends the line or leaves it open and notes on
   the unit what the next statement has to know; **and comes from one by

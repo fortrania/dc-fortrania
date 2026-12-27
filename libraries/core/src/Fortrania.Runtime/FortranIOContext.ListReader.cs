@@ -30,7 +30,22 @@ sealed unsafe partial class FortranIOContext
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
         var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
-        var reader = new ListReader(this, status == 0 ? connected : null, status, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        var reader = new ListReader(this, status == 0 ? connected : null, default, status, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256], []);
+        reader.ReadFirstRecord();
+        return reader;
+    }
+
+    /// <summary>Begins a list-directed <c>READ</c> from a character variable, which reads its first record.</summary>
+    /// <param name="text">The first byte of the character variable, array or substring read from.</param>
+    /// <param name="length">The length of one record.</param>
+    /// <param name="records">The number of records.</param>
+    /// <returns>The statement, on which its items are read and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public ListReader BeginListRead(byte* text, int length, int records)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        var target = new InternalFile(text, length, records);
+        var reader = new ListReader(this, null, target, 0, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256], TakeRecord(target.RecordLength));
         reader.ReadFirstRecord();
         return reader;
     }
@@ -51,6 +66,7 @@ sealed unsafe partial class FortranIOContext
     {
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
+        private InternalFile _internal;
         private int _status;
         private byte[] _input;
         private int _inputStart;
@@ -75,13 +91,14 @@ sealed unsafe partial class FortranIOContext
         // Whether a slash has ended the list: the items left keep their values.
         private bool _listEnded;
 
-        internal ListReader(FortranIOContext io, Unit? unit, int status, byte[] token)
+        internal ListReader(FortranIOContext io, Unit? unit, InternalFile target, int status, byte[] token, byte[] input)
         {
             _io = io;
             _unit = unit;
+            _internal = target;
             _status = status;
             _token = token;
-            _input = [];
+            _input = input;
         }
 
         private readonly byte Current => _input[_inputStart + _column];
@@ -230,6 +247,11 @@ sealed unsafe partial class FortranIOContext
         public int End()
         {
             _io._spareLines.Push(_token);
+            if (_internal.IsSet)
+            {
+                _io._spareLines.Push(_input);
+            }
+
             return _status;
         }
 
@@ -245,7 +267,10 @@ sealed unsafe partial class FortranIOContext
         private void NextRecord()
         {
             _column = 0;
-            if (_io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength) is not 0 and var failed)
+            var failed = _internal.IsSet
+                ? _internal.Read(_io, _input, out _inputLength)
+                : _io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength);
+            if (failed != 0)
             {
                 _status = failed;
             }

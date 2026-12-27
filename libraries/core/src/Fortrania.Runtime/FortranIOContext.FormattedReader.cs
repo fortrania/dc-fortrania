@@ -31,9 +31,35 @@ sealed unsafe partial class FortranIOContext
         SetCurrent(programUnit, unit);
         var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
         var cursor = MakeCursor(format, ref status);
-        var reader = new FormattedReader(this, status == 0 ? connected : null, status, cursor);
+        var reader = new FormattedReader(this, status == 0 ? connected : null, default, status, cursor, []);
         reader.ReadFirstRecord();
         return reader;
+    }
+
+    /// <summary>Begins a formatted <c>READ</c> from a character variable, which reads its first record.</summary>
+    /// <param name="text">The first byte of the character variable, array or substring read from.</param>
+    /// <param name="length">The length of one record.</param>
+    /// <param name="records">The number of records.</param>
+    /// <param name="format">The format, parentheses included.</param>
+    /// <returns>The statement, on which its items are read and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedReader BeginFormattedRead(byte* text, int length, int records, ReadOnlySpan<byte> format)
+    {
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
+        var status = 0;
+        var cursor = MakeCursor(format, ref status);
+        var target = new InternalFile(text, length, records);
+        var reader = new FormattedReader(this, null, target, status, cursor, TakeRecord(target.RecordLength));
+        reader.ReadFirstRecord();
+        return reader;
+    }
+
+    // Memory for a record of a character variable, which a statement
+    // reads a copy of: kept for the next statement where it is long enough.
+    private byte[] TakeRecord(int length)
+    {
+        var spare = _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256];
+        return spare.Length >= length ? spare : new byte[length];
     }
 
     // Reads the next record of a unit read in sequence, for a statement
@@ -92,6 +118,7 @@ sealed unsafe partial class FortranIOContext
     {
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
+        private InternalFile _internal;
         private FormatCursor _cursor;
         private int _status;
         private int _scale;
@@ -101,14 +128,15 @@ sealed unsafe partial class FortranIOContext
         private int _inputLength;
         private int _column;
 
-        internal FormattedReader(FortranIOContext io, Unit? unit, int status, FormatCursor cursor)
+        internal FormattedReader(FortranIOContext io, Unit? unit, InternalFile target, int status, FormatCursor cursor, byte[] input)
         {
             _io = io;
             _unit = unit;
+            _internal = target;
             _status = status;
             _cursor = cursor;
             _blanksAreZeros = unit is { BlanksAreZeros: true };
-            _input = [];
+            _input = input;
         }
 
         /// <summary>Reads a character value, as the next part of the format that takes a value says.</summary>
@@ -314,6 +342,11 @@ sealed unsafe partial class FortranIOContext
         public int End()
         {
             Next(atEnd: true);
+            if (_internal.IsSet)
+            {
+                _io._spareLines.Push(_input);
+            }
+
             if (_cursor.Frames is { } frames)
             {
                 frames.Clear();
@@ -406,7 +439,13 @@ sealed unsafe partial class FortranIOContext
         private void NextRecord()
         {
             _column = 0;
-            if (_io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength) is not 0 and var failed)
+
+            // A record of a character variable is read as a copy, in
+            // memory the statement has for it; one of a unit is the unit's.
+            var failed = _internal.IsSet
+                ? _internal.Read(_io, _input, out _inputLength)
+                : _io.ReadRecordInSequence(_unit!, ref _input, ref _inputStart, ref _inputLength);
+            if (failed != 0)
             {
                 _status = failed;
             }
