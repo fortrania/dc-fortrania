@@ -58,13 +58,8 @@ sealed unsafe partial class FortranIOContext
             status = Fail(FormatError, "The format is not one this runtime can follow: " + Encoding.UTF8.GetString(format));
         }
 
-        var frames = _spareFrames.Count > 0 ? _spareFrames.Pop() : [];
-        if (_format is not null)
-        {
-            frames.Add(new Frame(_format, 1));
-        }
-
-        return new FormattedWriter(this, connected, status, frames, _reversion, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        var cursor = new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], _format, _reversion);
+        return new FormattedWriter(this, connected, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
     // The unit a formatted WRITE in sequence writes, connected as a
@@ -136,10 +131,8 @@ sealed unsafe partial class FortranIOContext
     {
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
-        private readonly List<Frame> _frames;
-        private readonly int _reversion;
+        private FormatCursor _cursor;
         private int _status;
-        private bool _sawData;
         private int _scale;
         private bool _showsPlus;
         private bool _staysOnLine;
@@ -148,13 +141,12 @@ sealed unsafe partial class FortranIOContext
         private int _lineLength;
         private int _column;
 
-        internal FormattedWriter(FortranIOContext io, Unit? unit, int status, List<Frame> frames, int reversion, byte[] line)
+        internal FormattedWriter(FortranIOContext io, Unit? unit, int status, FormatCursor cursor, byte[] line)
         {
             _io = io;
             _unit = unit;
             _status = status;
-            _frames = frames;
-            _reversion = reversion;
+            _cursor = cursor;
             _line = line;
         }
 
@@ -411,10 +403,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, or what went wrong.</returns>
         public int End()
         {
-            if (_frames.Count > 0)
-            {
-                Next(atEnd: true);
-            }
+            Next(atEnd: true);
 
             if (_status == 0)
             {
@@ -431,8 +420,12 @@ sealed unsafe partial class FortranIOContext
                 WriteLine(endsLine: !_staysOnLine);
             }
 
-            _frames.Clear();
-            _io._spareFrames.Push(_frames);
+            if (_cursor.Frames is { } frames)
+            {
+                frames.Clear();
+                _io._spareFrames.Push(frames);
+            }
+
             _io._spareLines.Push(_line);
             return _status;
         }
@@ -457,52 +450,22 @@ sealed unsafe partial class FortranIOContext
         {
             while (_status == 0)
             {
-                var frame = _frames[^1];
-                if (frame.Index == frame.Items.Count)
+                var item = _cursor.Next(atEnd, out var endsRecord);
+                if (endsRecord)
                 {
-                    if (_frames.Count > 1)
-                    {
-                        if (--frame.Rounds > 0)
-                        {
-                            frame.Index = 0;
-                        }
-                        else
-                        {
-                            _frames.RemoveAt(_frames.Count - 1);
-                        }
-
-                        continue;
-                    }
-
-                    if (atEnd || !_sawData)
-                    {
-                        return null;
-                    }
-
                     WriteLine(endsLine: true);
-                    _sawData = false;
-                    frame.Index = _reversion;
                     continue;
                 }
 
-                var item = frame.Items[frame.Index];
+                if (item is null)
+                {
+                    return null;
+                }
+
                 switch (item.Kind)
                 {
-                    case FormatKind.Group:
-                        frame.Index++;
-                        _frames.Add(new Frame(item.Items, item.Repeat));
-                        break;
-                    case FormatKind.Colon:
-                        if (atEnd)
-                        {
-                            return null;
-                        }
-
-                        frame.Index++;
-                        break;
                     case FormatKind.Skip:
                         _column += item.Width;
-                        frame.Index++;
                         break;
                     case FormatKind.Tab:
                         _column = item.Letter switch
@@ -511,11 +474,9 @@ sealed unsafe partial class FortranIOContext
                             (byte)'R' => _column + item.Width,
                             _ => item.Width - 1,
                         };
-                        frame.Index++;
                         break;
                     case FormatKind.Sign:
                         _showsPlus = item.ShowsPlus;
-                        frame.Index++;
                         break;
                     case FormatKind.Slash:
                         for (var count = 0; count < item.Repeat && _status == 0; count++)
@@ -523,40 +484,19 @@ sealed unsafe partial class FortranIOContext
                             WriteLine(endsLine: true);
                         }
 
-                        frame.Index++;
                         break;
                     case FormatKind.Dollar:
                         _staysOnLine = true;
-                        frame.Index++;
                         break;
                     case FormatKind.Scale:
                         _scale = item.Scale;
-                        frame.Index++;
                         break;
                     case FormatKind.Blanks:
-                        frame.Index++;
                         break;
                     case FormatKind.Literal:
                         PutBytes(item.Characters);
-                        frame.Index++;
                         break;
                     default:
-                        if (atEnd)
-                        {
-                            return null;
-                        }
-
-                        if (frame.Used == 0)
-                        {
-                            frame.Used = item.Repeat;
-                        }
-
-                        if (--frame.Used == 0)
-                        {
-                            frame.Index++;
-                        }
-
-                        _sawData = true;
                         return item;
                 }
             }
