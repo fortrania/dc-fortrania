@@ -1138,7 +1138,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
     }
 
     // One connection of a unit to a file.
-    private sealed class Unit(int number, FortranFile file, IFortranFileConnection? connection, string name, bool isDirect, bool isFormatted, bool isScratch, int recordLength)
+    internal sealed class Unit(int number, FortranFile file, IFortranFileConnection? connection, string name, bool isDirect, bool isFormatted, bool isScratch, int recordLength)
     {
         public int Number { get; } = number;
 

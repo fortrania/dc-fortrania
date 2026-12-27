@@ -188,7 +188,7 @@ public class CSharpEmitterAssignedFormatTests
         // Assert: a STOP by itself says nothing.
         translated.ShouldContain("STOP 42");
         translated.ShouldContain("throw new FortranStopException(this, ProgramUnits.S.Value, 42);");
-        translated.Split("_io.WriteFormatted").Length.ShouldBe(2);
+        translated.Split("_io.BeginFormattedWrite").Length.ShouldBe(2);
     }
 
     [Fact]

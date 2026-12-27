@@ -259,9 +259,13 @@ it is built.
   entry into translated code made it, the outermost call or a call
   through a procedure argument, and one of an entry that has ended is no
   note: translated code catches nothing, so an exception always comes to
-  such an entry.
+  such an entry. That is one way and not yet the one: since no compiler
+  has the case, the owner asked on 2026-12-28 that ways which do less be
+  weighed against it when this is reached, a note that needs no setting
+  right among them.
 - **The order of the work**: the formatted `WRITE` and what the emitter
-  writes for it; the other kinds of statement, list-directed and
+  writes for it, which is built, [*A formatted `WRITE` to a unit is a
+  value its method holds*][]; the other kinds of statement, list-directed and
   unformatted, reading and writing, and those on a character variable;
   then what the context kept for one statement is taken out of it; then
   the note's rule, and a test that sets each kind of statement inside
@@ -301,3 +305,4 @@ has the kinds of difference and how each is answered.
 
 [*A library is given the libraries it calls into, and asks its context for none*]: ../design/runtime.md#a-library-is-given-the-libraries-it-calls-into-and-asks-its-context-for-none
 [*A procedure is passed as its address and what it belongs to*]: ../design/language-77.md#a-procedure-is-passed-as-its-address-and-what-it-belongs-to
+[*A formatted `WRITE` to a unit is a value its method holds*]: ../design/input-output.md#a-formatted-write-to-a-unit-is-a-value-its-method-holds

@@ -27,6 +27,11 @@ internal sealed partial class UnitEmitter
 
     private static TreeExpression.Call OnIO(string method, params IEnumerable<TreeExpression> arguments) => new($"{IO}.{method}", [.. arguments]);
 
+    // A call on a statement the method holds, by the local it is held
+    // in; or on the context, where the statement is still the context's.
+    private static TreeExpression.Call OnStatement(string? held, string method, params IEnumerable<TreeExpression> arguments) =>
+        new($"{held ?? IO}.{method}", [.. arguments]);
+
     // A call for a statement that names a unit or a file: what the unit is
     // goes first, so that whoever the statement reaches can tell where it
     // came from.
@@ -405,27 +410,41 @@ internal sealed partial class UnitEmitter
             arguments = [.. arguments, new TreeExpression.NamedArgument("record", StoredNode(Value(record), DataType.Integer))];
         }
 
-        _body.Add(new TreeStatement.Evaluate(unit.Length == 1 ? OnIOFromHere(method, arguments) : OnIO(method, arguments)));
-
         // ADVANCE says whether the record is ended, and the language has
         // it only where records follow one another in a file and a format
         // lays them out.
-        if (controls.GetValueOrDefault("ADVANCE") is { } advance)
+        var advance = controls.GetValueOrDefault("ADVANCE");
+        var isInSequence = format is not null && record is null && unit.Length == 1;
+        if (advance is not null && !isInSequence)
         {
-            if (format is null || record is not null || unit.Length != 1)
-            {
-                throw Unsupported("ADVANCE in a list-directed statement, with a record number, or on a character variable, where the language does not have it");
-            }
-
-            var (word, wordLength) = ArgumentNode(advance, null);
-            _body.Add(new TreeStatement.Evaluate(OnIO("SetAdvance", word, wordLength ?? throw Unsupported("ADVANCE that is not of type CHARACTER"))));
+            throw Unsupported("ADVANCE in a list-directed statement, with a record number, or on a character variable, where the language does not have it");
         }
 
+        // A formatted WRITE to a unit in sequence is a value the method
+        // holds: the call that begins it gives the value, and the calls
+        // for its items and the one that ends it are made on it. A
+        // statement that a function of its list begins then has its own.
+        if (!isRead && isInSequence)
+        {
+            var held = string.Create(CultureInfo.InvariantCulture, $"_write{++_heldStatements}");
+            _body.Add(new TreeStatement.Declare("var", held, OnIOFromHere("BeginFormattedWrite", arguments)));
+            if (advance is not null)
+            {
+                var (word, wordLength) = ArgumentNode(advance, null);
+                _body.Add(new TreeStatement.Evaluate(OnStatement(held, "SetAdvance", word, wordLength ?? throw Unsupported("ADVANCE that is not of type CHARACTER"))));
+            }
+
+            WriteTextItems(items, isRead, held);
+            Finish(OnStatement(held, "End"), controls);
+            return;
+        }
+
+        _body.Add(new TreeStatement.Evaluate(unit.Length == 1 ? OnIOFromHere(method, arguments) : OnIO(method, arguments)));
         WriteTextItems(items, isRead);
         Finish(OnIO(isRead ? "EndRead" : "EndWrite"), controls);
     }
 
-    private void WriteTextItems(IReadOnlyList<IOItem> items, bool isRead)
+    private void WriteTextItems(IReadOnlyList<IOItem> items, bool isRead, string? held = null)
     {
         var method = isRead ? "Read" : "Write";
         foreach (var item in items)
@@ -438,9 +457,9 @@ internal sealed partial class UnitEmitter
                     var whole = new TreeExpression.Local(Local(array));
                     _body.Add(new TreeStatement.Evaluate(array.Type!.Type switch
                     {
-                        DataType.Character => OnIO(method, whole, GetLengthNode(array), count),
-                        DataType.Logical => OnIO(method + "Logicals", whole, count),
-                        _ => OnIO(method, whole, count),
+                        DataType.Character => OnStatement(held, method, whole, GetLengthNode(array), count),
+                        DataType.Logical => OnStatement(held, method + "Logicals", whole, count),
+                        _ => OnStatement(held, method, whole, count),
                     }));
                     break;
 
@@ -451,16 +470,16 @@ internal sealed partial class UnitEmitter
                     if (type == DataType.Character)
                     {
                         var (text, length) = ArgumentNode(value.Expression, null);
-                        _body.Add(new TreeStatement.Evaluate(OnIO(method, text, length!)));
+                        _body.Add(new TreeStatement.Evaluate(OnStatement(held, method, text, length!)));
                     }
                     else if (!isRead)
                     {
-                        _body.Add(new TreeStatement.Evaluate(OnIO("Write", Value(value.Expression).Node)));
+                        _body.Add(new TreeStatement.Evaluate(OnStatement(held, "Write", Value(value.Expression).Node)));
                     }
                     else
                     {
                         var address = ArgumentNode(value.Expression, null).Address;
-                        _body.Add(new TreeStatement.Evaluate(OnIO(type == DataType.Logical ? "ReadLogical" : "Read", address)));
+                        _body.Add(new TreeStatement.Evaluate(OnStatement(held, type == DataType.Logical ? "ReadLogical" : "Read", address)));
                     }
 
                     break;
@@ -468,7 +487,7 @@ internal sealed partial class UnitEmitter
                 case IOItem.ImpliedDo loop:
                     var textLoop = CountedLoop(new Statement.Do(null, loop.ControlVariable, loop.First, loop.Last, loop.Step));
                     _body.Begin();
-                    WriteTextItems(loop.Items, isRead);
+                    WriteTextItems(loop.Items, isRead, held);
                     _body.Add(textLoop(_body.End()));
                     break;
             }

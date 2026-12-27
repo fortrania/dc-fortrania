@@ -88,9 +88,9 @@ public sealed class TranslatorArrayInquiryTests : IDisposable
         // Bounds known when translating are a number, an allocatable
         // array is allocated while it has an address, and a dimension
         // known only as the program runs chooses among the bounds.
-        written.ShouldContain("_io.Write(12);");
-        written.ShouldContain("_io.Write(k != null);");
-        written.ShouldContain("_io.Write((d == 1 ? 1 : m_lb2));");
+        written.ShouldContain(".Write(12);");
+        written.ShouldContain(".Write(k != null);");
+        written.ShouldContain(".Write((d == 1 ? 1 : m_lb2));");
     }
 
     [Theory]
