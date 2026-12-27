@@ -292,7 +292,7 @@ sealed partial class FortranIO : IFortranIO, IDisposable
     internal IFortranFileProvider? Resolve(in FortranFileRequest request, out FortranFileTreatment treatment)
     {
         treatment = _treatment;
-        if (request.StandardUnit != FortranStandardUnit.None)
+        if (request.StandardIO != FortranStandardIO.None)
         {
             return _console;
         }

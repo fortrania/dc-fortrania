@@ -22,7 +22,7 @@ internal
 #else
 public
 #endif
-enum FortranStandardUnit
+enum FortranStandardIO
 {
     /// <summary>The request is for a file, named or scratch.</summary>
     None,

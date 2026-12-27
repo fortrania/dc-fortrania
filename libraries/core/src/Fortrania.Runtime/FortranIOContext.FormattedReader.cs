@@ -29,7 +29,7 @@ sealed unsafe partial class FortranIOContext
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
-        var connected = ConnectForFormatted(programUnit, unit, isWrite: false, out var status);
+        var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
         var cursor = MakeCursor(format, ref status);
         var reader = new FormattedReader(this, status == 0 ? connected : null, status, cursor);
         reader.ReadFirstRecord();
@@ -383,7 +383,7 @@ sealed unsafe partial class FortranIOContext
                 {
                     if (!_io.ReadLineInSequence(unit))
                     {
-                        _status = _io.Fail(EndOfFile, unit.Standard == FortranStandardUnit.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
+                        _status = _io.Fail(EndOfFile, unit.StandardIO == FortranStandardIO.Input ? "The keyboard's input has ended." : $"Unit {unit.Number} has no more records.");
                     }
                 }
                 else if (unit.HasWritten || !_io.ReadLine(unit))

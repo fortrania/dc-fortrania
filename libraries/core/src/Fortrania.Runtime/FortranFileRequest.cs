@@ -91,7 +91,7 @@ readonly struct FortranFileRequest
     public FortranFileEncoding Encoding { get; init; }
 
     /// <summary>Gets which of the units a program starts with the request is for; none where it is for a file.</summary>
-    public FortranStandardUnit StandardUnit { get; init; }
+    public FortranStandardIO StandardIO { get; init; }
 
     /// <summary>
     /// Gets how the file is treated, as the <see cref="FortranIO"/> worked

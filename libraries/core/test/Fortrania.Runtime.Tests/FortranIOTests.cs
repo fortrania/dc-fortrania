@@ -68,7 +68,7 @@ public unsafe class FortranIOTests
         request.Form.ShouldBe(FortranFileForm.Unformatted);
         request.RecordLength.ShouldBe(32);
         request.Encoding.ShouldBe(FortranFileEncoding.Default);
-        request.StandardUnit.ShouldBe(FortranStandardUnit.None);
+        request.StandardIO.ShouldBe(FortranStandardIO.None);
     }
 
     [Fact]

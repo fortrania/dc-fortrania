@@ -21,7 +21,7 @@ public unsafe class FortranIOContextConsoleTests
         // Assert
         screen.ToString().ShouldBe("first\nsecond\n");
         var request = provider.Opened.ShouldHaveSingleItem();
-        request.StandardUnit.ShouldBe(FortranStandardUnit.Output);
+        request.StandardIO.ShouldBe(FortranStandardIO.Output);
         request.Unit.ShouldBe(6);
         request.Name.ShouldBeEmpty();
         request.ProgramUnit.ShouldBeSameAs(TestLibrary.ProgramUnits.WRITER.Value);
@@ -49,7 +49,7 @@ public unsafe class FortranIOContextConsoleTests
         second.ShouldBe("two");
         third.ShouldBeNull();
         again.ShouldBeNull();
-        provider.Opened.Select(request => request.StandardUnit).ShouldBe([FortranStandardUnit.Error, FortranStandardUnit.Input]);
+        provider.Opened.Select(request => request.StandardIO).ShouldBe([FortranStandardIO.Error, FortranStandardIO.Input]);
     }
 
     [Fact]

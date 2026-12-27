@@ -153,18 +153,18 @@ public class TextFileTests
     }
 
     [Theory]
-    [InlineData(FortranStandardUnit.None, false, true)]
-    [InlineData(FortranStandardUnit.Input, true, false)]
-    [InlineData(FortranStandardUnit.Output, true, false)]
-    [InlineData(FortranStandardUnit.Error, true, false)]
+    [InlineData(FortranStandardIO.None, false, true)]
+    [InlineData(FortranStandardIO.Input, true, false)]
+    [InlineData(FortranStandardIO.Output, true, false)]
+    [InlineData(FortranStandardIO.Error, true, false)]
     public void Resolve_WhenARequestIsForTheScreenOrKeyboard_ShouldBeTheConsolesWhateverTheRulesSay(
-        FortranStandardUnit unit, bool console, bool files)
+        FortranStandardIO unit, bool console, bool files)
     {
         // Arrange: a rule that takes every file, to the files' provider.
         var consoles = new ConsoleFileProvider();
         var memory = new MemoryFileProvider(FortranHeap.Native);
         var sut = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider), Rules = [new FortranFileRule { Provider = nameof(MemoryFileProvider) }] }, providers: [consoles, memory]);
-        var request = FileRequests.Request("a") with { StandardUnit = unit, Unit = 6 };
+        var request = FileRequests.Request("a") with { StandardIO = unit, Unit = 6 };
 
         // Act
         var provider = sut.Resolve(in request, out _);
@@ -183,9 +183,9 @@ public class TextFileTests
         var request = FileRequests.Request(string.Empty);
 
         // Act
-        using var input = sut.Open(request with { StandardUnit = FortranStandardUnit.Input });
-        using var output = sut.Open(request with { StandardUnit = FortranStandardUnit.Output });
-        using var error = sut.Open(request with { StandardUnit = FortranStandardUnit.Error });
+        using var input = sut.Open(request with { StandardIO = FortranStandardIO.Input });
+        using var output = sut.Open(request with { StandardIO = FortranStandardIO.Output });
+        using var error = sut.Open(request with { StandardIO = FortranStandardIO.Error });
 
         // Assert
         input.ShouldBeOfType<TextReaderFile>();

@@ -38,7 +38,7 @@ sealed unsafe partial class FortranIOContext
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
-        var connected = ConnectForFormatted(programUnit, unit, isWrite: true, out var status);
+        var connected = ConnectForText(programUnit, unit, isWrite: true, out var status);
 
         var cursor = MakeCursor(format, ref status);
         return new FormattedWriter(this, connected, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
@@ -68,10 +68,49 @@ sealed unsafe partial class FortranIOContext
         return new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], _format, _reversion);
     }
 
-    // The unit a formatted statement in sequence reads or writes, connected
+    // Writes what a statement has of a record to a unit written in
+    // sequence, with the end of a line or, for a statement that does not
+    // advance, without one; and gives what went wrong, or nothing.
+    private int WriteLineInSequence(Unit unit, ref byte[] line, int length, bool endsLine)
+    {
+        try
+        {
+            if (endsLine)
+            {
+                if (length + _newLineBytes.Length > line.Length)
+                {
+                    Array.Resize(ref line, Math.Max(length + _newLineBytes.Length, line.Length * 2));
+                }
+
+                _newLineBytes.CopyTo(line, length);
+                length += _newLineBytes.Length;
+            }
+
+            unit.HasOpenRecord = !endsLine && (unit.HasOpenRecord || length > 0);
+            unit.File.Write(unit.Position, line.AsSpan(0, length));
+            unit.Position += length;
+            if (unit.CanSeek)
+            {
+                // What was written is the end of the file from here on,
+                // and what was read ahead of it is the file's no longer.
+                unit.HasWritten = true;
+                unit.IsAtEnd = false;
+                unit.BufferCount = 0;
+                unit.BufferStart = -1;
+            }
+
+            return 0;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ObjectDisposedException)
+        {
+            return Fail(ToStatus(exception), $"A record could not be written: {exception.Message}");
+        }
+    }
+
+    // The unit a statement of text in sequence reads or writes, connected
     // as a statement connects one no OPEN has; or why it cannot be read or
     // written. Nothing of a statement is kept here.
-    private Unit? ConnectForFormatted(FortranProgramUnit programUnit, int unit, bool isWrite, out int status)
+    private Unit? ConnectForText(FortranProgramUnit programUnit, int unit, bool isWrite, out int status)
     {
         status = 0;
         var connected = Find(unit);
@@ -109,7 +148,7 @@ sealed unsafe partial class FortranIOContext
 
         if (!isWrite)
         {
-            if (connected.Standard is FortranStandardUnit.Output or FortranStandardUnit.Error)
+            if (connected.StandardIO is FortranStandardIO.Output or FortranStandardIO.Error)
             {
                 status = Fail(OptionConflict, $"Unit {unit} is the screen and cannot be read.");
                 return null;
@@ -118,7 +157,7 @@ sealed unsafe partial class FortranIOContext
             return connected;
         }
 
-        if (connected.Standard == FortranStandardUnit.Input)
+        if (connected.StandardIO == FortranStandardIO.Input)
         {
             status = Fail(OptionConflict, "Unit 5 is the keyboard and cannot be written.");
             return null;
@@ -523,30 +562,9 @@ sealed unsafe partial class FortranIOContext
 
         private void WriteLine(bool endsLine)
         {
-            try
+            if (_io.WriteLineInSequence(_unit!, ref _line, _lineLength, endsLine) is not 0 and var failed)
             {
-                var unit = _unit!;
-                if (endsLine)
-                {
-                    Reserve(_lineLength + _io._newLineBytes.Length);
-                    _io._newLineBytes.CopyTo(_line, _lineLength);
-                    _lineLength += _io._newLineBytes.Length;
-                }
-
-                unit.HasOpenRecord = !endsLine && (unit.HasOpenRecord || _lineLength > 0);
-                unit.File.Write(unit.Position, _line.AsSpan(0, _lineLength));
-                unit.Position += _lineLength;
-                if (unit.CanSeek)
-                {
-                    unit.HasWritten = true;
-                    unit.IsAtEnd = false;
-                    unit.BufferCount = 0;
-                    unit.BufferStart = -1;
-                }
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or NotSupportedException or ObjectDisposedException)
-            {
-                _status = _io.Fail(ToStatus(exception), $"A record could not be written: {exception.Message}");
+                _status = failed;
             }
 
             _lineLength = 0;
