@@ -37,7 +37,7 @@ sealed unsafe partial class FortranIOContext
     private List<FormatItem>? _format;
     private byte[] _formatText = [];
     private int _reversion;
-    private bool _sawData;
+    private FormatCursor _cursor;
     private int _scale;
 
     // Whether a number written that is not negative has a plus sign, which
@@ -839,9 +839,7 @@ sealed unsafe partial class FortranIOContext
             return;
         }
 
-        _frames.Clear();
-        _frames.Add(new Frame(_format, 1));
-        _sawData = false;
+        _cursor = new FormatCursor(_frames, _format, _reversion);
         _scale = 0;
         _showsPlus = false;
         _blanksAreZeros = !IsInternal && _current is { BlanksAreZeros: true };
@@ -870,61 +868,23 @@ sealed unsafe partial class FortranIOContext
     {
         while (_status == 0)
         {
-            var frame = _frames[^1];
-            if (frame.Index == frame.Items.Count)
+            var item = _cursor.Next(atEnd, out var endsRecord);
+            if (endsRecord)
             {
-                if (_frames.Count > 1)
-                {
-                    if (--frame.Rounds > 0)
-                    {
-                        frame.Index = 0;
-                    }
-                    else
-                    {
-                        _frames.RemoveAt(_frames.Count - 1);
-                    }
-
-                    continue;
-                }
-
-                // The whole format is used up. With items left it starts
-                // again on a new record; one that took no item on its way
-                // round never would.
-                if (atEnd || !_sawData)
-                {
-                    return null;
-                }
-
                 NextRecord();
-                _sawData = false;
-                frame.Index = _reversion;
                 continue;
             }
 
-            var item = frame.Items[frame.Index];
+            if (item is null)
+            {
+                return null;
+            }
+
             switch (item.Kind)
             {
-                case FormatKind.Group:
-                    frame.Index++;
-                    _frames.Add(new Frame(item.Items, item.Repeat));
-                    break;
-
-                case FormatKind.Colon:
-                    if (atEnd)
-                    {
-                        return null;
-                    }
-
-                    frame.Index++;
-                    break;
-
                 case FormatKind.Skip:
                     _column += item.Width;
-                    frame.Index++;
                     break;
-
-                // A column is counted from one, and TL does not go back
-                // past the first.
                 case FormatKind.Tab:
                     _column = item.Letter switch
                     {
@@ -932,38 +892,26 @@ sealed unsafe partial class FortranIOContext
                         (byte)'R' => _column + item.Width,
                         _ => item.Width - 1,
                     };
-                    frame.Index++;
                     break;
-
                 case FormatKind.Sign:
                     _showsPlus = item.ShowsPlus;
-                    frame.Index++;
                     break;
-
                 case FormatKind.Slash:
                     for (var count = 0; count < item.Repeat && _status == 0; count++)
                     {
                         NextRecord();
                     }
 
-                    frame.Index++;
                     break;
-
                 case FormatKind.Dollar:
                     _staysOnLine = true;
-                    frame.Index++;
                     break;
-
                 case FormatKind.Scale:
                     _scale = item.Scale;
-                    frame.Index++;
                     break;
-
                 case FormatKind.Blanks:
                     _blanksAreZeros = item.BlanksAreZeros;
-                    frame.Index++;
                     break;
-
                 case FormatKind.Literal:
                     if (_transfer == Transfer.TextRead)
                     {
@@ -972,26 +920,8 @@ sealed unsafe partial class FortranIOContext
                     }
 
                     PutBytes(item.Characters);
-                    frame.Index++;
                     break;
-
                 default:
-                    if (atEnd)
-                    {
-                        return null;
-                    }
-
-                    if (frame.Used == 0)
-                    {
-                        frame.Used = item.Repeat;
-                    }
-
-                    if (--frame.Used == 0)
-                    {
-                        frame.Index++;
-                    }
-
-                    _sawData = true;
                     return item;
             }
         }
