@@ -1,12 +1,49 @@
-# Runs the tests on a machine that keeps the most significant byte first,
-# which no runner is: an s390x Linux, emulated by QEMU in a container on an
-# x64 runner. It is slow, so it is started by hand and never by a change.
-# docs/rules/portability.md, "How big-endian is checked", has when to run it
-# and why each step is as it is.
-name: Big-endian
+# The unit tests on a machine the build does not run on, started by hand:
+# a check on demand of the kind `platforms`. On a runner of the host it
+# builds as a pull request does, a dev build that is published nowhere,
+# and takes all the tests or the part it is asked for. On s390x, which no
+# runner is, the tests are built on a runner and run on an emulated
+# machine.
+#
+# Copied from agentics/templates/dotnet/platforms.yml, with build.yml
+# beside it, and the job for s390x added, as that file says a machine no
+# hosted runner is has. The list of runners is the repository's own: the
+# machines its code may differ on.
+# agentics/rules/delivery/checks-on-demand.md has the names, and
+# agentics/rules/delivery/github.md, "A check that is started by hand",
+# the reasons; docs/rules/portability.md, "How big-endian is checked",
+# has when s390x is run and why each of its steps is as it is.
+name: Platforms
 
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: The machine the tests are taken on.
+        required: true
+        type: choice
+        options:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - windows-11-arm
+          - macos-latest
+          - s390x
+      # Given to the test step as it is written, after the solution: what
+      # the repository's test framework takes to run a part of the tests,
+      # in the framework's own words. It is split at blanks and nothing
+      # else is done to it: a quote typed here stays a quote.
+      only:
+        description: Arguments that take a part of the tests; all of them where it is empty.
+        required: false
+        type: string
+        default: ''
+
+# Two runs for the same branch, machine and part are one too many; runs
+# that differ in any of them go on side by side.
+concurrency:
+  group: platforms-${{ github.ref }}-${{ inputs.runner }}-${{ inputs.only }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -23,13 +60,29 @@ env:
   QEMU_IMAGE: public.ecr.aws/ubuntu/ubuntu:26.10
 
 jobs:
+  build-and-test:
+    name: Build and test
+    if: inputs.runner != 's390x'
+    uses: ./.github/workflows/build.yml
+    # TEMPORARY: the token that reads the kernel's library from another
+    # owner's registry, which build.yml gives its restore; TODO.md has it.
+    secrets:
+      PACKAGES_READ_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+    with:
+      build-kind: dev
+      runner: ${{ inputs.runner }}
+      test-arguments: ${{ inputs.only }}
+
+  # A machine that keeps the most significant byte first, which no runner
+  # is: an s390x Linux, emulated by QEMU in a container on an x64 runner.
   # Built here and run there, each project in a job of its own: the
   # runtime's, whose paths follow the machine's order, and the
   # translator's and the command's, which translate programs, compile
   # them and run them there, end to end. The build's tests are left out:
   # they drive a whole SDK, and test the build and not what a program does.
-  tests:
-    name: Tests (${{ matrix.project }})
+  s390x:
+    name: s390x (${{ matrix.project }})
+    if: inputs.runner == 's390x'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -88,4 +141,10 @@ jobs:
       # root, for whom a file that may only be read can be written too.
       - name: Run the tests on it
         timeout-minutes: 90
-        run: docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/${{ matrix.project }}/bin/Release/net10.0 s390x dotnet ${{ matrix.project }}.dll --output Detailed
+        env:
+          # What takes a part of the tests, split at blanks and nothing
+          # more: a star in it is not matched against file names.
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -f
+          docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -w /repo/libraries/core/test/${{ matrix.project }}/bin/Release/net10.0 s390x dotnet ${{ matrix.project }}.dll --output Detailed $ONLY

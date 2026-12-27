@@ -163,8 +163,12 @@ big-endian machines take the scalar path.
 
 ## How big-endian is checked
 
-**The workflow `Big-endian` runs the tests on an emulated big-endian
-machine**, an s390x Linux under QEMU, in a container on an x64 runner. The
+**The workflow `Platforms`, asked for `s390x`, runs the tests on an
+emulated big-endian machine**, an s390x Linux under QEMU, in a container
+on an x64 runner. It is the check on demand that takes the unit tests on
+a machine the build does not run on, and s390x is the one of its
+machines that no runner of the host is: the others are runners, on which
+it builds and tests as a pull request does. The
 runtime's, the translator's and the command's tests are built on the
 runner and run there, each project in a job of its own; the translator's
 and the command's translate programs, compile them and run them there, end
