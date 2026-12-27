@@ -43,6 +43,44 @@ repository's own in the emitter's tests, with what the reference
 compiler's build of it printed beside it. Running those needs no
 FORTRAN compiler; writing one does.
 
+## A corpus of real programs is run on the host's machines
+
+Tests written for the translator say what it was meant to do; programs
+written by others, for a compiler, say what it is asked to do. A corpus of
+such programs is taken through the whole chain, each test translated,
+built and run, and what it writes set against what the reference
+compiler's build of it writes on the same machine.
+
+- **The corpus is a repository of its own**, `fortrania/burkardt-fortran`
+  the first: programs under a licence that lets them be copied, each
+  file as its author published it. Nothing of it is in this repository
+  but the names of the tests that are tagged.
+- **It runs on the host's machines and is started by hand**,
+  `.github/workflows/corpus.yml`: the tests are dealt to eight machines,
+  so that the whole takes minutes, and never run for a change. A
+  developer's machine runs a handful of tests to look at one, with the
+  same scripts.
+- **The scripts are in `tools/corpus`**, and their headings say what each
+  does: `one.sh` takes one test through the chain and says how far it
+  came, `all.sh` takes a part of them, `link.pl` gives both compilers the
+  test and what it reaches of its libraries, as a linker would, and
+  `summary.pl` writes the run's page.
+- **A test comes to a stage**: `same`, where the translation writes what
+  the reference's program writes, the lines with the date and the time
+  apart; or how far it came, `differs`, `run`, `build`, `translate`, and
+  `ref` or `link` where the fault is on the other side.
+- **Two sets, by tags**: `quick` is every test no tag keeps out, `full`
+  has those tagged `slow` too. A test tagged `skip` or `needs-input` is
+  in neither, with why beside it. The tags are a file here, named for the
+  corpus; the run's page lists the tests whose reference took five
+  seconds or more, which is where `slow` comes from.
+- **The translation runs with strict arithmetic**, the plain loop's
+  bits, since that is what the reference compiler's build computes.
+- **Trade-off taken**: the scripts are of the shell and Perl, which the
+  host's machines have, and not a program of the solution: they were a
+  developer's own first, and a program is owed when a second corpus
+  wants what they cannot do.
+
 ## The command is `fortrania`, and its first word what to do
 
 `Fortrania.Cli` is a .NET tool whose command is

@@ -1,0 +1,110 @@
+# Takes a corpus of real programs through the translator and sets what each
+# writes against what the reference compiler's build of it writes: every
+# test of the corpus translated, built and run, on runners of the host. It
+# takes minutes on many machines, so it is started by hand and never by a
+# change. tools/corpus has the scripts, whose headings say what each does;
+# docs/design/tooling.md, "A corpus of real programs is run on the host's
+# machines", has why it is made so.
+name: Corpus
+
+on:
+  workflow_dispatch:
+    inputs:
+      # quick: the tests no tag keeps out. full: those tagged slow too.
+      set:
+        description: Which tests
+        type: choice
+        options:
+          - quick
+          - full
+        default: quick
+      # The commit, branch or tag of the corpus that is run.
+      corpus-ref:
+        description: The corpus's commit, branch or tag
+        type: string
+        default: main
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The corpus, another repository of this owner's, and its tags here.
+  CORPUS_REPOSITORY: fortrania/burkardt-fortran
+  TAGS: burkardt.tags.tsv
+  # How many machines the tests are dealt to; the matrix below has as many.
+  PARTS: 8
+
+jobs:
+  # A part of the tests on a machine of its own: the translator and the
+  # runtime built once, then each test translated, built and run beside
+  # the reference compiler's build of it.
+  run:
+    name: Tests (part ${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.CORPUS_REPOSITORY }}
+          ref: ${{ inputs.corpus-ref }}
+          path: corpus
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # TEMPORARY: the kernel's library is read from another owner's
+      # registry, as in build.yml; TODO.md has the entry.
+      - uses: ./.github/actions/read-registry
+      - name: Build the translator and the runtime
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: |
+          dotnet build libraries/core/src/Fortrania.Cli -c Release
+          dotnet build libraries/core/src/Fortrania.Runtime -c Release
+      - name: Say which reference compiler the runner has
+        run: gfortran --version | head -n 1
+      - name: Run the tests
+        env:
+          CORPUS: ${{ github.workspace }}/corpus
+          WORK: ${{ runner.temp }}/corpus
+          CLI: dotnet ${{ github.workspace }}/libraries/core/src/Fortrania.Cli/bin/Release/net10.0/Fortrania.Cli.dll
+          RUNTIME: ${{ github.workspace }}/libraries/core/src/Fortrania.Runtime/bin/Release/net10.0/Fortrania.Runtime.dll
+        run: |
+          # The kernel's assembly, where the build restored it, at the
+          # version the repository names.
+          version=$(sed -n 's/.*Include="Dracocephalum.Numerics" Version="\([^"]*\)".*/\1/p' Directory.Packages.props)
+          export NUMERICS="$HOME/.nuget/packages/dracocephalum.numerics/$version/lib/net10.0/Dracocephalum.Numerics.dll"
+          test -f "$NUMERICS"
+          bash tools/corpus/all.sh "${{ inputs.set }}" "${{ matrix.part }}" "$PARTS"
+          cp "$WORK/results.tsv" "results-${{ matrix.part }}.tsv"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ matrix.part }}
+          path: results-${{ matrix.part }}.tsv
+
+  # What the parts found, as one table on the run's page and one file.
+  summary:
+    name: Summary
+    needs: run
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: results-*
+          merge-multiple: true
+      - name: Put the results together
+        run: |
+          sort results-*.tsv > results.tsv
+          perl tools/corpus/summary.pl results.tsv >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results
+          path: results.tsv
