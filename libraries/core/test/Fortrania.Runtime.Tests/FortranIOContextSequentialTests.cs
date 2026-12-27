@@ -27,20 +27,20 @@ public unsafe class FortranIOContextSequentialTests
         var seven = 7;
 
         // Act
-        io.WriteUnformatted(Caller, 11);
-        io.Put(&number, 4, 4);
-        io.Put(values, 24, 8);
+        var writer1 = io.BeginUnformattedWrite(Caller, 11);
+        writer1.Write(&number, 4, 4);
+        writer1.Write(values, 24, 8);
         fixed (byte* text = "HELLO"u8)
         {
-            io.Put(text, 5, 1);
+            writer1.Write(text, 5, 1);
         }
 
-        var first = io.EndWrite();
-        io.WriteUnformatted(Caller, 11);
-        var second = io.EndWrite();
-        io.WriteUnformatted(Caller, 11);
-        io.Put(&seven, 4, 4);
-        var third = io.EndWrite();
+        var first = writer1.End();
+        var writer2 = io.BeginUnformattedWrite(Caller, 11);
+        var second = writer2.End();
+        var writer3 = io.BeginUnformattedWrite(Caller, 11);
+        writer3.Write(&seven, 4, 4);
+        var third = writer3.End();
 
         // Assert
         (first, second, third).ShouldBe((0, 0, 0));
@@ -57,16 +57,16 @@ public unsafe class FortranIOContextSequentialTests
         byte* text = stackalloc byte[5];
 
         // Act
-        io.ReadUnformatted(Caller, 11);
-        io.Get(&number, 4, 4);
-        io.Get(values, 24, 8);
-        io.Get(text, 5, 1);
-        var whole = io.EndRead();
+        var reader4 = io.BeginUnformattedRead(Caller, 11);
+        reader4.Read(&number, 4, 4);
+        reader4.Read(values, 24, 8);
+        reader4.Read(text, 5, 1);
+        var whole = reader4.End();
         var pastEmpty = Read(io, &other, 4);
-        io.ReadUnformatted(Caller, 11);
-        io.Get(&other, 4, 4);
-        io.Get(&again, 4, 4);
-        var pastShort = io.EndRead();
+        var reader5 = io.BeginUnformattedRead(Caller, 11);
+        reader5.Read(&other, 4, 4);
+        reader5.Read(&again, 4, 4);
+        var pastShort = reader5.End();
         var atEnd = Read(io, &again, 4);
         var afterEnd = Read(io, &again, 4);
         var backOverEnd = io.Backspace(Caller, 11);
@@ -91,8 +91,8 @@ public unsafe class FortranIOContextSequentialTests
 
         // Act
         var partial = Read(io, &first, 4);
-        io.ReadUnformatted(Caller, 11);
-        var skipped = io.EndRead();
+        var reader6 = io.BeginUnformattedRead(Caller, 11);
+        var skipped = reader6.End();
         var third = Read(io, &last, 4);
 
         // Assert
@@ -110,11 +110,11 @@ public unsafe class FortranIOContextSequentialTests
         int value = 99, read = 0;
 
         // Act
-        io.ReadUnformatted(Caller, 11);
-        io.EndRead().ShouldBe(0);
-        io.WriteUnformatted(Caller, 11);
-        io.Put(&value, 4, 4);
-        var written = io.EndWrite();
+        var reader7 = io.BeginUnformattedRead(Caller, 11);
+        reader7.End().ShouldBe(0);
+        var writer8 = io.BeginUnformattedWrite(Caller, 11);
+        writer8.Write(&value, 4, 4);
+        var written = writer8.End();
         var afterWrite = Read(io, &read, 4);
         var backOverEnd = io.Backspace(Caller, 11);
         var stillAtEnd = Read(io, &read, 4);
@@ -145,16 +145,16 @@ public unsafe class FortranIOContextSequentialTests
         var parts = new long[10_000];
 
         // Act
-        io.WriteUnformatted(Caller, 11);
+        var writer9 = io.BeginUnformattedWrite(Caller, 11);
         fixed (long* source = items)
         {
             for (var round = 0; round < 10; round++)
             {
-                io.Put(source, 8000, 8);
+                writer9.Write(source, 8000, 8);
             }
         }
 
-        var written = io.EndWrite();
+        var written = writer9.End();
         io.Rewind(Caller, 11).ShouldBe(0);
         int readWhole, readParts;
         fixed (long* target = whole)
@@ -165,10 +165,10 @@ public unsafe class FortranIOContextSequentialTests
         io.Backspace(Caller, 11).ShouldBe(0);
         fixed (long* target = parts)
         {
-            io.ReadUnformatted(Caller, 11);
-            io.Get(target, 8, 8);
-            io.Get(target + 1, 79_992, 8);
-            readParts = io.EndRead();
+            var reader10 = io.BeginUnformattedRead(Caller, 11);
+            reader10.Read(target, 8, 8);
+            reader10.Read(target + 1, 79_992, 8);
+            readParts = reader10.End();
         }
 
         // Assert
@@ -235,11 +235,11 @@ public unsafe class FortranIOContextSequentialTests
         Read(io, &value, 4, unit: 11).ShouldBe(5003);
         Read(io, &value, 4, unit: 12).ShouldBe(5001);
         Read(io, &value, 4, unit: 19).ShouldBe(5005);
-        io.WriteUnformatted(Caller, 12);
-        io.EndWrite().ShouldBe(5001);
-        io.WriteUnformatted(Caller, 13);
-        io.Put(&value, 4, 4);
-        io.EndWrite().ShouldBe(13);
+        var writer11 = io.BeginUnformattedWrite(Caller, 12);
+        writer11.End().ShouldBe(5001);
+        var writer12 = io.BeginUnformattedWrite(Caller, 13);
+        writer12.Write(&value, 4, 4);
+        writer12.End().ShouldBe(13);
         Read(io, &value, 4, unit: 13).ShouldBe(0);
         value.ShouldBe(42);
     }
@@ -254,8 +254,8 @@ public unsafe class FortranIOContextSequentialTests
 
     private static int Read(FortranIOContext io, void* address, int bytes, int unit = 11)
     {
-        io.ReadUnformatted(Caller, unit);
-        io.Get(address, bytes, 1);
-        return io.EndRead();
+        var reader13 = io.BeginUnformattedRead(Caller, unit);
+        reader13.Read(address, bytes, 1);
+        return reader13.End();
     }
 }

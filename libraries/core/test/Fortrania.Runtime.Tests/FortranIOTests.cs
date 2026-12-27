@@ -106,14 +106,14 @@ public unsafe class FortranIOTests
 
         // Act
         first.IO.Open(Caller, 11, file: "shared"u8, status: "NEW"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
-        first.IO.WriteUnformatted(Caller, 11, 1);
-        first.IO.Put(&written, 4, 4);
-        first.IO.EndWrite().ShouldBe(0);
+        var writer1 = first.IO.BeginUnformattedWrite(Caller, 11, 1);
+        writer1.Write(&written, 4, 4);
+        writer1.End().ShouldBe(0);
         first.IO.Close(Caller, 11).ShouldBe(0);
         second.IO.Open(Caller, 11, file: "shared"u8, status: "OLD"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
-        second.IO.ReadUnformatted(Caller, 11, 1);
-        second.IO.Get(&read, 4, 4);
-        second.IO.EndRead().ShouldBe(0);
+        var reader2 = second.IO.BeginUnformattedRead(Caller, 11, 1);
+        reader2.Read(&read, 4, 4);
+        reader2.End().ShouldBe(0);
 
         // Assert
         read.ShouldBe(42);
@@ -219,9 +219,9 @@ public unsafe class FortranIOTests
         // Act
         io.Open(Caller, 11, file: "records"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
         var afterOpen = (io.CurrentUnit, io.CurrentRecord);
-        io.WriteUnformatted(Caller, 11, 3);
-        io.Put(&value, 4, 4);
-        io.EndWrite().ShouldBe(0);
+        var writer3 = io.BeginUnformattedWrite(Caller, 11, 3);
+        writer3.Write(&value, 4, 4);
+        writer3.End().ShouldBe(0);
         var afterWrite = (io.CurrentUnit, io.CurrentRecord);
         io.InquireFile(Caller, "records"u8).ShouldBe(0);
         var afterInquire = (io.CurrentUnit, io.CurrentRecord);

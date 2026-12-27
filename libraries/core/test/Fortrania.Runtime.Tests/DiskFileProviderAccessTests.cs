@@ -258,35 +258,35 @@ public unsafe class DiskFileProviderAccessTests
 
     private static int Read(FortranIOContext io, int record, long* value)
     {
-        io.ReadUnformatted(Caller, 11, record);
-        io.Get(value, 8, 1);
-        return io.EndRead();
+        var reader1 = io.BeginUnformattedRead(Caller, 11, record);
+        reader1.Read(value, 8, 1);
+        return reader1.End();
     }
 
     private static int Write(FortranIOContext io, int record, long* value)
     {
-        io.WriteUnformatted(Caller, 11, record);
-        io.Put(value, 8, 1);
-        return io.EndWrite();
+        var writer2 = io.BeginUnformattedWrite(Caller, 11, record);
+        writer2.Write(value, 8, 1);
+        return writer2.End();
     }
 
     private static string? ReadLine(FortranIOContext io)
     {
         byte* text = stackalloc byte[40];
-        io.ReadFormatted(Caller, 11, "(A)"u8);
-        io.Read(text, 40);
-        return io.EndRead() == 0 ? Encoding.ASCII.GetString(text, 40).TrimEnd() : null;
+        var reader3 = io.BeginFormattedRead(Caller, 11, "(A)"u8);
+        reader3.Read(text, 40);
+        return reader3.End() == 0 ? Encoding.ASCII.GetString(text, 40).TrimEnd() : null;
     }
 
     private static void WriteLine(FortranIOContext io, string line)
     {
         var bytes = Encoding.ASCII.GetBytes(line);
-        io.WriteFormatted(Caller, 11, "(A)"u8);
+        var writer4 = io.BeginFormattedWrite(Caller, 11, "(A)"u8);
         fixed (byte* text = bytes)
         {
-            io.Write(text, bytes.Length);
+            writer4.Write(text, bytes.Length);
         }
 
-        io.EndWrite().ShouldBe(0);
+        writer4.End().ShouldBe(0);
     }
 }

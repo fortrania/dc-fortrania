@@ -359,34 +359,34 @@ public class FortranIOContextLocalTests
     private static unsafe string? ReadLine(FortranIOContext io, int unit)
     {
         byte* text = stackalloc byte[40];
-        io.ReadFormatted(Caller, unit, "(A)"u8);
-        io.Read(text, 40);
-        return io.EndRead() == 0 ? Encoding.ASCII.GetString(text, 40).TrimEnd() : null;
+        var reader1 = io.BeginFormattedRead(Caller, unit, "(A)"u8);
+        reader1.Read(text, 40);
+        return reader1.End() == 0 ? Encoding.ASCII.GetString(text, 40).TrimEnd() : null;
     }
 
     private static unsafe int WriteLine(FortranIOContext io, int unit, string line)
     {
         var bytes = Encoding.ASCII.GetBytes(line);
-        io.WriteFormatted(Caller, unit, "(A)"u8);
+        var writer2 = io.BeginFormattedWrite(Caller, unit, "(A)"u8);
         fixed (byte* text = bytes)
         {
-            io.Write(text, bytes.Length);
+            writer2.Write(text, bytes.Length);
         }
 
-        return io.EndWrite();
+        return writer2.End();
     }
 
     private static unsafe int Read(FortranIOContext io, int unit, int record, long* value)
     {
-        io.ReadUnformatted(Caller, unit, record);
-        io.Get(value, 8, 1);
-        return io.EndRead();
+        var reader3 = io.BeginUnformattedRead(Caller, unit, record);
+        reader3.Read(value, 8, 1);
+        return reader3.End();
     }
 
     private static unsafe int Write(FortranIOContext io, int unit, int record, long* value)
     {
-        io.WriteUnformatted(Caller, unit, record);
-        io.Put(value, 8, 1);
-        return io.EndWrite();
+        var writer4 = io.BeginUnformattedWrite(Caller, unit, record);
+        writer4.Write(value, 8, 1);
+        return writer4.End();
     }
 }

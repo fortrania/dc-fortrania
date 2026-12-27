@@ -182,15 +182,15 @@ public unsafe class FortranIOHeldFileTests
 
     private static int Read(FortranIOContext io, int unit, int record, long* value)
     {
-        io.ReadUnformatted(Caller, unit, record);
-        io.Get(value, 8, 1);
-        return io.EndRead();
+        var reader1 = io.BeginUnformattedRead(Caller, unit, record);
+        reader1.Read(value, 8, 1);
+        return reader1.End();
     }
 
     private static int Write(FortranIOContext io, int unit, int record, long* value)
     {
-        io.WriteUnformatted(Caller, unit, record);
-        io.Put(value, 8, 1);
-        return io.EndWrite();
+        var writer2 = io.BeginUnformattedWrite(Caller, unit, record);
+        writer2.Write(value, 8, 1);
+        return writer2.End();
     }
 }

@@ -41,20 +41,20 @@ public unsafe class FortranIOContextByteOrderTests
         var logical = 1;
 
         // Act
-        io.WriteUnformatted(Caller, 11);
-        io.Put(&number, 4, 4);
-        io.Put(values, 16, 8);
+        var writer1 = io.BeginUnformattedWrite(Caller, 11);
+        writer1.Write(&number, 4, 4);
+        writer1.Write(values, 16, 8);
         fixed (byte* text = "ABC"u8)
         {
-            io.Put(text, 3, 1);
+            writer1.Write(text, 3, 1);
         }
 
-        io.Put(halves, 4, 2);
-        io.Put(&real, 4, 4);
-        io.Put(&logical, 4, 4);
-        var first = io.EndWrite();
-        io.WriteUnformatted(Caller, 11);
-        var second = io.EndWrite();
+        writer1.Write(halves, 4, 2);
+        writer1.Write(&real, 4, 4);
+        writer1.Write(&logical, 4, 4);
+        var first = writer1.End();
+        var writer2 = io.BeginUnformattedWrite(Caller, 11);
+        var second = writer2.End();
 
         // Assert
         (first, second).ShouldBe((0, 0));
@@ -74,21 +74,21 @@ public unsafe class FortranIOContextByteOrderTests
         float real = 0;
 
         // Act
-        io.ReadUnformatted(Caller, 11);
-        io.Get(&number, 4, 4);
-        io.Get(values, 16, 8);
-        io.Get(text, 3, 1);
-        io.Get(halves, 4, 2);
-        io.Get(&real, 4, 4);
-        io.Get(&logical, 4, 4);
-        var read = io.EndRead();
-        io.ReadUnformatted(Caller, 11);
-        var empty = io.EndRead();
+        var reader3 = io.BeginUnformattedRead(Caller, 11);
+        reader3.Read(&number, 4, 4);
+        reader3.Read(values, 16, 8);
+        reader3.Read(text, 3, 1);
+        reader3.Read(halves, 4, 2);
+        reader3.Read(&real, 4, 4);
+        reader3.Read(&logical, 4, 4);
+        var read = reader3.End();
+        var reader4 = io.BeginUnformattedRead(Caller, 11);
+        var empty = reader4.End();
         io.Backspace(Caller, 11).ShouldBe(0);
         io.Backspace(Caller, 11).ShouldBe(0);
-        io.ReadUnformatted(Caller, 11);
-        io.Get(&again, 4, 4);
-        var reread = io.EndRead();
+        var reader5 = io.BeginUnformattedRead(Caller, 11);
+        reader5.Read(&again, 4, 4);
+        var reread = reader5.End();
 
         // Assert
         (read, empty, reread).ShouldBe((0, 0, 0));
@@ -117,22 +117,22 @@ public unsafe class FortranIOContextByteOrderTests
         int* whole = stackalloc int[4];
 
         // Act
-        io.WriteUnformatted(Caller, 11, record: 1);
-        io.Put(&number, 4, 4);
-        io.Put(&value, 8, 8);
+        var writer6 = io.BeginUnformattedWrite(Caller, 11, record: 1);
+        writer6.Write(&number, 4, 4);
+        writer6.Write(&value, 8, 8);
         fixed (byte* text = "ABC"u8)
         {
-            io.Put(text, 3, 1);
+            writer6.Write(text, 3, 1);
         }
 
-        io.EndWrite().ShouldBe(0);
-        io.ReadUnformatted(Caller, 11, record: 1);
-        io.Get(&readNumber, 4, 4);
-        io.Get(&readValue, 8, 8);
-        io.EndRead().ShouldBe(0);
-        io.ReadUnformatted(Caller, 11, record: 1);
-        io.Get(whole, 16, 4);
-        io.EndRead().ShouldBe(0);
+        writer6.End().ShouldBe(0);
+        var reader7 = io.BeginUnformattedRead(Caller, 11, record: 1);
+        reader7.Read(&readNumber, 4, 4);
+        reader7.Read(&readValue, 8, 8);
+        reader7.End().ShouldBe(0);
+        var reader8 = io.BeginUnformattedRead(Caller, 11, record: 1);
+        reader8.Read(whole, 16, 4);
+        reader8.End().ShouldBe(0);
 
         // Assert
         stream.ToArray().ShouldBe(record);
@@ -159,9 +159,9 @@ public unsafe class FortranIOContextByteOrderTests
         var number = 1;
 
         // Act
-        io.WriteUnformatted(Caller, 11);
-        io.Put(&number, 4, 4);
-        io.EndWrite().ShouldBe(0);
+        var writer9 = io.BeginUnformattedWrite(Caller, 11);
+        writer9.Write(&number, 4, 4);
+        writer9.End().ShouldBe(0);
 
         // Assert
         var order = written switch
@@ -202,13 +202,13 @@ public unsafe class FortranIOContextByteOrderTests
         var unknown = io.Open(Caller, 11, file: "memory"u8, form: "UNFORMATTED"u8, convert: "MIDDLE"u8);
         var opened = io.Open(Caller, 11, file: "memory"u8, form: "UNFORMATTED"u8, convert: "BIG_ENDIAN"u8);
         var again = io.Open(Caller, 11, file: "memory"u8, convert: "LITTLE_ENDIAN"u8);
-        io.WriteUnformatted(Caller, 11);
-        io.Put(&number, 4, 4);
-        io.EndWrite().ShouldBe(0);
+        var writer10 = io.BeginUnformattedWrite(Caller, 11);
+        writer10.Write(&number, 4, 4);
+        writer10.End().ShouldBe(0);
         var asText = io.Open(Caller, 12, file: "text"u8, convert: "BIG_ENDIAN"u8);
-        io.WriteFormatted(Caller, 12, "(I2)"u8);
-        io.Write(42);
-        io.EndWrite().ShouldBe(0);
+        var writer11 = io.BeginFormattedWrite(Caller, 12, "(I2)"u8);
+        writer11.Write(42);
+        writer11.End().ShouldBe(0);
 
         // Assert: the unit keeps the order it was opened with, as with the
         // reference compiler, and text has none.
@@ -231,9 +231,9 @@ public unsafe class FortranIOContextByteOrderTests
         int number = 7;
 
         // Act
-        io.ReadUnformatted(Caller, 11);
-        io.Get(&number, 4, 4);
-        var status = io.EndRead();
+        var reader12 = io.BeginUnformattedRead(Caller, 11);
+        reader12.Read(&number, 4, 4);
+        var status = reader12.End();
 
         // Assert
         (status, number).ShouldBe((5017, 7));
@@ -249,9 +249,9 @@ public unsafe class FortranIOContextByteOrderTests
         byte* parts = stackalloc byte[] { 1, 2, 3, 4, 5, 6 };
 
         // Act
-        io.WriteUnformatted(Caller, 11);
-        io.Put(parts, 6, 3);
-        io.EndWrite().ShouldBe(0);
+        var writer13 = io.BeginUnformattedWrite(Caller, 11);
+        writer13.Write(parts, 6, 3);
+        writer13.End().ShouldBe(0);
 
         // Assert
         stream.ToArray().AsSpan(4, 6).ToArray().ShouldBe([3, 2, 1, 6, 5, 4]);

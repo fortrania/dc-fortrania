@@ -151,9 +151,9 @@ public unsafe class SynchronizedFileTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _record[0] = (byte)(repeat & 7);
-            io.WriteUnformatted(Caller, Unit, (repeat & (RecordCount - 1)) + 1);
-            io.Put(_record, RecordLength, 1);
-            sum += io.EndWrite();
+            var writer1 = io.BeginUnformattedWrite(Caller, Unit, (repeat & (RecordCount - 1)) + 1);
+            writer1.Write(_record, RecordLength, 1);
+            sum += writer1.End();
         }
 
         return sum;
@@ -164,9 +164,9 @@ public unsafe class SynchronizedFileTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Caller, Unit, 1 + ((repeat * 17) & (RecordCount - 1)));
-            io.Get(_record, RecordLength, 1);
-            sum += io.EndRead() + _record[0];
+            var reader2 = io.BeginUnformattedRead(Caller, Unit, 1 + ((repeat * 17) & (RecordCount - 1)));
+            reader2.Read(_record, RecordLength, 1);
+            sum += reader2.End() + _record[0];
         }
 
         return sum;

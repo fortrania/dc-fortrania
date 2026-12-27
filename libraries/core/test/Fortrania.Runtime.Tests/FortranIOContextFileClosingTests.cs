@@ -82,9 +82,9 @@ public unsafe class FortranIOContextFileClosingTests
             // Act
             io.Open(Caller, 11, file: Encoding.UTF8.GetBytes(path), access: "DIRECT"u8, recl: 8).ShouldBe(0);
             other.Open(Caller, 11, file: Encoding.UTF8.GetBytes(path), access: "DIRECT"u8, recl: 8).ShouldBe(0);
-            io.WriteUnformatted(Caller, 11, 2);
-            io.Put(&value, 8, 8);
-            io.EndWrite().ShouldBe(0);
+            var writer1 = io.BeginUnformattedWrite(Caller, 11, 2);
+            writer1.Write(&value, 8, 8);
+            writer1.End().ShouldBe(0);
             io.Close(Caller, 11).ShouldBe(0);
             other.Close(Caller, 11).ShouldBe(0);
 
@@ -161,12 +161,12 @@ public unsafe class FortranIOContextFileClosingTests
     private static void WriteLine(FortranIOContext io, int unit, string line)
     {
         var bytes = Encoding.ASCII.GetBytes(line);
-        io.WriteFormatted(Caller, unit, "(A)"u8);
+        var writer2 = io.BeginFormattedWrite(Caller, unit, "(A)"u8);
         fixed (byte* text = bytes)
         {
-            io.Write(text, bytes.Length);
+            writer2.Write(text, bytes.Length);
         }
 
-        io.EndWrite().ShouldBe(0);
+        writer2.End().ShouldBe(0);
     }
 }

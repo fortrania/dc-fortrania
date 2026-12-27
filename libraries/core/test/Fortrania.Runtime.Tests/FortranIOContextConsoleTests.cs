@@ -117,10 +117,10 @@ public unsafe class FortranIOContextConsoleTests
         using var io = new FortranIOContext(TestFortran.CreateIO(ScreenFileProvider.Options, providers: [new ScreenFileProvider(new StringWriter())]));
 
         // Act
-        io.WriteFormatted(Caller, 5, "(A)"u8);
-        var written = io.EndWrite();
-        io.ReadFormatted(Caller, 6, "(A)"u8);
-        var read = io.EndRead();
+        var writer1 = io.BeginFormattedWrite(Caller, 5, "(A)"u8);
+        var written = writer1.End();
+        var reader2 = io.BeginFormattedRead(Caller, 6, "(A)"u8);
+        var read = reader2.End();
 
         // Assert
         written.ShouldBe(5001);
@@ -138,8 +138,8 @@ public unsafe class FortranIOContextConsoleTests
 
         // Act
         io.Close(Caller, 6).ShouldBe(0);
-        io.WriteFormatted(Caller, 6, "(A)"u8);
-        var after = io.EndWrite();
+        var writer3 = io.BeginFormattedWrite(Caller, 6, "(A)"u8);
+        var after = writer3.End();
 
         // Assert: the reference compiler would open a file named for the
         // unit here; this runtime refuses, and has since before the screen
@@ -319,22 +319,22 @@ public unsafe class FortranIOContextConsoleTests
     private static void WriteLine(FortranIOContext io, int unit, string text, FortranProgramUnit? from = null)
     {
         var bytes = Encoding.UTF8.GetBytes(text);
-        io.WriteFormatted(from ?? Caller, unit, "(A)"u8);
+        var writer4 = io.BeginFormattedWrite(from ?? Caller, unit, "(A)"u8);
         fixed (byte* first = bytes)
         {
-            io.Write(first, bytes.Length);
+            writer4.Write(first, bytes.Length);
         }
 
-        io.EndWrite().ShouldBe(0);
+        writer4.End().ShouldBe(0);
     }
 
     // Reads one record into a character value of eight; nothing at the end.
     private static string? ReadLine(FortranIOContext io, int unit)
     {
         var text = stackalloc byte[8];
-        io.ReadFormatted(Caller, unit, "(A)"u8);
-        io.Read(text, 8);
-        var status = io.EndRead();
+        var reader5 = io.BeginFormattedRead(Caller, unit, "(A)"u8);
+        reader5.Read(text, 8);
+        var status = reader5.End();
         if (status != 0)
         {
             status.ShouldBe(-1);

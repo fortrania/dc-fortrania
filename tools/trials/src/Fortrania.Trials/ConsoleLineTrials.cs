@@ -61,9 +61,9 @@ public unsafe class ConsoleLineTrials : IDisposable
         var sum = io.Rewind(Caller, File);
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.WriteFormatted(Caller, File, "(A)"u8);
-            io.Write(_line, LineLength);
-            sum += io.EndWrite();
+            var writer1 = io.BeginFormattedWrite(Caller, File, "(A)"u8);
+            writer1.Write(_line, LineLength);
+            sum += writer1.End();
         }
 
         return sum;
@@ -76,9 +76,9 @@ public unsafe class ConsoleLineTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.WriteFormatted(Caller, Screen, "(A)"u8);
-            io.Write(_line, LineLength);
-            sum += io.EndWrite();
+            var writer2 = io.BeginFormattedWrite(Caller, Screen, "(A)"u8);
+            writer2.Write(_line, LineLength);
+            sum += writer2.End();
         }
 
         return sum;

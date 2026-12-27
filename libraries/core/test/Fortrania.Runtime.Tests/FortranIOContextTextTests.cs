@@ -201,13 +201,13 @@ public unsafe class FortranIOContextTextTests
         int status;
         if (reads)
         {
-            io.ReadFormatted(Caller, unit, "(A)"u8);
-            status = io.EndRead();
+            var reader1 = io.BeginFormattedRead(Caller, unit, "(A)"u8);
+            status = reader1.End();
         }
         else
         {
-            io.WriteFormatted(Caller, unit, "(A)"u8);
-            status = io.EndWrite();
+            var writer2 = io.BeginFormattedWrite(Caller, unit, "(A)"u8);
+            status = writer2.End();
         }
 
         // Assert
@@ -223,8 +223,8 @@ public unsafe class FortranIOContextTextTests
         io.Open(Caller, 11, file: "text"u8, status: "OLD"u8).ShouldBe(0);
 
         // Act
-        io.WriteFormatted(Caller, 11, "(A)"u8);
-        var status = io.EndWrite();
+        var writer3 = io.BeginFormattedWrite(Caller, 11, "(A)"u8);
+        var status = writer3.End();
 
         // Assert
         status.ShouldBe(13);
@@ -238,9 +238,9 @@ public unsafe class FortranIOContextTextTests
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n" };
 
         // Act
-        io.WriteFormatted(Caller, 6, "(A)"u8);
-        io.Write(0x44434241);
-        var status = io.EndWrite();
+        var writer4 = io.BeginFormattedWrite(Caller, 6, "(A)"u8);
+        writer4.Write(0x44434241);
+        var status = writer4.End();
 
         // Assert
         status.ShouldBe(0);
@@ -257,9 +257,9 @@ public unsafe class FortranIOContextTextTests
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = TextWriter.Null };
 
         // Act
-        io.WriteFormatted(Caller, 6, Encoding.ASCII.GetBytes(format));
-        io.Write(1);
-        var status = io.EndWrite();
+        var writer5 = io.BeginFormattedWrite(Caller, 6, Encoding.ASCII.GetBytes(format));
+        writer5.Write(1);
+        var status = writer5.End();
 
         // Assert
         status.ShouldBe(5006);
@@ -280,9 +280,9 @@ public unsafe class FortranIOContextTextTests
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n" };
 
         // Act
-        io.WriteFormatted(Caller, 6, Encoding.ASCII.GetBytes(format));
-        io.Write(value);
-        io.EndWrite().ShouldBe(0);
+        var writer6 = io.BeginFormattedWrite(Caller, 6, Encoding.ASCII.GetBytes(format));
+        writer6.Write(value);
+        writer6.End().ShouldBe(0);
 
         // Assert
         output.ToString().ShouldBe(expected + "\n");
@@ -323,13 +323,14 @@ public unsafe class FortranIOContextTextTests
     private static string? ReadLine(FortranIOContext io, int unit, int length)
     {
         var text = new byte[length];
+        FortranIOContext.FormattedReader reader7 = default;
         fixed (byte* first = text)
         {
-            io.ReadFormatted(Caller, unit, "(A)"u8);
-            io.Read(first, length);
+            reader7 = io.BeginFormattedRead(Caller, unit, "(A)"u8);
+            reader7.Read(first, length);
         }
 
-        var status = io.EndRead();
+        var status = reader7.End();
         if (status != 0)
         {
             status.ShouldBe(-1);
@@ -341,16 +342,16 @@ public unsafe class FortranIOContextTextTests
 
     private static void WriteLine(FortranIOContext io, int unit, string format, params string[] items)
     {
-        io.WriteFormatted(Caller, unit, Encoding.ASCII.GetBytes(format));
+        var writer8 = io.BeginFormattedWrite(Caller, unit, Encoding.ASCII.GetBytes(format));
         foreach (var item in items)
         {
             var bytes = Encoding.UTF8.GetBytes(item);
             fixed (byte* first = bytes)
             {
-                io.Write(first, bytes.Length);
+                writer8.Write(first, bytes.Length);
             }
         }
 
-        io.EndWrite().ShouldBe(0);
+        writer8.End().ShouldBe(0);
     }
 }

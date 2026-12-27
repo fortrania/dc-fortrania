@@ -76,9 +76,9 @@ public unsafe class IFortranHeapTests
         using (var sut = new FortranIOContext(shared))
         {
             sut.Open(Caller, 11, file: "kept.dat"u8, status: "OLD"u8, access: "DIRECT"u8, recl: 4).ShouldBe(0);
-            sut.ReadUnformatted(Caller, 11, 1);
-            sut.Get(record, 4, 1);
-            sut.EndRead().ShouldBe(0);
+            var reader1 = sut.BeginUnformattedRead(Caller, 11, 1);
+            reader1.Read(record, 4, 1);
+            reader1.End().ShouldBe(0);
         }
 
         var held = heap.Live;

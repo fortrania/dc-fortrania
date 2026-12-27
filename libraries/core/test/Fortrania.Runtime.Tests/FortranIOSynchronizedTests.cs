@@ -143,9 +143,9 @@ public class FortranIOSynchronizedTests
             for (var time = 0; time < Times; time++)
             {
                 new Span<byte>(record, RecordLength).Fill((time & 1) == 0 ? first : second);
-                io.WriteUnformatted(Caller, 11, 1);
-                io.Put(record, RecordLength, 1);
-                failed += io.EndWrite() == 0 ? 0 : 1;
+                var writer1 = io.BeginUnformattedWrite(Caller, 11, 1);
+                writer1.Write(record, RecordLength, 1);
+                failed += writer1.End() == 0 ? 0 : 1;
             }
 
             return failed;
@@ -167,9 +167,9 @@ public class FortranIOSynchronizedTests
             var torn = 0;
             for (var time = 0; time < Times; time++)
             {
-                io.ReadUnformatted(Caller, 11, 1);
-                io.Get(record, RecordLength, 1);
-                if (io.EndRead() != 0)
+                var reader2 = io.BeginUnformattedRead(Caller, 11, 1);
+                reader2.Read(record, RecordLength, 1);
+                if (reader2.End() != 0)
                 {
                     torn++;
                     continue;

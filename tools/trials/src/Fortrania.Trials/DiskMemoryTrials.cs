@@ -166,9 +166,9 @@ public unsafe class DiskMemoryTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Caller, Unit, 1 + (repeat & (RecordCount - 1)));
-            io.Get(_record, RecordLength, 1);
-            sum += io.EndRead() + _record[0];
+            var reader1 = io.BeginUnformattedRead(Caller, Unit, 1 + (repeat & (RecordCount - 1)));
+            reader1.Read(_record, RecordLength, 1);
+            sum += reader1.End() + _record[0];
         }
 
         return sum;
@@ -183,9 +183,9 @@ public unsafe class DiskMemoryTrials : IDisposable
         {
             var record = 1 + (repeat & (RecordCount - 1));
             _record[0] = (byte)record;
-            io.WriteUnformatted(Caller, Unit, record);
-            io.Put(_record, RecordLength, 1);
-            sum += io.EndWrite();
+            var writer2 = io.BeginUnformattedWrite(Caller, Unit, record);
+            writer2.Write(_record, RecordLength, 1);
+            sum += writer2.End();
         }
 
         return sum;

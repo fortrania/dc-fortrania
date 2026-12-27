@@ -31,8 +31,7 @@ public unsafe class FortranIOContextMismatchTests
         using var io = Open(access, form);
 
         // Act
-        Begin(io, hasFormat, hasRecord, isRead: false);
-        var status = io.EndWrite();
+        var status = Run(io, hasFormat, hasRecord, isRead: false);
 
         // Assert
         status.ShouldBe(expected);
@@ -51,8 +50,7 @@ public unsafe class FortranIOContextMismatchTests
         using var io = Open(access, form);
 
         // Act
-        Begin(io, hasFormat, hasRecord, isRead: true);
-        var status = io.EndRead();
+        var status = Run(io, hasFormat, hasRecord, isRead: true);
 
         // Assert
         status.ShouldBe(expected);
@@ -66,10 +64,10 @@ public unsafe class FortranIOContextMismatchTests
         using var unformatted = Open("SEQUENTIAL", "UNFORMATTED");
 
         // Act
-        direct.WriteList(Caller, 11);
-        var onDirect = direct.EndWrite();
-        unformatted.WriteList(Caller, 11);
-        var onUnformatted = unformatted.EndWrite();
+        var writer1 = direct.BeginListWrite(Caller, 11);
+        var onDirect = writer1.End();
+        var writer2 = unformatted.BeginListWrite(Caller, 11);
+        var onUnformatted = writer2.End();
 
         // Assert
         (onDirect, onUnformatted).ShouldBe((5003, 5001));
@@ -84,18 +82,16 @@ public unsafe class FortranIOContextMismatchTests
         return io;
     }
 
-    private static void Begin(FortranIOContext io, bool hasFormat, bool hasRecord, bool isRead)
+    // A statement with no items, begun and ended: the status it gives.
+    private static int Run(FortranIOContext io, bool hasFormat, bool hasRecord, bool isRead) => (hasFormat, hasRecord, isRead) switch
     {
-        switch (hasFormat, hasRecord, isRead)
-        {
-            case (true, true, true): io.ReadFormatted(Caller, 11, "(I2)"u8, record: 1); break;
-            case (true, true, false): io.WriteFormatted(Caller, 11, "(I2)"u8, record: 1); break;
-            case (true, false, true): io.ReadFormatted(Caller, 11, "(I2)"u8); break;
-            case (true, false, false): io.WriteFormatted(Caller, 11, "(I2)"u8); break;
-            case (false, true, true): io.ReadUnformatted(Caller, 11, record: 1); break;
-            case (false, true, false): io.WriteUnformatted(Caller, 11, record: 1); break;
-            case (false, false, true): io.ReadUnformatted(Caller, 11); break;
-            default: io.WriteUnformatted(Caller, 11); break;
-        }
-    }
+        (true, true, true) => io.BeginFormattedRead(Caller, 11, "(I2)"u8, record: 1).End(),
+        (true, true, false) => io.BeginFormattedWrite(Caller, 11, "(I2)"u8, record: 1).End(),
+        (true, false, true) => io.BeginFormattedRead(Caller, 11, "(I2)"u8).End(),
+        (true, false, false) => io.BeginFormattedWrite(Caller, 11, "(I2)"u8).End(),
+        (false, true, true) => io.BeginUnformattedRead(Caller, 11, record: 1).End(),
+        (false, true, false) => io.BeginUnformattedWrite(Caller, 11, record: 1).End(),
+        (false, false, true) => io.BeginUnformattedRead(Caller, 11).End(),
+        _ => io.BeginUnformattedWrite(Caller, 11).End(),
+    };
 }

@@ -49,9 +49,9 @@ public unsafe class ProgramUnitTrials : IDisposable
         for (var record = 1; record <= Records; record++)
         {
             new Span<byte>(_record, RecordLength).Fill((byte)record);
-            _io.WriteUnformatted(Reader, Unit, record);
-            _io.Put(_record, RecordLength, 8);
-            _io.Require(_io.EndWrite());
+            var writer1 = _io.BeginUnformattedWrite(Reader, Unit, record);
+            writer1.Write(_record, RecordLength, 8);
+            _io.Require(writer1.End());
         }
     }
 
@@ -72,9 +72,9 @@ public unsafe class ProgramUnitTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Reader, Unit, 1 + (repeat & (Records - 1)));
-            io.Get(_record, RecordLength, 8);
-            sum += io.EndRead() + _record[0];
+            var reader2 = io.BeginUnformattedRead(Reader, Unit, 1 + (repeat & (Records - 1)));
+            reader2.Read(_record, RecordLength, 8);
+            sum += reader2.End() + _record[0];
         }
 
         return sum;
@@ -88,9 +88,9 @@ public unsafe class ProgramUnitTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _note.ProgramUnit = Reader;
-            io.ReadUnformatted(Reader, Unit, 1 + (repeat & (Records - 1)));
-            io.Get(_record, RecordLength, 8);
-            sum += io.EndRead() + _record[0];
+            var reader3 = io.BeginUnformattedRead(Reader, Unit, 1 + (repeat & (Records - 1)));
+            reader3.Read(_record, RecordLength, 8);
+            sum += reader3.End() + _record[0];
         }
 
         return sum;
@@ -104,9 +104,9 @@ public unsafe class ProgramUnitTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _note.Take(Reader, repeat);
-            io.ReadUnformatted(Reader, Unit, 1 + (repeat & (Records - 1)));
-            io.Get(_record, RecordLength, 8);
-            sum += io.EndRead() + _record[0];
+            var reader4 = io.BeginUnformattedRead(Reader, Unit, 1 + (repeat & (Records - 1)));
+            reader4.Read(_record, RecordLength, 8);
+            sum += reader4.End() + _record[0];
         }
 
         return sum;
@@ -122,9 +122,9 @@ public unsafe class ProgramUnitTrials : IDisposable
             var record = 1 + (repeat & (Records - 1));
             _note.Unit = Unit;
             _note.Record = record;
-            io.ReadUnformatted(Reader, Unit, record);
-            io.Get(_record, RecordLength, 8);
-            sum += io.EndRead() + _record[0];
+            var reader5 = io.BeginUnformattedRead(Reader, Unit, record);
+            reader5.Read(_record, RecordLength, 8);
+            sum += reader5.End() + _record[0];
         }
 
         return sum;

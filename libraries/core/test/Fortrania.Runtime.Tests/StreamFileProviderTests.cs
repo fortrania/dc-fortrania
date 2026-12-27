@@ -347,36 +347,36 @@ public class StreamFileProviderTests
     private static unsafe (int Status, string? Text) ReadLine(FortranIOContext io, int unit)
     {
         byte* text = stackalloc byte[40];
-        io.ReadFormatted(Caller, unit, "(A)"u8);
-        io.Read(text, 40);
-        var status = io.EndRead();
+        var reader1 = io.BeginFormattedRead(Caller, unit, "(A)"u8);
+        reader1.Read(text, 40);
+        var status = reader1.End();
         return (status, status == 0 ? Encoding.ASCII.GetString(text, 40).TrimEnd() : null);
     }
 
     private static unsafe int WriteLine(FortranIOContext io, int unit, string line)
     {
         var bytes = Encoding.ASCII.GetBytes(line);
-        io.WriteFormatted(Caller, unit, "(A)"u8);
+        var writer2 = io.BeginFormattedWrite(Caller, unit, "(A)"u8);
         fixed (byte* text = bytes)
         {
-            io.Write(text, bytes.Length);
+            writer2.Write(text, bytes.Length);
         }
 
-        return io.EndWrite();
+        return writer2.End();
     }
 
     private static unsafe int Read(FortranIOContext io, int record, long* value)
     {
-        io.ReadUnformatted(Caller, 11, record);
-        io.Get(value, 8, 1);
-        return io.EndRead();
+        var reader3 = io.BeginUnformattedRead(Caller, 11, record);
+        reader3.Read(value, 8, 1);
+        return reader3.End();
     }
 
     private static unsafe int Write(FortranIOContext io, int record, long* value)
     {
-        io.WriteUnformatted(Caller, 11, record);
-        io.Put(value, 8, 1);
-        return io.EndWrite();
+        var writer4 = io.BeginUnformattedWrite(Caller, 11, record);
+        writer4.Write(value, 8, 1);
+        return writer4.End();
     }
 
     // A stream that counts the times it is disposed.

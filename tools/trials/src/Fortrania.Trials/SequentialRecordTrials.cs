@@ -68,10 +68,10 @@ public unsafe class SequentialRecordTrials : IDisposable
         var sum = io.Rewind(Caller, InSequence);
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Caller, InSequence);
-            io.Get(_record, FirstItem, 8);
-            io.Get(_record + FirstItem, RecordLength - FirstItem, 1);
-            sum += io.EndRead() + _record[0];
+            var reader1 = io.BeginUnformattedRead(Caller, InSequence);
+            reader1.Read(_record, FirstItem, 8);
+            reader1.Read(_record + FirstItem, RecordLength - FirstItem, 1);
+            sum += reader1.End() + _record[0];
         }
 
         return sum;
@@ -86,10 +86,10 @@ public unsafe class SequentialRecordTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _record[0] = (byte)(repeat & 7);
-            io.WriteUnformatted(Caller, ByNumber, repeat + 1);
-            io.Put(_record, FirstItem, 8);
-            io.Put(_record + FirstItem, RecordLength - FirstItem, 1);
-            sum += io.EndWrite();
+            var writer2 = io.BeginUnformattedWrite(Caller, ByNumber, repeat + 1);
+            writer2.Write(_record, FirstItem, 8);
+            writer2.Write(_record + FirstItem, RecordLength - FirstItem, 1);
+            sum += writer2.End();
         }
 
         return sum;
@@ -104,10 +104,10 @@ public unsafe class SequentialRecordTrials : IDisposable
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
             _record[0] = (byte)(repeat & 7);
-            io.WriteUnformatted(Caller, InSequence);
-            io.Put(_record, FirstItem, 8);
-            io.Put(_record + FirstItem, RecordLength - FirstItem, 1);
-            sum += io.EndWrite();
+            var writer3 = io.BeginUnformattedWrite(Caller, InSequence);
+            writer3.Write(_record, FirstItem, 8);
+            writer3.Write(_record + FirstItem, RecordLength - FirstItem, 1);
+            sum += writer3.End();
         }
 
         return sum;
@@ -119,10 +119,10 @@ public unsafe class SequentialRecordTrials : IDisposable
         var sum = 0;
         for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
         {
-            io.ReadUnformatted(Caller, ByNumber, repeat + 1);
-            io.Get(_record, FirstItem, 8);
-            io.Get(_record + FirstItem, RecordLength - FirstItem, 1);
-            sum += io.EndRead() + _record[0];
+            var reader4 = io.BeginUnformattedRead(Caller, ByNumber, repeat + 1);
+            reader4.Read(_record, FirstItem, 8);
+            reader4.Read(_record + FirstItem, RecordLength - FirstItem, 1);
+            sum += reader4.End() + _record[0];
         }
 
         return sum;

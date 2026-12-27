@@ -150,9 +150,9 @@ public class FortranIOThreadTests
             new Span<byte>(record, RecordLength).Fill(GetValue(writer, time));
             for (var number = writer; number < RecordCount; number += Writers)
             {
-                io.WriteUnformatted(Caller, 11, number + 1);
-                io.Put(record, RecordLength, 1);
-                failed += io.EndWrite() == 0 ? 0 : 1;
+                var writer1 = io.BeginUnformattedWrite(Caller, 11, number + 1);
+                writer1.Write(record, RecordLength, 1);
+                failed += writer1.End() == 0 ? 0 : 1;
             }
         }
 
@@ -207,9 +207,9 @@ public class FortranIOThreadTests
 
     private static unsafe int Read(FortranIOContext io, int number, byte* record)
     {
-        io.ReadUnformatted(Caller, 11, number + 1);
-        io.Get(record, RecordLength, 1);
-        return io.EndRead();
+        var reader2 = io.BeginUnformattedRead(Caller, 11, number + 1);
+        reader2.Read(record, RecordLength, 1);
+        return reader2.End();
     }
 
     // One file of records shared through one FortranIO, given and held as

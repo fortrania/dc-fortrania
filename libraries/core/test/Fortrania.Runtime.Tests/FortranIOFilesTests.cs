@@ -182,8 +182,8 @@ public unsafe class FortranIOFilesTests
 
     private static int Write(FortranIOContext io, int unit, int record, long* value)
     {
-        io.WriteUnformatted(Caller, unit, record);
-        io.Put(value, 8, 1);
-        return io.EndWrite();
+        var writer1 = io.BeginUnformattedWrite(Caller, unit, record);
+        writer1.Write(value, 8, 1);
+        return writer1.End();
     }
 }

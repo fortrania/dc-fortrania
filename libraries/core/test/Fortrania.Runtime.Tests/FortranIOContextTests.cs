@@ -159,15 +159,15 @@ public unsafe class FortranIOContextTests
             // Assert
             status.ShouldBe(0);
             byte* four = stackalloc byte[4];
-            io.ReadUnformatted(Caller, 11, 2);
-            io.Get(four, 4, 4);
-            io.EndRead().ShouldBe(0);
+            var reader1 = io.BeginUnformattedRead(Caller, 11, 2);
+            reader1.Read(four, 4, 4);
+            reader1.End().ShouldBe(0);
             four[0].ShouldBe((byte)2);
 
             // The reference compiler's number for this was not measured.
-            io.WriteUnformatted(Caller, 11, 1);
-            io.Put(four, 4, 4);
-            io.EndWrite().ShouldBe(13);
+            var writer2 = io.BeginUnformattedWrite(Caller, 11, 1);
+            writer2.Write(four, 4, 4);
+            writer2.End().ShouldBe(13);
             io.Close(Caller, 11).ShouldBe(0);
         }
         finally
@@ -311,27 +311,27 @@ public unsafe class FortranIOContextTests
         int number = 7;
 
         // Act
-        io.WriteUnformatted(Caller, 11, 3);
-        io.Put(&value, 8, 8);
-        io.Put(&number, 4, 4);
-        io.EndWrite().ShouldBe(0);
+        var writer3 = io.BeginUnformattedWrite(Caller, 11, 3);
+        writer3.Write(&value, 8, 8);
+        writer3.Write(&number, 4, 4);
+        writer3.End().ShouldBe(0);
 
         // Assert
         stream.Length.ShouldBe(48);
         double readValue = 0;
         int readNumber = 0, rest = -1;
-        io.ReadUnformatted(Caller, 11, 3);
-        io.Get(&readValue, 8, 8);
-        io.Get(&readNumber, 4, 4);
-        io.Get(&rest, 4, 4);
-        io.EndRead().ShouldBe(0);
+        var reader4 = io.BeginUnformattedRead(Caller, 11, 3);
+        reader4.Read(&readValue, 8, 8);
+        reader4.Read(&readNumber, 4, 4);
+        reader4.Read(&rest, 4, 4);
+        reader4.End().ShouldBe(0);
         (readValue, readNumber, rest).ShouldBe((2.5, 7, 0));
 
         long* hole = stackalloc long[2];
         hole[0] = hole[1] = -1;
-        io.ReadUnformatted(Caller, 11, 2);
-        io.Get(hole, 16, 8);
-        io.EndRead().ShouldBe(0);
+        var reader5 = io.BeginUnformattedRead(Caller, 11, 2);
+        reader5.Read(hole, 16, 8);
+        reader5.End().ShouldBe(0);
         (hole[0], hole[1]).ShouldBe((0L, 0L));
     }
 
@@ -370,9 +370,9 @@ public unsafe class FortranIOContextTests
         long* items = stackalloc long[2];
 
         // Act
-        io.WriteUnformatted(Caller, 11, 1);
-        io.Put(items, 16, 8);
-        var status = io.EndWrite();
+        var writer6 = io.BeginUnformattedWrite(Caller, 11, 1);
+        writer6.Write(items, 16, 8);
+        var status = writer6.End();
 
         // Assert
         status.ShouldBe(5015);
@@ -391,9 +391,9 @@ public unsafe class FortranIOContextTests
         new Span<byte>(record, 8).Fill(0xff);
 
         // Act
-        io.ReadUnformatted(Caller, 11, 2);
-        io.Get(record, 8, 8);
-        var status = io.EndRead();
+        var reader7 = io.BeginUnformattedRead(Caller, 11, 2);
+        reader7.Read(record, 8, 8);
+        var status = reader7.End();
 
         // Assert
         status.ShouldBe(0);
@@ -411,9 +411,9 @@ public unsafe class FortranIOContextTests
         long* items = stackalloc long[2];
 
         // Act
-        io.WriteUnformatted(Caller, 11, 2);
-        io.Put(items, 16, 8);
-        var status = io.EndWrite();
+        var writer8 = io.BeginUnformattedWrite(Caller, 11, 2);
+        writer8.Write(items, 16, 8);
+        var status = writer8.End();
 
         // Assert
         status.ShouldBe(0);
@@ -487,9 +487,9 @@ public unsafe class FortranIOContextTests
 
     private static int Read(FortranIOContext io, int unit, int record, void* address, int bytes)
     {
-        io.ReadUnformatted(Caller, unit, record);
-        io.Get(address, bytes, 1);
-        return io.EndRead();
+        var reader9 = io.BeginUnformattedRead(Caller, unit, record);
+        reader9.Read(address, bytes, 1);
+        return reader9.End();
     }
 
     private static byte[] Name() =>
