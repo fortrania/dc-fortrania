@@ -34,7 +34,7 @@ sealed unsafe partial class FortranIOContext
     /// <param name="format">The format, parentheses included.</param>
     /// <returns>The statement, on which its items are written and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedWrite BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format)
+    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
@@ -64,7 +64,7 @@ sealed unsafe partial class FortranIOContext
             frames.Add(new Frame(_format, 1));
         }
 
-        return new FormattedWrite(this, connected, status, frames, _reversion, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
+        return new FormattedWriter(this, connected, status, frames, _reversion, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
     // The unit a formatted WRITE in sequence writes, connected as a
@@ -132,7 +132,7 @@ sealed unsafe partial class FortranIOContext
     /// It is one statement's and is not to be copied: a copy would go on
     /// from where the statement was when it was made.
     /// </remarks>
-    public ref struct FormattedWrite
+    public ref struct FormattedWriter
     {
         private readonly FortranIOContext _io;
         private readonly Unit? _unit;
@@ -148,7 +148,7 @@ sealed unsafe partial class FortranIOContext
         private int _lineLength;
         private int _column;
 
-        internal FormattedWrite(FortranIOContext io, Unit? unit, int status, List<Frame> frames, int reversion, byte[] line)
+        internal FormattedWriter(FortranIOContext io, Unit? unit, int status, List<Frame> frames, int reversion, byte[] line)
         {
             _io = io;
             _unit = unit;

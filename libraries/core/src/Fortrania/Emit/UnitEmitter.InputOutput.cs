@@ -426,7 +426,7 @@ internal sealed partial class UnitEmitter
         // statement that a function of its list begins then has its own.
         if (!isRead && isInSequence)
         {
-            var held = string.Create(CultureInfo.InvariantCulture, $"_write{++_heldStatements}");
+            var held = string.Create(CultureInfo.InvariantCulture, $"_writer{++_heldStatements}");
             _body.Add(new TreeStatement.Declare("var", held, OnIOFromHere("BeginFormattedWrite", arguments)));
             if (advance is not null)
             {
