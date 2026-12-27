@@ -17,8 +17,11 @@ Its `suite` command translates every program of a folder as one library,
 with the command, as a user would; builds it; builds each program with the
 reference compiler too; runs both, each in a folder of its own with the
 program's data on the keyboard; and compares what they print line for line,
-and what they end with. It is run by hand: it needs that compiler and takes
-minutes, and the pipeline that builds every change is to stay quick.
+and what they end with. It is started by hand, on a developer's machine
+or on the host's by `.github/workflows/conformance.yml`: it takes minutes,
+and the pipeline that builds every change is to stay quick. The workflow
+shows too that the copy of the suite kept here is what its publisher
+handed out.
 
 **The suite is the validation suite of FORTRAN 77 of the United States'
 standards institute**, version 2.1: 192 programs that test a compiler

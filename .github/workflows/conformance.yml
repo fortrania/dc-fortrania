@@ -1,0 +1,90 @@
+# Sets the translator against the reference compiler on a suite made to
+# test a compiler of the language: every program of the suite translated,
+# built and run, and built by the reference compiler and run, and what the
+# two print compared line for line. It takes minutes, so it is started by
+# hand and never by a change. tools/conformance has the tool, whose README
+# says what it does; docs/design/tooling.md, "The validation suite of the
+# language prints what the reference compiler's builds print", has why.
+name: Conformance
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  # The suite kept with the tool, and the files of it that are programs.
+  SUITE: tools/conformance/src/Fortrania.Conformance/Suites/fcvs21
+  PATTERN: '*.FOR'
+
+jobs:
+  # The suite both ways, on one machine: the tool ends with 1 where a
+  # program printed otherwise than the reference's build of it, and the
+  # job fails with it.
+  suite:
+    name: Suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # TEMPORARY: the kernel's library is read from another owner's
+      # registry, as in build.yml; TODO.md has the entry.
+      - uses: ./.github/actions/read-registry
+      - name: Build the tool
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: dotnet build tools/conformance/src/Fortrania.Conformance -c Release
+      - name: Say which reference compiler the runner has
+        run: gfortran --version | head -n 1
+      # What the tool prints goes to the run's page too, its last lines,
+      # which say how many programs printed the same and name the others.
+      - name: Run the suite
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: |
+          set -o pipefail
+          dotnet run --project tools/conformance/src/Fortrania.Conformance -c Release --no-build -- \
+            suite --sources "$SUITE" --pattern "$PATTERN" --work "$RUNNER_TEMP/conformance" | tee suite.txt
+      - name: Put what it found on the run's page
+        if: always()
+        run: |
+          {
+            echo '## What the suite found'
+            echo
+            echo '```'
+            tail -n 40 suite.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: suite
+          path: suite.txt
+
+  # That the copy of the suite kept here is what its publisher handed out,
+  # but for the one alteration its README states: the archive it came from
+  # is fetched and each file set against the one kept.
+  copy:
+    name: The copy kept
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      - uses: ./.github/actions/read-registry
+      - name: Build the tool
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: dotnet build tools/conformance/src/Fortrania.Conformance -c Release
+      - name: Verify the copy
+        run: |
+          dotnet run --project tools/conformance/src/Fortrania.Conformance -c Release --no-build -- \
+            verify --suite "$SUITE" --work "$RUNNER_TEMP/verify"
