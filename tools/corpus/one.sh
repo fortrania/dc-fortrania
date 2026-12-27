@@ -1,6 +1,7 @@
 #!/bin/bash
 # Takes one test of a corpus through the whole chain and prints one line:
-#   name <TAB> stage <TAB> seconds of the reference's run <TAB> detail
+#   name <TAB> stage <TAB> seconds of the reference's run <TAB> seconds of
+#   the translation's run, or - where it did not come to run <TAB> detail
 # The stage is how far it came: link, patch (a patch of ours no longer fits
 # the test), ref (the reference compiler could not build it), translate,
 # build, run, differs, or one of three that say it wrote what it should:
@@ -20,20 +21,24 @@
 #   CLI       the command that runs the translator
 #   RUNTIME   the runtime's assembly, built in Release
 #   NUMERICS  the kernel's assembly, which the runtime refers to
-#   TIMEOUT   the seconds a program may run, 60 unless set
+#   TIMEOUT   the seconds a program may run, 180 unless set: three times
+#             what the slowest reference takes on the host's machines
+#   REFERENCE_FLAGS  more options for the reference compiler, after those
+#             given it below; none unless set
 #   TAGS      the file of tags beside this script, for the tag times; none
 #             unless set
 here=$(cd "$(dirname "$0")" && pwd)
 : "${CORPUS:?}" "${WORK:?}" "${CLI:?}" "${RUNTIME:?}" "${NUMERICS:?}"
-TIMEOUT=${TIMEOUT:-60}
+TIMEOUT=${TIMEOUT:-180}
 
 name=$1
 dir=$CORPUS/$name
 w=$WORK/$name
 rm -rf "${w:?}"; mkdir -p "$w/ours" "$w/ref" "$w/src"
 seconds=0
+ours=-
 
-say() { printf '%s\t%s\t%s\t%s\n' "$name" "$1" "$seconds" "$(printf '%s' "$2" | tr '\t\r\n' '   ' | cut -c1-200)"; exit 0; }
+say() { printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$1" "$seconds" "$ours" "$(printf '%s' "$2" | tr '\t\r\n' '   ' | cut -c1-200)"; exit 0; }
 
 # A path as a program of the system wants it, where the shell's differs.
 native() { if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
@@ -63,7 +68,7 @@ dir=$w/corpus/$name
 perl "$here/link.pl" "$w/corpus" "$name" "$w/src" > "$w/libs.txt" 2> "$w/link.err" \
   || say link "$(head -n 2 "$w/link.err")"
 cp "$dir"/* "$w/ref/" 2>/dev/null
-(cd "$w/ref" && gfortran -w -fallow-argument-mismatch -ffrontend-optimize -finline-matmul-limit=2147483647 -o ref.exe "$w/src/linked.f90" "$w/src/prb.f90" > compile.txt 2>&1) \
+(cd "$w/ref" && gfortran -w -fallow-argument-mismatch -ffrontend-optimize -finline-matmul-limit=2147483647 ${REFERENCE_FLAGS:-} -o ref.exe "$w/src/linked.f90" "$w/src/prb.f90" > compile.txt 2>&1) \
   || say ref "$(grep -m2 -E 'Error|undefined|multiple' "$w/ref/compile.txt")"
 started=$(date +%s)
 (cd "$w/ref" && timeout "$TIMEOUT" ./ref.exe < /dev/null > ../ref.txt 2> ../ref.err)
@@ -109,8 +114,10 @@ PROJECT
   || say build "$(grep -m1 -E ' error ' "$p/build.txt" | sed -E 's/^.*error //')"
 
 cp "$dir"/* "$w/ours/" 2>/dev/null
+started=$(date +%s)
 (cd "$w/ours" && FORTRANIA_EnableFusedArithmetic=0 timeout "$TIMEOUT" dotnet "$p/bin/Prog.dll" < /dev/null > ../ours.txt 2> ../ours.err)
 status=$?
+ours=$(( $(date +%s) - started ))
 [ $status -eq 124 ] && say run "ran longer than ${TIMEOUT}s; the reference's took ${seconds}s"
 
 # The comparison, without the lines that give a time of day.

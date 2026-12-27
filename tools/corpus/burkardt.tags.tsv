@@ -1,13 +1,16 @@
 closest_point_brute_test	times	it prints the times it measured
+cvt_test	slow	the reference's program takes about ten seconds
 cvtp_test	slow	the reference's program takes most of a minute
 eigs_test	skip	it links LAPACK, which the corpus has not
 fftw_test	skip	it includes a file of FFTW, which the corpus has not
+floyd_test	slow	the reference's program takes about ten seconds
 floyd_test	times	it prints the times it measured
 lapack_test	skip	it links LAPACK, which the corpus has not
 latin_center_test	times	it seeds its random numbers from the clock, by the second
 latin_edge_test	times	it seeds its random numbers from the clock, by the second
 lcvt_test	slow	the reference's program takes half a minute
 poisson_2d_test	slow	the reference's program takes ten seconds
+polynomials_test	slow	the reference's program takes about ten seconds
 power_method_test	times	it prints the times it measured
 prime_test	slow	the reference's program takes twenty seconds
 prime_test	times	it prints the times it measured

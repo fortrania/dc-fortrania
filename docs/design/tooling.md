@@ -123,8 +123,20 @@ compiler's build of it writes on the same machine.
   has those tagged `slow` too. A test tagged `skip` or `needs-input` is
   in neither, with why beside it. A test with two tags has two lines,
   as one that is slow and prints the times it measured. The tags are a
-  file here, named for the corpus; the run's page lists the tests whose reference took five
-  seconds or more, which is where `slow` comes from.
+  file here, named for the corpus; the run's page lists the tests of
+  which the reference's program or the translation took five seconds or
+  more, which is where `slow` comes from: a test whose reference takes
+  eight or more.
+- **A program may run three minutes**, three times what the slowest
+  reference takes on the host's machines, which at one minute it ran
+  past in one run of two.
+- **The reference's builds are not optimized.** With `-O2` and no
+  contraction of a product and a sum, a run of the full set had three
+  tests differ that are the same without, each in digits at the edge of
+  the precision, and the slowest test's reference took 47 seconds where
+  it took 60: too little gained for what is lost. The pipeline takes
+  more options for the reference compiler when it is started, which is
+  how this was measured and how it is measured again.
 - **The translation runs with strict arithmetic**, the plain loop's
   bits, since that is what the reference compiler's build computes.
 - **Trade-off taken**: the scripts are of the shell and Perl, which the
