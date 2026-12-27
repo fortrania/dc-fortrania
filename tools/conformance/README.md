@@ -51,10 +51,11 @@ It ends with 0 where every program printed the same both ways, 1 where
 one differed or a step failed, and 2 where the command line could not be
 followed.
 
-**It is run by hand, and not by the pipeline that builds every change.**
-It needs a compiler the build machines do not have, and takes minutes
-where that pipeline takes seconds for this component: its build and its
-own tests, which start no program.
+**It is started by hand, and not by the pipeline that builds every
+change**: it takes minutes where that pipeline takes seconds for this
+component, its build and its own tests, which start no program. On the
+host it is the workflow `conformance.yml`, which runs `suite` and
+`verify` for the suite kept with the tool.
 
 ## Configuration
 
