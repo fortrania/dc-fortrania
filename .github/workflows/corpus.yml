@@ -23,6 +23,13 @@ on:
         description: The corpus's commit, branch or tag
         type: string
         default: main
+      # More options for the reference compiler's builds, after those
+      # one.sh gives it: to see what a level of optimization changes in
+      # what the reference writes. Empty, the builds are not optimized.
+      reference-flags:
+        description: More options for the reference compiler
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -76,6 +83,7 @@ jobs:
         env:
           CORPUS: ${{ github.workspace }}/corpus
           WORK: ${{ runner.temp }}/corpus
+          REFERENCE_FLAGS: ${{ inputs.reference-flags }}
           CLI: dotnet ${{ github.workspace }}/libraries/core/src/Fortrania.Cli/bin/Release/net10.0/Fortrania.Cli.dll
           RUNTIME: ${{ github.workspace }}/libraries/core/src/Fortrania.Runtime/bin/Release/net10.0/Fortrania.Runtime.dll
         run: |

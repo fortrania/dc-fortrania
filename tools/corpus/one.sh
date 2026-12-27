@@ -21,6 +21,8 @@
 #   RUNTIME   the runtime's assembly, built in Release
 #   NUMERICS  the kernel's assembly, which the runtime refers to
 #   TIMEOUT   the seconds a program may run, 60 unless set
+#   REFERENCE_FLAGS  more options for the reference compiler, after those
+#             given it below; none unless set
 #   TAGS      the file of tags beside this script, for the tag times; none
 #             unless set
 here=$(cd "$(dirname "$0")" && pwd)
@@ -63,7 +65,7 @@ dir=$w/corpus/$name
 perl "$here/link.pl" "$w/corpus" "$name" "$w/src" > "$w/libs.txt" 2> "$w/link.err" \
   || say link "$(head -n 2 "$w/link.err")"
 cp "$dir"/* "$w/ref/" 2>/dev/null
-(cd "$w/ref" && gfortran -w -fallow-argument-mismatch -ffrontend-optimize -finline-matmul-limit=2147483647 -o ref.exe "$w/src/linked.f90" "$w/src/prb.f90" > compile.txt 2>&1) \
+(cd "$w/ref" && gfortran -w -fallow-argument-mismatch -ffrontend-optimize -finline-matmul-limit=2147483647 ${REFERENCE_FLAGS:-} -o ref.exe "$w/src/linked.f90" "$w/src/prb.f90" > compile.txt 2>&1) \
   || say ref "$(grep -m2 -E 'Error|undefined|multiple' "$w/ref/compile.txt")"
 started=$(date +%s)
 (cd "$w/ref" && timeout "$TIMEOUT" ./ref.exe < /dev/null > ../ref.txt 2> ../ref.err)
