@@ -16,8 +16,14 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # The suite kept with the tool, and the files of it that are programs.
-  SUITE: tools/conformance/src/Fortrania.Conformance/Suites/fcvs21
+  # The suite, another repository of this owner's, as its publisher has
+  # it; the patches of this repository for it, a folder of
+  # tools/conformance/patches; and the files of it that are programs.
+  SUITE_REPOSITORY: fortrania/nist-fcvs21
+  # The tag of the suite as it was first copied: what is fetched is what
+  # this file names, and no run can name another.
+  SUITE_REF: as-published
+  PATCHES: nist-fcvs21
   PATTERN: '*.FOR'
 
 jobs:
@@ -30,6 +36,12 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SUITE_REPOSITORY }}
+          ref: ${{ env.SUITE_REF }}
+          path: suite
+          persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
@@ -42,15 +54,16 @@ jobs:
         run: dotnet build tools/conformance/src/Fortrania.Conformance -c Release
       - name: Say which reference compiler the runner has
         run: gfortran --version | head -n 1
-      # What the tool prints goes to the run's page too, its last lines,
-      # which say how many programs printed the same and name the others.
+      # A copy of the suite with the patches applied is what is run. What
+      # the tool prints goes to the run's page too, its last lines, which
+      # say how many programs printed the same and name the others.
       - name: Run the suite
         env:
           GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+          TOOL: dotnet run --project tools/conformance/src/Fortrania.Conformance -c Release --no-build --
         run: |
           set -o pipefail
-          dotnet run --project tools/conformance/src/Fortrania.Conformance -c Release --no-build -- \
-            suite --sources "$SUITE" --pattern "$PATTERN" --work "$RUNNER_TEMP/conformance" | tee suite.txt
+          sh tools/conformance/suite.sh suite "$RUNNER_TEMP/conformance" | tee suite.txt
       - name: Put what it found on the run's page
         if: always()
         run: |
@@ -66,25 +79,3 @@ jobs:
         with:
           name: suite
           path: suite.txt
-
-  # That the copy of the suite kept here is what its publisher handed out,
-  # but for the one alteration its README states: the archive it came from
-  # is fetched and each file set against the one kept.
-  copy:
-    name: The copy kept
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: 10.0.x
-      - uses: ./.github/actions/read-registry
-      - name: Build the tool
-        env:
-          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
-        run: dotnet build tools/conformance/src/Fortrania.Conformance -c Release
-      - name: Verify the copy
-        run: |
-          dotnet run --project tools/conformance/src/Fortrania.Conformance -c Release --no-build -- \
-            verify --suite "$SUITE" --work "$RUNNER_TEMP/verify"

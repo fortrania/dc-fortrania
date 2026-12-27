@@ -25,12 +25,6 @@ end with.
 It refers to the command and the runtime as projects, so what is checked
 is the translator and the runtime as they are in the tree.
 
-`verify` shows that a suite kept with the tool is what its publisher
-handed out. It fetches the archive that the suite's `source.json` names,
-as sources of a translation are fetched, hash and all, makes the one
-alteration a suite kept here may have, and sets each file against the
-one kept, byte for byte.
-
 ## Run it
 
     dotnet build Fortrania.Conformance.slnx --nologo -v:q
@@ -38,13 +32,17 @@ one kept, byte for byte.
 
     dotnet run --project src/Fortrania.Conformance -- suite --sources <folder> --work <folder>
 
-For the suite kept with the tool:
+For the validation suite named below, from a checkout of its repository,
+`nist-fcvs21` of this organization:
 
-    dotnet run --project src/Fortrania.Conformance -- suite --sources src/Fortrania.Conformance/Suites/fcvs21 --pattern "*.FOR" --work <folder>
-    dotnet run --project src/Fortrania.Conformance -- verify --suite src/Fortrania.Conformance/Suites/fcvs21 --work <folder>
+    PATCHES=nist-fcvs21 sh suite.sh <checkout> <folder>
+
+`suite.sh` copies the checkout, applies the patches of the folder
+`patches/nist-fcvs21` to the copy, and gives the copy to `suite`; the
+checkout is never changed.
 
 `suite` needs the reference compiler, gfortran, on the path, or named
-with `--compiler`; `verify` needs the network. The folder given as `--work` is emptied and filled again.
+with `--compiler`. The folder given as `--work` is emptied and filled again.
 A run of the validation suite named below takes a few minutes.
 
 It ends with 0 where every program printed the same both ways, 1 where
@@ -54,23 +52,26 @@ followed.
 **It is started by hand, and not by the pipeline that builds every
 change**: it takes minutes where that pipeline takes seconds for this
 component, its build and its own tests, which start no program. On the
-host it is the workflow `conformance.yml`, which runs `suite` and
-`verify` for the suite kept with the tool.
+host it is the workflow `conformance.yml`, which checks the suite's
+repository out and runs `suite.sh` on it.
 
 ## Configuration
 
-None beside the command line. A suite is given as a folder: one kept
-with the tool, under `Suites` in its project, or any other.
+None beside the command line, and what `suite.sh` reads from the
+environment, which its heading names. A suite is given as a folder.
 
 ## Notes
 
-- **The suite kept with it** is the FORTRAN 77 validation suite of the
+- **The suite it is run on** is the FORTRAN 77 validation suite of the
   United States' standards institute, version 2.1, 192 programs and
-  nine files of data, as the institute published it but for two lines
-  taken off 40 of the programs. `Suites/fcvs21/README.md` in the project
-  has where it is from, the institute's statement on its use, and what
-  was altered. It is not this repository's work and not under its
-  licence.
+  nine files of data, kept as the institute published it in a
+  repository of its own, which has where it is from and the institute's
+  statement on its use. It is not this repository's work and not under
+  its licence.
+- **One patch is applied to a copy of it**: forty of its programs have
+  a `PROGRAM` line put before a program that has its own, which no
+  compiler takes, and the patch takes the two lines put before off each.
+  It holds lines of the suite and none of ours.
 - **Another copy of that suite is about**, altered so that compilers of
   Fortran 95 take it: one `FORMAT` statement made to conform, and the
   Hollerith strings in `FORMAT` statements written between apostrophes,

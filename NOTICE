@@ -16,12 +16,14 @@ the License.
 The licence above covers the work written for this repository: the
 translator, the runtime library, the tests and the documentation.
 
-It does not cover the validation suite under
-tools/conformance/src/Fortrania.Conformance/Suites/fcvs21,
-which is the work of the National Institute of Standards and Technology
-(NIST), an agency of the United States Department of Commerce, in the
-public domain in the United States, and altered here as the README in
-that folder states, with the statement NIST released it under.
+It does not cover the patch under tools/conformance/patches/nist-fcvs21,
+which holds lines of a validation suite and takes them off a copy of it:
+the suite is the work of the National Institute of Standards and
+Technology (NIST), an agency of the United States Department of Commerce,
+in the public domain in the United States under the statement NIST
+released it with. The suite itself is not in this repository. A copy of
+it with the patch applied is an altered one, as the patch's first lines
+say.
 
 Nor does it cover the patches under tools/corpus/patches, each a change to
 a program of another repository for a run of it here: they are offered
