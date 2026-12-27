@@ -1,7 +1,8 @@
 The library seeds its random numbers anew from the system each time it draws a
 normal value, which undoes the seed the run puts; the call is taken out, so that
 the test writes the same under the reference compiler and in its translation.
-The file it changes is under the license of the corpus it is from.
+This patch is offered under the MIT license, which is the license of the file it
+changes; LICENSE, in the folder above, has its text.
 
 --- a/test_opt/test_opt.f90
 +++ b/test_opt/test_opt.f90
