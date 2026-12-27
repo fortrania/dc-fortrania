@@ -424,15 +424,14 @@ internal sealed partial class UnitEmitter
         // method holds: the call that begins it gives the value, and the
         // calls for its items and the one that ends it are made on it. A
         // statement that a function of its list begins then has its own.
-        // A list-directed READ is still the context's.
         var begin = (format is not null, isRead) switch
         {
             (true, true) => "BeginFormattedRead",
             (true, false) => "BeginFormattedWrite",
+            (false, true) => "BeginListRead",
             (false, false) => "BeginListWrite",
-            _ => null,
         };
-        if (begin is not null && record is null && unit.Length == 1)
+        if (record is null && unit.Length == 1)
         {
             var held = string.Create(CultureInfo.InvariantCulture, $"_{(isRead ? "reader" : "writer")}{++_heldStatements}");
             _body.Add(new TreeStatement.Declare("var", held, OnIOFromHere(begin, arguments)));

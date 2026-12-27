@@ -3,7 +3,7 @@
 !> area: Input and output
 !> status: in part
 !> order: 1555
-!> note: Where the outer statement is a `WRITE` to a unit, formatted or list-directed, or a formatted `READ` from one; not yet inside a list-directed `READ`, an unformatted statement, or one on a character variable.
+!> note: Where the outer statement is a `READ` or `WRITE` of text on a unit, formatted or list-directed; not yet inside an unformatted statement, one on a character variable, or one by record number.
 program main
   integer twice
   write (*, '(a,i4,a)') 'b', twice (21), 'c'
