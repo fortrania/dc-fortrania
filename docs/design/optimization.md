@@ -57,72 +57,23 @@ loops the lowering writes stay for logical and complex arrays.
   distance below zero, are all that. The translation writes the call
   without the rows' distances where both are one, and the smallest
   products pay nothing for the rest.
-- **Rows that lie apart are brought together.**
+- **Rows that lie apart are brought together by the kernel.**
   `FortranContext.MultiplyMatrices` has a form with a step between
-  the rows of each matrix. Blocks of the rows are brought together in
-  the workspace, half a megabyte of a matrix at a time, and the
-  routine the plan names is run on each.
-  - **The plan is the whole product's**, and no block is planned as a
-    product of its own: an order goes by the whole shape, and so the
-    bits are those of the same product of copies.
-  - **A packed product brings nothing together beside**: packing
-    copies a block of each matrix whatever is done, and reads it with
-    the step. A long sum, whose blocks are added with their errors, is
-    taken a block of its depth at a time, each packed or brought
-    together as the product it is.
-  - **The smallest products are read where they lie**, those taken an
-    element at a time: bringing nine elements together cost more than
-    their product.
-  - **Every other row, and rows taken backwards, are brought together
-    a vector at a time**: steps of 2, -1 and -2, of elements of eight
-    and of four bytes whatever they hold. Two vectors that share an
-    element are read, and the elements wanted put in order, so that
-    the last element read is the last one wanted; rows that fill no
-    vector are taken as a vector that ends with the column's last row.
-    Any other step is taken an element at a time, four to a turn.
-    - **One element at a time took about two cycles each**, where a
-      product takes eight elements in less than one; the processor's
-      own instruction for elements that lie apart took eight.
-    - **The vectors stored are as wide as the product reads**: a
-      vector read from what two narrower ones have just stored waits
-      for both to reach memory, which cost a product of 16 a side a
-      third of its time.
-    - **In vectors of 512 bits it is the processor's instruction that
-      takes any eight elements of two vectors**: by the platform's
-      shuffle of one vector, each vector's elements were checked and
-      the halves joined, and a column waited on the one before.
-    - **Which way is chosen once for a block**, not for each column.
-  - **A block of rows has its part of the product worked out beside
-    and copied in**, since a routine stores columns as far apart as it
-    has rows; the first matrix that fits one block has none.
-  - **A column of the second matrix is brought together whole**,
-    however long: a sum is not to be split.
+  the rows of each matrix. It asks the kernel how many bytes of
+  workspace such a product wants, `Kernel.GetWorkspaceBytes`, takes
+  them from the context's block, and has the plan carried out with
+  the steps. The plan is the whole product's, kept as any other.
   - **Rows that lie together go the way they went**, and one row, or
-    one product in each sum, has no next row to lie apart from.
-  - **Tested**: against the bytes of the same product of copies, in
-    strict arithmetic and at each level, at a shape for every kind of
-    routine, with steps of either sign for each matrix, in blocks
-    small enough that a shape is taken in several; with narrower
-    vectors and none, single precision and integers; and that a
-    context counts the blocks as the kernel's; and a translated
-    program of ten such products writes what the reference compiler's
-    writes. A step left out of the
-    bringing together fails 218 cases; a block of the product copied
-    to the first rows, 127; a block of rows read from the wrong rows,
-    127; the second matrix's block read as it lay before, 23; and the
-    blocks laid over one another in the workspace, 7. The packed
-    routines of each width are held so too, with rows and a column
-    their tiles leave and sums of several blocks: a step left out of
-    one of their six readings fails 7 to 40 cases. Every length of
-    column around the vectors' widths is taken with each of those
-    steps, in both precisions and integers of both sizes: a wrong
-    element in one of the vectors' orders fails 16 to 85 cases, one in
-    the turn of four 130, and a step left out of the smallest
-    products' reading 37.
-  - **What it costs, and what is to follow**:
-    [`docs/planned/optimization.md`, *The kernel takes sections whose
+    one product in each sum, has no next row to lie apart from: the
+    form without steps is called, which asks nothing more.
+  - **How blocks of the rows are brought together, and what it
+    costs**, is the kernel's design: [*The kernel takes sections whose
     rows lie
-    apart*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart).
+    apart*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#the-kernel-takes-sections-whose-rows-lie-apart).
+  - **Tested**: that a context takes the bytes the kernel asks for
+    such a product and counts them as the kernel's, and that one row
+    given a step takes none; and a translated program of ten such
+    products writes what the reference compiler's writes.
 - **How the kernel takes a product goes by its size, and is its own
   design.** A product large enough is packed and taken by
   micro-kernels: [*A large product is packed and taken by
@@ -131,11 +82,8 @@ loops the lowering writes stay for logical and complex arrays.
   small product is taken by plain
   loops*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-very-small-product-is-taken-by-plain-loops).
   What lies between is taken by tiles that read the matrices where
-  they lie.
-- **The kernel's blocks, 128 of the shared dimension by 512 rows, were
-  measured** against 128 by 256, 256 by 64, 512 by 32 and 128 by
-  1,024: each was slower on the largest product, by up to half, and
-  none clearly faster on the smaller ones.
+  they lie. The sizes of its blocks, and what they were measured
+  against, are under the first of those headings.
 - **The product is worked out in the array it is stored to** where the
   statement stores nothing else and storing as it goes changes nothing:
   [`language-90.md`](language-90.md) has when. A temporary array that a
@@ -176,21 +124,14 @@ loops the lowering writes stay for logical and complex arrays.
   product, which cost a product of 256 by 256 half its time again when
   it was tried. It is a megabyte or so: a block of each matrix as the
   caches are sized, not as the matrices are.
-- **Nothing that grows with the matrices is on the stack.** What a
-  routine keeps there is a tile's sums, what a cascade holds, and a few
-  rows padded to a vector where the processor reads none under a mask,
-  some tens of kilobytes at most whatever the
-  product; the workspace is the
-  heap's, and a product assigned to an array is worked out in that
-  array, [`language-90.md`](language-90.md). A thread's stack is a
-  megabyte on some systems, and a host does not always choose it. The
-  race of the contenders showed what that spares a program: one
-  compiler's code, built for speed, kept the product of two matrices of
-  1,024 by 1,020 on the stack before storing it, 8 megabytes, and
-  stopped the process on a thread with a stack of one megabyte and of
-  four; it has an option that moves such a value to the heap. The
-  kernel, and every other contender, ran every shape on a stack of one
-  megabyte.
+- **Nothing that grows with the matrices is on the stack.** The
+  workspace is the heap's, and a product assigned to an array is
+  worked out in that array, [`language-90.md`](language-90.md). What
+  the kernel's routines keep there, some tens of kilobytes at most
+  whatever the product, and a contender that kept a product of 8
+  megabytes there, are in its design: [*Nothing that grows with the
+  matrices is on the
+  stack*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#nothing-that-grows-with-the-matrices-is-on-the-stack).
 - **Nothing of it is kept from one product to the next but the block.**
   Every routine writes what it reads of its workspace; the tests fill it
   beforehand with what no product holds.
@@ -201,19 +142,12 @@ loops the lowering writes stay for logical and complex arrays.
 
 ## The kernel takes vectors of 512 bits where the processor has them
 
-- **The platform's preference is not the processor's ability.** On
-  processors that slow their clock a little under vectors of 512 bits
-  the platform prefers 256, and `Vector512.IsHardwareAccelerated` says
-  no; `Avx512F.IsSupported` says yes, and code that asks for vectors of
-  512 bits is compiled to them all the same: the micro-kernel came out
-  as 28 fused operations on registers of 512 bits with no setting made.
-- **The kernel asks the processor**, `KernelVectors.HasWide`: the
-  reference compiler's library and the libraries of linear algebra take
-  512 bits there unasked, and a product of matrices is no scattered use
-  of a vector. Through the whole pipeline, the same source translated
-  and compiled, a large fused product took 1.7 times the reference
-  compiler's time by the platform's preference and 0.7 by the
-  processor's.
+- **The kernel asks the processor, not the platform's preference**,
+  which on some processors is for vectors of 256 bits where the
+  processor has 512. Why, and what the wider vectors gain, is the
+  kernel's design: [*The kernel takes vectors of 512 bits where the
+  processor has
+  them*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them).
 - **A host may say the most bits a vector is to have**: the
   application's setting `Fortrania.KernelMaxVectorBitWidth`, and else
   the environment variable `FORTRANIA_KernelMaxVectorBitWidth`, read
@@ -241,6 +175,21 @@ loops the lowering writes stay for logical and complex arrays.
   read once. A level is given by its name, in any case. Unset or empty
   is the kernel's own choice, and what names no level is refused as the
   first context is made.
+- **The level is chosen as a program runs, not as it is translated**:
+  the plain loop's result of a product is one setting away, with
+  nothing translated again. Where nobody says, it is the kernel's own
+  choice, `Higher`: the language leaves the order of such a function
+  to whoever implements it, and the reference compiler's own library
+  takes the larger products in an order of its own, so no result of
+  the program's is given up by it.
+- **What is set against the reference compiler says `Basic`**, the
+  plain loop's bits:
+  - **The runtime's tests and the translator's**, by the application's
+    setting in each of the two projects.
+  - **The conformance tool**, which writes that setting into the
+    project of each program it builds.
+  - **The corpus harness**, whose `tools/corpus/strict.pl` sets the
+    option of the context in each program's host.
 - **A context says the same for itself, and the level of the
   kernel's arithmetic**: `FortranContextOptions.Kernel` has
   `MaxVectorBitWidth` and `ArithmeticAccuracy`, each left unset
@@ -278,20 +227,14 @@ loops the lowering writes stay for logical and complex arrays.
     backend, and a cap of 128, 256 or 511 bits no wider vector; that a
     context capped at none, 128, 256 and 512 bits gives the same bytes,
     and one that takes no vectors no workspace.
-- **What the wider vectors gain**, no setting made, against those the
-  platform prefers: 0.42 to 0.58 of the time for every arithmetic at
-  64 by 56 by 64 and at 256 by 252 by 256.
 - **The kernel has micro-kernels for each width**, 128, 256 and 512
   bits, so that a width can be asked for, and the 128 bits of Arm
   tried on any machine. Their shapes, and the tool that writes them,
   are the kernel's: [*A large product is packed and taken by
-  micro-kernels*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels).
-- **At 256 bits the tile is 3 vectors of rows by 4 columns.** On a
-  processor of 256 bits a routine has 16 registers, and 12 sums, the
-  3 vectors read of the first matrix and one value of the second fill
-  them. Tried against it with the platform held to such a processor's
-  instructions, a fused product of 256 by 252 by 256: 2 by 6 took
-  1.05 times as long, 4 by 3 from 1.04 to 1.18, and 1 by 12 from 1.15
-  to 1.22.
+  micro-kernels*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#a-large-product-is-packed-and-taken-by-micro-kernels),
+  and for a fused product [*A fused product takes each sum in the
+  order its level
+  names*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md#a-fused-product-takes-each-sum-in-the-order-its-level-names),
+  which has what the tile of 256 bits was tried against.
 - **Tested**: how the setting and the variable are read and what is
   refused; that with nothing set the kernel follows the processor.
