@@ -23,7 +23,7 @@ undecided adds it here rather than mentioning it once in a conversation.
       that restores the runtime's package needs the same registry until
       then. Close by: that library's first release; the reference then
       names it, and the action, the secret's use in `build.yml`,
-      `docs.yml` and `big-endian.yml`, and the import of
+      `docs.yml` and `platforms.yml`, and the import of
       `Build.local.props` go.
 - [ ] **The registry keeps a hundred ci versions, for now.** It kept
       twenty, and while the translator changes several times a day those
