@@ -125,11 +125,11 @@ public class CSharpEmitterInputOutputTests
         var file = TranslatedProgram.Translate(RecordSample.Source)[1];
 
         // Assert
-        file.ShouldContain("_io.WriteUnformatted(ProgramUnits.SEQS.Value, 13);", Case.Sensitive);
+        file.ShouldContain("= _io.BeginUnformattedWrite(ProgramUnits.SEQS.Value, 13);", Case.Sensitive);
         file.ShouldContain(
             """
-                    _io.ReadUnformatted(ProgramUnits.SEQS.Value, 13);
-                    _io.Require(_io.EndRead());
+                    var _reader10 = _io.BeginUnformattedRead(ProgramUnits.SEQS.Value, 13);
+                    _io.Require(_reader10.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }
@@ -193,19 +193,19 @@ public class CSharpEmitterInputOutputTests
         // Assert
         file.ShouldContain(
             """
-                    _io.WriteUnformatted(ProgramUnits.RECS.Value, unit, record: 4);
+                    var _writer2 = _io.BeginUnformattedWrite(ProgramUnits.RECS.Value, unit, record: 4);
                     for (i = 4; i >= 1; i -= 1)
                     {
-                        _io.Put(&ia[i - 1], 4, 4);
+                        _writer2.Write(&ia[i - 1], 4, 4);
                     }
-                    _io.Put(Arg(&_d1, d[0] + d[1]), 8, 8);
-                    _io.Require(_io.EndWrite());
+                    _writer2.Write(Arg(&_d1, d[0] + d[1]), 8, 8);
+                    _io.Require(_writer2.End());
 
-                    _io.ReadUnformatted(ProgramUnits.RECS.Value, unit, record: 2);
-                    _io.Get(word, 8, 1);
-                    _io.Get(vals, 16, 8);
-                    _io.Get(&@out[4], 4, 4);
-                    ios = _io.EndRead();
+                    var _reader3 = _io.BeginUnformattedRead(ProgramUnits.RECS.Value, unit, record: 2);
+                    _reader3.Read(word, 8, 1);
+                    _reader3.Read(vals, 16, 8);
+                    _reader3.Read(&@out[4], 4, 4);
+                    ios = _reader3.End();
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }
@@ -322,8 +322,8 @@ public class CSharpEmitterInputOutputTests
         var file = TranslatedProgram.Translate(Source)[0];
 
         // Assert
-        file.ShouldContain("_io.Put(table, 16 * (*n - 0 + 1), 8);");
-        file.ShouldContain("_io.Put(names, names_len * *m, 1);");
+        file.ShouldContain(".Write(table, 16 * (*n - 0 + 1), 8);");
+        file.ShouldContain(".Write(names, names_len * *m, 1);");
     }
 
     [Theory]

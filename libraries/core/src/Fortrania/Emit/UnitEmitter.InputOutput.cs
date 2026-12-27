@@ -355,12 +355,14 @@ internal sealed partial class UnitEmitter
 
         // The record goes by name, and the same call without it is the
         // next record of a file read or written in sequence.
-        var begin = isRead ? "ReadUnformatted" : "WriteUnformatted";
-        _body.Add(new TreeStatement.Evaluate(controls.GetValueOrDefault("REC") is { } record
+        // The statement is a value the method holds, as one of text is.
+        var begin = isRead ? "BeginUnformattedRead" : "BeginUnformattedWrite";
+        var held = string.Create(CultureInfo.InvariantCulture, $"_{(isRead ? "reader" : "writer")}{++_heldStatements}");
+        _body.Add(new TreeStatement.Declare("var", held, controls.GetValueOrDefault("REC") is { } record
             ? OnIOFromHere(begin, unit, new TreeExpression.NamedArgument("record", StoredNode(Value(record), DataType.Integer)))
             : OnIOFromHere(begin, unit)));
-        WriteItems(items, isRead ? "Get" : "Put");
-        Finish(OnIO(isRead ? "EndRead" : "EndWrite"), controls);
+        WriteItems(items, held, isRead ? "Read" : "Write");
+        Finish(OnStatement(held, "End"), controls);
     }
 
     // The unit of a statement that transfers text. An asterisk is the unit
@@ -503,7 +505,7 @@ internal sealed partial class UnitEmitter
         }
     }
 
-    private void WriteItems(IReadOnlyList<IOItem> items, string method)
+    private void WriteItems(IReadOnlyList<IOItem> items, string held, string method)
     {
         foreach (var item in items)
         {
@@ -511,7 +513,7 @@ internal sealed partial class UnitEmitter
             {
                 // A whole array is all its elements, in the order they lie.
                 case IOItem.Value { Expression: Expression.Name name } when _table.Find(name.Identifier) is { Kind: SymbolKind.Variable, IsArray: true } array:
-                    _body.Add(new TreeStatement.Evaluate(OnIO(method, new TreeExpression.Local(Local(array)), WholeSize(array), SwapSize(array.Type!.Type))));
+                    _body.Add(new TreeStatement.Evaluate(OnStatement(held, method, new TreeExpression.Local(Local(array)), WholeSize(array), SwapSize(array.Type!.Type))));
                     break;
 
                 case IOItem.Value value:
@@ -519,13 +521,13 @@ internal sealed partial class UnitEmitter
                     var type = _typer.ResolveType(value.Expression, _line, null);
                     var (address, length) = ArgumentNode(value.Expression, null);
                     var bytes = length ?? new TreeExpression.Integer(type.GetStorageSize());
-                    _body.Add(new TreeStatement.Evaluate(OnIO(method, address, bytes, SwapSize(type))));
+                    _body.Add(new TreeStatement.Evaluate(OnStatement(held, method, address, bytes, SwapSize(type))));
                     break;
 
                 case IOItem.ImpliedDo loop:
                     var itemLoop = CountedLoop(new Statement.Do(null, loop.ControlVariable, loop.First, loop.Last, loop.Step));
                     _body.Begin();
-                    WriteItems(loop.Items, method);
+                    WriteItems(loop.Items, held, method);
                     _body.Add(itemLoop(_body.End()));
                     break;
             }

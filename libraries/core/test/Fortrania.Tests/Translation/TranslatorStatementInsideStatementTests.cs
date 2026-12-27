@@ -74,6 +74,14 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
           read ( line, * ) v(twice ( 1 )), v(1)
           read ( line, '(i2,i2)' ) v(3), v(twice ( 2 ))
           write ( 26, '(4i4)' ) v
+          ! Unformatted statements with such functions in their lists.
+          open ( 30, status='scratch', form='unformatted' )
+          write ( 30 ) twice ( 20 ), twice ( 21 )
+          rewind ( 30 )
+          v = 0
+          read ( 30 ) v(twice ( 1 )), v(twice ( 2 ))
+          write ( 26, '(4i4)' ) v
+          close ( 30 )
           close ( 27 )
           close ( 26 )
         end subroutine nest
@@ -145,6 +153,7 @@ public sealed class TranslatorStatementInsideStatementTests : IDisposable
         "{  6}",
         "          22 no03!            ",
         "   6   5   5   6",
+        "   0  40   0  42",
     ];
 
     private readonly LoggedTranslation _translation = new();
