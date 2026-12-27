@@ -76,7 +76,12 @@ compiler's build of it writes on the same machine.
   every line the reference wrote the same both times the translation
   has to write so too, and every other has to be of the same shape, the
   same words with numbers in the same places. `unstable` is the test
-  whose two reference runs cannot be set beside each other at all.
+  whose two reference runs cannot be set beside each other at all. A
+  line that gives a time of day is in no comparison.
+- **A test that prints what it measured is tagged `times`**: a time may
+  come out the same twice and be another the third time, so such a test
+  is compared by the shape of its lines whether the reference repeated
+  itself or not.
 - **What a run needs of a program and its author did not write is a
   patch here**, `tools/corpus/patches`, a folder for a corpus: a unified
   diff for a test, with its reason in its first lines, applied to a copy
@@ -89,9 +94,11 @@ compiler's build of it writes on the same machine.
   runtime gives the reference compiler's numbers for the same seed, so
   with one put the test writes the same under both, and is a test of
   that too. `make-seed-patches.pl` writes them, two lines before the
-  program's first statement, and they are kept as it wrote them. A
-  patch has a few lines of the file it changes around what it adds,
-  which are under the corpus's license.
+  program's first statement, and they are kept as it wrote them. One
+  more, made by hand, takes out of a library the call that seeds anew
+  from the system and so undoes the seed. A patch has a few lines of
+  the file it changes around what it changes, which are under the
+  corpus's license.
 - **A fault of a program that is to be mended belongs with the
   corrections the corpus takes**, and a patch carries it only until it
   is there.

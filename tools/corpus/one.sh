@@ -21,6 +21,8 @@
 #   RUNTIME   the runtime's assembly, built in Release
 #   NUMERICS  the kernel's assembly, which the runtime refers to
 #   TIMEOUT   the seconds a program may run, 60 unless set
+#   TAGS      the file of tags beside this script, for the tag times; none
+#             unless set
 here=$(cd "$(dirname "$0")" && pwd)
 : "${CORPUS:?}" "${WORK:?}" "${CLI:?}" "${RUNTIME:?}" "${NUMERICS:?}"
 TIMEOUT=${TIMEOUT:-60}
@@ -111,12 +113,16 @@ cp "$dir"/* "$w/ours/" 2>/dev/null
 status=$?
 [ $status -eq 124 ] && say run "ran longer than ${TIMEOUT}s; the reference's took ${seconds}s"
 
-# The comparison, without the lines that give the date and the time.
-strip() { grep -aEv '[0-9]{1,2}:[0-9]{2}:[0-9]{2}.[0-9]{3} [AP]M' "$1" | tr -d '\r'; }
+# The comparison, without the lines that give a time of day.
+strip() { grep -aEv '[0-9]{1,2}:[0-9]{2}:[0-9]{2}' "$1" | tr -d '\r'; }
 strip "$w/ref.txt" > "$w/ref.cmp"; strip "$w/ref2.txt" > "$w/ref2.cmp"; strip "$w/ours.txt" > "$w/ours.cmp"
-if ! cmp -s "$w/ref.cmp" "$w/ref2.cmp"; then
+# A test tagged as printing what it measured is compared so whether or not
+# the reference happened to write the same twice.
+times=
+if [ -n "${TAGS:-}" ] && [ "$(awk -F'\t' -v n="$name" '$1 == n { print $2 }' "$here/$TAGS" | head -n 1)" = times ]; then times=--times; fi
+if [ -n "$times" ] || ! cmp -s "$w/ref.cmp" "$w/ref2.cmp"; then
   [ $status -ne 0 ] && [ $refstatus -eq 0 ] && say run "exit $status after $(wc -l < "$w/ours.cmp") lines: $(grep -m1 -E 'Exception|error' "$w/ours.err")"
-  found=$(perl "$here/compare.pl" "$w/ref.cmp" "$w/ref2.cmp" "$w/ours.cmp")
+  found=$(perl "$here/compare.pl" $times "$w/ref.cmp" "$w/ref2.cmp" "$w/ours.cmp")
   say "${found%%$'\t'*}" "${found#*$'\t'}$note"
 fi
 if cmp -s "$w/ref.cmp" "$w/ours.cmp"; then
