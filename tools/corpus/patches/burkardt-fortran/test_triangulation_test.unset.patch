@@ -1,0 +1,20 @@
+TEST04 prints H in its heading before the loop that sets it, once for each test
+problem, from H_RELATIVE: what is printed is whatever the memory held, no number
+under the reference compiler and zero in the translation. The heading prints
+H_RELATIVE, which is set there, so that the test writes the same under both.
+This patch is offered under the MIT license, which is the license of the file it
+changes; LICENSE, in the folder above, has its text.
+
+--- a/test_triangulation_test/test_triangulation_test.f90
++++ b/test_triangulation_test/test_triangulation_test.f90
+@@ -277,8 +277,8 @@ subroutine test04 ( )
+   write ( *, '(a)' ) '  P00_BOUNDARY_EPS makes an EPS file containing'
+   write ( *, '(a)' ) '  an image of the boundary.'
+   write ( *, '(a)' ) ' '
+-  write ( *, '(a)' ) '  The boundary will be drawn to an absolute fineness'
+-  write ( *, '(a,g14.6)' ) '  of H = ', h
++  write ( *, '(a)' ) '  The boundary will be drawn to a relative fineness'
++  write ( *, '(a,g14.6)' ) '  of H_RELATIVE = ', h_relative
+   write ( *, '(a)' ) ' '
+ 
+   if ( show_nodes ) then

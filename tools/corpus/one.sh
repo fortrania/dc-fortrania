@@ -119,7 +119,7 @@ strip "$w/ref.txt" > "$w/ref.cmp"; strip "$w/ref2.txt" > "$w/ref2.cmp"; strip "$
 # A test tagged as printing what it measured is compared so whether or not
 # the reference happened to write the same twice.
 times=
-if [ -n "${TAGS:-}" ] && [ "$(awk -F'\t' -v n="$name" '$1 == n { print $2 }' "$here/$TAGS" | head -n 1)" = times ]; then times=--times; fi
+if [ -n "${TAGS:-}" ] && awk -F'\t' -v n="$name" '$1 == n && $2 == "times" { found = 1 } END { exit !found }' "$here/$TAGS"; then times=--times; fi
 if [ -n "$times" ] || ! cmp -s "$w/ref.cmp" "$w/ref2.cmp"; then
   [ $status -ne 0 ] && [ $refstatus -eq 0 ] && say run "exit $status after $(wc -l < "$w/ours.cmp") lines: $(grep -m1 -E 'Exception|error' "$w/ours.err")"
   found=$(perl "$here/compare.pl" $times "$w/ref.cmp" "$w/ref2.cmp" "$w/ours.cmp")

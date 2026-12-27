@@ -10,7 +10,8 @@ lcvt_test	slow	the reference's program takes half a minute
 poisson_2d_test	slow	the reference's program takes ten seconds
 power_method_test	times	it prints the times it measured
 prime_test	slow	the reference's program takes twenty seconds
+prime_test	times	it prints the times it measured
 sphere_quad_test	slow	the reference's program takes twenty seconds
 svd_test	skip	it links LAPACK, which the corpus has not
-test_triangulation_test	skip	it reads a variable it never set, and prints no number there under the reference compiler
 wtime_test	slow	the reference's program takes half a minute
+wtime_test	times	it prints the times it measured
