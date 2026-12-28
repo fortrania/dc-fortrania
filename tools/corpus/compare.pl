@@ -4,7 +4,9 @@
 # prints how long it took. A line the reference wrote the same in two runs
 # is one the translation has to write so too; a line it did not is one whose
 # numbers are not to be compared, and the translation's has to be of the
-# same shape, the same words with numbers in the same places.
+# same shape, the same words with numbers in the same places. A number is
+# taken with the blanks after it: one written with an exponent fills the
+# four columns that one written without leaves blank.
 #
 # Usage: compare.pl [--times] <the reference's first run> <its second> <the translation's>
 # With --times, for a test tagged as printing what it measured, a line the
@@ -21,7 +23,7 @@ my $times = @ARGV && $ARGV[0] eq '--times' ? shift @ARGV : '';
 my @first = lines($ARGV[0]); my @second = lines($ARGV[1]); my @ours = lines($ARGV[2]);
 if (@first != @second) { printf "unstable\tthe reference wrote %d lines and then %d\n", scalar @first, scalar @second; exit; }
 if (@ours != @first) { printf "differs\t%d lines where the reference writes %d\n", scalar @ours, scalar @first; exit; }
-sub shape { my $s = shift; $s =~ s/[-+]?(?:\d+\.?\d*|\.\d+)(?:[EeDd][-+]?\d+)?|\*+|NaN|Infinity/#/g; $s =~ s/\s+/ /g; $s =~ s/ $//; $s }
+sub shape { my $s = shift; $s =~ s/(?:[-+]?(?:\d+\.?\d*|\.\d+)(?:[EeDd][-+]?\d+)?|\*+|NaN|Infinity)[ \t]*/#/g; $s =~ s/\s+/ /g; $s =~ s/ $//; $s }
 my ($repeated, $varying, $wrong, $where) = (0, 0, 0, '');
 for my $i (0 .. $#first) {
   my $ok;
