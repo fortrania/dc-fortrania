@@ -148,7 +148,7 @@ public sealed class TranslatorSavedScalarTests : IDisposable
         var text = Text("WALK.g.cs");
         text.ShouldContain("double sum_value = *sum;");
         text.ShouldContain("                *sum = sum_value;\n                step(");
-        text.ShouldContain("                sum_value = *sum;\n                _context.EndCallOut();\n            }");
+        text.ShouldContain("                sum_value = *sum;\n                _context.ResumeCallScope();\n            }");
         Run(Body).ShouldBe([103.0]);
     }
 

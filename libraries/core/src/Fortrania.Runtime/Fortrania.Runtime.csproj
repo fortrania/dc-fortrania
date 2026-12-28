@@ -18,6 +18,7 @@
   <ItemGroup>
     <!-- The benchmarks measure what only a context makes, a context's input and output and its memory, by themselves. -->
     <InternalsVisibleTo Include="Fortrania.Trials" />
+    <InternalsVisibleTo Include="Fortrania.Runtime.Tests" />
   </ItemGroup>
 
 </Project>

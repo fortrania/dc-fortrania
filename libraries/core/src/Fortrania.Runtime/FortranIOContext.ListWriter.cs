@@ -221,7 +221,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, or what went wrong.</returns>
         public int End()
         {
-            ReleaseUnit(_unit);
+            FinishTransfer(_unit);
             if (_status == 0)
             {
                 _status = _internal.IsSet

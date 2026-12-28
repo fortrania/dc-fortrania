@@ -40,7 +40,7 @@ is in [`PLANNED.md`](PLANNED.md).
 | [`language-77.md`](docs/design/language-77.md) | How each construct of FORTRAN 77 is written |
 | [`language-90.md`](docs/design/language-90.md) | How each construct of Fortran 90 is written |
 | [`memory.md`](docs/design/memory.md) | What is kept between calls, common blocks, the working buffers of a call, the stack and the heap |
-| [`runtime.md`](docs/design/runtime.md) | Libraries and contexts, options, what is thrown, threads, the guards of a call from outside, what the context supplies |
+| [`runtime.md`](docs/design/runtime.md) | Libraries and contexts, options, what is thrown, threads, the call scope of a call from outside, what the context supplies |
 | [`optimization.md`](docs/design/optimization.md) | The runtime's side of the kernel, a library of its own that works over many elements at once: what of a program reaches it, where its workspace comes from, the vectors it may take, and the level of its arithmetic with what chooses the plain loop's bits |
 | [`input-output.md`](docs/design/input-output.md) | The statements of input and output, formats, numbers as text, records, the console |
 | [`files.md`](docs/design/files.md) | Providers and rules, connections, who else may have a file |

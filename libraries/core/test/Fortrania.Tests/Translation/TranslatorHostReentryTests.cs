@@ -7,9 +7,9 @@ namespace Fortrania.Tests.Translation;
 /// <summary>
 /// A host's method that a translated procedure calls through an argument,
 /// and that calls back into the library while the procedure runs: the
-/// procedure it calls is given guards of its own, so that its buffers do
+/// procedure it calls is given a call scope of its own, so that its buffers do
 /// not lie where the running procedure's do, and a statement it leaves
-/// unfinished does not hold its unit after it. Wherever the context
+/// unfinished does not keep its unit after it. Wherever the context
 /// keeps a procedure's local buffers.
 /// </summary>
 public sealed class TranslatorHostReentryTests : IDisposable
@@ -127,7 +127,7 @@ public sealed class TranslatorHostReentryTests : IDisposable
                         listed = thrown.GetType().Name + ": " + thrown.Message;
                     }
 
-                    results.Add($"{placement}|{sum}|{output}|{after}|{listed}|{context.StaticLayoutArena.Depth}|{context.IO.IsInStatementScope}");
+                    results.Add($"{placement}|{sum}|{output}|{after}|{listed}|{context.StaticLayoutArena.Depth}");
                 }
 
                 return [.. results];
@@ -142,7 +142,7 @@ public sealed class TranslatorHostReentryTests : IDisposable
     public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
-    public void Run_WhenAHostsMethodCalledThroughAnArgumentCallsBackIntoTheLibrary_ShouldGiveTheCallItsOwnGuards()
+    public void Run_WhenAHostsMethodCalledThroughAnArgumentCallsBackIntoTheLibrary_ShouldGiveTheCallItsOwnCallScope()
     {
         // Arrange: translated as a library is.
         var files = Translate();
@@ -167,19 +167,19 @@ public sealed class TranslatorHostReentryTests : IDisposable
             // A statement on the unit of a statement that is running is
             // refused still, a scope of its own or not.
             run[4].ShouldBe("FortranIOException: Unit 6 has a statement that is not ended, and cannot be given another.", run[0]);
-            run[5..].ShouldBe(["0", "False"], run[0]);
+            run[5].ShouldBe("0", run[0]);
         }
     }
 
     [Fact]
-    public void Translate_WhenAProcedureCallsThroughAnArgument_ShouldNoteTheWayOutAndBack()
+    public void Translate_WhenAProcedureCallsThroughAnArgument_ShouldSuspendTheCallScopeAndResumeIt()
     {
         // Act
         var text = string.Join("\n", Translate());
 
         // Assert: a subroutine, and a function in a statement's list.
-        text.ShouldContain("cb(_context.BeginCallOut(cb_target));\n        _context.EndCallOut();");
-        text.ShouldContain("_context.EndCallOut(cb(_context.BeginCallOut(cb_target)))");
+        text.ShouldContain("cb(_context.SuspendCallScope(cb_target));\n        _context.ResumeCallScope();");
+        text.ShouldContain("_context.ResumeCallScope(cb(_context.SuspendCallScope(cb_target)))");
     }
 
     private string[] Translate()

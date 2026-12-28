@@ -41,7 +41,7 @@ sealed unsafe partial class FortranIOContext
         var connected = ConnectForText(programUnit, unit, isWrite: true, out var status);
 
         var cursor = MakeCursor(format, ref status);
-        ReleaseUnitWhereFailed(connected, status);
+        FinishTransferWhereFailed(connected, status);
         return new FormattedWriter(this, connected, default, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 
@@ -69,7 +69,7 @@ sealed unsafe partial class FortranIOContext
             // What stops the statement after the unit was taken, a format
             // that cannot be followed, leaves it nothing to let go of
             // the unit by.
-            ReleaseUnit(connected);
+            FinishTransfer(connected);
         }
 
         return writer;
@@ -214,7 +214,7 @@ sealed unsafe partial class FortranIOContext
                 return null;
             }
 
-            return HoldUnit(connected, unit, ref status);
+            return StartTransfer(connected, unit, ref status);
         }
 
         if (connected.StandardIO == FortranStandardIO.Input)
@@ -229,7 +229,7 @@ sealed unsafe partial class FortranIOContext
             return null;
         }
 
-        return HoldUnit(connected, unit, ref status);
+        return StartTransfer(connected, unit, ref status);
     }
 
     /// <summary>
@@ -525,7 +525,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, or what went wrong.</returns>
         public int End()
         {
-            ReleaseUnit(_unit ?? _direct.Unit);
+            FinishTransfer(_unit ?? _direct.Unit);
             Next(atEnd: true);
 
             if (_status == 0)

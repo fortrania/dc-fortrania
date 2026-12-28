@@ -330,6 +330,6 @@ internal sealed partial class UnitEmitter
         var held = new TreeExpression.Integer(length);
         var buffer = new TreeExpression.Local(TakeBuffer(length));
 
-        return new Code(WrapCallOut(InvocationNode(function.Name, arguments, [buffer, held])), DataType.Character, held);
+        return new Code(WrapSuspendedCall(InvocationNode(function.Name, arguments, [buffer, held])), DataType.Character, held);
     }
 }

@@ -72,7 +72,7 @@ public class CSharpEmitterProcedureArgumentTests
                 {
                     double apply = 0;
                     double _d1 = 0;
-                    apply = _context.EndCallOut(f(_context.BeginCallOut(f_target), x)) + _context.EndCallOut(f(_context.BeginCallOut(f_target), Arg(&_d1, *x + 1.0)));
+                    apply = _context.ResumeCallScope(f(_context.SuspendCallScope(f_target), x)) + _context.ResumeCallScope(f(_context.SuspendCallScope(f_target), Arg(&_d1, *x + 1.0)));
                     return apply;
                 }
             """.ReplaceLineEndings("\n"),
@@ -107,8 +107,8 @@ public class CSharpEmitterProcedureArgumentTests
 
         // Assert
         file.ShouldContain("public double TWOWAY(void* f, object f_target, double* x, int* n)");
-        file.ShouldContain("twoway = _context.EndCallOut(((delegate*<object, double*, double>)f)(_context.BeginCallOut(f_target), x));");
-        file.ShouldContain("twoway = _context.EndCallOut(((delegate*<object, int*, double>)f)(_context.BeginCallOut(f_target), n));");
+        file.ShouldContain("twoway = _context.ResumeCallScope(((delegate*<object, double*, double>)f)(_context.SuspendCallScope(f_target), x));");
+        file.ShouldContain("twoway = _context.ResumeCallScope(((delegate*<object, int*, double>)f)(_context.SuspendCallScope(f_target), n));");
     }
 
     [Fact]

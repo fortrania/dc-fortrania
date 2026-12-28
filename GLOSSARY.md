@@ -44,6 +44,9 @@ where the code leans on it. Why something is as it is belongs in
 | Shared memory | What a context holds that is shared by name: its common blocks, and in time what a coarray is. The context's `SharedMemory` says which block a name stands for to a library. As against saved state, which no other unit sees. |
 | Arena | Memory a context holds for local buffers, each at a place laid out at translation, as against the stack. A setting of the context's says which of the two holds what. |
 | Region | The part of a context's arena that the procedures of one translated project keep their local buffers in, each at its place. |
+| Call scope | What a call that comes into translated code from outside it runs in: what is set up once for that call and let go of however it ends. A procedure that needs one and finds none of its own enters it. Not a scoping unit, which is where FORTRAN lets a name be seen. |
+| Feature (of a call scope) | One of the things a call scope sets up, which a procedure says it needs: a copy of the arena, or data transfer on units followed. |
+| Suspended (call scope) | Entered and not current: control has left translated code through a procedure passed as an argument and has not come back. A procedure entered meanwhile is given a call scope of its own. |
 | Copy (of the arena) | One of the arena's layers, opened one on top of another. A procedure called through an argument runs in the next copy, so that it meets no buffer of the chain that led to it. |
 | Program tree | A program unit once the emitter has decided how everything in it is done, with nothing of FORTRAN's left in it: a file of members, methods of statements, statements of expressions. It lies between the analysis and a writer. |
 | Text block | The character constants of one translated library, each once, as bytes its class keeps in the assembly. A method reaches a constant by where it starts in the block. |
@@ -91,6 +94,8 @@ where the code leans on it. Why something is as it is belongs in
 | Element size | The bytes of one element: its element units times the size of one. The descriptor's `ElementSize`, the `elem_len` of the descriptor Fortran gives C. |
 | Stride | The bytes from one element to the next along a dimension of an array: the element size where the elements lie together, more in a section that passes some over. The `sm` of the descriptor Fortran gives C. |
 | Unit | A number by which a FORTRAN program refers to an open file. Units belong to the context, so every library of a program sees the same file under the same number. Not a program unit, which is the other thing FORTRAN calls a unit and is written in full where the two could be taken for each other. |
+| Data transfer | What a `READ`, a `WRITE` or a `PRINT` does, the standard's word for them: a data transfer statement. On a unit, as against one on a character variable. |
+| Active transfer | The data transfer in progress on a unit, which the unit notes while its statement runs: a second statement on that unit is refused meanwhile, as the language has it. The note is over when its statement ends, or when the call scope the statement began in is left. |
 | Standard units | Units 6, 0 and 5: the screen, the error output and the keyboard, until a file is opened on them. |
 | Record | What one input or output statement transfers: a line of text, or a run of bytes of fixed length. |
 | Direct access | Reading and writing records by their number, in any order. |
