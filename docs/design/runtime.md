@@ -365,7 +365,25 @@ context does the rest:
 - **A guard is for what is set right once for a call from outside.**
   What a procedure gives back at every call of its own, an allocatable
   array, is the procedure's and is released in it.
-- **What is written for a procedure does not use it yet**:
+- **What is written for a procedure is one shape, whichever it needs.**
+  The method of the procedure's name asks, with the guards as a
+  constant, and is small enough to be compiled into its callers;
+  `_NAME_guarded` puts them up, calls the core, and takes them down in
+  a `finally`; the core has no `try` and no argument more.
+
+      public void NAME()
+      {
+          if (_context.NeedsGuards(CallGuards.Arena | CallGuards.StatementScope, _region))
+          {
+              _NAME_guarded();
+              return;
+          }
+          _NAME_core();
+      }
+
+  A procedure that needs none is one plain method. The frames a
+  procedure takes are let go of by a wrapper of their own still, and a
+  call that comes back in has no guards of its own yet:
   `docs/planned/runtime.md`, [*A procedure's guards are to be one
   wrapper, and a call that comes back in is to have its own*][].
 - **Measured, in a program of its own**, one wrapper that puts up

@@ -934,8 +934,11 @@ public sealed partial class TranslatorTests : IDisposable
         runf.ShouldContain("if (_region.CurrentSource == BufferSource.Stack)");
         runf.ShouldNotContain("else if (_region.CurrentSource == BufferSource.None)");
         runf.ShouldContain("public void RUNF(");
-        runf.ShouldContain("if (_region.CurrentSource == BufferSource.None)");
-        runf.ShouldContain("_RUNF_with_arena(");
+        runf.ShouldContain("if (_context.NeedsGuards(CallGuards.Arena, _region))");
+        runf.ShouldContain("_RUNF_guarded(");
+        runf.ShouldContain("var _guards = _context.EnterGuards(CallGuards.Arena, _region);");
+        runf.ShouldContain("_context.LeaveGuards(_guards);");
+        runf.ShouldNotContain("_RUNF_with_arena(");
         runf.ShouldContain("internal void _RUNF_core(");
 
         // A core calls the core of the procedure it calls, which has one too.

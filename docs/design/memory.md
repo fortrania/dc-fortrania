@@ -142,11 +142,15 @@ arena cannot.
 - **The arena is used in copies, opened one on top of another.** A call
   from outside, while nothing translated runs, opens the first. So a
   procedure that has buffers and a place is written as three methods: its
-  entry, public and of its own name, tests whether a copy is open, the
+  entry, public and of its own name, asks whether a copy is open, the
   region saying `BufferSource.None` where none is, and calls the core, or
-  calls it through `_NAME_with_arena`, which pushes a copy, calls, and pops
-  it in a `finally`; the core, `_NAME_core`, internal, takes the buffers and
-  does the work, testing only for the stack. A core calls the cores of the
+  calls it through `_NAME_guarded`, which has a copy pushed, calls, and
+  has it popped in a `finally`; the core, `_NAME_core`, internal, takes
+  the buffers and does the work, testing only for the stack. The copy is
+  one of the guards of a call from outside, and the entry and
+  `_NAME_guarded` are the same for whichever a procedure needs:
+  `runtime.md`, [*What a call from outside needs put up is a guard, and
+  a context puts up a procedure's in one way*][]. A core calls the cores of the
   procedures of its project it calls that have one, since a copy is open
   while it runs, and everything else, the host, another project, a
   procedure of the project without buffers that may itself be the
@@ -662,3 +666,4 @@ code over the two layouts:
 [*A kept scalar is in a local while its method runs*]: emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
 [*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
 [*The arena of frames: what is left*]: ../planned/memory.md#the-arena-of-frames-what-is-left
+[*What a call from outside needs put up is a guard, and a context puts up a procedure's in one way*]: runtime.md#what-a-call-from-outside-needs-put-up-is-a-guard-and-a-context-puts-up-a-procedures-in-one-way

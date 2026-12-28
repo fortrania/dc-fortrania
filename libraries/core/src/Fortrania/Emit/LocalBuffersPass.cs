@@ -49,6 +49,7 @@ internal static class LocalBuffersPass
     private const string LargeOnStack = "_largeOnStack";
     private const string Mark = "_mark";
     private const string Result = "_result";
+    private const string GuardsUp = "_guards";
     private const string FrameArena = "_context.DynamicLayoutArena";
     private const string StackLeft = "_stackLeft";
 
@@ -90,7 +91,6 @@ internal static class LocalBuffersPass
             }
             else if (CollectBuffers(method).Count > 0 && placeOf(procedure) is { } place)
             {
-                members.Add(MakeEnterMethod(method));
                 var core = BudgetFrames(Apply(method, place, hasCore), GetStackLeft(method));
                 if (TakesFrames(method))
                 {
@@ -105,8 +105,6 @@ internal static class LocalBuffersPass
                 {
                     members.Add(core);
                 }
-
-                members.Add(MakeArenaOpener(method));
             }
             else if (TakesFrames(method) || HasLarge(method) || whyOnStack(procedure) is not null)
             {
@@ -123,27 +121,69 @@ internal static class LocalBuffersPass
                 members.Add(member);
             }
 
-            if (member is TreeMethod { Procedure: not null, HoldsUnitStatement: true } holder)
+            if (member is TreeMethod { Procedure: { } guarded } holder && GetGuards(holder, placeOf(guarded) is not null) is { Length: > 0 } guards)
             {
-                // What the program calls becomes what is reached with a
-                // statement scope open, and the name it calls is the
-                // method that opens one where none is.
+                // The name the program calls is the method that asks whether
+                // the procedure's guards are up, and goes on through the
+                // one that puts them up or straight on. What was written
+                // under that name is what it goes on to: the procedure
+                // itself, which becomes its core, or the method that sees
+                // to its frames. A procedure with a place has its core
+                // already.
                 var index = members.FindIndex(first, made => made is TreeMethod { Name: var name } && name == holder.Name);
-                var scoped = (TreeMethod)members[index];
-                members[index] = scoped with { Name = ToScopedName(holder.Name), Comments = [new TreeStatement.Comment($"What {holder.Name} does, reached with a statement scope open.")], IsPublic = false, IsInternal = false };
-                members.Insert(index, MakeScopeEntryMethod(holder));
-                members.Add(MakeScopeOpener(holder));
+                var inner = ToCoreName(holder.Name);
+                if (index >= 0)
+                {
+                    // A procedure that takes frames and has no place has a
+                    // core beside the method of its name, which is the one
+                    // that sees to the frames.
+                    var named = (TreeMethod)members[index];
+                    if (members.Skip(first).Any(made => made is TreeMethod { Name: var name } && name == inner))
+                    {
+                        inner = ToFramedName(holder.Name);
+                    }
+
+                    members[index] = named with
+                    {
+                        Name = inner,
+                        Comments = [new TreeStatement.Comment($"What {holder.Name} does, reached with its guards up.")],
+                        IsPublic = false,
+                        IsInternal = false,
+                    };
+                }
+                else
+                {
+                    index = first;
+                }
+
+                members.Insert(index, MakeGuardsEntryMethod(holder, inner, guards));
+                members.Add(MakeGuardedMethod(holder, inner, guards));
             }
         }
 
         return file with { Members = members };
     }
 
-    // The procedure as the program calls it, where it holds a statement
-    // on a unit: with no statement scope open it goes on through the
-    // method that opens one, and otherwise straight on. A core does not
-    // pass it by, since a core may run with no scope open.
-    private static TreeMethod MakeScopeEntryMethod(TreeMethod method) => new(
+    // The guards a procedure needs around a call from outside translated
+    // code, as the runtime names them: a copy of the arena where its
+    // buffers have a place there, and a statement scope where it holds a
+    // statement on a unit. Nothing for a procedure that needs none.
+    private static string GetGuards(TreeMethod method, bool hasPlace) => string.Join(
+        " | ",
+        new[]
+        {
+            CollectBuffers(method).Count > 0 && hasPlace ? "CallGuards.Arena" : null,
+            method.HoldsUnitStatement ? "CallGuards.StatementScope" : null,
+        }.OfType<string>());
+
+    // The procedure as the program calls it: where a guard it needs is not
+    // up it goes on through the method that puts the guards up, and
+    // otherwise straight on. It is small enough to be compiled into its
+    // callers. A core calls the core of a procedure whose only guard is
+    // the arena's, a copy being open while a core runs, and passes this by;
+    // one that needs a statement scope too is always called by its name,
+    // since a core may run with none open.
+    private static TreeMethod MakeGuardsEntryMethod(TreeMethod method, string inner, string guards) => new(
         method.Comments,
         method.ReturnType,
         method.Name,
@@ -154,10 +194,10 @@ internal static class LocalBuffersPass
             new TreeStatement.If(
             [
                 new TreeStatement.Branch(
-                    new TreeExpression.Local("!_io.IsInStatementScope"),
-                    method.ForwardTo(ToScopeOpenerName(method.Name))),
+                    new TreeExpression.Local($"_context.NeedsGuards({guards}, {RegionField})"),
+                    method.ForwardTo(ToGuardedName(method.Name))),
             ]),
-            .. method.ForwardTo(ToScopedName(method.Name), isLast: true),
+            .. method.ForwardTo(inner, isLast: true),
         ])
     {
         IsInlined = true,
@@ -165,24 +205,24 @@ internal static class LocalBuffersPass
         IsInternal = method.IsInternal,
     };
 
-    // The method beside it, for the call that finds no statement scope
-    // open: it opens one and closes it however the call ends, which is
-    // what tells a unit that a statement left unfinished under it is
-    // over. It is a method of its own so that the routine's loops share
-    // none with a try.
-    private static TreeMethod MakeScopeOpener(TreeMethod method) => new(
+    // The method beside it, for the call that finds a guard not up: it
+    // puts up those that are not, and takes the same down however the
+    // call ends. It is the one place a procedure has a try for what is set
+    // right once for a call from outside, whichever guards it needs, and a
+    // method of its own so that the procedure's loops share none with it.
+    private static TreeMethod MakeGuardedMethod(TreeMethod method, string inner, string guards) => new(
         [],
         method.ReturnType,
-        ToScopeOpenerName(method.Name),
+        ToGuardedName(method.Name),
         method.Parameters,
         [],
         [],
         [
-            new TreeStatement.Comment($"{method.Name} called while no statement scope is open: one is opened for its statements, and closed however the call ends."),
-            new TreeStatement.Evaluate(new TreeExpression.Call("_io.BeginStatementScope", [])),
+            new TreeStatement.Comment($"{method.Name} called with a guard it needs not up: those that are not are put up, and taken down however the call ends."),
+            new TreeStatement.Declare("var", GuardsUp, new TreeExpression.Call("_context.EnterGuards", [new TreeExpression.Local(guards), new TreeExpression.Local(RegionField)])),
             new TreeStatement.TryFinally(
-                method.ForwardTo(ToScopedName(method.Name), isLast: true),
-                [new TreeStatement.Evaluate(new TreeExpression.Call("_io.EndStatementScope", []))]),
+                method.ForwardTo(inner, isLast: true),
+                [new TreeStatement.Evaluate(new TreeExpression.Call("_context.LeaveGuards", [new TreeExpression.Local(GuardsUp)]))]),
         ])
     {
         IsPublic = false,
@@ -299,43 +339,15 @@ internal static class LocalBuffersPass
     // given a second: C# keeps names with two in a row for itself.
     private static string ToCoreName(string name) => $"{Underscored(name)}_core";
 
-    private static string ToOpenerName(string name) => $"{Underscored(name)}_with_arena";
-
     private static string ToGuardName(string name) => $"{Underscored(name)}_with_frames";
 
-    private static string ToScopedName(string name) => $"{Underscored(name)}_in_statement_scope";
+    private static string ToGuardedName(string name) => $"{Underscored(name)}_guarded";
 
-    private static string ToScopeOpenerName(string name) => $"{Underscored(name)}_with_statement_scope";
+    private static string ToFramedName(string name) => $"{Underscored(name)}_framed";
 
     private static string ToBodyName(string name) => $"{Underscored(name)}_body";
 
     private static string Underscored(string name) => name.StartsWith('_') ? name : "_" + name;
-
-    // The procedure as the program calls it: where no copy of the arena is
-    // open, nothing translated running, it calls the core through the
-    // opener; otherwise the core itself. It is small enough to be compiled
-    // into its callers, and only calls from outside a core reach it.
-    private static TreeMethod MakeEnterMethod(TreeMethod method) => new(
-        method.Comments,
-        method.ReturnType,
-        method.Name,
-        method.Parameters,
-        [],
-        [],
-        [
-            new TreeStatement.If(
-            [
-                new TreeStatement.Branch(
-                    new TreeExpression.Local($"{RegionField}.CurrentSource == BufferSource.None"),
-                    method.ForwardTo(ToOpenerName(method.Name))),
-            ]),
-            .. method.ForwardTo(ToCoreName(method.Name), isLast: true),
-        ])
-    {
-        IsInlined = true,
-        IsPublic = method.IsPublic,
-        IsInternal = method.IsInternal,
-    };
 
     // The entry of a procedure that has no place and takes a frame. In a
     // context that chose the stack for everything it calls the core and
@@ -608,27 +620,6 @@ internal static class LocalBuffersPass
             Body = TreeRewriter.Rewrite(method.Body, CallCore),
         };
     }
-
-    // The method beside an entry, for a call from outside while nothing
-    // translated runs: it opens a copy of the arena, calls the core, and
-    // closes the copy however the call ends.
-    private static TreeMethod MakeArenaOpener(TreeMethod method) => new(
-        [],
-        method.ReturnType,
-        ToOpenerName(method.Name),
-        method.Parameters,
-        [],
-        [],
-        [
-            new TreeStatement.Comment($"{method.Name} called from outside, with a copy of the arena open for it, closed however the call ends."),
-            new TreeStatement.Evaluate(new TreeExpression.Call("_context.StaticLayoutArena.Push", [])),
-            new TreeStatement.TryFinally(
-                method.ForwardTo(ToCoreName(method.Name), isLast: true),
-                [new TreeStatement.Evaluate(new TreeExpression.Call("_context.StaticLayoutArena.Pop", []))]),
-        ])
-    {
-        IsPublic = false,
-    };
 
     // The method beside the entry of a procedure that takes a frame, for
     // the call that finds no frame taken: it calls the core, and lets go

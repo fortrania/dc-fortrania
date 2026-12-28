@@ -279,19 +279,16 @@ Decided with the owner on 2026-12-28, for what is set right once for a
 call from outside; what a procedure gives back at every call of its own
 is no part of it. Left, in order:
 
-- **The translator writes one wrapper for a procedure**, `_NAME_guarded`,
-  in place of the arena's, the frames' and the statement scope's: the
-  procedure as the program calls it asks `NeedsGuards` with the guards
-  it needs, and the wrapper calls `EnterGuards`, the core, and
-  `LeaveGuards` in a `finally`. The core has no `try` and no argument
-  more. A guard that comes later is a value more of `CallGuards` and
-  changes nothing of what is written.
-  - **The frames' guard is to be the third.** It lets go of every frame
-    where the others close one level, which is to be worked through.
-  - **It is to be shown to cost nothing**: the corpus, the validation
-    suite and the reference sources' tests as before, and a call from
-    outside and a call by name timed on hosted machines against what is
-    written today.
+- **The frames' guard is to be the third.** The translator writes one
+  wrapper for a procedure, `_NAME_guarded`, for the arena's copy and
+  the statement scope; a procedure that takes frames has a wrapper of
+  its own beside it still, `_NAME_with_frames`. It lets go of every
+  frame where the others close one level, which is to be worked
+  through.
+- **What the one wrapper costs is to be timed on hosted machines**, a
+  call from outside and a call by name, against what was written
+  before it, and on the reference sources' tests at their next
+  refresh.
 - **A call that comes back in is to have guards of its own.** A host's
   method that translated code calls, through a procedure argument or
   from a handler of the runtime's, may call a procedure of the library

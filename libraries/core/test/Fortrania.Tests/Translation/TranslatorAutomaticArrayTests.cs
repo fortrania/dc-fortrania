@@ -213,7 +213,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         mix.ShouldContain("long _stackLeft = 4096;");
         mix.ShouldContain("internal void _MIX_core(int* n, double* s)");
         mix.ShouldContain("_MIX_body(n, s);");
-        mix.ShouldContain("_context.StaticLayoutArena.Push();");
+        mix.ShouldContain("var _guards = _context.EnterGuards(CallGuards.Arena, _region);");
         one.ShouldContain("long _stackLeft = 4096;");
         one.ShouldContain("byte* w_onStack = stackalloc byte[(int)w_bytes];");
         one.ShouldContain("_context.DynamicLayoutArena.Clear();");
