@@ -193,8 +193,7 @@ public class CSharpEmitterLibrariesTests
         caller.ShouldContain("private static int _ARUN_passes_CTWICE(object target, int* a1)");
         caller.ShouldContain("global::Translated.Core owner = Unsafe.As<global::Translated.Core>(target);");
         caller.ShouldContain("return owner.CTWICE(a1);");
-        caller.ShouldContain("owner.Context.StaticLayoutArena.Push();");
-        caller.ShouldContain("owner.Context.StaticLayoutArena.Pop();");
+        caller.ShouldNotContain("StaticLayoutArena");
     }
 
     [Fact]

@@ -154,10 +154,14 @@ arena cannot.
   procedures of its project it calls that have one, since a copy is open
   while it runs, and everything else, the host, another project, a
   procedure of the project without buffers that may itself be the
-  outermost call, calls the entry. A procedure called through an argument
-  may call back into a library whose chain is still running, which no
-  layout of one project can foresee, so its forwarder opens one more copy
-  for the call. Every copy is laid out alike, and a procedure takes its
+  outermost call, calls the entry. A procedure reached through an argument,
+  or from a host's method that was passed as one, may be entered while a
+  chain of its library is still running, which no layout of one project
+  can foresee: it is given a copy of its own, by its entry, which is
+  told that control has left translated code since the copy open was
+  opened. `runtime.md`, [*What a call from outside needs put up is a
+  guard, and a context puts up a procedure's in one way*][], has how.
+  Every copy is laid out alike, and a procedure takes its
   buffers from the one open when it is entered. How deep the copies go has
   no limit of the context's, as a program built by the reference
   compiler has none: a count of calls says nothing of the stack left,
@@ -174,8 +178,7 @@ arena cannot.
   is open is replaced by one laid out anew, the current one at once and
   one deeper down when its depth is open again, and the old one is kept,
   for the procedures that hold addresses into it, until its depth is
-  closed: by the forwarder's `finally` for a callback, by the outer
-  method's for a call from outside. A pointer into the arena is never
+  closed, by the `finally` of the method that opened it. A pointer into the arena is never
   moved and never copied, since nothing knows where all of them are; a
   procedure entered after the change takes its buffers from the new copy,
   and those running finish in the old. It is all done when a library is
@@ -238,15 +241,15 @@ arena cannot.
     each, 500.6 s against 474.5 s. Neither is a finding by the rule for
     one. Every family passes in both, and the values compared with the
     reference compiler's build are the same to the last bit.
-  - **A call through a procedure argument costs more on the stack than
-    it did**, and what it costs in the arena: the copy its forwarder
-    opens is told to every project that has a place in it, which on the
-    stack was none. `ArenaCopyTrials`: opening and closing a copy
+  - **Opening a copy costs more on the stack than it did**, and what it
+    costs in the arena: the copy is told to every project that has a
+    place in it, which on the stack was none. `ArenaCopyTrials`: opening and closing a copy
     takes 1.5 to 1.7 times as long with one such project and 2.1 to 2.4
     times with three, some 20 ns, 31 ns and 46 ns at the least. It
-    shows where the procedure passed does next to nothing, as in the
-    test families that pass one, which leaned slower by family; a
-    procedure that reads an ephemeris takes a thousand times that.
+    showed where a procedure passed as an argument did next to
+    nothing, while a copy was opened for every call through one; a
+    procedure that reads an ephemeris takes a thousand times that. A
+    copy is opened now only for a procedure that has buffers in it.
     Opening and closing was made cheaper for it, for the arena too: a
     depth that has its copy is told so by one test, and only the
     regions that have a place are visited.

@@ -268,12 +268,10 @@ on 2026-12-28:
 
 ## A procedure's guards are to be one wrapper, and a call that comes back in is to have its own
 
-A procedure that has buffers in the arena, one that takes frames and one
-that holds a statement each have a wrapper of their own today, with a
-test of their own, and a procedure that needs two has one inside the
-other. More will need the same: the modes of the IEEE modules, and what
-later standards bring. The runtime has the guards and one way to put
-them up, `docs/design/runtime.md`, [*What a call from outside needs put
+A procedure's guards are one wrapper, but for the frames', and more will
+need the same: the modes of the IEEE modules, and what later standards
+bring. The runtime has the guards and one way to put them up,
+`docs/design/runtime.md`, [*What a call from outside needs put
 up is a guard, and a context puts up a procedure's in one way*][].
 Decided with the owner on 2026-12-28, for what is set right once for a
 call from outside; what a procedure gives back at every call of its own
@@ -289,22 +287,22 @@ is no part of it. Left, in order:
   timed alone on hosted machines**, and a call by name, against what
   was written before it. The reference sources' tests have the cost of
   all of it together, in `docs/design/runtime.md`.
-- **A call that comes back in is to have guards of its own.** A host's
-  method that translated code calls, through a procedure argument or
-  from a handler of the runtime's, may call a procedure of the library
-  by its name. That procedure finds everything up and goes straight on:
-  it shares the buffers of a call of itself that is still running, and
-  a statement it leaves unfinished keeps its unit until the outer call
-  ends. Only a translated procedure passed as an argument is kept apart
-  today, by its forwarder.
-  - **A test first**, of a host's method that comes back into a
-    procedure with buffers while it runs: whether the buffers are
-    shared is read from the code and not yet seen.
-  - **The way out is to be marked, not the way in**, since a procedure
-    cannot tell who calls it: the context counts a call through a
-    procedure argument and a call of a host's handler, and `NeedsGuards`
-    says yes where control has left translated code since the guards
-    were put up. Two increments for such a call, and nothing elsewhere.
+- **A call that comes back in from a handler of the runtime's is to
+  have guards of its own.** One that comes back through a procedure
+  argument has. A host's writer, stream or provider of files that the
+  runtime calls during a statement, and that calls a procedure of the
+  library by its name, is not counted on its way out: the procedure
+  shares the buffers of the call that is running, and a statement it
+  leaves unfinished keeps its unit until that call ends.
+  - **The input and output's calls out are to be counted** as a call
+    through an argument is, where the cost is nothing beside a
+    statement's.
+  - **The heap's and the clock's are to say that they do not call
+    back**, in what a host is told of them.
+- **What a procedure with no buffers costs where it calls ones that
+  have, after control left**, is to be measured on the reference
+  sources' tests: each such call opens a copy of its own, where one
+  copy was opened for the procedure passed.
 
 ## Settings for what differs by platform
 

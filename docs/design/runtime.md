@@ -359,6 +359,49 @@ context does the rest:
   keeper is asked, so that what is said here cannot disagree with it.
 - **Where one cannot be put up, none is left up**: the call that asked
   has no `finally` yet.
+- **A procedure entered after control left translated code is given
+  guards of its own.** A procedure calls what it was passed through a
+  pointer, and what is behind it may be a host's method that calls a
+  procedure of the library by its name. The copy and the scope that
+  procedure finds up are another call's: its buffers may have the place
+  of buffers in use, since the layout gave it a place by the calls it
+  could read, and a statement it leaves unfinished would hold its unit
+  for as long as the other call runs.
+  - **The way out is counted, not the way in**, since a procedure
+    cannot tell who calls it. A call through a procedure argument is
+    `BeginCallOut` as its first argument is given and `EndCallOut`
+    where it returns: two additions to a number of the context's, and
+    no `try`.
+  - **`NeedsGuards` says yes where the number is not what it was as the
+    guards went up**, for a statement scope always and for a copy where
+    the region takes anything from one, the large buffers of a region
+    that keeps the rest on the stack among them. `EnterGuards` notes the
+    number, and what the procedure then calls by name finds its guards
+    up.
+  - **A call out that a throw ended is never counted off**, so
+    `LeaveGuards` sets the number back to what it was as its guards
+    went up. What `EnterGuards` gives back, `OpenedGuards`, carries
+    that with the guards it put up.
+  - **A procedure passed as an argument is called by its name**, by the
+    small method whose address is passed, and decides for itself as any
+    other does. One that has no buffers in the arena and no statement
+    opens nothing.
+  - **A statement on a unit whose statement is running is refused
+    still**: the scope further out is open, and the unit's note of it
+    holds.
+  - **Measured in a program of its own**, a driver that calls what it
+    was passed, against a copy opened for every such call as it was
+    before: a procedure with no buffers took 4.4 ns where it took 56,
+    one with a buffer in the arena the same within the run's spread, a
+    host's method that does not call back 4.0 ns for 3.4, and a call by
+    name with the guards up, which has one comparison more, 4.1 to
+    4.2 ns for 3.9. The fastest of 21 runs in turn on one machine,
+    whose runs differ by more than the last two differences.
+  - **What the runtime itself calls of a host's is not counted**: a
+    writer, a stream, a provider of files, the heap, the clock. One
+    that calls back into a library takes the guards up for its own;
+    `docs/planned/runtime.md`, [*A procedure's guards are to be one
+    wrapper, and a call that comes back in is to have its own*][].
 - **A guard is for what is set right once for a call from outside.**
   What a procedure gives back at every call of its own, an allocatable
   array, is the procedure's and is released in it.
