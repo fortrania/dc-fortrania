@@ -32,7 +32,7 @@ sealed unsafe partial class FortranIOContext
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
         var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
-        ReleaseUnitWhereFailed(connected, status);
+        FinishTransferWhereFailed(connected, status);
         var reader = new ListReader(this, status == 0 ? connected : null, default, status, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256], []);
         reader.ReadFirstRecord();
         return reader;
@@ -249,7 +249,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, minus one at the end of the file, or what went wrong.</returns>
         public int End()
         {
-            ReleaseUnit(_unit);
+            FinishTransfer(_unit);
             _io._spareLines.Push(_token);
             if (_internal.IsSet)
             {

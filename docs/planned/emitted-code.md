@@ -20,7 +20,7 @@ the published package is the unchecked one.
 
 It is also where the stack is looked at before it runs out. A call from
 outside, a call through a procedure argument and a procedure that calls
-itself are to ask, as their guards go up, whether the stack has room for
+itself are to ask, as a call scope is entered, whether the stack has room for
 what the call needs, and fail with an error a host can catch where it
 has not: the platform ends the process on a stack that ran out, and
 lets no program catch it.

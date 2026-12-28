@@ -169,8 +169,8 @@ internal sealed partial class UnitEmitter
                 _body.Add(new TreeStatement.Evaluate(called));
                 if (called is TreeExpression.Invoke)
                 {
-                    // A subroutine called through an argument has come back.
-                    _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(EndCallOut, [])));
+                    // A subroutine called through an argument has come back, and the call scope goes on.
+                    _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(ResumeCallScope, [])));
                 }
 
                 break;

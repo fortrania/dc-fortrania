@@ -336,135 +336,150 @@ an error at some line of the source. The two bases are named for what
 each is and share nothing: the translator's assembly does not refer to
 the runtime's.
 
-## What a call from outside needs put up is a guard, and a context puts up a procedure's in one way
+## A call from outside runs in a call scope, which a context enters for a procedure in one way
 
-Some things are set right once for a call that comes into translated
-code from outside it, and set back however that call ends: a copy of the
-arena of local buffers, a statement scope. Each is a guard, `CallGuards`,
-the word for what is put up on the way in and is sure to be taken down
-on the way out. A procedure says which it needs, a constant, and the
-context does the rest:
+Some things are set up once for a call that comes into translated code
+from outside it, and let go of however that call ends: a copy of the
+arena of local buffers, the following of data transfer on units. What
+such a call runs in is its call scope, and each of those a feature of
+it, `CallScopeFeatures`. A procedure says which features it needs, a
+constant, and the context does the rest:
 
-- **`NeedsGuards`** says whether one of them is not up, which is one
-  small test; **`EnterGuards`** puts up those that are not and gives
-  back which it put up; **`LeaveGuards`** takes down the same, the last
-  put up first, in the caller's `finally`. The first two are given the
-  guards and the region of the procedure's project, always: every
-  project has a region, one whose procedures have no buffers too, and
-  a way to ask without it would leave the arena out without saying so.
-- **The context keeps no list of what is up.** A copy of the arena is
-  open for a procedure where its project's region says so, which differs
-  by region and by where a context keeps its buffers, and a statement
-  scope where the input and output's context says so. Each guard's own
-  keeper is asked, so that what is said here cannot disagree with it.
-- **Where one cannot be put up, none is left up**: the call that asked
-  has no `finally` yet.
-- **A procedure entered after control left translated code is given
-  guards of its own.** A procedure calls what it was passed through a
-  pointer, and what is behind it may be a host's method that calls a
-  procedure of the library by its name. The copy and the scope that
-  procedure finds up are another call's: its buffers may have the place
-  of buffers in use, since the layout gave it a place by the calls it
-  could read, and a statement it leaves unfinished would hold its unit
-  for as long as the other call runs.
-  - **The way out is counted, not the way in**, since a procedure
-    cannot tell who calls it. A call through a procedure argument is
-    `BeginCallOut` as its first argument is given and `EndCallOut`
-    where it returns: two additions to a number of the context's, and
-    no `try`.
-  - **The number is of the calls out that left under the guards now
-    up**, so that a procedure reads one thing to know: `NeedsGuards`
-    says yes where it is not nought, for a statement scope always and
-    for a copy where the region takes anything from one, the large
-    buffers of a region that keeps the rest on the stack among them.
-    `EnterGuards` sets it to nought, and what the procedure then calls
-    by name finds its guards up.
-  - **A call out that a throw ended is never counted off**, so
-    `LeaveGuards` sets the number back to what it was as its guards
-    went up, which is the count of the guards further out. What
-    `EnterGuards` gives back, `OpenedGuards`, carries that with the
-    guards it put up.
-  - **A procedure that needs no statement scope has its guards put up
-    and taken down where it asks**, the two methods being small enough
-    without it to be compiled into the wrapper: nothing can fail after
-    its copy is opened. One that needs a scope calls methods of the
+- **`NeedsCallScope`** says whether one of them is not open, which is
+  one small test; **`EnterCallScope`** opens those that are not and
+  gives back the scope, a `CallScope`; **`LeaveCallScope`** closes the
+  same, the last opened first, in the caller's `finally`. The first two
+  are given the features and the region of the procedure's project,
+  always: every project has a region, one whose procedures have no
+  buffers too, and a way to ask without it would leave the arena out
+  without saying so.
+- **The two features are `Arena` and `UnitDataTransfer`.** The first is
+  a copy of the arena, for a procedure whose buffers have a place in
+  it. The second is for a procedure that holds a `READ` or a `WRITE` on
+  a unit: the input and output's context is told of the call scope, so
+  that a unit's note of the statement running on it is over with the
+  call the statement began in; `input-output.md`, [*A statement on a
+  unit that has one not ended is refused, by a note that does not
+  outlive the call scope it began in*][].
+- **The context keeps no list of what is open.** A copy of the arena is
+  open for a procedure where its project's region says so, which
+  differs by region and by where a context keeps its buffers, and data
+  transfer is followed where the input and output's context says so.
+  Each feature's own keeper is asked, so that what is said here cannot
+  disagree with it.
+- **Where a feature cannot be opened, none is left open**: the call
+  that asked has no `finally` yet.
+- **A `CallScope` is a value given back once, and no `IDisposable`.** A
+  copy of it left twice would close what is another call's, which
+  `Dispose` promises cannot happen; `EnterCallScope` and
+  `LeaveCallScope` promise what they do.
+- **A procedure entered while the call scope is suspended is given one
+  of its own.** A procedure calls what it was passed through a pointer,
+  and what is behind it may be a host's method that calls a procedure
+  of the library by its name. The copy of the arena that procedure
+  finds open and the data transfer it finds followed are another
+  call's: its buffers may have the place of buffers in use, since the
+  layout gave it a place by the calls it could read, and a statement it
+  leaves unfinished would keep its unit for as long as the other call
+  runs.
+  - **The way out is marked, not the way in**, since a procedure cannot
+    tell who calls it. A call through a procedure argument is
+    `SuspendCallScope` as its first argument is given and
+    `ResumeCallScope` where it returns: two additions to a number of
+    the context's, and no `try`.
+  - **The number is how often the call scope now entered is
+    suspended**, so that a procedure reads one thing to know:
+    `NeedsCallScope` says yes where it is not nought, for data transfer
+    always and for a copy where the region takes anything from one, the
+    large buffers of a region that keeps the rest on the stack among
+    them. `EnterCallScope` sets it to nought, and what the procedure
+    then calls by name finds its features open.
+  - **A call that suspended a scope and ended by a throw never resumes
+    it**, so `LeaveCallScope` sets the number back to what it was as
+    the scope was entered, which is the count of the scope further out.
+    The `CallScope` carries that with the features it opened.
+  - **A procedure that transfers no data on a unit has its call scope
+    entered and left where it asks**, the two methods being small
+    enough without that to be compiled into the wrapper: nothing can
+    fail after its copy is opened. One that does calls methods of the
     context's that have the `try`.
   - **A procedure passed as an argument is called by its name**, by the
     small method whose address is passed, and decides for itself as any
     other does. One that has no buffers in the arena and no statement
-    opens nothing.
+    on a unit enters nothing.
   - **A statement on a unit whose statement is running is refused
-    still**: the scope further out is open, and the unit's note of it
-    holds.
-  - **Measured, `CallOutTrials`**, a driver that calls what it was
-    passed, against a copy opened for every such call by the method
-    whose address is passed, as it was before; the ratio of the two in
-    300 pairs, the middle half of the pairs after it, the same in
-    three runs to a hundredth or two:
+    still**: the call scope further out is entered, and the unit's note
+    of it stands.
+  - **Measured, `CallScopeSuspensionTrials`**, a driver that calls what
+    it was passed, against a copy opened for every such call by the
+    method whose address is passed, as it was before; the ratio of the
+    two in 300 pairs, the middle half of the pairs after it, the same
+    in three runs to a hundredth or two:
 
     | What is called | Now to before | Middle half |
     |---|---:|---:|
     | a procedure with no buffers | 0.09 | 0.09 to 0.10 |
     | a procedure with a buffer in the arena | 1.17 | 1.08 to 1.28 |
     | a host's method that does not call back | 1.28 | 1.18 to 1.37 |
-    | a procedure by its name, its guards up | 1.18 | 1.12 to 1.24 |
+    | a procedure by its name, in its call scope | 1.18 | 1.12 to 1.24 |
 
     The first is a copy of the arena not opened, some 50 ns of 55 on
-    the machine it was run on. The second pays the count and the
-    procedure's own test for a copy it opened before too; it was 1.34
-    before the guards were put up where the procedure asks. The third
+    the machine it was run on. The second pays the two additions and
+    the procedure's own test for a copy it opened before too; it was
+    1.34 before a scope was entered where the procedure asks. The third
     is the two additions, on a call of four nanoseconds. The fourth is
-    one number more read at every call by name of a procedure with
-    guards, against the region alone as it was first written; a
-    difference under a fifth in a method of a few nanoseconds is where
-    the tool's own notes ask for more than one arrangement of the
+    one number more read at every call by name of a procedure that
+    needs a feature, against the region alone as it was first written;
+    a difference under a fifth in a method of a few nanoseconds is
+    where the tool's own notes ask for more than one arrangement of the
     benchmark before it is taken as found. On the procedure and not on
     a program: the reference sources' tests are to say what a program
     pays.
-  - **What the runtime itself calls of a host's is not counted**: a
-    writer, a stream, a provider of files, the heap, the clock. One
-    that calls back into a library takes the guards up for its own;
-    `docs/planned/runtime.md`, [*A procedure's guards are to be one
-    wrapper, and a call that comes back in is to have its own*][].
-- **A guard is for what is set right once for a call from outside.**
+  - **What the runtime itself calls of a host's does not suspend the
+    scope**: a writer, a stream, a provider of files, the heap, the
+    clock. One that calls back into a library takes the call scope
+    entered for its own; `docs/planned/runtime.md`, [*A call scope is
+    to have the frames too, and a call that comes back in from a
+    handler one of its own*][].
+- **A feature is for what is set up once for a call from outside.**
   What a procedure gives back at every call of its own, an allocatable
   array, is the procedure's and is released in it.
 - **What is written for a procedure is one shape, whichever it needs.**
-  The method of the procedure's name asks, with the guards as a
+  The method of the procedure's name asks, with the features as a
   constant, and is small enough to be compiled into its callers;
-  `_NAME_guarded` puts them up, calls the core, and takes them down in
-  a `finally`; the core has no `try` and no argument more.
+  `_NAME_scoped` enters a call scope, calls the core, and leaves the
+  scope in a `finally`; the core has no `try` and no argument more.
 
       public void NAME()
       {
-          if (_context.NeedsGuards(CallGuards.Arena | CallGuards.StatementScope, _region))
+          if (_context.NeedsCallScope(CallScopeFeatures.Arena | CallScopeFeatures.UnitDataTransfer, _region))
           {
-              _NAME_guarded();
+              _NAME_scoped();
               return;
           }
           _NAME_core();
       }
 
   A procedure that needs none is one plain method. The frames a
-  procedure takes are let go of by a wrapper of their own still, and a
-  call that comes back in has no guards of its own yet:
-  `docs/planned/runtime.md`, [*A procedure's guards are to be one
-  wrapper, and a call that comes back in is to have its own*][].
+  procedure takes are let go of by a wrapper of their own still:
+  `docs/planned/runtime.md`, [*A call scope is to have the frames too,
+  and a call that comes back in from a handler one of its own*][].
 - **Measured, it costs the reference sources' tests one part in a
   hundred.** The translated library's quick test families, 379, each
   alone, five rounds in turn in one job on a hosted machine: the
-  translation with the statement scope, the unit's note of its
-  statement and the one wrapper took 1.009 of the time of the one
+  translation with the following of data transfer, the unit's note of
+  its statement and the one wrapper took 1.009 of the time of the one
   before them, and 1.016 with the local buffers all in the arena,
   where one build against itself gave 0.998. The three are not told
-  apart by it.
+  apart by it, and it was taken before a call through an argument
+  suspended the scope.
 - **The machine code was read**: the small methods that test are
   compiled into their callers, and a method with a `try` is never
-  compiled into another, so a wrapper for each guard, one inside the
+  compiled into another, so a wrapper for each feature, one inside the
   other, stayed two calls where the one wrapper is one. What a call
   from outside costs through the one wrapper has no trial yet;
-  `docs/planned/runtime.md`, [*A procedure's guards are to be one
-  wrapper, and a call that comes back in is to have its own*][].
+  `docs/planned/runtime.md`, [*A call scope is to have the frames too,
+  and a call that comes back in from a handler one of its own*][].
 
 ## At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to
 
@@ -557,4 +572,5 @@ program runs is refused with an `ArgumentException`, as one too short is
 by every method of `Fortran`.
 
 [*One caller at a time, and a pool of contexts*]: ../planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
-[*A procedure's guards are to be one wrapper, and a call that comes back in is to have its own*]: ../planned/runtime.md#a-procedures-guards-are-to-be-one-wrapper-and-a-call-that-comes-back-in-is-to-have-its-own
+[*A call scope is to have the frames too, and a call that comes back in from a handler one of its own*]: ../planned/runtime.md#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own
+[*A statement on a unit that has one not ended is refused, by a note that does not outlive the call scope it began in*]: input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-the-call-scope-it-began-in

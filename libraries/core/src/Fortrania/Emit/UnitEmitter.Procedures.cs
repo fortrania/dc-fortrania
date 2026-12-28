@@ -82,8 +82,8 @@ internal sealed partial class UnitEmitter
     private static string AddressType(DataType type) => type.ToCSharpStorageType() + "*";
 
     private const string TargetType = "object";
-    private const string BeginCallOut = "_context.BeginCallOut";
-    private const string EndCallOut = "_context.EndCallOut";
+    private const string SuspendCallScope = "_context.SuspendCallScope";
+    private const string ResumeCallScope = "_context.ResumeCallScope";
 
     // The name of what a dummy procedure belongs to, which follows it.
     private static string TargetName(string procedure) => procedure + "_target";
@@ -250,9 +250,9 @@ internal sealed partial class UnitEmitter
             [],
             [
                 // A procedure reached through an argument is called by its
-                // name, and puts up the guards it needs itself: whoever
-                // calls through the argument noted that control left, so
-                // the procedure does not take another call's for its own.
+                // name, and enters the call scope it needs itself: whoever
+                // calls through the argument suspended its own, so the
+                // procedure does not take another call's for its own.
                 // What it is given is what has the procedure, a library or
                 // a module, which whoever passed it saw to: nothing is checked.
                 new TreeStatement.Declare(ownerClass, owner.Name, new TreeExpression.Call($"Unsafe.As<{ownerClass}>", [new TreeExpression.Local("target")])),
@@ -271,8 +271,8 @@ internal sealed partial class UnitEmitter
     // with it first. The pointer is taken as what this call needs it to be, and
     // cast where the method's parameter does not say so already. What is
     // called may be a host's method that calls back into a library, so the
-    // context is told that control leaves, as the first argument is given,
-    // and whoever writes the call tells it that control is back.
+    // call scope is suspended, as the first argument is given, and whoever
+    // writes the call resumes it.
     private TreeExpression.Invoke CallThrough(Symbol dummy, IReadOnlyList<Expression> arguments, IEnumerable<TreeExpression> passed)
     {
         if (_ownArguments is not null)
@@ -289,11 +289,11 @@ internal sealed partial class UnitEmitter
         var needed = ProcedureType(shape);
         TreeExpression name = new TreeExpression.Local(Local(dummy));
         var pointer = OwnProcedureType(dummy) == needed ? name : new TreeExpression.Converted(needed, name);
-        return new TreeExpression.Invoke(pointer, [new TreeExpression.Call(BeginCallOut, [new TreeExpression.Local(TargetName(Local(dummy)))]), .. passed]);
+        return new TreeExpression.Invoke(pointer, [new TreeExpression.Call(SuspendCallScope, [new TreeExpression.Local(TargetName(Local(dummy)))]), .. passed]);
     }
 
-    // The value of a function called through an argument, with the context
-    // told that control is back; any other call as it is.
-    private static TreeExpression WrapCallOut(TreeExpression call) =>
-        call is TreeExpression.Invoke ? new TreeExpression.Call(EndCallOut, [call]) : call;
+    // The value of a function called through an argument, with the call
+    // scope resumed; any other call as it is.
+    private static TreeExpression WrapSuspendedCall(TreeExpression call) =>
+        call is TreeExpression.Invoke ? new TreeExpression.Call(ResumeCallScope, [call]) : call;
 }

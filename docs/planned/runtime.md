@@ -230,16 +230,18 @@ on 2026-12-28:
 - **A statement on a unit that has one not ended is refused**, in the
   runtime and in a translated program: `docs/design/input-output.md`,
   [*A statement on a unit that has one not ended is refused, by a note
-  that does not outlive its statement scope*][]. Left of it is the item
-  below on a host's code.
+  that does not outlive the call scope it began in*][]. Left of it is
+  the item below on a host's code.
 - **What a statement as a value costs is to be timed again on hosted
   machines.** It was timed on one machine.
-- **A host's code that catches what a routine it called threw, inside a
+- **A host's code that the runtime itself called, a writer or a
+  stream, and that catches what a routine it called threw inside a
   statement's list**, and goes on: the statement the routine left has
-  its note under the scope that is still open, and the unit refuses
-  until that scope ends. It is a call that comes back in: [*A
-  procedure's guards are to be one wrapper, and a call that comes back
-  in is to have its own*](#a-procedures-guards-are-to-be-one-wrapper-and-a-call-that-comes-back-in-is-to-have-its-own).
+  its note in the call scope that is still entered, and the unit
+  refuses until that scope is left. It is a call that comes back in
+  from a handler: [*A call scope is to have the frames too, and a call
+  that comes back in from a handler one of its
+  own*](#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own).
 - **The order of the work**: the translator's part next; then what is
   of the same shape and still to come, each when it is reached.
 - **What is of the same shape already, and right**: text joined by `//`
@@ -266,41 +268,41 @@ on 2026-12-28:
     handler for a file that closes among them, may call translated code
     that reads or writes. It is the same nesting, entered from outside.
 
-## A procedure's guards are to be one wrapper, and a call that comes back in is to have its own
+## A call scope is to have the frames too, and a call that comes back in from a handler one of its own
 
-A procedure's guards are one wrapper, but for the frames', and more will
-need the same: the modes of the IEEE modules, and what later standards
-bring. The runtime has the guards and one way to put them up,
-`docs/design/runtime.md`, [*What a call from outside needs put
-up is a guard, and a context puts up a procedure's in one way*][].
-Decided with the owner on 2026-12-28, for what is set right once for a
-call from outside; what a procedure gives back at every call of its own
-is no part of it. Left, in order:
+A call from outside runs in a call scope, entered by one wrapper for
+whichever features a procedure needs, but for the frames; and more
+will need the same: the modes of the IEEE modules, and what later
+standards bring. `docs/design/runtime.md`, [*A call from outside runs
+in a call scope, which a context enters for a procedure in one
+way*][], has it. Decided with the owner on 2026-12-28, for what is set
+up once for a call from outside; what a procedure gives back at every
+call of its own is no part of it. Left, in order:
 
-- **The frames' guard is to be the third.** The translator writes one
-  wrapper for a procedure, `_NAME_guarded`, for the arena's copy and
-  the statement scope; a procedure that takes frames has a wrapper of
-  its own beside it still, `_NAME_with_frames`. It lets go of every
-  frame where the others close one level, which is to be worked
-  through.
+- **The frames are to be the third feature.** The translator writes
+  one wrapper for a procedure, `_NAME_scoped`, for the arena's copy
+  and the following of data transfer; a procedure that takes frames
+  has a wrapper of its own beside it still, `_NAME_with_frames`. It
+  lets go of every frame where the others close one level, which is to
+  be worked through.
 - **What a call from outside costs through the one wrapper is to be
   timed alone on hosted machines**, and a call by name, against what
   was written before it. The reference sources' tests have the cost of
   all of it together, in `docs/design/runtime.md`.
 - **A call that comes back in from a handler of the runtime's is to
-  have guards of its own.** One that comes back through a procedure
-  argument has. A host's writer, stream or provider of files that the
-  runtime calls during a statement, and that calls a procedure of the
-  library by its name, is not counted on its way out: the procedure
+  have a call scope of its own.** One that comes back through a
+  procedure argument has. A host's writer, stream or provider of files
+  that the runtime calls during a statement, and that calls a procedure
+  of the library by its name, does not suspend the scope: the procedure
   shares the buffers of the call that is running, and a statement it
   leaves unfinished keeps its unit until that call ends.
-  - **The input and output's calls out are to be counted** as a call
-    through an argument is, where the cost is nothing beside a
+  - **The input and output's calls out are to suspend the scope** as a
+    call through an argument does, where the cost is nothing beside a
     statement's.
   - **The heap's and the clock's are to say that they do not call
     back**, in what a host is told of them.
 - **What a procedure with no buffers costs where it calls ones that
-  have, after control left**, is to be measured on the reference
+  have, while the scope is suspended**, is to be measured on the reference
   sources' tests: each such call opens a copy of its own, where one
   copy was opened for the procedure passed.
 
@@ -316,5 +318,5 @@ has the kinds of difference and how each is answered.
 [*A library is given the libraries it calls into, and asks its context for none*]: ../design/runtime.md#a-library-is-given-the-libraries-it-calls-into-and-asks-its-context-for-none
 [*A procedure is passed as its address and what it belongs to*]: ../design/language-77.md#a-procedure-is-passed-as-its-address-and-what-it-belongs-to
 [*A formatted `WRITE` to a unit is a value its method holds*]: ../design/input-output.md#a-formatted-write-to-a-unit-is-a-value-its-method-holds
-[*A statement on a unit that has one not ended is refused, by a note that does not outlive its statement scope*]: ../design/input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-its-statement-scope
-[*What a call from outside needs put up is a guard, and a context puts up a procedure's in one way*]: ../design/runtime.md#what-a-call-from-outside-needs-put-up-is-a-guard-and-a-context-puts-up-a-procedures-in-one-way
+[*A statement on a unit that has one not ended is refused, by a note that does not outlive the call scope it began in*]: ../design/input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-the-call-scope-it-began-in
+[*A call from outside runs in a call scope, which a context enters for a procedure in one way*]: ../design/runtime.md#a-call-from-outside-runs-in-a-call-scope-which-a-context-enters-for-a-procedure-in-one-way

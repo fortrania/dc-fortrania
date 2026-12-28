@@ -1226,12 +1226,13 @@ sealed unsafe partial class FortranIOContext : IDisposable
         // Whether a read has found the end of the file.
         public bool IsAtEnd { get; set; }
 
-        // The statement scope the statement that has the unit began under,
-        // and how deep that scope was; none where no statement has it, or
-        // where one began with none open.
-        public long HolderScope { get; set; }
+        // The unit's active transfer: the call scope the statement that
+        // is running on the unit began in, and how deep that scope was;
+        // none where no statement is running on it, or where one began
+        // in no call scope.
+        public long ActiveTransferScope { get; set; }
 
-        public int HolderDepth { get; set; }
+        public int ActiveTransferDepth { get; set; }
 
         // The part of the file read ahead to find the ends of lines: the
         // bytes, where the first of them lies in the file, how many there

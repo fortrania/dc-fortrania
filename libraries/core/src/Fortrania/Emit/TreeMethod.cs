@@ -41,11 +41,11 @@ internal sealed record TreeMethod(
 
     /// <summary>
     /// Gets a value indicating whether it holds a <c>READ</c> or a
-    /// <c>WRITE</c> on a unit, and so is to run under a statement scope the context
+    /// <c>WRITE</c> on a unit, and so is to run in a call scope the context
     /// counts, by which a unit knows whether the statement that has it is
     /// still there.
     /// </summary>
-    public bool HoldsUnitStatement { get; init; }
+    public bool HasUnitDataTransfer { get; init; }
 
     /// <summary>Gets a value indicating whether the program's own code may call it; one the translator adds is the class's alone.</summary>
     public bool IsPublic { get; init; } = true;

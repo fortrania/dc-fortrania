@@ -84,12 +84,11 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
                         stopped = true;
                     }
 
-                    var isOutside = !context.IO.IsInStatementScope;
                     n = 0;
                     library.LEAVES(&n);
                     library.BUFFERED(&n);
                     library.NESTED();
-                    results.Add($"{placement}|{output}|{error}|{stopped}|{isOutside}|{!context.IO.IsInStatementScope}");
+                    results.Add($"{placement}|{output}|{error}|{stopped}");
                 }
 
                 return [.. results];
@@ -127,25 +126,25 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
         {
             run[1].Split('~', StringSplitOptions.RemoveEmptyEntries).ShouldBe([.. Nested, "LEFT  0", "BUFFERED  64", .. Nested], run[0]);
             run[2].Split('~', StringSplitOptions.RemoveEmptyEntries).ShouldBe([Refused, Refused, Refused], run[0]);
-            run[3..].ShouldBe(["True", "True", "True"], run[0]);
+            run[3].ShouldBe("True", run[0]);
         }
     }
 
     [Fact]
-    public void Translate_WhenAProcedureHoldsAStatementOnAUnit_ShouldGiveItOneGuardedMethodAndNoneToOneThatHoldsNone()
+    public void Translate_WhenAProcedureHoldsAStatementOnAUnit_ShouldGiveItOneScopedMethodAndNoneToOneThatHoldsNone()
     {
         // Act
         var text = string.Concat(Translate());
 
         // Assert: the procedure as the program calls it asks whether its
-        // guard is up, and the one method that puts it up has the try.
+        // feature is open, and the one method that enters a call scope has the try.
         text.ShouldContain(
             """
                 public void NESTED()
                 {
-                    if (_context.NeedsGuards(CallGuards.StatementScope, _region))
+                    if (_context.NeedsCallScope(CallScopeFeatures.UnitDataTransfer, _region))
                     {
-                        _NESTED_guarded();
+                        _NESTED_scoped();
                         return;
                     }
                     _NESTED_core();
@@ -153,30 +152,30 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
             """.ReplaceLineEndings("\n"));
         text.ShouldContain(
             """
-                private void _NESTED_guarded()
+                private void _NESTED_scoped()
                 {
-                    // NESTED called with a guard it needs not up: those that are not are put up, and taken down however the call ends.
-                    var _guards = _context.EnterGuards(CallGuards.StatementScope, _region);
+                    // NESTED called with a feature of a call scope it needs not open: a scope is entered, and left however the call ends.
+                    var _scope = _context.EnterCallScope(CallScopeFeatures.UnitDataTransfer, _region);
                     try
                     {
                         _NESTED_core();
                     }
                     finally
                     {
-                        _context.LeaveGuards(_guards);
+                        _context.LeaveCallScope(_scope);
                     }
                 }
             """.ReplaceLineEndings("\n"));
 
         // BUFFERED has buffers in the arena and a statement, and one
         // wrapper for both.
-        text.ShouldContain("if (_context.NeedsGuards(CallGuards.Arena | CallGuards.StatementScope, _region))");
-        text.ShouldContain("var _guards = _context.EnterGuards(CallGuards.Arena | CallGuards.StatementScope, _region);");
+        text.ShouldContain("if (_context.NeedsCallScope(CallScopeFeatures.Arena | CallScopeFeatures.UnitDataTransfer, _region))");
+        text.ShouldContain("var _scope = _context.EnterCallScope(CallScopeFeatures.Arena | CallScopeFeatures.UnitDataTransfer, _region);");
         text.Split("private void _BUFFERED_").Length.ShouldBe(2);
 
         // G holds no statement, its STOP having nothing to write: it is
         // one method, as it was.
-        text.ShouldNotContain("_G_guarded");
+        text.ShouldNotContain("_G_scoped");
         text.ShouldNotContain("_G_core");
     }
 

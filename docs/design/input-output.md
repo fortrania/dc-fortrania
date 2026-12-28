@@ -118,66 +118,64 @@ that ends it are made on that local, and no longer on the context.
 - **A statement on a unit that has one not ended** is the next
   section's.
 
-## A statement on a unit that has one not ended is refused, by a note that does not outlive its statement scope
+## A statement on a unit that has one not ended is refused, by a note that does not outlive the call scope it began in
 
-The language forbids a statement on a unit while another has it, a
-function in a `WRITE`'s list that writes to the same unit, and the
-reference compiler refuses the inner one with a status and lets the outer
-go on. So does the runtime, with the same status, 5021. A unit notes the
-statement that has it, and the statement lets go as it ends.
+The language forbids a data transfer statement on a unit while another
+is being executed on it, a function in a `WRITE`'s list that writes to
+the same unit, and the reference compiler refuses the inner one with a
+status and lets the outer go on. So does the runtime, with the same
+status, 5021. A unit notes the data transfer in progress on it, its
+active transfer, as a `READ` or a `WRITE` begins, and the note is taken
+off as the statement ends.
 
-**A statement scope is the run of translated code from where a routine
-that holds a `READ` or a `WRITE` is called, with none open, to where that
-call ends.** Every statement begun in between is begun under it. The
-word is the platform's for what lies between a beginning and an end; the
-language's own `ENTRY` is another thing.
+**The note says which call scope its statement began in**, and a note
+of a scope that is entered no longer is no note. A statement can be
+left unfinished only by an exception, a failure of the runtime's or of
+a host's own code, and translated code catches nothing: such an
+exception passes out through the call scope the statement began in.
+That the scope is left is then all that needs knowing, and nothing is
+set right when a statement is left. The reference compiler does nothing
+for this case: a unit left so refuses every statement after.
+`runtime.md`, [*A call from outside runs in a call scope, which a
+context enters for a procedure in one way*][], has the call scope.
 
-**The note says which statement scope its statement began under**, and
-a note of a scope that is open no longer is no note. A statement can be
-left unfinished only by an exception, a failure of the runtime's or of a
-host's own code, and translated code catches nothing: such an exception
-passes out through the scope the statement began under. That the scope
-has ended is then all that needs knowing, and nothing is set right when
-a statement is left. The reference compiler does nothing for this case:
-a unit left so refuses every statement after.
-
-- **A statement scope is counted by the context**,
-  `BeginStatementScope` and `EndStatementScope`, the second in a
-  `finally` of whoever opened it. Each has a number no other has had,
-  kept at its depth, so a note is alive while its depth is open and
-  holds its number.
-- **A statement begun while no statement scope is open is not noted**,
-  and such a unit refuses none: nothing would tell when it was left
-  unfinished. The runtime's own callers, a host and the tests, begin
-  statements so.
-- **A routine that itself holds a `READ` or a `WRITE` on a unit opens a
-  statement scope where none is open.** The scope is one of the guards
-  of a call from outside: the procedure as the program calls it is a
-  small method that asks the context whether its guards are up, and
-  goes on through `_NAME_guarded`, which has the scope opened and closed
-  in a `finally`, or straight on. The `try` is in that method and not
-  in the one that holds the routine's loops. `runtime.md`, [*What a
-  call from outside needs put up is a guard, and a context puts up a
-  procedure's in one way*][], has the guards.
+- **The input and output's context is told of a call scope that
+  follows data transfer**, as it is entered and as it is left. Each has
+  a number no other has had, kept at its depth, so a note stands while
+  its depth is entered and holds its number. It is told of no other: a
+  call scope that has a copy of the arena alone is nothing to it.
+- **A statement begun in no call scope is not noted**, and such a unit
+  refuses none: nothing would tell when it was left unfinished. The
+  runtime's own callers, a host and the tests, begin statements so.
+- **A routine that itself holds a `READ` or a `WRITE` on a unit asks
+  for the feature**, `UnitDataTransfer`: the procedure as the program
+  calls it is a small method that asks the context whether it needs a
+  call scope, and goes on through `_NAME_scoped`, which enters one and
+  leaves it in a `finally`, or straight on. The `try` is in that method
+  and not in the one that holds the routine's loops.
   - **A routine that holds none stays as it was**, one plain method
     where it has no buffers. What it calls sees to itself: a routine
-    that writes, called while nothing is open, opens its own. A `STOP`
-    with a code is a statement, on the error unit; one on a character
+    that writes, called in no call scope, enters its own. A `STOP` with
+    a code is a statement, on the error unit; one on a character
     variable has no unit and is none.
   - **The same wherever the context keeps a procedure's buffers.** A
     routine with buffers in the arena and a statement has one method
-    that puts up both guards, and in a context that chose the stack the
-    arena's is never asked for.
+    that enters a scope with both features, and in a context that chose
+    the stack the arena's is never asked for.
   - **A core does not pass the method that asks by.** A core calls the
-    core of a procedure whose only guard is the arena's, and a core may
-    run with no scope open, under a routine that holds no statement; so
-    a procedure that holds a statement is always called by its name.
-- **Not taken**: a host's code that catches what a routine it called
-  threw, inside a statement's list, and goes on. The statement left has
-  its note under the scope that is still open, and the unit refuses
-  until that scope ends: `docs/planned/runtime.md`, [*A statement on a
-  unit that has one not ended is to be refused, and what else is of
-  several calls is to keep its own*][].
+    core of a procedure whose only feature is the arena's, and a core
+    may run in a call scope that follows no data transfer, under a
+    routine that holds no statement; so a procedure that holds a
+    statement is always called by its name.
+- **A host's method that catches what a routine it called threw, inside
+  a statement's list, and goes on** leaves no unit refusing where the
+  method was reached through a procedure argument: the call suspended
+  the scope, the routine had one of its own, and the statement left is
+  over with it. Where the runtime itself called the host's code, a
+  writer or a stream, the scope is not suspended, and the unit refuses
+  until the scope is left: `docs/planned/runtime.md`, [*A call scope is
+  to have the frames too, and a call that comes back in from a handler
+  one of its own*][].
 - **Tried and not taken**, each in a program of its own:
   - **Where the statement's value lies on the stack.** A statement that
     is deeper than the note is inside it, and one that is not has seen
@@ -193,7 +191,8 @@ a unit left so refuses every statement after.
     between themselves, so the figure is a direction and no more.
   - **The arena's own entry**, which a routine with buffers has. A call
     from outside through it took some 70 to 90 ns more than a plain
-    call, and through a statement scope, which only counts, 11 to 15
+    call, and through a count alone, as the following of data transfer
+    is, 11 to 15
     ns, on the same machine: a routine that holds a statement and has
     no buffers is to pay the second.
 
@@ -992,5 +991,5 @@ item that keeps its value, and a slash that ends the list. The item's own
 type says how its value is read, as with a format, and the item's call is
 the same call.
 
-[*A statement on a unit that has one not ended is to be refused, and what else is of several calls is to keep its own*]: ../planned/runtime.md#a-statement-on-a-unit-that-has-one-not-ended-is-to-be-refused-and-what-else-is-of-several-calls-is-to-keep-its-own
-[*What a call from outside needs put up is a guard, and a context puts up a procedure's in one way*]: runtime.md#what-a-call-from-outside-needs-put-up-is-a-guard-and-a-context-puts-up-a-procedures-in-one-way
+[*A call from outside runs in a call scope, which a context enters for a procedure in one way*]: runtime.md#a-call-from-outside-runs-in-a-call-scope-which-a-context-enters-for-a-procedure-in-one-way
+[*A call scope is to have the frames too, and a call that comes back in from a handler one of its own*]: ../planned/runtime.md#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own

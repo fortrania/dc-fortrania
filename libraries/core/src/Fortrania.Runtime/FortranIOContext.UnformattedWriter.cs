@@ -38,7 +38,7 @@ sealed unsafe partial class FortranIOContext
         SetCurrent(programUnit, unit);
         var connected = ConnectForUnformatted(programUnit, unit, record: null, out _, out var status);
         status = RequireWritable(connected, unit, status);
-        ReleaseUnitWhereFailed(connected, status);
+        FinishTransferWhereFailed(connected, status);
         return new UnformattedWriter(this, connected, isDirect: false, 0, status, TakeSpareRecord(0));
     }
 
@@ -54,7 +54,7 @@ sealed unsafe partial class FortranIOContext
         SetCurrent(programUnit, unit, record);
         var connected = ConnectForUnformatted(programUnit, unit, record, out var start, out var status);
         status = RequireWritable(connected, unit, status);
-        ReleaseUnitWhereFailed(connected, status);
+        FinishTransferWhereFailed(connected, status);
         var memory = TakeSpareRecord(status == 0 ? connected!.RecordLength : 0);
         if (status == 0)
         {
@@ -124,7 +124,7 @@ sealed unsafe partial class FortranIOContext
             status = Fail(MissingOption, $"Unit {unit} is opened for direct access, and the statement names no record.");
         }
 
-        return HoldUnit(status == 0 ? connected : null, unit, ref status);
+        return StartTransfer(status == 0 ? connected : null, unit, ref status);
     }
 
     private int RequireWritable(Unit? connected, int unit, int status) =>
@@ -208,7 +208,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, or what went wrong.</returns>
         public int End()
         {
-            ReleaseUnit(_unit);
+            FinishTransfer(_unit);
             if (_status == 0)
             {
                 var unit = _unit!;

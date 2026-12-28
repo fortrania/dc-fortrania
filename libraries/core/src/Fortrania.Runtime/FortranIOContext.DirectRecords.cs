@@ -66,7 +66,7 @@ sealed unsafe partial class FortranIOContext
             connected.NextRecord = record + 1;
         }
 
-        return HoldUnit(status == 0 ? connected : null, unit, ref status);
+        return StartTransfer(status == 0 ? connected : null, unit, ref status);
     }
 
     /// <summary>

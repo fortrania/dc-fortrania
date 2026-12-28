@@ -6,15 +6,15 @@ using Fortrania.Runtime;
 namespace Fortrania.Trials;
 
 /// <summary>
-/// What a call through a procedure argument costs where it is counted on
-/// its way out and back and the procedure reached decides on its guards
-/// itself, against a copy of the arena opened for every such call by the
+/// What a call through a procedure argument costs where it suspends the
+/// call scope and resumes it and the procedure reached decides on a scope
+/// of its own, against a copy of the arena opened for every such call by the
 /// method whose address is passed: for a procedure with no buffers, for one
 /// with a buffer in the arena, for a host's method that does not call back,
-/// and for a procedure called by its name with its guards up, which has
-/// one comparison more. <c>docs/design/runtime.md</c>, <em>What a call
-/// from outside needs put up is a guard, and a context puts up a
-/// procedure's in one way</em>, has what was found.
+/// and for a procedure called by its name in its call scope, which has
+/// one comparison more. <c>docs/design/runtime.md</c>, <em>A call from
+/// outside runs in a call scope, which a context enters for a procedure
+/// in one way</em>, has what was found.
 /// </summary>
 /// <remarks>
 /// The methods are written as the translator writes them, and as it wrote
@@ -22,14 +22,13 @@ namespace Fortrania.Trials;
 /// the pointer never compiled into their callers, and a pointer read from
 /// a field, so that what is called is not in sight of the compiler. The
 /// library's buffers are in the arena, sized as the reference sources'
-/// largest project has them, and the guards of a call from outside are up
-/// while a benchmark runs, as they are while a procedure calls what it was
-/// passed.
+/// largest project has them, and a call scope is entered while a
+/// benchmark runs, as one is while a procedure calls what it was passed.
 /// </remarks>
 [GroupBenchmarksBy(BenchmarkLogicalGroupRule.ByCategory)]
 [CategoriesColumn]
 [SkipLocalsInit]
-public unsafe class CallOutTrials : IDisposable
+public unsafe class CallScopeSuspensionTrials : IDisposable
 {
     // A benchmark is an instance method, which is what the library that
     // runs it looks for, whether or not it reads anything of its instance.
@@ -37,12 +36,12 @@ public unsafe class CallOutTrials : IDisposable
     private const string NoBuffersCategory = "a procedure with no buffers";
     private const string BufferCategory = "a procedure with a buffer in the arena";
     private const string HostCategory = "a host's method that does not call back";
-    private const string ByNameCategory = "a call by name, guards up";
+    private const string ByNameCategory = "a call by name, in its call scope";
 
     private FortranIO? _io;
     private FortranContext _context = null!;
     private Library _library = null!;
-    private OpenedGuards _outer;
+    private CallScope _outer;
 
     private delegate*<object, double*, double> _copyThenHalf;
     private delegate*<object, double*, double> _half;
@@ -56,7 +55,7 @@ public unsafe class CallOutTrials : IDisposable
         _io = new FortranIO(new FortranIOOptions(), FortranHeap.Native, []);
         _context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, _io);
         _library = _context.GetOrCreate<Library>();
-        _outer = _context.EnterGuards(CallGuards.Arena, _library.Region);
+        _outer = _context.EnterCallScope(CallScopeFeatures.Arena, _library.Region);
         _copyThenHalf = &ForwardHalfInACopy;
         _half = &ForwardHalf;
         _copyThenStore = &ForwardStoreInACopy;
@@ -69,7 +68,7 @@ public unsafe class CallOutTrials : IDisposable
     {
         if (_io is not null)
         {
-            _context.LeaveGuards(_outer);
+            _context.LeaveCallScope(_outer);
             _context.Dispose();
             _io.Dispose();
             _io = null;
@@ -84,7 +83,7 @@ public unsafe class CallOutTrials : IDisposable
 
     [Benchmark(OperationsPerInvoke = TrialConfig.Repeats)]
     [BenchmarkCategory(NoBuffersCategory)]
-    public double CountedForNoBuffers() => _library.CallCounted(_half);
+    public double SuspendedForNoBuffers() => _library.CallSuspended(_half);
 
     [Benchmark(Baseline = true, OperationsPerInvoke = TrialConfig.Repeats)]
     [BenchmarkCategory(BufferCategory)]
@@ -92,7 +91,7 @@ public unsafe class CallOutTrials : IDisposable
 
     [Benchmark(OperationsPerInvoke = TrialConfig.Repeats)]
     [BenchmarkCategory(BufferCategory)]
-    public double CountedForABuffer() => _library.CallCounted(_store);
+    public double SuspendedForABuffer() => _library.CallSuspended(_store);
 
     [Benchmark(Baseline = true, OperationsPerInvoke = TrialConfig.Repeats)]
     [BenchmarkCategory(HostCategory)]
@@ -100,7 +99,7 @@ public unsafe class CallOutTrials : IDisposable
 
     [Benchmark(OperationsPerInvoke = TrialConfig.Repeats)]
     [BenchmarkCategory(HostCategory)]
-    public double HostCalledCounted() => _library.CallCounted(_host);
+    public double HostCalledSuspended() => _library.CallSuspended(_host);
 
     [Benchmark(Baseline = true, OperationsPerInvoke = TrialConfig.Repeats)]
     [BenchmarkCategory(ByNameCategory)]
@@ -151,7 +150,7 @@ public unsafe class CallOutTrials : IDisposable
     // A library as the translator writes its class.
     private sealed class Library : IFortranLibrary<Library>
     {
-        private const CallGuards Needed = CallGuards.Arena;
+        private const CallScopeFeatures Needed = CallScopeFeatures.Arena;
 
         private Library(FortranContext context)
         {
@@ -181,13 +180,13 @@ public unsafe class CallOutTrials : IDisposable
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        public double CallCounted(delegate*<object, double*, double> f)
+        public double CallSuspended(delegate*<object, double*, double> f)
         {
             var sum = 0.0;
             var x = 1.5;
             for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
             {
-                sum += Context.EndCallOut(f(Context.BeginCallOut(this), &x));
+                sum += Context.ResumeCallScope(f(Context.SuspendCallScope(this), &x));
             }
 
             return sum;
@@ -235,13 +234,13 @@ public unsafe class CallOutTrials : IDisposable
             return StoreCore(x);
         }
 
-        // And as it is: its guards where the context says they are not up.
+        // And as it is: a call scope where the context says it needs one.
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public double Store(double* x)
         {
-            if (Context.NeedsGuards(Needed, Region))
+            if (Context.NeedsCallScope(Needed, Region))
             {
-                return StoreGuarded(x);
+                return StoreScoped(x);
             }
 
             return StoreCore(x);
@@ -262,16 +261,16 @@ public unsafe class CallOutTrials : IDisposable
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private double StoreGuarded(double* x)
+        private double StoreScoped(double* x)
         {
-            var guards = Context.EnterGuards(Needed, Region);
+            var scope = Context.EnterCallScope(Needed, Region);
             try
             {
                 return StoreCore(x);
             }
             finally
             {
-                Context.LeaveGuards(guards);
+                Context.LeaveCallScope(scope);
             }
         }
 

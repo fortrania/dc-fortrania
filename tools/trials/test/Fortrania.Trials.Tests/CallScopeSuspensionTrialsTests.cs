@@ -2,20 +2,20 @@ using Shouldly;
 
 namespace Fortrania.Trials.Tests;
 
-public class CallOutTrialsTests
+public class CallScopeSuspensionTrialsTests
 {
     [Fact]
-    public void Counted_WhenSetBesideACopyOpenedForEveryCall_ShouldGiveTheSameBitsAndLeaveTheContextAsItWas()
+    public void Suspended_WhenSetBesideACopyOpenedForEveryCall_ShouldGiveTheSameBitsAndLeaveTheContextAsItWas()
     {
         // Arrange
-        using var benchmarks = new CallOutTrials();
+        using var benchmarks = new CallScopeSuspensionTrials();
         benchmarks.Make();
 
         // Act: each pair twice, so that a count left wrong by the first
         // would show in the second.
         double[] before = [benchmarks.CopyOpenedForNoBuffers(), benchmarks.CopyOpenedForABuffer(), benchmarks.HostCalled(), benchmarks.ByNameAskingTheRegion()];
-        double[] now = [benchmarks.CountedForNoBuffers(), benchmarks.CountedForABuffer(), benchmarks.HostCalledCounted(), benchmarks.ByNameAskingTheContext()];
-        double[] again = [benchmarks.CountedForNoBuffers(), benchmarks.CountedForABuffer(), benchmarks.HostCalledCounted(), benchmarks.ByNameAskingTheContext()];
+        double[] now = [benchmarks.SuspendedForNoBuffers(), benchmarks.SuspendedForABuffer(), benchmarks.HostCalledSuspended(), benchmarks.ByNameAskingTheContext()];
+        double[] again = [benchmarks.SuspendedForNoBuffers(), benchmarks.SuspendedForABuffer(), benchmarks.HostCalledSuspended(), benchmarks.ByNameAskingTheContext()];
 
         // Assert
         now.Select(BitConverter.DoubleToInt64Bits).ShouldBe(before.Select(BitConverter.DoubleToInt64Bits));

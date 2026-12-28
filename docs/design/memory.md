@@ -144,13 +144,13 @@ arena cannot.
   procedure that has buffers and a place is written as three methods: its
   entry, public and of its own name, asks whether a copy is open, the
   region saying `BufferSource.None` where none is, and calls the core, or
-  calls it through `_NAME_guarded`, which has a copy pushed, calls, and
+  calls it through `_NAME_scoped`, which has a copy pushed, calls, and
   has it popped in a `finally`; the core, `_NAME_core`, internal, takes
   the buffers and does the work, testing only for the stack. The copy is
-  one of the guards of a call from outside, and the entry and
-  `_NAME_guarded` are the same for whichever a procedure needs:
-  `runtime.md`, [*What a call from outside needs put up is a guard, and
-  a context puts up a procedure's in one way*][]. A core calls the cores of the
+  one of the features of a call scope, and the entry and `_NAME_scoped`
+  are the same for whichever a procedure needs: `runtime.md`, [*A call
+  from outside runs in a call scope, which a context enters for a
+  procedure in one way*][]. A core calls the cores of the
   procedures of its project it calls that have one, since a copy is open
   while it runs, and everything else, the host, another project, a
   procedure of the project without buffers that may itself be the
@@ -158,9 +158,9 @@ arena cannot.
   or from a host's method that was passed as one, may be entered while a
   chain of its library is still running, which no layout of one project
   can foresee: it is given a copy of its own, by its entry, which is
-  told that control has left translated code since the copy open was
-  opened. `runtime.md`, [*What a call from outside needs put up is a
-  guard, and a context puts up a procedure's in one way*][], has how.
+  told that the call scope is suspended. `runtime.md`, [*A call from
+  outside runs in a call scope, which a context enters for a procedure
+  in one way*][], has how.
   Every copy is laid out alike, and a procedure takes its
   buffers from the one open when it is entered. How deep the copies go has
   no limit of the context's, as a program built by the reference
@@ -675,4 +675,4 @@ code over the two layouts:
 [*A kept scalar is in a local while its method runs*]: emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
 [*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
 [*The arena of frames: what is left*]: ../planned/memory.md#the-arena-of-frames-what-is-left
-[*What a call from outside needs put up is a guard, and a context puts up a procedure's in one way*]: runtime.md#what-a-call-from-outside-needs-put-up-is-a-guard-and-a-context-puts-up-a-procedures-in-one-way
+[*A call from outside runs in a call scope, which a context enters for a procedure in one way*]: runtime.md#a-call-from-outside-runs-in-a-call-scope-which-a-context-enters-for-a-procedure-in-one-way
