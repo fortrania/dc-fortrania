@@ -142,9 +142,8 @@ output a context takes its times, its memory and its files from are given
 beside it, to the constructor, in that order. Among what it holds are
 the context's name and what else tells it from another, whether the
 console is the program's, its command line, whether it may run commands,
-what `RECL` counts, how a line ends, where local buffers are kept and how
-deep calls through an argument may go, `LocalBufferPlacement` and
-`CallbackDepth`; the type's own members say all of it. Left as made it
+what `RECL` counts, how a line ends, and where local buffers are kept,
+`LocalBufferPlacement`; the type's own members say all of it. Left as made it
 gives nothing but files on disk, and `Standalone` is what a FORTRAN
 program run on its own has. A context is made from one. A call inside a
 library is unchanged, and one across libraries costs a load of that
@@ -309,8 +308,6 @@ called could still be handed it, for what the FORTRAN did or met:
   no `IOSTAT` to tell the program; `FortranStopException` a program that
   ended itself, which is caught with the rest since it too is the
   program's doing, and before them by a host that tells it apart;
-  `FortranCallbackDepthException` calls through a procedure argument
-  running one inside another past what the context allows;
   `FortranAllocationException` an `ALLOCATE` or a `DEALLOCATE` that
   failed with no `STAT=` to tell the program.
 - **It could not: the platform's own.** An argument that cannot be, an

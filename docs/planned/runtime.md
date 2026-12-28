@@ -305,9 +305,6 @@ is no part of it. Left, in order:
     procedure argument and a call of a host's handler, and `NeedsGuards`
     says yes where control has left translated code since the guards
     were put up. Two increments for such a call, and nothing elsewhere.
-  - **How deep such calls go is to have a limit**, as the copies of the
-    arena have, so that one that never ends fails by its limit and not
-    by the stack.
 
 ## Settings for what differs by platform
 

@@ -68,7 +68,6 @@ sealed unsafe class StaticLayoutArena : IDisposable
     // depth of the copy, which closing the copy sets it back to: so a call
     // that ends by a throw lets go of the frames taken beneath it.
     private readonly List<FrameMark> _marks = [];
-    private readonly int _depthLimit;
     private readonly List<StaticLayoutRegion> _regions = [];
 
     // The copy made for each depth reached so far, by the depth: zero
@@ -93,15 +92,11 @@ sealed unsafe class StaticLayoutArena : IDisposable
     private int _depth;
     private bool _isDisposed;
 
-    internal StaticLayoutArena(FortranHeapContext heap, DynamicLayoutArena frames, BufferPlacement chosen, int callbackDepth)
+    internal StaticLayoutArena(FortranHeapContext heap, DynamicLayoutArena frames, BufferPlacement chosen)
     {
         _heap = heap;
         _frames = frames;
         _chosen = chosen;
-
-        // The outermost call opens a copy, and each call through a procedure
-        // argument running inside it one more.
-        _depthLimit = callbackDepth + 1;
     }
 
     /// <summary>Gets how many bytes each copy of the arena has; zero while no project keeps its buffers in it.</summary>
@@ -218,16 +213,13 @@ sealed unsafe class StaticLayoutArena : IDisposable
     /// reach libraries whose procedures are running in the copy below: the
     /// outermost call into translated code, or a call through a procedure
     /// argument. <see cref="Pop"/> closes it, and is to be called however
-    /// the call ends.
+    /// the call ends. How deep the copies go has no limit of the arena's:
+    /// memory for one more that cannot be had fails as an allocation does,
+    /// and a stack that runs out ends the process, as the platform has it.
     /// </summary>
-    /// <exception cref="FortranCallbackDepthException">More calls through a procedure argument are running, one inside another, than the context allows.</exception>
     public void Push()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
-        if (_depth >= _depthLimit)
-        {
-            throw new FortranCallbackDepthException(_depthLimit - 1);
-        }
 
         // Made before anything changes, so that a failure leaves the arena
         // as it was.

@@ -18,6 +18,25 @@ emits a test of each index against them that fails at the faulty
 statement. The regression tests are to run against the checked build;
 the published package is the unchecked one.
 
+It is also where the stack is looked at before it runs out. A call from
+outside, a call through a procedure argument and a procedure that calls
+itself are to ask, as their guards go up, whether the stack has room for
+what the call needs, and fail with an error a host can catch where it
+has not: the platform ends the process on a stack that ran out, and
+lets no program catch it.
+
+- **The platform's own test says whether a fixed margin is left**, the
+  same whatever the thread's stack: some 129 KB before its end in a
+  trial, of which 60 KB more could be used and 120 KB could not.
+- **The translator knows what a chain of calls needs for its local
+  buffers**, and that is less where a context keeps them in the arena.
+  A need above the margin cannot be tested without the stack's end,
+  which the platform does not give in one way everywhere.
+- **What it costs a call is to be measured**; a trial on one machine
+  could not tell it from nothing.
+- **It does not see the stack used beneath it** by a host's own method
+  or by code that is not translated.
+
 Where the language has pointers, the checked build keeps the blocks a
 program allocated and has not given back, and says: of each still held
 when its context is disposed, where it was allocated; of a read or a
