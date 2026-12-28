@@ -227,22 +227,11 @@ holds: `docs/design/input-output.md`, [*A formatted `WRITE` to a unit
 is a value its method holds*][]. Left open, as decided with the owner
 on 2026-12-28:
 
-- **A routine that holds a statement is to open an entry where none is
-  open.** The runtime refuses a statement on a unit that has one not
-  ended, by a note that says which entry the statement began under:
-  `docs/design/input-output.md`, [*A statement on a unit that has one
-  not ended is refused, by a note that does not outlive its entry*][].
-  Nothing translated opens an entry yet, so a translated program is
-  refused nothing. Decided with the owner on 2026-12-28:
-  - **A routine that itself holds a `READ` or a `WRITE` gets an entry
-    and a core**, as a routine with buffers has: the entry opens one
-    where none is open, in a method of its own, so that the `try` is
-    not in the method that holds the routine's loops.
-  - **A routine that holds none and has no buffers stays one plain
-    method.** What it calls sees to itself: a routine that writes,
-    called while nothing is open, opens its own.
-  - **The same in every mode of the local buffers**, the stack's among
-    them, where the arena's entry opens nothing.
+- **A statement on a unit that has one not ended is refused**, in the
+  runtime and in a translated program: `docs/design/input-output.md`,
+  [*A statement on a unit that has one not ended is refused, by a note
+  that does not outlive its entry*][]. Left of it is the item below on
+  a host's code.
 - **What a statement as a value costs is to be timed again on hosted
   machines.** It was timed on one machine.
 - **A host's code that catches what a routine it called threw, inside a

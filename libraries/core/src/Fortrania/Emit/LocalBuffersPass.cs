@@ -62,7 +62,7 @@ internal static class LocalBuffersPass
     /// <returns>Each such method's procedure, and the name it is called by.</returns>
     public static IEnumerable<(string Procedure, string Name)> FindSplit(TreeFile file, Func<string, long?> placeOf) => file.Members
         .OfType<TreeMethod>()
-        .Where(method => method.Procedure is { } procedure && CollectBuffers(method).Count > 0 && placeOf(procedure) is not null)
+        .Where(method => method.Procedure is { } procedure && CollectBuffers(method).Count > 0 && placeOf(procedure) is not null && !method.HoldsUnitStatement)
         .Select(method => (method.Procedure ?? method.Name, method.Name));
 
     /// <summary>
@@ -83,6 +83,7 @@ internal static class LocalBuffersPass
         var members = new List<TreeMember>();
         foreach (var member in file.Members)
         {
+            var first = members.Count;
             if (member is not TreeMethod { Procedure: { } procedure } method || (CollectBuffers(method).Count == 0 && !TakesFrames(method)))
             {
                 members.Add(member);
@@ -121,10 +122,70 @@ internal static class LocalBuffersPass
             {
                 members.Add(member);
             }
+
+            if (member is TreeMethod { Procedure: not null, HoldsUnitStatement: true } holder)
+            {
+                // What the program calls becomes what is reached with an
+                // entry open, and the name it calls is the method that
+                // opens one where none is.
+                var index = members.FindIndex(first, made => made is TreeMethod { Name: var name } && name == holder.Name);
+                var entered = (TreeMethod)members[index];
+                members[index] = entered with { Name = ToEnteredName(holder.Name), Comments = [new TreeStatement.Comment($"What {holder.Name} does, reached with an entry open.")], IsPublic = false, IsInternal = false };
+                members.Insert(index, MakeEntryMethod(holder));
+                members.Add(MakeEntryOpener(holder));
+            }
         }
 
         return file with { Members = members };
     }
+
+    // The procedure as the program calls it, where it holds a statement
+    // on a unit: with no entry open it goes on through the method that
+    // opens one, and otherwise straight on. A core does not pass it by,
+    // since a core may run with no entry open.
+    private static TreeMethod MakeEntryMethod(TreeMethod method) => new(
+        method.Comments,
+        method.ReturnType,
+        method.Name,
+        method.Parameters,
+        [],
+        [],
+        [
+            new TreeStatement.If(
+            [
+                new TreeStatement.Branch(
+                    new TreeExpression.Local("!_io.IsInEntry"),
+                    method.ForwardTo(ToEntryOpenerName(method.Name))),
+            ]),
+            .. method.ForwardTo(ToEnteredName(method.Name), isLast: true),
+        ])
+    {
+        IsInlined = true,
+        IsPublic = method.IsPublic,
+        IsInternal = method.IsInternal,
+    };
+
+    // The method beside it, for the call that finds no entry open: it
+    // opens one and closes it however the call ends, which is what tells
+    // a unit that a statement left unfinished under it is over. It is a
+    // method of its own so that the routine's loops share none with a try.
+    private static TreeMethod MakeEntryOpener(TreeMethod method) => new(
+        [],
+        method.ReturnType,
+        ToEntryOpenerName(method.Name),
+        method.Parameters,
+        [],
+        [],
+        [
+            new TreeStatement.Comment($"{method.Name} called while no entry is open: one is opened for its statements, and closed however the call ends."),
+            new TreeStatement.Evaluate(new TreeExpression.Call("_io.BeginEntry", [])),
+            new TreeStatement.TryFinally(
+                method.ForwardTo(ToEnteredName(method.Name), isLast: true),
+                [new TreeStatement.Evaluate(new TreeExpression.Call("_io.EndEntry", []))]),
+        ])
+    {
+        IsPublic = false,
+    };
 
     // What the buffers of a known size that keep the stack leave of what
     // one call may take of it, for its buffers sized as it begins: the
@@ -240,6 +301,10 @@ internal static class LocalBuffersPass
     private static string ToOpenerName(string name) => $"{Underscored(name)}_with_arena";
 
     private static string ToGuardName(string name) => $"{Underscored(name)}_with_frames";
+
+    private static string ToEnteredName(string name) => $"{Underscored(name)}_entered";
+
+    private static string ToEntryOpenerName(string name) => $"{Underscored(name)}_with_entry";
 
     private static string ToBodyName(string name) => $"{Underscored(name)}_body";
 

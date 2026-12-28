@@ -143,11 +143,31 @@ after.
 - **A statement begun while no entry is open is not noted**, and such a
   unit refuses none: nothing would tell when it was left unfinished.
   The runtime's own callers, a host and the tests, begin statements so.
-- **What a routine that holds a statement is to do**, open an entry
-  where none is open, is the translator's and is not built:
-  `docs/planned/runtime.md`, [*A statement on a unit that has one not
-  ended is to be refused, and what else is of several calls is to keep
-  its own*][]. Until it is, a translated program is refused nothing.
+- **A routine that itself holds a `READ` or a `WRITE` on a unit opens an
+  entry where none is open.** The procedure as the program calls it is
+  a small method that asks the context, `IsInEntry`, and goes on
+  through a method of its own that opens the entry and closes it in a
+  `finally`, or straight on. The `try` is in that method and not in the
+  one that holds the routine's loops.
+  - **A routine that holds none stays as it was**, one plain method
+    where it has no buffers. What it calls sees to itself: a routine
+    that writes, called while nothing is open, opens its own. A `STOP`
+    with a code is a statement, on the error unit; one on a character
+    variable has no unit and is none.
+  - **The same wherever the context keeps a procedure's buffers.** The
+    arena's entry is another thing: a routine with buffers and a
+    statement has both, and in a context that chose the stack the
+    arena's opens nothing.
+  - **A core does not pass such an entry by.** A core calls the core
+    of a procedure that has one, and a core may run with no entry
+    open, under a routine that holds no statement; so a procedure that
+    holds a statement is always called by its name.
+- **Not taken**: a host's code that catches what a routine it called
+  threw, inside a statement's list, and goes on. The statement left has
+  its note under the entry that is still open, and the unit refuses
+  until that entry ends: `docs/planned/runtime.md`, [*A statement on a
+  unit that has one not ended is to be refused, and what else is of
+  several calls is to keep its own*][].
 - **Tried and not taken**, each in a program of its own:
   - **Where the statement's value lies on the stack.** A statement that
     is deeper than the note is inside it, and one that is not has seen
