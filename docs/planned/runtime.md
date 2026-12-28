@@ -285,10 +285,10 @@ is no part of it. Left, in order:
   its own beside it still, `_NAME_with_frames`. It lets go of every
   frame where the others close one level, which is to be worked
   through.
-- **What the one wrapper costs is to be timed on hosted machines**, a
-  call from outside and a call by name, against what was written
-  before it, and on the reference sources' tests at their next
-  refresh.
+- **What a call from outside costs through the one wrapper is to be
+  timed alone on hosted machines**, and a call by name, against what
+  was written before it. The reference sources' tests have the cost of
+  all of it together, in `docs/design/runtime.md`.
 - **A call that comes back in is to have guards of its own.** A host's
   method that translated code calls, through a procedure argument or
   from a handler of the runtime's, may call a procedure of the library
