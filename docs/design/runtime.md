@@ -448,7 +448,8 @@ constant, and the context does the rest:
   The method of the procedure's name asks, with the features as a
   constant, and is small enough to be compiled into its callers;
   `_NAME_scoped` enters a call scope, calls the core, and leaves the
-  scope in a `finally`; the core has no `try` and no argument more.
+  scope in a `finally`, and is marked never to be compiled into a
+  caller; the core has no `try` and no argument more.
 
       public void NAME()
       {
@@ -473,13 +474,39 @@ constant, and the context does the rest:
   where one build against itself gave 0.998. The three are not told
   apart by it, and it was taken before a call through an argument
   suspended the scope.
-- **The machine code was read**: the small methods that test are
-  compiled into their callers, and a method with a `try` is never
-  compiled into another, so a wrapper for each feature, one inside the
-  other, stayed two calls where the one wrapper is one. What a call
-  from outside costs through the one wrapper has no trial yet;
-  `docs/planned/runtime.md`, [*A call scope is to have the frames too,
-  and a call that comes back in from a handler one of its own*][].
+- **The method that enters a call scope is kept out of line, since the
+  platform would compile it into every call.** The method of the
+  procedure's name is compiled into each place the procedure is called
+  from, and a small method with a `try` and a `finally` is compiled
+  into its caller too, by the platform as it is now. Left to it, every
+  call by name carried the entering and the leaving of a call scope,
+  for a call that comes from outside once.
+  - **Measured by the machine code compiled for one of the reference
+    sources' test families**, every method compiled in full as it is
+    first called: 405,932 bytes with the method left to the platform,
+    295,018 with it kept out of line.
+  - **Measured by the time of the test families**, on a hosted machine,
+    each family alone and the two builds in turn. The quick families,
+    379, in five rounds, took 0.985 of the time they took before, 0.993
+    with the local buffers all in the arena and 0.984 with them all on
+    the stack. Two short families alone, in 25 rounds, went from 0.130
+    seconds to 0.110 and from 0.089 to 0.081: a short run is mostly
+    compiling.
+  - **How it was found**: the families had become slower by one to two
+    parts in a hundred as a call through an argument began to suspend
+    the scope, the short ones by up to a fifth, though they pass no
+    procedure. The count of suspensions read where a procedure asks,
+    and kept where a scope is entered and left, was compiled into every
+    call by name. With the method out of line the short families take
+    what they took before that, and two longer ones a fiftieth more.
+  - **The other way was tried and left**: the two keepers told as a
+    scope is suspended and resumed, so that a procedure asks one thing
+    of each. It took the machine code down by 17,670 bytes more, and
+    made a call to a host's method that does not call back five times
+    as dear in `CallScopeSuspensionTrials`, where it is 1.28 now.
+  What a call from outside costs through the one wrapper has no trial
+  yet; `docs/planned/runtime.md`, [*A call scope is to have the frames
+  too, and a call that comes back in from a handler one of its own*][].
 
 ## At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to
 

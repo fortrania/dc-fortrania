@@ -3,6 +3,7 @@
 
 #nullable enable
 
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Fortrania.Runtime;
@@ -33,6 +34,11 @@ namespace Fortrania.Runtime;
 /// suspends the call scope and resumes it, and a procedure entered while
 /// it is suspended is given a call scope of its own.
 /// </para>
+/// <para>
+/// Every public member here is written into translated code by the
+/// translator, in pairs it keeps balanced, and is public for that alone:
+/// none is meant to be called from a host's code.
+/// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
@@ -60,6 +66,7 @@ sealed unsafe partial class FortranContext
     /// Where it ends by a throw nothing follows, and the call scope the
     /// throw passes sets the count back as it is left.
     /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public object SuspendCallScope(object target)
     {
@@ -68,6 +75,7 @@ sealed unsafe partial class FortranContext
     }
 
     /// <summary>Resumes the call scope, as a call that suspended it returns.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void ResumeCallScope() => _suspensions--;
 
@@ -75,6 +83,7 @@ sealed unsafe partial class FortranContext
     /// <typeparam name="T">The type of the function's value.</typeparam>
     /// <param name="result">The function's value.</param>
     /// <returns><paramref name="result"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public T ResumeCallScope<T>(T result)
         where T : unmanaged
@@ -86,6 +95,7 @@ sealed unsafe partial class FortranContext
     /// <summary>Resumes the call scope, as a character function called while it was suspended returns.</summary>
     /// <param name="result">The address of the function's value.</param>
     /// <returns><paramref name="result"/>.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte* ResumeCallScope(byte* result)
     {
@@ -103,6 +113,7 @@ sealed unsafe partial class FortranContext
     /// of it unsaid: a procedure that has no buffers there does not ask
     /// for <see cref="CallScopeFeatures.Arena"/>.
     /// </remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool NeedsCallScope(CallScopeFeatures needed, StaticLayoutRegion region) =>
         NeedsArena(needed, region) || NeedsDataTransfer(needed);
@@ -112,6 +123,7 @@ sealed unsafe partial class FortranContext
     /// <param name="region">The region of the procedure's project.</param>
     /// <returns>The call scope, to be given to <see cref="LeaveCallScope"/> in a <c>finally</c>.</returns>
     /// <remarks>Where a feature cannot be opened, none is left open: the call that asked has no <c>finally</c> yet.</remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public CallScope EnterCallScope(CallScopeFeatures needed, StaticLayoutRegion region)
     {
@@ -138,6 +150,7 @@ sealed unsafe partial class FortranContext
 
     /// <summary>Leaves a call scope: closes the features opened for it, the last opened first.</summary>
     /// <param name="scope">What <see cref="EnterCallScope"/> gave.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void LeaveCallScope(CallScope scope)
     {
