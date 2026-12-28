@@ -118,7 +118,7 @@ that ends it are made on that local, and no longer on the context.
 - **A statement on a unit that has one not ended** is the next
   section's.
 
-## A statement on a unit that has one not ended is refused, by a note that does not outlive its entry
+## A statement on a unit that has one not ended is refused, by a note that does not outlive its statement scope
 
 The language forbids a statement on a unit while another has it, a
 function in a `WRITE`'s list that writes to the same unit, and the
@@ -126,29 +126,37 @@ reference compiler refuses the inner one with a status and lets the outer
 go on. So does the runtime, with the same status, 5021. A unit notes the
 statement that has it, and the statement lets go as it ends.
 
-**The note says which entry into translated code its statement began
-under**, and a note of an entry that is open no longer is no note. A
-statement can be left unfinished only by an exception, a failure of the
-runtime's or of a host's own code, and translated code catches nothing:
-such an exception passes out through the entry the statement began
-under. That the entry has ended is then all that needs knowing, and
-nothing is set right when a statement is left. The reference compiler
-does nothing for this case: a unit left so refuses every statement
-after.
+**A statement scope is the run of translated code from where a routine
+that holds a `READ` or a `WRITE` is called, with none open, to where that
+call ends.** Every statement begun in between is begun under it. The
+word is the platform's for what lies between a beginning and an end; the
+language's own `ENTRY` is another thing.
 
-- **An entry is counted by the context**, `BeginEntry` and `EndEntry`,
-  the second in a `finally` of whoever opened it. Each has a number no
-  other has had, kept at its depth, so a note is alive while its depth
-  is open and holds its number.
-- **A statement begun while no entry is open is not noted**, and such a
-  unit refuses none: nothing would tell when it was left unfinished.
-  The runtime's own callers, a host and the tests, begin statements so.
-- **A routine that itself holds a `READ` or a `WRITE` on a unit opens an
-  entry where none is open.** The procedure as the program calls it is
-  a small method that asks the context, `IsInEntry`, and goes on
-  through a method of its own that opens the entry and closes it in a
-  `finally`, or straight on. The `try` is in that method and not in the
-  one that holds the routine's loops.
+**The note says which statement scope its statement began under**, and
+a note of a scope that is open no longer is no note. A statement can be
+left unfinished only by an exception, a failure of the runtime's or of a
+host's own code, and translated code catches nothing: such an exception
+passes out through the scope the statement began under. That the scope
+has ended is then all that needs knowing, and nothing is set right when
+a statement is left. The reference compiler does nothing for this case:
+a unit left so refuses every statement after.
+
+- **A statement scope is counted by the context**,
+  `BeginStatementScope` and `EndStatementScope`, the second in a
+  `finally` of whoever opened it. Each has a number no other has had,
+  kept at its depth, so a note is alive while its depth is open and
+  holds its number.
+- **A statement begun while no statement scope is open is not noted**,
+  and such a unit refuses none: nothing would tell when it was left
+  unfinished. The runtime's own callers, a host and the tests, begin
+  statements so.
+- **A routine that itself holds a `READ` or a `WRITE` on a unit opens a
+  statement scope where none is open.** The procedure as the program
+  calls it is a small method that asks the context,
+  `IsInStatementScope`, and goes on through a method of its own that
+  opens the scope and closes it in a `finally`, or straight on. The
+  `try` is in that method and not in the one that holds the routine's
+  loops.
   - **A routine that holds none stays as it was**, one plain method
     where it has no buffers. What it calls sees to itself: a routine
     that writes, called while nothing is open, opens its own. A `STOP`
@@ -158,14 +166,14 @@ after.
     arena's entry is another thing: a routine with buffers and a
     statement has both, and in a context that chose the stack the
     arena's opens nothing.
-  - **A core does not pass such an entry by.** A core calls the core
-    of a procedure that has one, and a core may run with no entry
-    open, under a routine that holds no statement; so a procedure that
-    holds a statement is always called by its name.
+  - **A core does not pass the method that opens a scope by.** A core
+    calls the core of a procedure that has one, and a core may run with
+    no scope open, under a routine that holds no statement; so a
+    procedure that holds a statement is always called by its name.
 - **Not taken**: a host's code that catches what a routine it called
   threw, inside a statement's list, and goes on. The statement left has
-  its note under the entry that is still open, and the unit refuses
-  until that entry ends: `docs/planned/runtime.md`, [*A statement on a
+  its note under the scope that is still open, and the unit refuses
+  until that scope ends: `docs/planned/runtime.md`, [*A statement on a
   unit that has one not ended is to be refused, and what else is of
   several calls is to keep its own*][].
 - **Tried and not taken**, each in a program of its own:
@@ -183,9 +191,9 @@ after.
     between themselves, so the figure is a direction and no more.
   - **The arena's own entry**, which a routine with buffers has. A call
     from outside through it took some 70 to 90 ns more than a plain
-    call, and through an entry that only counts 11 to 15 ns, on the
-    same machine: a routine that holds a statement and has no buffers
-    is to pay the second.
+    call, and through a statement scope, which only counts, 11 to 15
+    ns, on the same machine: a routine that holds a statement and has
+    no buffers is to pay the second.
 
 ## A statement that names a unit or a file says which program unit it is in
 

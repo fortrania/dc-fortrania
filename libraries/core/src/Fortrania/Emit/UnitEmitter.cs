@@ -121,7 +121,7 @@ internal sealed partial class UnitEmitter
     private int _heldStatements;
 
     // Whether one of them is on a unit, and none on a character variable
-    // alone: the method is then to run under an entry the context counts.
+    // alone: the method is then to run under a statement scope.
     private bool _holdsUnitStatement;
     private int _line;
 

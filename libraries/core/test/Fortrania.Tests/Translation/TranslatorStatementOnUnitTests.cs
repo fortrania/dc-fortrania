@@ -10,7 +10,7 @@ namespace Fortrania.Tests.Translation;
 /// refused with the reference compiler's status and the outer statement
 /// goes on; and a statement that a <c>STOP</c> in its list leaves
 /// unfinished leaves the unit usable for the host's next call. Wherever
-/// the context keeps a procedure's local buffers, since the entry that
+/// the context keeps a procedure's local buffers, since the scope that
 /// tells a unit its statement is over is not the arena's.
 /// </summary>
 public sealed class TranslatorStatementOnUnitTests : IDisposable
@@ -84,12 +84,12 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
                         stopped = true;
                     }
 
-                    var isOutside = !context.IO.IsInEntry;
+                    var isOutside = !context.IO.IsInStatementScope;
                     n = 0;
                     library.LEAVES(&n);
                     library.BUFFERED(&n);
                     library.NESTED();
-                    results.Add($"{placement}|{output}|{error}|{stopped}|{isOutside}|{!context.IO.IsInEntry}");
+                    results.Add($"{placement}|{output}|{error}|{stopped}|{isOutside}|{!context.IO.IsInStatementScope}");
                 }
 
                 return [.. results];
@@ -132,48 +132,48 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
     }
 
     [Fact]
-    public void Translate_WhenAProcedureHoldsAStatementOnAUnit_ShouldGiveItAnEntryAndNoneToOneThatHoldsNone()
+    public void Translate_WhenAProcedureHoldsAStatementOnAUnit_ShouldGiveItAStatementScopeAndNoneToOneThatHoldsNone()
     {
         // Act
         var text = string.Concat(Translate());
 
-        // Assert: the procedure as the program calls it opens an entry
-        // where none is open, in a method of its own.
+        // Assert: the procedure as the program calls it opens a statement
+        // scope where none is open, in a method of its own.
         text.ShouldContain(
             """
                 public void NESTED()
                 {
-                    if (!_io.IsInEntry)
+                    if (!_io.IsInStatementScope)
                     {
-                        _NESTED_with_entry();
+                        _NESTED_with_statement_scope();
                         return;
                     }
-                    _NESTED_entered();
+                    _NESTED_in_statement_scope();
                 }
             """.ReplaceLineEndings("\n"));
         text.ShouldContain(
             """
-                private void _NESTED_with_entry()
+                private void _NESTED_with_statement_scope()
                 {
-                    // NESTED called while no entry is open: one is opened for its statements, and closed however the call ends.
-                    _io.BeginEntry();
+                    // NESTED called while no statement scope is open: one is opened for its statements, and closed however the call ends.
+                    _io.BeginStatementScope();
                     try
                     {
-                        _NESTED_entered();
+                        _NESTED_in_statement_scope();
                     }
                     finally
                     {
-                        _io.EndEntry();
+                        _io.EndStatementScope();
                     }
                 }
             """.ReplaceLineEndings("\n"));
-        text.ShouldContain("_BUFFERED_with_entry(");
+        text.ShouldContain("_BUFFERED_with_statement_scope(");
         text.ShouldContain("_BUFFERED_with_arena(");
 
         // G holds no statement, its STOP having nothing to write: it is
         // one method, as it was.
-        text.ShouldNotContain("_G_with_entry");
-        text.ShouldNotContain("_G_entered");
+        text.ShouldNotContain("_G_with_statement_scope");
+        text.ShouldNotContain("_G_in_statement_scope");
     }
 
     private string[] Translate()

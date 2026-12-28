@@ -41,7 +41,7 @@ internal sealed record TreeMethod(
 
     /// <summary>
     /// Gets a value indicating whether it holds a <c>READ</c> or a
-    /// <c>WRITE</c> on a unit, and so is to run under an entry the context
+    /// <c>WRITE</c> on a unit, and so is to run under a statement scope the context
     /// counts, by which a unit knows whether the statement that has it is
     /// still there.
     /// </summary>

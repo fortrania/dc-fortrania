@@ -5,9 +5,9 @@ namespace Fortrania.Runtime.Tests;
 
 /// <summary>
 /// A statement on a unit that has one not ended: refused with the
-/// reference compiler's status while an entry into translated code is
+/// reference compiler's status while an statement scope is
 /// open, with the outer statement going on; and a unit whose statement
-/// was left unfinished, by an exception that ended its entry, taking the
+/// was left unfinished, by an exception that ended its scope, taking the
 /// next statement as if nothing had been.
 /// </summary>
 public unsafe class FortranIOContextStatementOnUnitTests
@@ -20,7 +20,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         // Arrange
         using var output = new StringWriter();
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n" };
-        io.BeginEntry();
+        io.BeginStatementScope();
 
         // Act: the outer statement's list calls what writes to the unit.
         var outer = io.BeginFormattedWrite(Caller, 6, "('outer',2I3)"u8);
@@ -31,7 +31,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         var why = io.LastError;
         outer.Write(2);
         var status = outer.End();
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert
         refused.ShouldBe(UnitHasStatement);
@@ -47,7 +47,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         using var output = new StringWriter();
         using var error = new StringWriter();
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, Error = error, NewLine = "\n" };
-        io.BeginEntry();
+        io.BeginStatementScope();
 
         // Act
         var outer = io.BeginFormattedWrite(Caller, 6, "('outer',I3)"u8);
@@ -56,7 +56,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         inner.End().ShouldBe(0);
         outer.Write(2);
         outer.End().ShouldBe(0);
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert
         output.ToString().ShouldBe("outer  2\n");
@@ -64,23 +64,23 @@ public unsafe class FortranIOContextStatementOnUnitTests
     }
 
     [Fact]
-    public void BeginFormattedWrite_WhenAStatementWasLeftUnfinishedByAnEntryThatEnded_ShouldWrite()
+    public void BeginFormattedWrite_WhenAStatementWasLeftUnfinishedByAStatementScopeThatEnded_ShouldWrite()
     {
         // Arrange: a statement begun and never ended, as where an
-        // exception passes through it and through the entry it began under.
+        // exception passes through it and through the scope it began under.
         using var output = new StringWriter();
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n" };
-        io.BeginEntry();
+        io.BeginStatementScope();
         var left = io.BeginFormattedWrite(Caller, 6, "('left',I3)"u8);
         left.Write(1);
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Act
-        io.BeginEntry();
+        io.BeginStatementScope();
         var next = io.BeginFormattedWrite(Caller, 6, "('next',I3)"u8);
         next.Write(2);
         var status = next.End();
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert
         status.ShouldBe(0);
@@ -88,19 +88,19 @@ public unsafe class FortranIOContextStatementOnUnitTests
     }
 
     [Fact]
-    public void BeginFormattedWrite_WhenAnEntryInsideEndedWithAStatementLeft_ShouldStillRefuseTheUnitOfTheOuterEntry()
+    public void BeginFormattedWrite_WhenAStatementScopeInsideEndedWithAStatementLeft_ShouldStillRefuseTheUnitOfTheOuterStatementScope()
     {
-        // Arrange: one statement that is alive under the outer entry, and
-        // one left unfinished under an entry inside it that has ended.
+        // Arrange: one statement that is alive under the outer scope, and
+        // one left unfinished under a scope inside it that has ended.
         using var output = new StringWriter();
         using var error = new StringWriter();
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, Error = error, NewLine = "\n" };
-        io.BeginEntry();
+        io.BeginStatementScope();
         var outer = io.BeginFormattedWrite(Caller, 6, "('outer',I3)"u8);
-        io.BeginEntry();
+        io.BeginStatementScope();
         var left = io.BeginFormattedWrite(Caller, 0, "('left',I3)"u8);
         left.Write(1);
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Act
         var again = io.BeginFormattedWrite(Caller, 0, "('again',I3)"u8);
@@ -109,7 +109,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         var refused = io.BeginFormattedWrite(Caller, 6, "('refused')"u8).End();
         outer.Write(3);
         outer.End().ShouldBe(0);
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert
         taken.ShouldBe(0);
@@ -119,10 +119,10 @@ public unsafe class FortranIOContextStatementOnUnitTests
     }
 
     [Fact]
-    public void BeginFormattedWrite_WhenNoEntryIsOpen_ShouldRefuseNothing()
+    public void BeginFormattedWrite_WhenNoStatementScopeIsOpen_ShouldRefuseNothing()
     {
         // Arrange: nothing would tell when a statement was left unfinished,
-        // so a unit keeps no note of one begun while no entry is open.
+        // so a unit keeps no note of one begun while no scope is open.
         using var output = new StringWriter();
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n" };
 
@@ -143,14 +143,14 @@ public unsafe class FortranIOContextStatementOnUnitTests
     public void End_OfEveryKindOfStatement_ShouldLetGoOfItsUnit()
     {
         // Arrange: each kind begun and ended twice on its unit under one
-        // entry; a unit not let go of would refuse the second.
+        // statement scope; a unit not let go of would refuse the second.
         var files = new MemoryFileProvider(FortranHeap.Native);
         using var io = new FortranIOContext(TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [files]));
         io.Open(Caller, 11, file: "text"u8, status: "NEW"u8).ShouldBe(0);
         io.Open(Caller, 12, file: "bytes"u8, status: "NEW"u8, form: "UNFORMATTED"u8).ShouldBe(0);
         io.Open(Caller, 13, file: "records"u8, status: "NEW"u8, access: "DIRECT"u8, form: "FORMATTED"u8, recl: 8).ShouldBe(0);
         io.Open(Caller, 14, file: "numbers"u8, status: "NEW"u8, access: "DIRECT"u8, recl: 8).ShouldBe(0);
-        io.BeginEntry();
+        io.BeginStatementScope();
         int value;
 
         // Act & Assert
@@ -200,7 +200,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
             value.ShouldBe(turn);
         }
 
-        io.EndEntry();
+        io.EndStatementScope();
     }
 
     [Fact]
@@ -210,14 +210,14 @@ public unsafe class FortranIOContextStatementOnUnitTests
         var files = new MemoryFileProvider(FortranHeap.Native);
         using var io = new FortranIOContext(TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [files]));
         io.Open(Caller, 13, file: "records"u8, status: "NEW"u8, access: "DIRECT"u8, form: "FORMATTED"u8, recl: 8).ShouldBe(0);
-        io.BeginEntry();
+        io.BeginStatementScope();
 
         // Act
         var wrong = io.BeginFormattedWrite(Caller, 13, "(I8"u8, 1).End();
         var right = io.BeginFormattedWrite(Caller, 13, "(I8)"u8, 1);
         right.Write(7);
         var status = right.End();
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert
         wrong.ShouldNotBe(0);
@@ -234,7 +234,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         using var io = new FortranIOContext(TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [files]));
         io.Open(Caller, 12, file: "bytes"u8, status: "NEW"u8, form: "UNFORMATTED"u8).ShouldBe(0);
         io.Open(Caller, 11, file: "text"u8, status: "NEW"u8).ShouldBe(0);
-        io.BeginEntry();
+        io.BeginStatementScope();
         int value = 7;
 
         // Act: each kind of READ on a file that has nothing, and then a
@@ -249,7 +249,7 @@ public unsafe class FortranIOContextStatementOnUnitTests
         var text = io.BeginFormattedWrite(Caller, 11, "(I4)"u8);
         text.Write(value);
         var lined = text.End();
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert: the reads end at the end of the file or on the format,
         // and none of them keeps the unit from the statement after.
@@ -266,46 +266,46 @@ public unsafe class FortranIOContextStatementOnUnitTests
     }
 
     [Fact]
-    public void EndEntry_WhenNoneIsOpen_ShouldRefuse()
+    public void EndStatementScope_WhenNoneIsOpen_ShouldRefuse()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
-        io.IsInEntry.ShouldBeFalse();
-        io.BeginEntry();
-        io.IsInEntry.ShouldBeTrue();
-        io.EndEntry();
+        io.IsInStatementScope.ShouldBeFalse();
+        io.BeginStatementScope();
+        io.IsInStatementScope.ShouldBeTrue();
+        io.EndStatementScope();
 
         // Act & Assert
-        io.IsInEntry.ShouldBeFalse();
-        Should.Throw<InvalidOperationException>(io.EndEntry);
+        io.IsInStatementScope.ShouldBeFalse();
+        Should.Throw<InvalidOperationException>(io.EndStatementScope);
     }
 
     [Fact]
-    public void BeginEntry_WhenManyAreOpenOneInsideAnother_ShouldKeepEachApart()
+    public void BeginStatementScope_WhenManyAreOpenOneInsideAnother_ShouldKeepEachApart()
     {
         // Arrange
         using var output = new StringWriter();
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = output, NewLine = "\n" };
         const int Depth = 40;
 
-        // Act: a statement alive under the first entry, asked for again
+        // Act: a statement alive under the first scope, asked for again
         // from far inside it.
-        io.BeginEntry();
+        io.BeginStatementScope();
         var outer = io.BeginFormattedWrite(Caller, 6, "('outer',I3)"u8);
         for (var depth = 1; depth < Depth; depth++)
         {
-            io.BeginEntry();
+            io.BeginStatementScope();
         }
 
         var refused = io.BeginFormattedWrite(Caller, 6, "('refused')"u8).End();
         for (var depth = 1; depth < Depth; depth++)
         {
-            io.EndEntry();
+            io.EndStatementScope();
         }
 
         outer.Write(1);
         outer.End().ShouldBe(0);
-        io.EndEntry();
+        io.EndStatementScope();
 
         // Assert
         refused.ShouldBe(UnitHasStatement);
