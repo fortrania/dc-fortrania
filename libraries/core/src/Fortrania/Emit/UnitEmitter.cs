@@ -119,6 +119,10 @@ internal sealed partial class UnitEmitter
     // How many statements of the method are values it holds, each in a
     // local numbered by this.
     private int _heldStatements;
+
+    // Whether one of them is on a unit, and none on a character variable
+    // alone: the method is then to run under a statement scope.
+    private bool _holdsUnitStatement;
     private int _line;
 
     public UnitEmitter(SymbolTable table, EmitOptions options, Func<string, ProcedureInterface?> findProcedure, string? sourceFile = null, PlatformVariant? variant = null)
@@ -225,6 +229,7 @@ internal sealed partial class UnitEmitter
         _localFunctions.Clear();
         _loops = 0;
         _tests = 0;
+        _holdsUnitStatement = false;
         _parameters = parameters;
 
         // The variable RESULT names, where it names one, holds what the
@@ -278,6 +283,7 @@ internal sealed partial class UnitEmitter
         {
             Procedure = procedure,
             EntryPoint = name,
+            HoldsUnitStatement = _holdsUnitStatement,
             ScalarArguments = [.. ScalarArguments(parameters)],
             SavedScalars = [.. SavedScalars()],
             IsPublic = _variant is null,

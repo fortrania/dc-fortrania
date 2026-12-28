@@ -357,6 +357,7 @@ internal sealed partial class UnitEmitter
         // next record of a file read or written in sequence.
         // The statement is a value the method holds, as one of text is.
         var begin = isRead ? "BeginUnformattedRead" : "BeginUnformattedWrite";
+        _holdsUnitStatement = true;
         var held = string.Create(CultureInfo.InvariantCulture, $"_{(isRead ? "reader" : "writer")}{++_heldStatements}");
         _body.Add(new TreeStatement.Declare("var", held, controls.GetValueOrDefault("REC") is { } record
             ? OnIOFromHere(begin, unit, new TreeExpression.NamedArgument("record", StoredNode(Value(record), DataType.Integer)))
@@ -436,6 +437,7 @@ internal sealed partial class UnitEmitter
         // A unit given by its number says which program unit names it; a
         // character variable is no unit and says nothing.
         var held = string.Create(CultureInfo.InvariantCulture, $"_{(isRead ? "reader" : "writer")}{++_heldStatements}");
+        _holdsUnitStatement |= unit.Length == 1;
         _body.Add(new TreeStatement.Declare("var", held, unit.Length == 1 ? OnIOFromHere(begin, arguments) : OnIO(begin, arguments)));
         if (advance is not null)
         {
