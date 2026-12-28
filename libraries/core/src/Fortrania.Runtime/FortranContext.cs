@@ -82,14 +82,13 @@ sealed partial class FortranContext : IDisposable
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(heap);
         ArgumentNullException.ThrowIfNull(io);
-        ArgumentOutOfRangeException.ThrowIfNegative(options.CallbackDepth, nameof(options));
         _kernel = new Kernel(options.Kernel.ToKernelOptions());
         IO = new FortranIOContext(io) { Context = this, Tag = options.Tag };
         Heap = new FortranHeapContext(heap);
         StateMemory = new StateMemory(Heap);
         SharedMemory = new FortranSharedMemoryContext(Heap);
         DynamicLayoutArena = new DynamicLayoutArena(Heap) { Chosen = options.AutomaticBufferPlacement };
-        StaticLayoutArena = new StaticLayoutArena(Heap, DynamicLayoutArena, options.LocalBufferPlacement, options.CallbackDepth);
+        StaticLayoutArena = new StaticLayoutArena(Heap, DynamicLayoutArena, options.LocalBufferPlacement);
         Name = options.Name ?? string.Empty;
         Properties = options.Properties.ToFrozenDictionary(StringComparer.Ordinal);
         IO.RecordLengthUnit = options.RecordLengthUnit;

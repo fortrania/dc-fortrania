@@ -158,8 +158,14 @@ arena cannot.
   may call back into a library whose chain is still running, which no
   layout of one project can foresee, so its forwarder opens one more copy
   for the call. Every copy is laid out alike, and a procedure takes its
-  buffers from the one open when it is entered. How deep the copies go is
-  the host's to limit, sixteen callbacks unless it says otherwise.
+  buffers from the one open when it is entered. How deep the copies go has
+  no limit of the context's, as a program built by the reference
+  compiler has none: a count of calls says nothing of the stack left,
+  which a host deep in its own calls has less of. Memory for a copy
+  that cannot be had fails as an allocation does, and is caught; a
+  stack that runs out ends the process, which the platform does not
+  let a program catch, and a context whose calls were never ended is
+  then used by no one.
 - **Memory is never taken from under a procedure that runs.** A library
   that asks for more than the arena has, or that moves a region, changes
   the layout while procedures may be running in it, and some code that

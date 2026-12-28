@@ -22,9 +22,6 @@ public
 #endif
 sealed class FortranContextOptions
 {
-    /// <summary>How many calls through a procedure argument may run one inside another, unless a host says otherwise.</summary>
-    public const int DefaultCallbackDepth = 16;
-
     /// <summary>
     /// Gets what a FORTRAN program run on its own has: the console for its
     /// screen and keyboard, the process's command line for its own, and
@@ -145,16 +142,6 @@ sealed class FortranContextOptions
     /// both.
     /// </summary>
     public BufferPlacement AutomaticBufferPlacement { get; set; }
-
-    /// <summary>
-    /// Gets or sets how many calls through a procedure argument may run one
-    /// inside another: a search that calls a function it was given, which
-    /// starts a search that calls one it was given. Each opens a copy of the
-    /// arena of its own, made the first time that depth is reached where
-    /// buffers are kept in the arena, so the limit is on memory and on a
-    /// program that never stops calling back. It is the host's to raise.
-    /// </summary>
-    public int CallbackDepth { get; set; } = DefaultCallbackDepth;
 
     /// <summary>
     /// Gets or sets how many formats the context keeps as read,

@@ -365,38 +365,25 @@ public unsafe class StaticLayoutArenaTests
     }
 
     [Fact]
-    public void Push_WhenMoreCallbacksRunInsideOneAnotherThanTheHostAllows_ShouldRefuse()
-    {
-        // Arrange: the call from outside, and two callbacks inside it.
-        using var context = new FortranContext(new FortranContextOptions { CallbackDepth = 2 }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var sut = context.StaticLayoutArena;
-        sut.Push();
-        sut.Push();
-        sut.Push();
-
-        // Act
-        var thrown = Should.Throw<FortranCallbackDepthException>(sut.Push);
-
-        // Assert
-        thrown.Message.ShouldStartWith("More than 2 calls through a procedure argument are running, one inside another.");
-        sut.Depth.ShouldBe(3);
-    }
-
-    [Fact]
-    public void CallbackDepth_WhenAHostLeavesItAlone_ShouldBeSixteen()
+    public void Push_WhenManyCallbacksRunInsideOneAnother_ShouldOpenACopyForEach()
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
 
-        // Act: the call from outside, and sixteen callbacks inside it.
-        for (var depth = 0; depth < 17; depth++)
+        // Act: the call from outside, and a hundred callbacks inside it.
+        for (var depth = 0; depth < 101; depth++)
         {
             sut.Push();
         }
 
-        // Assert
-        sut.Depth.ShouldBe(17);
-        Should.Throw<FortranCallbackDepthException>(sut.Push);
+        // Assert: no count of the arena's stops them.
+        sut.Depth.ShouldBe(101);
+        for (var depth = 0; depth < 101; depth++)
+        {
+            sut.Pop();
+        }
+
+        sut.Depth.ShouldBe(0);
     }
 }
