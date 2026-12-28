@@ -132,48 +132,52 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
     }
 
     [Fact]
-    public void Translate_WhenAProcedureHoldsAStatementOnAUnit_ShouldGiveItAStatementScopeAndNoneToOneThatHoldsNone()
+    public void Translate_WhenAProcedureHoldsAStatementOnAUnit_ShouldGiveItOneGuardedMethodAndNoneToOneThatHoldsNone()
     {
         // Act
         var text = string.Concat(Translate());
 
-        // Assert: the procedure as the program calls it opens a statement
-        // scope where none is open, in a method of its own.
+        // Assert: the procedure as the program calls it asks whether its
+        // guard is up, and the one method that puts it up has the try.
         text.ShouldContain(
             """
                 public void NESTED()
                 {
-                    if (!_io.IsInStatementScope)
+                    if (_context.NeedsGuards(CallGuards.StatementScope, _region))
                     {
-                        _NESTED_with_statement_scope();
+                        _NESTED_guarded();
                         return;
                     }
-                    _NESTED_in_statement_scope();
+                    _NESTED_core();
                 }
             """.ReplaceLineEndings("\n"));
         text.ShouldContain(
             """
-                private void _NESTED_with_statement_scope()
+                private void _NESTED_guarded()
                 {
-                    // NESTED called while no statement scope is open: one is opened for its statements, and closed however the call ends.
-                    _io.BeginStatementScope();
+                    // NESTED called with a guard it needs not up: those that are not are put up, and taken down however the call ends.
+                    var _guards = _context.EnterGuards(CallGuards.StatementScope, _region);
                     try
                     {
-                        _NESTED_in_statement_scope();
+                        _NESTED_core();
                     }
                     finally
                     {
-                        _io.EndStatementScope();
+                        _context.LeaveGuards(_guards);
                     }
                 }
             """.ReplaceLineEndings("\n"));
-        text.ShouldContain("_BUFFERED_with_statement_scope(");
-        text.ShouldContain("_BUFFERED_with_arena(");
+
+        // BUFFERED has buffers in the arena and a statement, and one
+        // wrapper for both.
+        text.ShouldContain("if (_context.NeedsGuards(CallGuards.Arena | CallGuards.StatementScope, _region))");
+        text.ShouldContain("var _guards = _context.EnterGuards(CallGuards.Arena | CallGuards.StatementScope, _region);");
+        text.Split("private void _BUFFERED_").Length.ShouldBe(2);
 
         // G holds no statement, its STOP having nothing to write: it is
         // one method, as it was.
-        text.ShouldNotContain("_G_with_statement_scope");
-        text.ShouldNotContain("_G_in_statement_scope");
+        text.ShouldNotContain("_G_guarded");
+        text.ShouldNotContain("_G_core");
     }
 
     private string[] Translate()

@@ -151,25 +151,27 @@ a unit left so refuses every statement after.
   unfinished. The runtime's own callers, a host and the tests, begin
   statements so.
 - **A routine that itself holds a `READ` or a `WRITE` on a unit opens a
-  statement scope where none is open.** The procedure as the program
-  calls it is a small method that asks the context,
-  `IsInStatementScope`, and goes on through a method of its own that
-  opens the scope and closes it in a `finally`, or straight on. The
-  `try` is in that method and not in the one that holds the routine's
-  loops.
+  statement scope where none is open.** The scope is one of the guards
+  of a call from outside: the procedure as the program calls it is a
+  small method that asks the context whether its guards are up, and
+  goes on through `_NAME_guarded`, which has the scope opened and closed
+  in a `finally`, or straight on. The `try` is in that method and not
+  in the one that holds the routine's loops. `runtime.md`, [*What a
+  call from outside needs put up is a guard, and a context puts up a
+  procedure's in one way*][], has the guards.
   - **A routine that holds none stays as it was**, one plain method
     where it has no buffers. What it calls sees to itself: a routine
     that writes, called while nothing is open, opens its own. A `STOP`
     with a code is a statement, on the error unit; one on a character
     variable has no unit and is none.
-  - **The same wherever the context keeps a procedure's buffers.** The
-    arena's entry is another thing: a routine with buffers and a
-    statement has both, and in a context that chose the stack the
-    arena's opens nothing.
-  - **A core does not pass the method that opens a scope by.** A core
-    calls the core of a procedure that has one, and a core may run with
-    no scope open, under a routine that holds no statement; so a
-    procedure that holds a statement is always called by its name.
+  - **The same wherever the context keeps a procedure's buffers.** A
+    routine with buffers in the arena and a statement has one method
+    that puts up both guards, and in a context that chose the stack the
+    arena's is never asked for.
+  - **A core does not pass the method that asks by.** A core calls the
+    core of a procedure whose only guard is the arena's, and a core may
+    run with no scope open, under a routine that holds no statement; so
+    a procedure that holds a statement is always called by its name.
 - **Not taken**: a host's code that catches what a routine it called
   threw, inside a statement's list, and goes on. The statement left has
   its note under the scope that is still open, and the unit refuses
@@ -991,3 +993,4 @@ type says how its value is read, as with a format, and the item's call is
 the same call.
 
 [*A statement on a unit that has one not ended is to be refused, and what else is of several calls is to keep its own*]: ../planned/runtime.md#a-statement-on-a-unit-that-has-one-not-ended-is-to-be-refused-and-what-else-is-of-several-calls-is-to-keep-its-own
+[*What a call from outside needs put up is a guard, and a context puts up a procedure's in one way*]: runtime.md#what-a-call-from-outside-needs-put-up-is-a-guard-and-a-context-puts-up-a-procedures-in-one-way
