@@ -1,3 +1,4 @@
+calpak_test	times	it prints the day and the hour it is run at, to a hundredth of a day
 closest_point_brute_test	times	it prints the times it measured
 cvt_test	slow	the reference's program takes about ten seconds
 cvtp_test	slow	the reference's program takes most of a minute
