@@ -17,17 +17,17 @@ public
 #endif
 readonly struct OpenedGuards
 {
-    internal OpenedGuards(CallGuards opened, int guardedAt)
+    internal OpenedGuards(CallGuards opened, int callsOut)
     {
         Opened = opened;
-        GuardedAt = guardedAt;
+        CallsOut = callsOut;
     }
 
     /// <summary>Gets the guards that were put up for the call.</summary>
     public CallGuards Opened { get; }
 
-    // How many calls out of translated code were running as the guards
-    // further out were put up, which are the guards up again once these
-    // are down.
-    internal int GuardedAt { get; }
+    // How many calls out of translated code had left under the guards
+    // further out and not come back, as these were put up: what the
+    // context counts again once these are down.
+    internal int CallsOut { get; }
 }

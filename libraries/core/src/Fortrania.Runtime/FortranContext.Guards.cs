@@ -40,11 +40,12 @@ public
 #endif
 sealed unsafe partial class FortranContext
 {
-    // The calls through a procedure argument that have not come back,
-    // and what that was as the guards now up were put up. Only whether
-    // the two are equal is read.
+    // The calls through a procedure argument that have left since the
+    // guards now up were put up and have not come back. Only whether it
+    // is nought is read where a procedure is entered: one number, so that
+    // a call by name with its guards up reads one thing more than the
+    // region.
     private int _callsOut;
-    private int _guardedAt;
 
     /// <summary>
     /// Notes that control leaves translated code, through a procedure
@@ -110,10 +111,50 @@ sealed unsafe partial class FortranContext
     /// <param name="region">The region of the procedure's project.</param>
     /// <returns>What was done, to be given to <see cref="LeaveGuards"/> in a <c>finally</c>.</returns>
     /// <remarks>Where one cannot be put up, none is left up: the call that asked has no <c>finally</c> yet.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public OpenedGuards EnterGuards(CallGuards needed, StaticLayoutRegion region)
     {
+        // What a procedure needs is a constant where it asks, so only one
+        // of the two ways is compiled into it. The one with no statement
+        // scope has nothing that can fail after the copy is opened, and is
+        // small enough to be written where it is called.
+        if ((needed & CallGuards.StatementScope) != 0)
+        {
+            return EnterGuardsWithStatementScope(needed, region);
+        }
+
         var opened = CallGuards.None;
-        var guardedAt = _guardedAt;
+        var callsOut = _callsOut;
+        if (NeedsArena(needed, region))
+        {
+            StaticLayoutArena.Push();
+            opened = CallGuards.Arena;
+        }
+
+        _callsOut = 0;
+        return new OpenedGuards(opened, callsOut);
+    }
+
+    /// <summary>Takes down the guards a call put up, the last put up first.</summary>
+    /// <param name="opened">What <see cref="EnterGuards"/> gave.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void LeaveGuards(OpenedGuards opened)
+    {
+        if ((opened.Opened & CallGuards.StatementScope) == 0)
+        {
+            // Nothing here can fail before the copy is closed, so there
+            // is nothing to protect it from.
+            CloseArenaAndCount(opened);
+            return;
+        }
+
+        LeaveGuardsWithStatementScope(opened);
+    }
+
+    private OpenedGuards EnterGuardsWithStatementScope(CallGuards needed, StaticLayoutRegion region)
+    {
+        var opened = CallGuards.None;
+        var callsOut = _callsOut;
         if (NeedsArena(needed, region))
         {
             // First, since it is the one that may fail, for want of memory,
@@ -130,7 +171,7 @@ sealed unsafe partial class FortranContext
             }
             catch
             {
-                LeaveGuards(new OpenedGuards(opened, guardedAt));
+                LeaveGuards(new OpenedGuards(opened, callsOut));
                 throw;
             }
 
@@ -139,35 +180,34 @@ sealed unsafe partial class FortranContext
 
         // The guards up are these now, for whatever the procedure calls
         // by its name until control leaves again.
-        _guardedAt = _callsOut;
-        return new OpenedGuards(opened, guardedAt);
+        _callsOut = 0;
+        return new OpenedGuards(opened, callsOut);
     }
 
-    /// <summary>Takes down the guards a call put up, the last put up first.</summary>
-    /// <param name="mark">What <see cref="EnterGuards"/> gave.</param>
-    public void LeaveGuards(OpenedGuards mark)
+    private void LeaveGuardsWithStatementScope(OpenedGuards opened)
     {
-        var opened = mark.Opened;
         try
         {
-            if ((opened & CallGuards.StatementScope) != 0)
-            {
-                IO.EndStatementScope();
-            }
+            IO.EndStatementScope();
         }
         finally
         {
-            if ((opened & CallGuards.Arena) != 0)
-            {
-                StaticLayoutArena.Pop();
-            }
-
-            // Calls out that a throw ended never came back to be counted
-            // off: the count is what it was as these guards went up, and
-            // the guards up are those further out.
-            _callsOut = _guardedAt;
-            _guardedAt = mark.GuardedAt;
+            CloseArenaAndCount(opened);
         }
+    }
+
+    // Calls out that a throw ended never came back to be counted off: the
+    // count is what it was as these guards went up, of the guards further
+    // out, which are the guards up again.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void CloseArenaAndCount(OpenedGuards opened)
+    {
+        if ((opened.Opened & CallGuards.Arena) != 0)
+        {
+            StaticLayoutArena.Pop();
+        }
+
+        _callsOut = opened.CallsOut;
     }
 
     // A copy of the arena is open for a procedure where its project's
@@ -177,9 +217,9 @@ sealed unsafe partial class FortranContext
     // needs one of its own.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool NeedsArena(CallGuards needed, StaticLayoutRegion region) =>
-        (needed & CallGuards.Arena) != 0 && (region.CurrentSource == BufferSource.None || (_callsOut != _guardedAt && region.IsInArena));
+        (needed & CallGuards.Arena) != 0 && (region.CurrentSource == BufferSource.None || (_callsOut != 0 && region.IsInArena));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private bool NeedsStatementScope(CallGuards needed) =>
-        (needed & CallGuards.StatementScope) != 0 && (!IO.IsInStatementScope || _callsOut != _guardedAt);
+        (needed & CallGuards.StatementScope) != 0 && (!IO.IsInStatementScope || _callsOut != 0);
 }

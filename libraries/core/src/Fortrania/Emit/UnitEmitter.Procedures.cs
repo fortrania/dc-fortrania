@@ -294,6 +294,6 @@ internal sealed partial class UnitEmitter
 
     // The value of a function called through an argument, with the context
     // told that control is back; any other call as it is.
-    private static TreeExpression EndCallOutOf(TreeExpression call) =>
+    private static TreeExpression WrapCallOut(TreeExpression call) =>
         call is TreeExpression.Invoke ? new TreeExpression.Call(EndCallOut, [call]) : call;
 }
