@@ -386,6 +386,14 @@ context does the rest:
   call that comes back in has no guards of its own yet:
   `docs/planned/runtime.md`, [*A procedure's guards are to be one
   wrapper, and a call that comes back in is to have its own*][].
+- **Measured, it costs the reference sources' tests one part in a
+  hundred.** The translated library's quick test families, 379, each
+  alone, five rounds in turn in one job on a hosted machine: the
+  translation with the statement scope, the unit's note of its
+  statement and the one wrapper took 1.009 of the time of the one
+  before them, and 1.016 with the local buffers all in the arena,
+  where one build against itself gave 0.998. The three are not told
+  apart by it.
 - **Measured, in a program of its own**, one wrapper that puts up
   whichever guards are asked against the wrappers of today, one for
   each and one inside the other: a call by name with everything up took
