@@ -348,10 +348,13 @@ the word for what is put up on the way in and is sure to be taken down
 on the way out. A procedure says which it needs, a constant, and the
 context does the rest:
 
-- **`NeedsGuards(needed)`** says whether one of them is not up, which is
-  one small test; **`EnterGuards(needed)`** puts up those that are not
-  and gives back which it put up; **`LeaveGuards(opened)`** takes down
-  the same, the last put up first, in the caller's `finally`.
+- **`NeedsGuards`** says whether one of them is not up, which is one
+  small test; **`EnterGuards`** puts up those that are not and gives
+  back which it put up; **`LeaveGuards`** takes down the same, the last
+  put up first, in the caller's `finally`. The first two are given the
+  guards and the region of the procedure's project, always: every
+  project has a region, one whose procedures have no buffers too, and
+  a way to ask without it would leave the arena out without saying so.
 - **The context keeps no list of what is up.** A copy of the arena is
   open for a procedure where its project's region says so, which differs
   by region and by where a context keeps its buffers, and a statement

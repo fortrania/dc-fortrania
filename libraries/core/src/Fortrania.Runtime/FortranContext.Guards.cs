@@ -26,34 +26,19 @@ public
 #endif
 sealed unsafe partial class FortranContext
 {
-    /// <summary>Says whether a procedure that has no buffers in the arena is called with a guard it needs not up.</summary>
-    /// <param name="needed">The guards the procedure needs; <see cref="CallGuards.Arena"/> is not asked about here.</param>
-    /// <returns><see langword="true"/> where the call is to go through <see cref="EnterGuards(CallGuards)"/>.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool NeedsGuards(CallGuards needed) =>
-        (needed & CallGuards.StatementScope) != 0 && !IO.IsInStatementScope;
-
     /// <summary>Says whether a procedure is called with a guard it needs not up.</summary>
     /// <param name="needed">The guards the procedure needs.</param>
     /// <param name="region">The region of the procedure's project, which says whether a copy of the arena is open for it.</param>
-    /// <returns><see langword="true"/> where the call is to go through <see cref="EnterGuards(CallGuards, StaticLayoutRegion)"/>.</returns>
+    /// <returns><see langword="true"/> where the call is to go through <see cref="EnterGuards"/>.</returns>
+    /// <remarks>
+    /// Every project has a region, one whose procedures have no buffers
+    /// too, so there is one way to ask and the arena is never left out
+    /// of it unsaid: a procedure that has no buffers there does not ask
+    /// for <see cref="CallGuards.Arena"/>.
+    /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool NeedsGuards(CallGuards needed, StaticLayoutRegion region) =>
-        ((needed & CallGuards.Arena) != 0 && region.CurrentSource == BufferSource.None) || NeedsGuards(needed);
-
-    /// <summary>Puts up the guards a procedure that has no buffers in the arena needs and that are not up.</summary>
-    /// <param name="needed">The guards the procedure needs; <see cref="CallGuards.Arena"/> is not put up here.</param>
-    /// <returns>The guards put up, to be given to <see cref="LeaveGuards"/> in a <c>finally</c>.</returns>
-    public CallGuards EnterGuards(CallGuards needed)
-    {
-        if (!NeedsGuards(needed))
-        {
-            return CallGuards.None;
-        }
-
-        IO.BeginStatementScope();
-        return CallGuards.StatementScope;
-    }
+        NeedsArena(needed, region) || NeedsStatementScope(needed);
 
     /// <summary>Puts up the guards a procedure needs and that are not up.</summary>
     /// <param name="needed">The guards the procedure needs.</param>
@@ -63,7 +48,7 @@ sealed unsafe partial class FortranContext
     public CallGuards EnterGuards(CallGuards needed, StaticLayoutRegion region)
     {
         var opened = CallGuards.None;
-        if ((needed & CallGuards.Arena) != 0 && region.CurrentSource == BufferSource.None)
+        if (NeedsArena(needed, region))
         {
             // First, since it is the one that may refuse, at the depth the
             // host allows, and it changes nothing where it does.
@@ -71,7 +56,7 @@ sealed unsafe partial class FortranContext
             opened = CallGuards.Arena;
         }
 
-        if (NeedsGuards(needed))
+        if (NeedsStatementScope(needed))
         {
             try
             {
@@ -90,7 +75,7 @@ sealed unsafe partial class FortranContext
     }
 
     /// <summary>Takes down the guards a call put up, the last put up first.</summary>
-    /// <param name="opened">What <see cref="EnterGuards(CallGuards, StaticLayoutRegion)"/> gave.</param>
+    /// <param name="opened">What <see cref="EnterGuards"/> gave.</param>
     public void LeaveGuards(CallGuards opened)
     {
         try
@@ -108,4 +93,14 @@ sealed unsafe partial class FortranContext
             }
         }
     }
+
+    // A copy of the arena is open for a procedure where its project's
+    // region says so, which a region that keeps the stack always does.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool NeedsArena(CallGuards needed, StaticLayoutRegion region) =>
+        (needed & CallGuards.Arena) != 0 && region.CurrentSource == BufferSource.None;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private bool NeedsStatementScope(CallGuards needed) =>
+        (needed & CallGuards.StatementScope) != 0 && !IO.IsInStatementScope;
 }

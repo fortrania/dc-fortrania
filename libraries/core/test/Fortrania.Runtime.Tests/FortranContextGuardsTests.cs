@@ -79,16 +79,18 @@ public class FortranContextGuardsTests
     }
 
     [Fact]
-    public void EnterGuards_OfAProcedureWithNoBuffersInTheArena_ShouldPutUpTheStatementScopeAlone()
+    public void EnterGuards_OfAProcedureThatNeedsNoCopyOfTheArena_ShouldPutUpTheStatementScopeAlone()
     {
-        // Arrange
+        // Arrange: a region placed in the arena, of which the procedure
+        // asks nothing.
         using var sut = CreateContext();
+        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
 
         // Act
-        var nothing = sut.EnterGuards(CallGuards.None);
-        var needs = sut.NeedsGuards(CallGuards.StatementScope);
-        var opened = sut.EnterGuards(CallGuards.StatementScope);
-        var inside = (sut.NeedsGuards(CallGuards.StatementScope), sut.EnterGuards(CallGuards.StatementScope));
+        var nothing = sut.EnterGuards(CallGuards.None, region);
+        var needs = sut.NeedsGuards(CallGuards.StatementScope, region);
+        var opened = sut.EnterGuards(CallGuards.StatementScope, region);
+        var inside = (sut.NeedsGuards(CallGuards.StatementScope, region), sut.EnterGuards(CallGuards.StatementScope, region));
         sut.LeaveGuards(opened);
 
         // Assert
@@ -97,6 +99,7 @@ public class FortranContextGuardsTests
         opened.ShouldBe(CallGuards.StatementScope);
         inside.ShouldBe((false, CallGuards.None));
         sut.IO.IsInStatementScope.ShouldBeFalse();
+        sut.StaticLayoutArena.Depth.ShouldBe(0);
     }
 
     [Fact]
