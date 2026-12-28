@@ -103,3 +103,30 @@ where the code leans on it. Why something is as it is belongs in
 | Rule | Of a `FortranIO`: a condition on a file's name or on who asks, the provider the file is from, and how it is treated: held in memory as a snapshot or mapped, kept from changes, kept after it is closed. |
 | Test family | One routine of the reference sources' test program, named `F_` and what it tests, holding the test cases of one routine or a few. The program runs 400 of them. |
 | Status | The number an input or output statement gives: zero for success, negative at the end of a file, positive for a failure. `IOSTAT` receives it. |
+
+## What is not ours, and what the documents call it
+
+A thing has a word of its own here where it has a part in how the
+translator is made, a role: the reference compiler, the second compiler,
+the reference sources. A sentence that says what one product was seen to
+do names the product, with its version where the sentence is of a run.
+What has no row below is called by what it is, a role or a kind, until
+the owner has said that its name may be used; and a thing whose name may
+not be used has no row here, and no file of this repository says which
+it is.
+
+| Called | What it is here | How what is said of it is known | Measurements of it |
+|---|---|---|---|
+| gfortran | the reference compiler | run as a program; what it was seen to do | published, the processor and the system with them |
+| Intel's compiler, ifx | the second compiler | run as a program, and nothing of it read or taken apart | in the plan for optimization; whether its terms allow them to be published is in [`TODO.md`](TODO.md) |
+| nvfortran | a compiler looked at for its options | its published documents | none |
+| flang, of LLVM | a compiler looked at for how its runtime is made | its published sources and documents | none |
+| The SPICE Toolkit, of NAIF | the reference sources | its published sources, which are never committed | of their translation: [`README.md`](README.md) |
+| FCVS 2.1, of NIST | the validation suite | a saved copy in a repository of its own | of its translation: [`README.md`](README.md) |
+| Mono, CoreCLR | the runtimes of .NET a translation runs on | run, each on the machines named with what was seen | published |
+| `Dracocephalum.Numerics` | the kernel the runtime stands on, of the same owner | its package and its repository | its repository's |
+
+- **What is said of another's product is what it was seen to do**, or
+  what its maker published, and never what its maker thinks or means.
+- **Nothing here says that anyone named looked at this work** or
+  approved it.

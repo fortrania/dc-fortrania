@@ -111,12 +111,11 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
 
 ## Choosing the arithmetic, and what runs it
 
-Three things are chosen apart: what the code a program wrote is held to;
-how carefully the kernel takes what is handed to it; and what works it
-all out, the backend, which is speed alone and the platform's. Compilers
-join them in one option, as the reference compiler's `-Ofast`, the
-second compiler's default and a third's `-fast` do, which is where their
-surprises come from.
+Three things are chosen apart: what the code a program wrote is held
+to; how carefully the kernel takes what is handed to it; and what works
+it all out, the backend, which is speed alone and the platform's.
+Compilers join them in one option, as `-Ofast`, ifx's default and
+nvfortran's `-fast` do, which is where their surprises come from.
 
 - **Code as written keeps its order: that is the guarantee.** Every
   operation IEEE 754 defines, the four of arithmetic and the square
@@ -187,13 +186,13 @@ surprises come from.
 ## What was measured
 
 One program of twenty tests, each of one thing an optimizer may change,
-built by the reference compiler, its version 16.2 on Windows x64, at
-nine settings, and by the second compiler, its version 2026.2, at nine;
-and translated. Each was set against the reference compiler without
-optimization, element for element over a thousand values. *same* is the
-same bits, and *other* is not.
+built by the reference compiler, gfortran 16.2 on Windows x64, at nine
+settings, and by the second, ifx 2026.2, at nine; and translated. Each
+was set against the reference compiler without optimization, element
+for element over a thousand values. *same* is the same bits, and
+*other* is not.
 
-| Test | The reference compiler at `-O1`, `-O2` | at `-O3` | at `-march=native` | at `-Ofast` | The second compiler by default | at `/fp:precise` | at `/QxHost` | Translation |
+| Test | gfortran `-O1`, `-O2` | `-O3` | `-march=native` | `-Ofast` | ifx, its default | ifx `/fp:precise` | ifx `/QxHost` | Translation |
 |---|---|---|---|---|---|---|---|---|
 | `X*Y+Z` in a loop | same | same | other | same | same | same | other | same |
 | A sum in a loop | same | same | same | other | other | same | same | same |
@@ -216,12 +215,11 @@ same bits, and *other* is not.
 
 What the columns hide: fused products come with a processor that has the
 instruction, `-march=native` or `/QxHost`, and not with the plain target
-the compilers choose by themselves, nor with `/fp:precise`. The second
-compiler at `/Od` and `/fp:strict` raises a real to a whole power
-otherwise than the reference compiler, and at `/fp:consistent` works out
-a power of named constants otherwise. The product of matrices is the
-library's in the reference compiler's columns, being larger than it
-writes in line.
+the compilers choose by themselves, nor with `/fp:precise`. ifx at `/Od`
+and `/fp:strict` raises a real to a whole power otherwise than gfortran,
+and at `/fp:consistent` works out a power of named constants otherwise.
+The product of matrices is the library's in both gfortran columns, being
+larger than it writes in line.
 
 Left to measure:
 
@@ -247,10 +245,10 @@ Left to measure:
   compiler does not on its own. Fused arithmetic does it, for `MATMUL`
   so far, and faster; nearer only with the sum in parts besides.
 - **Division by a value that does not change, as a product by its
-  reciprocal.** `-Ofast`, and the second compiler by default. Not the
-  same bits, and not nearer: the reciprocal is rounded as it is kept,
-  however many digits it was worked out with, and the product is rounded
-  again. Not planned as it stands, in either arithmetic.
+  reciprocal.** `-Ofast`, and ifx by default. Not the same bits, and
+  not nearer: the reciprocal is rounded as it is kept, however many
+  digits it was worked out with, and the product is rounded again. Not
+  planned as it stands, in either arithmetic.
 - **The same with the remainder put back, a candidate for fused
   arithmetic.** The quotient from the reciprocal; its remainder, the
   dividend less the quotient times the divisor, which a product and a
@@ -268,26 +266,26 @@ Left to measure:
   the exact referee, how often it differs from the division and by how
   much, where loops of divisions are met: the triangular solves first,
   whose libraries divide by a reciprocal of the diagonal uncorrected.
-- **Numbers too small for the type, flushed to zero.** `-Ofast`, and the
-  second compiler by default at `/O2`. A program that meets them is told
-  something false: never done.
-- **Parentheses taken away, `(X + BIG) - BIG` as `X`.** `-Ofast`, and
-  the second compiler by default, which `/Qprotect-parens` stops. The
-  language has parentheses kept: never done.
+- **Numbers too small for the type, flushed to zero.** `-Ofast`, and ifx
+  by default at `/O2`. A program that meets them is told something
+  false: never done.
+- **Parentheses taken away, `(X + BIG) - BIG` as `X`.** `-Ofast`, and ifx
+  by default, which `/Qprotect-parens` stops. The language has
+  parentheses kept: never done.
 - **Assuming no value is ever a not-a-number or a negative zero.**
-  `-Ofast`, and the second compiler's `SIGN` by default, which
-  `/assume:minus0` stops. Never done.
+  `-Ofast`, and ifx's `SIGN` by default, which `/assume:minus0` stops.
+  Never done.
 - **A complex quotient with no scaling.** `-Ofast` overflows where the
   parts are large, as `/Ofast` does. The translation scales, as the
   reference compiler does in line: kept.
 
 ### Sums and their order
 
-- **A sum taken in several parts at once.** `-Ofast`, and the second
-  compiler by default, in a loop, in `SUM` and in `DOT_PRODUCT`. Strict
-  arithmetic keeps the order; fused arithmetic takes a sum in parts, of
-  a length it chooses by a level. Built for `MATMUL`, in the order its
-  level names, where fusing alone came no nearer:
+- **A sum taken in several parts at once.** `-Ofast`, and ifx by
+  default, in a loop, in `SUM` and in `DOT_PRODUCT`. Strict arithmetic
+  keeps the order; fused arithmetic takes a sum in parts, of a length it
+  chooses by a level. Built for `MATMUL`, in the order its level names,
+  where fusing alone came no nearer:
   [`docs/design/fused-arithmetic.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md).
   `SUM` and `DOT_PRODUCT` are to take the same orders.
 - **A sum over the images of a coarray**, `CO_SUM` and the like, from
@@ -303,33 +301,32 @@ Left to measure:
   it wherever a measurement shows it pays.
 - **`MATMUL`.** The reference compiler's library takes several sums at
   once, in an order it picks for the processor as the program runs, and
-  writes the product in line, in the definition's order, only where it
-  is small or `-finline-matmul-limit` asks; three forms with `TRANSPOSE`
-  it never writes in line: [`VARIANCES.md`, *Where a result is one of
-  several*](../../VARIANCES.md#where-a-result-is-one-of-several). The
-  second compiler has its own order, and `/Qopt-matmul` hands the
-  product to a library of linear algebra. Built, in both kinds of
-  arithmetic: blocked for the caches, packed where large and over many
-  elements at once, with the definition's order kept in each element
-  under strict arithmetic and a level's order under fused, which the
-  lowering calls for arrays whose rows lie together or apart,
+  writes the product in line, in the definition's order, only where it is
+  small or `-finline-matmul-limit` asks; three forms with `TRANSPOSE` it
+  never writes in line: [`VARIANCES.md`, *Where a result is one of
+  several*](../../VARIANCES.md#where-a-result-is-one-of-several). ifx has
+  its own order, and `/Qopt-matmul` hands the product to a library of
+  linear algebra. Built, in both kinds of arithmetic: blocked for the
+  caches, packed where large and over many elements at once, with the
+  definition's order kept in each element under strict arithmetic and
+  a level's order under fused, which the lowering calls for arrays
+  whose rows lie together or apart,
   [`docs/design/optimization.md`](../design/optimization.md). Planned
-  here: the same routines for the products of matrices in the libraries
-  translated; an expression given as a matrix handed over by its parts,
-  where it is worked out whole into a temporary array today; and for a
-  product whose sizes are known as it is translated, a call that needs
-  no plan or the library's loops taken in line. The planner's sizes for
-  other processors, and threads, are the kernel's:
+  here: the same routines for the products of matrices in the
+  libraries translated; an expression given as a matrix handed over by
+  its parts, where it is worked out whole into a temporary array
+  today; and for a product whose sizes are known as it is translated,
+  a call that needs no plan or the library's loops taken in line. The
+  planner's sizes for other processors, and threads, are the kernel's:
   [`docs/planned/optimization.md`](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md).
 
 ### Functions of the language
 
-- **The mathematical library.** The reference compiler calls the
-  system's, and so does the translation; the second compiler has its
-  own, which differs in the last bit at every setting tried. Kept:
-  [`VARIANCES.md`, *Where a result is one of
-  several*](../../VARIANCES.md#where-a-result-is-one-of-several), has
-  the systems measured.
+- **The mathematical library.** gfortran calls the system's, and so does
+  the translation; ifx has its own, which differs in the last bit at
+  every setting tried. Kept: [`VARIANCES.md`, *Where a result is one of
+  several*](../../VARIANCES.md#where-a-result-is-one-of-several), has the
+  systems measured.
 - **A power of named constants worked out when compiling.** Both
   compilers do it at every setting, with as many bits as it takes and
   rounded once: `1.0000001 ** ( 2 ** 27 )` is 8,886,102, and the
@@ -338,49 +335,45 @@ Left to measure:
   arithmetic: a constant expression worked out as the reference compiler works
   it out, which is a fault mended and not a speed gained.
 - **A real to a whole power** is taken by squaring in both, and in the
-  translation, to the same bits; but the second compiler at `/Od` takes
-  it otherwise.
+  translation, to the same bits; but ifx at `/Od` takes it otherwise.
 - **`MAX` and `MIN` given a not-a-number.** The reference compiler gives
-  the not-a-number without optimization and the other argument with it;
-  the second compiler gives the second argument. The translation gives
-  the not-a-number, as the reference compiler without optimization:
-  kept.
+  the not-a-number without optimization and the other argument with
+  it; ifx gives the second argument. The translation gives the
+  not-a-number, as the reference compiler without optimization: kept.
 
 ### What a program can tell apart
 
 - **An operand of `.AND.` or `.OR.` that is not needed.** The language
   lets a compiler leave it unevaluated. The reference compiler evaluates
-  both without optimization and not with it; the second compiler
-  evaluates both always; the translation leaves the second, which an
-  impure function there shows:
-  [`logical-operand-not-evaluated`](../../VARIANCES.md#logical-operand-not-evaluated).
+  both without optimization and not with it; ifx evaluates both always;
+  the translation leaves the second, which an impure function there
+  shows: [`logical-operand-not-evaluated`](../../VARIANCES.md#logical-operand-not-evaluated).
   A candidate for a setting, as every row there is.
-- **A function called twice with the same arguments, called once.** The
-  reference compiler does it for a `PURE` function with optimization,
-  and for any with `-faggressive-function-elimination`; the second
-  compiler did not in the test. The translation calls it twice: kept.
+- **A function called twice with the same arguments, called once.**
+  gfortran does it for a `PURE` function with optimization, and for any
+  with `-faggressive-function-elimination`; ifx did not in the test. The
+  translation calls it twice: kept.
 - **Two arguments that are one array.** FORTRAN lets a compiler assume
   that a procedure's arguments do not overlap where one is stored to,
-  and the reference compiler at `-O3`, or at `-O2` for a processor with
-  wider registers, and the second compiler at every setting but `/Od`
-  and `/fp:strict`, then gives another result for a program that breaks
-  the rule. The translation does what the program says in the order it
-  says it. A setting that lets strict arithmetic assume it, and work
-  over many elements at once where it could not otherwise, is a
-  candidate; not planned yet.
+  and gfortran at `-O3`, or at `-O2` for a processor with wider
+  registers, and ifx at every setting but `/Od` and `/fp:strict`, then
+  gives another result for a program that breaks the
+  rule. The translation does what the program says in the order it says
+  it. A setting that lets strict arithmetic assume it, and work over
+  many elements at once where it could not otherwise, is a candidate;
+  not planned yet.
 - **Local variables kept from one call to the next, or set to zero.**
-  `-fno-automatic`, `-finit-local-zero`, the second compiler's
-  `/Qsave` and `/Qzero`. A program that reads a local it did not set in the same
-  call, as one of a public collection of programs tried so far does,
-  works with one and not the other. Candidates for settings, for
-  programs that need them.
+  `-fno-automatic`, `-finit-local-zero`, ifx `/Qsave` and `/Qzero`. A
+  program that reads a local it did not set in the same call, as one of
+  a public collection of programs tried so far does, works with one and
+  not the other. Candidates for settings, for programs that need them.
 
 ### Across routines
 
 - **Inlining one routine into another.** Both compilers at `-O2` and
-  above, the reference compiler's link-time optimization and the second
-  compiler's `/Qipo` across files. The platform's compiler inlines small
-  methods as it compiles; nothing is planned beyond it.
+  above, gfortran's link-time optimization and ifx's `/Qipo` across
+  files. The platform's compiler inlines small methods as it compiles;
+  nothing is planned beyond it.
 - **Seeing a routine for what it is.** A translation of a library of
   linear algebra may say that a routine of it is the product of
   matrices, and have it call the kernel's: [`language-90.md`, *Speed,
