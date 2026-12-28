@@ -101,6 +101,17 @@ sealed unsafe partial class FortranIOContext
         return null;
     }
 
+    // Lets go of a unit that a statement took as it began and then could
+    // not go on with: the end of the file, a format that cannot be
+    // followed. Such a statement keeps no unit to let go of as it ends.
+    private static void ReleaseUnitWhereFailed(Unit? unit, int status)
+    {
+        if (status != 0)
+        {
+            ReleaseUnit(unit);
+        }
+    }
+
     // Lets go of the unit a statement had, as the statement ends.
     private static void ReleaseUnit(Unit? unit)
     {

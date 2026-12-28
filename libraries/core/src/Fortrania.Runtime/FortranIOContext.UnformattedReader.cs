@@ -38,6 +38,7 @@ sealed unsafe partial class FortranIOContext
             status = FindRecordInSequence(connected!, out start, out limit);
         }
 
+        ReleaseUnitWhereFailed(connected, status);
         return new UnformattedReader(this, connected, isDirect: false, start, limit, status, TakeSpareRecord(0));
     }
 
@@ -52,6 +53,7 @@ sealed unsafe partial class FortranIOContext
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit, record);
         var connected = ConnectForUnformatted(programUnit, unit, record, out var start, out var status);
+        ReleaseUnitWhereFailed(connected, status);
         var length = status == 0 ? connected!.RecordLength : 0;
         return new UnformattedReader(this, connected, isDirect: true, start, length, status, TakeSpareRecord(length));
     }
