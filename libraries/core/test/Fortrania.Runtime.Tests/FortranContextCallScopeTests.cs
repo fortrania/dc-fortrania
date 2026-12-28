@@ -210,6 +210,61 @@ public unsafe class FortranContextCallScopeTests
     }
 
     [Fact]
+    public void NeedsCallScope_OfALibraryMadeWhileTheScopeIsSuspended_ShouldAskForAScopeOfItsOwn()
+    {
+        // Arrange: a host's method, called through a procedure argument,
+        // makes a library of a project the context has not seen, and one
+        // that gives a project on the stack its first large buffer.
+        using var sut = CreateContext();
+        var first = sut.StaticLayoutArena.Register("First", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var grown = sut.StaticLayoutArena.Register("Grown", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var outer = sut.EnterCallScope(Both, first);
+        sut.SuspendCallScope(sut);
+
+        // Act
+        var made = sut.StaticLayoutArena.Register("Made", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        sut.StaticLayoutArena.Register("Grown", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        var suspended = (sut.NeedsCallScope(CallScopeFeatures.Arena, made), sut.NeedsCallScope(CallScopeFeatures.Arena, grown));
+        sut.ResumeCallScope();
+        var resumed = (sut.NeedsCallScope(CallScopeFeatures.Arena, made), sut.NeedsCallScope(CallScopeFeatures.Arena, grown));
+        sut.LeaveCallScope(outer);
+
+        // Assert
+        suspended.ShouldBe((true, true));
+        resumed.ShouldBe((false, false));
+    }
+
+    [Fact]
+    public void NeedsCallScope_AfterACallOutWithNoScopeAroundItEndedByAThrow_ShouldKeepAskingForAScopeAndEachCallShouldHaveItsOwn()
+    {
+        // Arrange: a procedure that needs no feature is called from
+        // outside and calls out, and the throw passes no call scope that
+        // would set the count back.
+        using var sut = CreateContext();
+        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        sut.SuspendCallScope(sut);
+
+        // Act: two calls from outside afterwards.
+        var needs = sut.NeedsCallScope(Both, region);
+        var one = sut.EnterCallScope(Both, region);
+        var inside = (region.CurrentSource, sut.IO.IsInCallScope, sut.NeedsCallScope(Both, region));
+        sut.LeaveCallScope(one);
+        var needsAgain = sut.NeedsCallScope(Both, region);
+        var other = sut.EnterCallScope(Both, region);
+        sut.LeaveCallScope(other);
+
+        // Assert: the safe way round, a scope more than is needed and
+        // never one fewer.
+        needs.ShouldBeTrue();
+        one.Features.ShouldBe(Both);
+        inside.ShouldBe((BufferSource.Arena, true, false));
+        needsAgain.ShouldBeTrue();
+        other.Features.ShouldBe(Both);
+        sut.StaticLayoutArena.Depth.ShouldBe(0);
+        sut.IO.IsInCallScope.ShouldBeFalse();
+    }
+
+    [Fact]
     public void ResumeCallScope_OfAFunction_ShouldGiveItsValueBack()
     {
         // Arrange

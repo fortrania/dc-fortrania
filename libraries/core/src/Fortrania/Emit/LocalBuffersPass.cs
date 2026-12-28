@@ -210,6 +210,10 @@ internal static class LocalBuffersPass
     // however the call ends. It is the one place a procedure has a try for what is set
     // right once for a call from outside, whichever features it needs, and a
     // method of its own so that the procedure's loops share none with it.
+    // It is kept out of line: the method before it is compiled into every
+    // place the procedure is called from, and this one, small as it is,
+    // would be compiled in with it, for a call that comes from outside
+    // once.
     private static TreeMethod MakeScopedMethod(TreeMethod method, string inner, string features) => new(
         [],
         method.ReturnType,
@@ -226,6 +230,7 @@ internal static class LocalBuffersPass
         ])
     {
         IsPublic = false,
+        IsKeptOutOfLine = true,
     };
 
     // What the buffers of a known size that keep the stack leave of what
