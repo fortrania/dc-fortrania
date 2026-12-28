@@ -237,8 +237,9 @@ on 2026-12-28:
 - **A host's code that catches what a routine it called threw, inside a
   statement's list**, and goes on: the statement the routine left has
   its note under the scope that is still open, and the unit refuses
-  until that scope ends. Nothing is planned for it until a host has
-  the case.
+  until that scope ends. It is a call that comes back in: [*A
+  procedure's guards are to be one wrapper, and a call that comes back
+  in is to have its own*](#a-procedures-guards-are-to-be-one-wrapper-and-a-call-that-comes-back-in-is-to-have-its-own).
 - **The order of the work**: the translator's part next; then what is
   of the same shape and still to come, each when it is reached.
 - **What is of the same shape already, and right**: text joined by `//`
@@ -265,6 +266,52 @@ on 2026-12-28:
     handler for a file that closes among them, may call translated code
     that reads or writes. It is the same nesting, entered from outside.
 
+## A procedure's guards are to be one wrapper, and a call that comes back in is to have its own
+
+A procedure that has buffers in the arena, one that takes frames and one
+that holds a statement each have a wrapper of their own today, with a
+test of their own, and a procedure that needs two has one inside the
+other. More will need the same: the modes of the IEEE modules, and what
+later standards bring. The runtime has the guards and one way to put
+them up, `docs/design/runtime.md`, [*What a call from outside needs put
+up is a guard, and a context puts up a procedure's in one way*][].
+Decided with the owner on 2026-12-28, for what is set right once for a
+call from outside; what a procedure gives back at every call of its own
+is no part of it. Left, in order:
+
+- **The translator writes one wrapper for a procedure**, `_NAME_guarded`,
+  in place of the arena's, the frames' and the statement scope's: the
+  procedure as the program calls it asks `NeedsGuards` with the guards
+  it needs, and the wrapper calls `EnterGuards`, the core, and
+  `LeaveGuards` in a `finally`. The core has no `try` and no argument
+  more. A guard that comes later is a value more of `CallGuards` and
+  changes nothing of what is written.
+  - **The frames' guard is to be the third.** It lets go of every frame
+    where the others close one level, which is to be worked through.
+  - **It is to be shown to cost nothing**: the corpus, the validation
+    suite and the reference sources' tests as before, and a call from
+    outside and a call by name timed on hosted machines against what is
+    written today.
+- **A call that comes back in is to have guards of its own.** A host's
+  method that translated code calls, through a procedure argument or
+  from a handler of the runtime's, may call a procedure of the library
+  by its name. That procedure finds everything up and goes straight on:
+  it shares the buffers of a call of itself that is still running, and
+  a statement it leaves unfinished keeps its unit until the outer call
+  ends. Only a translated procedure passed as an argument is kept apart
+  today, by its forwarder.
+  - **A test first**, of a host's method that comes back into a
+    procedure with buffers while it runs: whether the buffers are
+    shared is read from the code and not yet seen.
+  - **The way out is to be marked, not the way in**, since a procedure
+    cannot tell who calls it: the context counts a call through a
+    procedure argument and a call of a host's handler, and `NeedsGuards`
+    says yes where control has left translated code since the guards
+    were put up. Two increments for such a call, and nothing elsewhere.
+  - **How deep such calls go is to have a limit**, as the copies of the
+    arena have, so that one that never ends fails by its limit and not
+    by the stack.
+
 ## Settings for what differs by platform
 
 Where the reference toolkit differs by platform in a value and not in logic,
@@ -278,3 +325,4 @@ has the kinds of difference and how each is answered.
 [*A procedure is passed as its address and what it belongs to*]: ../design/language-77.md#a-procedure-is-passed-as-its-address-and-what-it-belongs-to
 [*A formatted `WRITE` to a unit is a value its method holds*]: ../design/input-output.md#a-formatted-write-to-a-unit-is-a-value-its-method-holds
 [*A statement on a unit that has one not ended is refused, by a note that does not outlive its statement scope*]: ../design/input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-its-statement-scope
+[*What a call from outside needs put up is a guard, and a context puts up a procedure's in one way*]: ../design/runtime.md#what-a-call-from-outside-needs-put-up-is-a-guard-and-a-context-puts-up-a-procedures-in-one-way

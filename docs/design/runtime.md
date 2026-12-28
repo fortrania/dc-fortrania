@@ -339,6 +339,48 @@ an error at some line of the source. The two bases are named for what
 each is and share nothing: the translator's assembly does not refer to
 the runtime's.
 
+## What a call from outside needs put up is a guard, and a context puts up a procedure's in one way
+
+Some things are set right once for a call that comes into translated
+code from outside it, and set back however that call ends: a copy of the
+arena of local buffers, a statement scope. Each is a guard, `CallGuards`,
+the word for what is put up on the way in and is sure to be taken down
+on the way out. A procedure says which it needs, a constant, and the
+context does the rest:
+
+- **`NeedsGuards`** says whether one of them is not up, which is one
+  small test; **`EnterGuards`** puts up those that are not and gives
+  back which it put up; **`LeaveGuards`** takes down the same, the last
+  put up first, in the caller's `finally`. The first two are given the
+  guards and the region of the procedure's project, always: every
+  project has a region, one whose procedures have no buffers too, and
+  a way to ask without it would leave the arena out without saying so.
+- **The context keeps no list of what is up.** A copy of the arena is
+  open for a procedure where its project's region says so, which differs
+  by region and by where a context keeps its buffers, and a statement
+  scope where the input and output's context says so. Each guard's own
+  keeper is asked, so that what is said here cannot disagree with it.
+- **Where one cannot be put up, none is left up**: the call that asked
+  has no `finally` yet.
+- **A guard is for what is set right once for a call from outside.**
+  What a procedure gives back at every call of its own, an allocatable
+  array, is the procedure's and is released in it.
+- **What is written for a procedure does not use it yet**:
+  `docs/planned/runtime.md`, [*A procedure's guards are to be one
+  wrapper, and a call that comes back in is to have its own*][].
+- **Measured, in a program of its own**, one wrapper that puts up
+  whichever guards are asked against the wrappers of today, one for
+  each and one inside the other: a call by name with everything up took
+  the same either way, a nanosecond over a plain call; a call from
+  outside took some ten nanoseconds more through the one wrapper, which
+  in that program called the two guards' own methods through two calls
+  more than a wrapper of today makes. The machine code was read: the
+  small methods that test are compiled into their callers, and a method
+  with a `try` is never compiled into another, so two wrappers stay two
+  calls. On one machine, whose runs differ between themselves by more
+  than the ways do; it is to be timed again on hosted machines with the
+  translator's own output.
+
 ## At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to
 
 The statement once stopped a program until its operator had it continue, and
@@ -430,3 +472,4 @@ program runs is refused with an `ArgumentException`, as one too short is
 by every method of `Fortran`.
 
 [*One caller at a time, and a pool of contexts*]: ../planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
+[*A procedure's guards are to be one wrapper, and a call that comes back in is to have its own*]: ../planned/runtime.md#a-procedures-guards-are-to-be-one-wrapper-and-a-call-that-comes-back-in-is-to-have-its-own
