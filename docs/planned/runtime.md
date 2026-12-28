@@ -227,17 +227,18 @@ holds: `docs/design/input-output.md`, [*A formatted `WRITE` to a unit
 is a value its method holds*][]. Left open, as decided with the owner
 on 2026-12-28:
 
-- **A routine that holds a statement is to open an entry where none is
-  open.** The runtime refuses a statement on a unit that has one not
-  ended, by a note that says which entry the statement began under:
-  `docs/design/input-output.md`, [*A statement on a unit that has one
-  not ended is refused, by a note that does not outlive its entry*][].
-  Nothing translated opens an entry yet, so a translated program is
-  refused nothing. Decided with the owner on 2026-12-28:
+- **A routine that holds a statement is to open a statement scope where
+  none is open.** The runtime refuses a statement on a unit that has one
+  not ended, by a note that says which statement scope the statement
+  began under: `docs/design/input-output.md`, [*A statement on a unit
+  that has one not ended is refused, by a note that does not outlive its
+  statement scope*][]. Nothing translated opens a scope yet, so a
+  translated program is refused nothing. Decided with the owner on
+  2026-12-28:
   - **A routine that itself holds a `READ` or a `WRITE` gets an entry
-    and a core**, as a routine with buffers has: the entry opens one
-    where none is open, in a method of its own, so that the `try` is
-    not in the method that holds the routine's loops.
+    and a core of its own**, as a routine with buffers has: the entry
+    opens a scope where none is open, in a method of its own, so that
+    the `try` is not in the method that holds the routine's loops.
   - **A routine that holds none and has no buffers stays one plain
     method.** What it calls sees to itself: a routine that writes,
     called while nothing is open, opens its own.
@@ -247,10 +248,10 @@ on 2026-12-28:
   machines.** It was timed on one machine.
 - **A host's code that catches what a routine it called threw, inside a
   statement's list**, and goes on: the statement the routine left has
-  its note under the entry that is still open, and the unit refuses
-  until that entry ends. Nothing is planned for it until a host has the
-  case.
-- **The order of the work**: the translator's entry next; then what is
+  its note under the scope that is still open, and the unit refuses
+  until that scope ends. Nothing is planned for it until a host has
+  the case.
+- **The order of the work**: the translator's part next; then what is
   of the same shape and still to come, each when it is reached.
 - **What is of the same shape already, and right**: text joined by `//`
   is a value passed from call to call; the memory a call takes for its
@@ -288,4 +289,4 @@ has the kinds of difference and how each is answered.
 [*A library is given the libraries it calls into, and asks its context for none*]: ../design/runtime.md#a-library-is-given-the-libraries-it-calls-into-and-asks-its-context-for-none
 [*A procedure is passed as its address and what it belongs to*]: ../design/language-77.md#a-procedure-is-passed-as-its-address-and-what-it-belongs-to
 [*A formatted `WRITE` to a unit is a value its method holds*]: ../design/input-output.md#a-formatted-write-to-a-unit-is-a-value-its-method-holds
-[*A statement on a unit that has one not ended is refused, by a note that does not outlive its entry*]: ../design/input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-its-entry
+[*A statement on a unit that has one not ended is refused, by a note that does not outlive its statement scope*]: ../design/input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-its-statement-scope
