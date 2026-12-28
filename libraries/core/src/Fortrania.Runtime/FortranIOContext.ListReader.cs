@@ -32,6 +32,7 @@ sealed unsafe partial class FortranIOContext
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
         var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
+        ReleaseUnitWhereFailed(connected, status);
         var reader = new ListReader(this, status == 0 ? connected : null, default, status, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256], []);
         reader.ReadFirstRecord();
         return reader;

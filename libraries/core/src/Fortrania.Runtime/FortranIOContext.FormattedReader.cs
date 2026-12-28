@@ -31,6 +31,7 @@ sealed unsafe partial class FortranIOContext
         SetCurrent(programUnit, unit);
         var connected = ConnectForText(programUnit, unit, isWrite: false, out var status);
         var cursor = MakeCursor(format, ref status);
+        ReleaseUnitWhereFailed(connected, status);
         var reader = new FormattedReader(this, status == 0 ? connected : null, default, status, cursor, []);
         reader.ReadFirstRecord();
         return reader;

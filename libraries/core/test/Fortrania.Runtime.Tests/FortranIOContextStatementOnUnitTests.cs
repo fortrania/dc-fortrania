@@ -226,6 +226,46 @@ public unsafe class FortranIOContextStatementOnUnitTests
     }
 
     [Fact]
+    public void BeginUnformattedRead_WhenItBeginsAtTheEndOfTheFile_ShouldLetGoOfItsUnit()
+    {
+        // Arrange: a statement that fails as it begins, after the unit
+        // was taken, has no unit to let go of as it ends.
+        var files = new MemoryFileProvider(FortranHeap.Native);
+        using var io = new FortranIOContext(TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [files]));
+        io.Open(Caller, 12, file: "bytes"u8, status: "NEW"u8, form: "UNFORMATTED"u8).ShouldBe(0);
+        io.Open(Caller, 11, file: "text"u8, status: "NEW"u8).ShouldBe(0);
+        io.BeginEntry();
+        int value = 7;
+
+        // Act: each kind of READ on a file that has nothing, and then a
+        // WRITE to the same unit.
+        var unformatted = io.BeginUnformattedRead(Caller, 12).End();
+        var bytes = io.BeginUnformattedWrite(Caller, 12);
+        bytes.Write(&value, 4, 4);
+        var written = bytes.End();
+        var formatted = io.BeginFormattedRead(Caller, 11, "(I4)"u8).End();
+        var list = io.BeginListRead(Caller, 11).End();
+        var wrong = io.BeginFormattedRead(Caller, 11, "(I4"u8).End();
+        var text = io.BeginFormattedWrite(Caller, 11, "(I4)"u8);
+        text.Write(value);
+        var lined = text.End();
+        io.EndEntry();
+
+        // Assert: the reads end at the end of the file or on the format,
+        // and none of them keeps the unit from the statement after.
+        unformatted.ShouldBeLessThan(0);
+        formatted.ShouldBeLessThan(0);
+
+        // A second read past the end of a file is an error of its own.
+        list.ShouldNotBe(0);
+        list.ShouldNotBe(UnitHasStatement);
+        wrong.ShouldBeGreaterThan(0);
+        wrong.ShouldNotBe(UnitHasStatement);
+        written.ShouldBe(0);
+        lined.ShouldBe(0);
+    }
+
+    [Fact]
     public void EndEntry_WhenNoneIsOpen_ShouldRefuse()
     {
         // Arrange

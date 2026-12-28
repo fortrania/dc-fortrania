@@ -41,6 +41,7 @@ sealed unsafe partial class FortranIOContext
         var connected = ConnectForText(programUnit, unit, isWrite: true, out var status);
 
         var cursor = MakeCursor(format, ref status);
+        ReleaseUnitWhereFailed(connected, status);
         return new FormattedWriter(this, connected, default, status, cursor, _spareLines.Count > 0 ? _spareLines.Pop() : new byte[256]);
     }
 

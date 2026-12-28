@@ -37,7 +37,9 @@ sealed unsafe partial class FortranIOContext
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
         var connected = ConnectForUnformatted(programUnit, unit, record: null, out _, out var status);
-        return new UnformattedWriter(this, connected, isDirect: false, 0, RequireWritable(connected, unit, status), TakeSpareRecord(0));
+        status = RequireWritable(connected, unit, status);
+        ReleaseUnitWhereFailed(connected, status);
+        return new UnformattedWriter(this, connected, isDirect: false, 0, status, TakeSpareRecord(0));
     }
 
     /// <summary>Begins an unformatted <c>WRITE</c> of the record a statement names by <c>REC</c>, of a unit opened for direct access.</summary>
@@ -52,6 +54,7 @@ sealed unsafe partial class FortranIOContext
         SetCurrent(programUnit, unit, record);
         var connected = ConnectForUnformatted(programUnit, unit, record, out var start, out var status);
         status = RequireWritable(connected, unit, status);
+        ReleaseUnitWhereFailed(connected, status);
         var memory = TakeSpareRecord(status == 0 ? connected!.RecordLength : 0);
         if (status == 0)
         {
