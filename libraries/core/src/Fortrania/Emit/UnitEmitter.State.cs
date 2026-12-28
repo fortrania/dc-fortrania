@@ -218,7 +218,7 @@ internal sealed partial class UnitEmitter
         return
         [
             new TreeField("byte*", StateField),
-            new TreeMethod([], "byte*", StateLoader, [], [], [], body) { IsPublic = false, IsKeptOutOfLine = true },
+            new TreeMethod([], "byte*", StateLoader, [], [], [], body) { IsPublic = false, IsNeverInlined = true },
         ];
     }
 

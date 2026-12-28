@@ -131,7 +131,7 @@ internal static class CSharpFileWriter
     private static void Write(CodeWriter text, TreeMethod method)
     {
         CSharpStatementWriter.Write(text, method.Comments);
-        if (method.IsKeptOutOfLine)
+        if (method.IsNeverInlined)
         {
             text.Line("[MethodImpl(MethodImplOptions.NoInlining)]");
         }

@@ -57,7 +57,7 @@ internal sealed record TreeMethod(
     public bool IsStatic { get; init; }
 
     /// <summary>Gets a value indicating whether it is never to be compiled into a method that calls it.</summary>
-    public bool IsKeptOutOfLine { get; init; }
+    public bool IsNeverInlined { get; init; }
 
     /// <summary>Gets a value indicating whether it is to be compiled into each method that calls it where the compiler can.</summary>
     public bool IsInlined { get; init; }
