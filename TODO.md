@@ -333,6 +333,15 @@ undecided adds it here rather than mentioning it once in a conversation.
       translator knowing what every unit of a library keeps. Close by:
       a measurement of what a program of the reference sources holds
       and how many blocks it took, and the choice made from it.
+- [ ] **Whether the second compiler's terms allow measurements of its
+      programs to be published is not checked.** The plan for
+      optimization has a table of what its builds print and how they
+      differ, which is what a program was seen to do and no measurement
+      of speed; a time of one of its builds stands in the plan for
+      memory. Some products' terms restrict what may be published of
+      how fast they are. Close by: its terms read for that, by the
+      owner, and the figures kept or taken out by what they say;
+      [`GLOSSARY.md`](GLOSSARY.md) has the row.
 
 [*A class that holds its own instance was taken from nine ways to hold what a unit is*]: docs/design/input-output.md#a-class-that-holds-its-own-instance-was-taken-from-nine-ways-to-hold-what-a-unit-is
 [*A constructor of theirs leaves nothing to a default*]: docs/design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default

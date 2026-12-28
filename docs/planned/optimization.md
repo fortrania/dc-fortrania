@@ -33,11 +33,13 @@ is to say of the plans a kernel works to is in [`planner.md`](planner.md).
   four at a thousand.
 - **It is the default for what is handed to the kernel by name**, as
   the platform uses the instructions a processor has without being
-  asked: `Higher` where nobody says, [*Choosing the arithmetic, and
-  what runs it*](#choosing-the-arithmetic-and-what-runs-it). The
-  textbook's bits are had there by choosing `Basic`, as whatever is
-  set against the reference compiler does; the same section has what
-  chooses it. The code a program wrote is strict arithmetic's always.
+  asked: `Higher` where nobody says. The textbook's bits are had
+  there by choosing `Basic`, as whatever is set against the reference
+  compiler does: [`docs/design/optimization.md`, *The kernel takes
+  vectors of 512 bits where the processor has
+  them*](../design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them)
+  has the settings of the level and everything that chooses `Basic`.
+  The code a program wrote is strict arithmetic's always.
 - **Each is set against one thing, and the two make a chain.** The
   reference compiler's optimized build has no one answer to match: its
   digits are its processor's and its options'. So:
@@ -133,29 +135,18 @@ nvfortran's `-fast` do, which is where their surprises come from.
   does today, and what is planned, is in [*The plans, by what is
   changed*](#the-plans-by-what-is-changed).
 - **The kernel has a level, `ArithmeticAccuracy`**, of what is handed
-  to it by name: `MATMUL` today. The runtime reads the same level for
-  `ERF` and `ERFC` of single precision. `Basic` is the plain loop's result to
-  the bit, strict arithmetic. Each level above it is fused arithmetic,
-  a product and its sum rounded once and a sum taken in an order of the
-  kernel's, and promises nearness: a ceiling on a sum's error, and one
-  result on every machine within one version. `Higher` where nobody
-  says. The language leaves the order of such a function to whoever
-  implements it, and the reference compiler's own library takes the
-  larger products in an order of its own, so no result of the
-  program's is given up by it. [*How near fused arithmetic comes: a
-  level, and an order for each
-  sum*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#how-near-fused-arithmetic-comes-a-level-and-an-order-for-each-sum)
-  has the levels.
+  to it by name: `MATMUL` today. `Basic` is the plain loop's result to
+  the bit, strict arithmetic, and each level above it is fused
+  arithmetic, which promises nearness. It is chosen as a program
+  runs, by the process or a context: the settings, and what says
+  `Basic`, are in [`docs/design/optimization.md`, *The kernel takes
+  vectors of 512 bits where the processor has
+  them*](../design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them).
+  What is open of the levels is the kernel's: [*How near fused
+  arithmetic comes: a level, and an order for each
+  sum*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/planned/optimization.md#how-near-fused-arithmetic-comes-a-level-and-an-order-for-each-sum).
 - **A loop the program wrote is never given a level's order.** Handed
   to the kernel, it is taken in the order written, whatever the level.
-- **The level is chosen as a program runs, not as it is translated**:
-  `FORTRANIA_KernelArithmeticAccuracy`, or
-  `Fortrania.KernelArithmeticAccuracy` in the application's settings,
-  or a context's own option. So the plain loop's result of a product is
-  one setting away, with nothing translated again. What is set against
-  the reference compiler says `Basic`: the runtime's tests and the
-  translator's, by their projects' settings, and the programs the
-  conformance tool and the corpus harness translate.
 - **There is no switch that fuses the code a program wrote.** A product
   and a sum the program wrote, joined into one rounding, is no longer
   what was written: it relaxes the order, as other compilers do unless

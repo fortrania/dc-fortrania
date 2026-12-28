@@ -79,10 +79,10 @@ from, what a kernel and a plan promise, and the file of a plan:
   products of three by three pay for no call.
 - **What is tested here is what a translation hands over**: the
   runtime's tests and the translator's hold `MATMUL` to the reference
-  compiler's results at `Basic`, [`optimization.md`, *Choosing the
-  arithmetic, and what runs
-  it*](optimization.md#choosing-the-arithmetic-and-what-runs-it), which
-  has everything that chooses it.
+  compiler's results at `Basic`, [`docs/design/optimization.md`, *The
+  kernel takes vectors of 512 bits where the processor has
+  them*](../design/optimization.md#the-kernel-takes-vectors-of-512-bits-where-the-processor-has-them),
+  which has everything that chooses it.
   The kernel's own tests, the libraries it is checked against and the
   processors it is measured on are its repository's:
   [`docs/planned/planner.md`, *The tests, the libraries beside, and
