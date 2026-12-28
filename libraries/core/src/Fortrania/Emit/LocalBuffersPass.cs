@@ -230,7 +230,7 @@ internal static class LocalBuffersPass
         ])
     {
         IsPublic = false,
-        IsKeptOutOfLine = true,
+        IsNeverInlined = true,
     };
 
     // What the buffers of a known size that keep the stack leave of what

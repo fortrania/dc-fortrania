@@ -129,7 +129,7 @@ internal sealed partial class UnitEmitter
                 .. named.Select(symbol => PlacedDeclaration(symbol, address, _commonPlaces[symbol.Name].Offset)),
                 .. data,
             ];
-            members.Add(new TreeMethod([], "void", name, [], [], [], body) { IsPublic = false, IsKeptOutOfLine = true });
+            members.Add(new TreeMethod([], "void", name, [], [], [], body) { IsPublic = false, IsNeverInlined = true });
             _commonBlocks[index] = block with { Initializer = name };
         }
 

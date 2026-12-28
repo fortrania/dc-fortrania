@@ -16,7 +16,7 @@ public class CSharpFileWriterTests
         var loader = new TreeMethod([], "byte*", "_load_FIRST", [], [], [], [new TreeStatement.Return(state)])
         {
             IsPublic = false,
-            IsKeptOutOfLine = true,
+            IsNeverInlined = true,
         };
         var forwarder = new TreeMethod(
             [],
