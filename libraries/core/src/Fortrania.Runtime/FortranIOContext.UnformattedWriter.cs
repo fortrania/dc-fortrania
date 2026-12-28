@@ -121,7 +121,7 @@ sealed unsafe partial class FortranIOContext
             status = Fail(MissingOption, $"Unit {unit} is opened for direct access, and the statement names no record.");
         }
 
-        return status == 0 ? connected : null;
+        return HoldUnit(status == 0 ? connected : null, unit, ref status);
     }
 
     private int RequireWritable(Unit? connected, int unit, int status) =>
@@ -205,6 +205,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, or what went wrong.</returns>
         public int End()
         {
+            ReleaseUnit(_unit);
             if (_status == 0)
             {
                 var unit = _unit!;

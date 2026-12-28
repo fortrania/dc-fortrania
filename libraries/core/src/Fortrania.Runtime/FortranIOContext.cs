@@ -1226,6 +1226,13 @@ sealed unsafe partial class FortranIOContext : IDisposable
         // Whether a read has found the end of the file.
         public bool IsAtEnd { get; set; }
 
+        // The entry into translated code the statement that has the unit
+        // began under, and how deep that entry was; no entry where no
+        // statement has it, or where one began with none open.
+        public long HolderEntry { get; set; }
+
+        public int HolderDepth { get; set; }
+
         // The part of the file read ahead to find the ends of lines: the
         // bytes, where the first of them lies in the file, how many there
         // are, and whether the file ends with them.

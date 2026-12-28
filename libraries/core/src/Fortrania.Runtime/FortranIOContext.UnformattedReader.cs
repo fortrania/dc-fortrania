@@ -230,6 +230,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, minus one at the end of the file, or what went wrong.</returns>
         public int End()
         {
+            ReleaseUnit(_unit);
             _io._spareRecords.Push(_record);
             return _status;
         }

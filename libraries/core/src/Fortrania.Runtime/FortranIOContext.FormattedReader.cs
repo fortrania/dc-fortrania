@@ -54,6 +54,12 @@ sealed unsafe partial class FortranIOContext
         {
             reader.SetRecords(new DirectRecords(connected!, start));
         }
+        else
+        {
+            // A format that cannot be followed is found after the unit
+            // was taken, and the statement has nothing to let go of it by.
+            ReleaseUnit(connected);
+        }
 
         reader.ReadFirstRecord();
         return reader;
@@ -357,6 +363,7 @@ sealed unsafe partial class FortranIOContext
         /// <returns>Zero, minus one at the end of the file, or what went wrong.</returns>
         public int End()
         {
+            ReleaseUnit(_unit ?? _direct.Unit);
             Next(atEnd: true);
             if (_internal.IsSet || _direct.IsSet)
             {
