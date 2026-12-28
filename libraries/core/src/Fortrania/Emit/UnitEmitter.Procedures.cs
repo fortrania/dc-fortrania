@@ -82,6 +82,8 @@ internal sealed partial class UnitEmitter
     private static string AddressType(DataType type) => type.ToCSharpStorageType() + "*";
 
     private const string TargetType = "object";
+    private const string BeginCallOut = "_context.BeginCallOut";
+    private const string EndCallOut = "_context.EndCallOut";
 
     // The name of what a dummy procedure belongs to, which follows it.
     private static string TargetName(string procedure) => procedure + "_target";
@@ -247,17 +249,14 @@ internal sealed partial class UnitEmitter
             [],
             [],
             [
-                // A procedure reached through an argument runs in a copy of
-                // the arena of its own, since it may call back into a library
-                // whose chain of calls is still running; the copy is closed
-                // however the call ends.
+                // A procedure reached through an argument is called by its
+                // name, and puts up the guards it needs itself: whoever
+                // calls through the argument noted that control left, so
+                // the procedure does not take another call's for its own.
                 // What it is given is what has the procedure, a library or
                 // a module, which whoever passed it saw to: nothing is checked.
                 new TreeStatement.Declare(ownerClass, owner.Name, new TreeExpression.Call($"Unsafe.As<{ownerClass}>", [new TreeExpression.Local("target")])),
-                new TreeStatement.Evaluate(new TreeExpression.Call($"{owner.Name}.Context.StaticLayoutArena.Push", [])),
-                new TreeStatement.TryFinally(
-                    [target.ResultType is null ? new TreeStatement.Evaluate(forwarded) : new TreeStatement.Return(forwarded)],
-                    [new TreeStatement.Evaluate(new TreeExpression.Call($"{owner.Name}.Context.StaticLayoutArena.Pop", []))]),
+                target.ResultType is null ? new TreeStatement.Evaluate(forwarded) : new TreeStatement.Return(forwarded),
             ])
         {
             IsPublic = false,
@@ -270,7 +269,10 @@ internal sealed partial class UnitEmitter
 
     // A call of a dummy procedure: through the pointer, with what came
     // with it first. The pointer is taken as what this call needs it to be, and
-    // cast where the method's parameter does not say so already.
+    // cast where the method's parameter does not say so already. What is
+    // called may be a host's method that calls back into a library, so the
+    // context is told that control leaves, as the first argument is given,
+    // and whoever writes the call tells it that control is back.
     private TreeExpression.Invoke CallThrough(Symbol dummy, IReadOnlyList<Expression> arguments, IEnumerable<TreeExpression> passed)
     {
         if (_ownArguments is not null)
@@ -287,6 +289,11 @@ internal sealed partial class UnitEmitter
         var needed = ProcedureType(shape);
         TreeExpression name = new TreeExpression.Local(Local(dummy));
         var pointer = OwnProcedureType(dummy) == needed ? name : new TreeExpression.Converted(needed, name);
-        return new TreeExpression.Invoke(pointer, [new TreeExpression.Local(TargetName(Local(dummy))), .. passed]);
+        return new TreeExpression.Invoke(pointer, [new TreeExpression.Call(BeginCallOut, [new TreeExpression.Local(TargetName(Local(dummy)))]), .. passed]);
     }
+
+    // The value of a function called through an argument, with the context
+    // told that control is back; any other call as it is.
+    private static TreeExpression WrapCallOut(TreeExpression call) =>
+        call is TreeExpression.Invoke ? new TreeExpression.Call(EndCallOut, [call]) : call;
 }

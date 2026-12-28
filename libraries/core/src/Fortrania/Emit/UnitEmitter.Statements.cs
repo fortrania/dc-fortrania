@@ -165,7 +165,14 @@ internal sealed partial class UnitEmitter
                 break;
 
             case Statement.Call call:
-                _body.Add(new TreeStatement.Evaluate(InvocationNode(call.Name, call.Arguments)));
+                var called = InvocationNode(call.Name, call.Arguments);
+                _body.Add(new TreeStatement.Evaluate(called));
+                if (called is TreeExpression.Invoke)
+                {
+                    // A subroutine called through an argument has come back.
+                    _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(EndCallOut, [])));
+                }
+
                 break;
 
             case Statement.Allocate allocate:

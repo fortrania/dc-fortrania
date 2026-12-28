@@ -20,7 +20,7 @@ internal sealed partial class UnitEmitter
             return TextCall(function, arguments);
         }
 
-        var invocation = InvocationNode(function.Name, arguments);
+        var invocation = WrapCallOut(InvocationNode(function.Name, arguments));
 
         return type == DataType.Logical && _options.Convention.ReturnsLogicalAsInteger
             ? new Code(new TreeExpression.Binary(TreeExpression.Operation.NotEqual, invocation, Zero), type)

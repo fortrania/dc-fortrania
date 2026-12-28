@@ -359,6 +359,73 @@ context does the rest:
   keeper is asked, so that what is said here cannot disagree with it.
 - **Where one cannot be put up, none is left up**: the call that asked
   has no `finally` yet.
+- **A procedure entered after control left translated code is given
+  guards of its own.** A procedure calls what it was passed through a
+  pointer, and what is behind it may be a host's method that calls a
+  procedure of the library by its name. The copy and the scope that
+  procedure finds up are another call's: its buffers may have the place
+  of buffers in use, since the layout gave it a place by the calls it
+  could read, and a statement it leaves unfinished would hold its unit
+  for as long as the other call runs.
+  - **The way out is counted, not the way in**, since a procedure
+    cannot tell who calls it. A call through a procedure argument is
+    `BeginCallOut` as its first argument is given and `EndCallOut`
+    where it returns: two additions to a number of the context's, and
+    no `try`.
+  - **The number is of the calls out that left under the guards now
+    up**, so that a procedure reads one thing to know: `NeedsGuards`
+    says yes where it is not nought, for a statement scope always and
+    for a copy where the region takes anything from one, the large
+    buffers of a region that keeps the rest on the stack among them.
+    `EnterGuards` sets it to nought, and what the procedure then calls
+    by name finds its guards up.
+  - **A call out that a throw ended is never counted off**, so
+    `LeaveGuards` sets the number back to what it was as its guards
+    went up, which is the count of the guards further out. What
+    `EnterGuards` gives back, `OpenedGuards`, carries that with the
+    guards it put up.
+  - **A procedure that needs no statement scope has its guards put up
+    and taken down where it asks**, the two methods being small enough
+    without it to be compiled into the wrapper: nothing can fail after
+    its copy is opened. One that needs a scope calls methods of the
+    context's that have the `try`.
+  - **A procedure passed as an argument is called by its name**, by the
+    small method whose address is passed, and decides for itself as any
+    other does. One that has no buffers in the arena and no statement
+    opens nothing.
+  - **A statement on a unit whose statement is running is refused
+    still**: the scope further out is open, and the unit's note of it
+    holds.
+  - **Measured, `CallOutTrials`**, a driver that calls what it was
+    passed, against a copy opened for every such call by the method
+    whose address is passed, as it was before; the ratio of the two in
+    300 pairs, the middle half of the pairs after it, the same in
+    three runs to a hundredth or two:
+
+    | What is called | Now to before | Middle half |
+    |---|---:|---:|
+    | a procedure with no buffers | 0.09 | 0.09 to 0.10 |
+    | a procedure with a buffer in the arena | 1.17 | 1.08 to 1.28 |
+    | a host's method that does not call back | 1.28 | 1.18 to 1.37 |
+    | a procedure by its name, its guards up | 1.18 | 1.12 to 1.24 |
+
+    The first is a copy of the arena not opened, some 50 ns of 55 on
+    the machine it was run on. The second pays the count and the
+    procedure's own test for a copy it opened before too; it was 1.34
+    before the guards were put up where the procedure asks. The third
+    is the two additions, on a call of four nanoseconds. The fourth is
+    one number more read at every call by name of a procedure with
+    guards, against the region alone as it was first written; a
+    difference under a fifth in a method of a few nanoseconds is where
+    the tool's own notes ask for more than one arrangement of the
+    benchmark before it is taken as found. On the procedure and not on
+    a program: the reference sources' tests are to say what a program
+    pays.
+  - **What the runtime itself calls of a host's is not counted**: a
+    writer, a stream, a provider of files, the heap, the clock. One
+    that calls back into a library takes the guards up for its own;
+    `docs/planned/runtime.md`, [*A procedure's guards are to be one
+    wrapper, and a call that comes back in is to have its own*][].
 - **A guard is for what is set right once for a call from outside.**
   What a procedure gives back at every call of its own, an allocatable
   array, is the procedure's and is released in it.
@@ -391,18 +458,13 @@ context does the rest:
   before them, and 1.016 with the local buffers all in the arena,
   where one build against itself gave 0.998. The three are not told
   apart by it.
-- **Measured, in a program of its own**, one wrapper that puts up
-  whichever guards are asked against the wrappers of today, one for
-  each and one inside the other: a call by name with everything up took
-  the same either way, a nanosecond over a plain call; a call from
-  outside took some ten nanoseconds more through the one wrapper, which
-  in that program called the two guards' own methods through two calls
-  more than a wrapper of today makes. The machine code was read: the
-  small methods that test are compiled into their callers, and a method
-  with a `try` is never compiled into another, so two wrappers stay two
-  calls. On one machine, whose runs differ between themselves by more
-  than the ways do; it is to be timed again on hosted machines with the
-  translator's own output.
+- **The machine code was read**: the small methods that test are
+  compiled into their callers, and a method with a `try` is never
+  compiled into another, so a wrapper for each guard, one inside the
+  other, stayed two calls where the one wrapper is one. What a call
+  from outside costs through the one wrapper has no trial yet;
+  `docs/planned/runtime.md`, [*A procedure's guards are to be one
+  wrapper, and a call that comes back in is to have its own*][].
 
 ## At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to
 

@@ -72,7 +72,7 @@ public class CSharpEmitterProcedureArgumentTests
                 {
                     double apply = 0;
                     double _d1 = 0;
-                    apply = f(f_target, x) + f(f_target, Arg(&_d1, *x + 1.0));
+                    apply = _context.EndCallOut(f(_context.BeginCallOut(f_target), x)) + _context.EndCallOut(f(_context.BeginCallOut(f_target), Arg(&_d1, *x + 1.0)));
                     return apply;
                 }
             """.ReplaceLineEndings("\n"),
@@ -107,8 +107,8 @@ public class CSharpEmitterProcedureArgumentTests
 
         // Assert
         file.ShouldContain("public double TWOWAY(void* f, object f_target, double* x, int* n)");
-        file.ShouldContain("twoway = ((delegate*<object, double*, double>)f)(f_target, x);");
-        file.ShouldContain("twoway = ((delegate*<object, int*, double>)f)(f_target, n);");
+        file.ShouldContain("twoway = _context.EndCallOut(((delegate*<object, double*, double>)f)(_context.BeginCallOut(f_target), x));");
+        file.ShouldContain("twoway = _context.EndCallOut(((delegate*<object, int*, double>)f)(_context.BeginCallOut(f_target), n));");
     }
 
     [Fact]
@@ -123,20 +123,12 @@ public class CSharpEmitterProcedureArgumentTests
                 private static double _DRIVER_passes_SQUARE(object target, double* a1)
                 {
                     Library owner = Unsafe.As<Library>(target);
-                    owner.Context.StaticLayoutArena.Push();
-                    try
-                    {
-                        return owner.SQUARE(a1);
-                    }
-                    finally
-                    {
-                        owner.Context.StaticLayoutArena.Pop();
-                    }
+                    return owner.SQUARE(a1);
                 }
 
             """.ReplaceLineEndings("\n"));
         file.ShouldContain("    private static byte* _DRIVER_passes_TAG(object target, byte* result, int result_len, int* a1)\n");
-        file.ShouldContain("            return owner.TAG(result, result_len, a1);\n");
+        file.ShouldContain("        return owner.TAG(result, result_len, a1);\n");
         file.Split("private static double _DRIVER_passes_SQUARE").Length.ShouldBe(2);
         file.ShouldContain("@out[0] = APPLY(&_DRIVER_passes_SQUARE, this, Arg(&_d1, 2.0));");
         file.ShouldContain("@out[2] = RELAY((void*)(delegate*<object, double*, double>)&_DRIVER_passes_SQUARE, this, Arg(&_d1, 3.0));");
@@ -173,8 +165,7 @@ public class CSharpEmitterProcedureArgumentTests
         // Assert
         files[1].ShouldContain("(delegate*<object, byte*, int*, int, void> s, object s_target, int* n)");
         files[2].ShouldContain("private static void _BOTH_passes_SHOW(object target, byte* a1, int* a2, int a1_len)");
-        files[2].ShouldContain("owner.Context.StaticLayoutArena.Push();");
         files[2].ShouldContain("owner.show_(a1, a2, a1_len);");
-        files[2].ShouldContain("owner.Context.StaticLayoutArena.Pop();");
+        files[2].ShouldNotContain("StaticLayoutArena");
     }
 }
