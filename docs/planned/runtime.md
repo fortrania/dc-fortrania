@@ -227,30 +227,32 @@ holds: `docs/design/input-output.md`, [*A formatted `WRITE` to a unit
 is a value its method holds*][]. Left open, as decided with the owner
 on 2026-12-28:
 
-- **A statement on a unit that has one not ended is the statement's
-  failure**, with a status, as the language forbids it and as the
-  reference compiler refuses it. The unit is to note that a statement
-  has it; nothing refuses yet. In a trial written by hand such a
-  statement was refused with a status and the outer one went on.
+- **A routine that holds a statement is to open a statement scope where
+  none is open.** The runtime refuses a statement on a unit that has one
+  not ended, by a note that says which statement scope the statement
+  began under: `docs/design/input-output.md`, [*A statement on a unit
+  that has one not ended is refused, by a note that does not outlive its
+  statement scope*][]. Nothing translated opens a scope yet, so a
+  translated program is refused nothing. Decided with the owner on
+  2026-12-28:
+  - **A routine that itself holds a `READ` or a `WRITE` gets an entry
+    and a core of its own**, as a routine with buffers has: the entry
+    opens a scope where none is open, in a method of its own, so that
+    the `try` is not in the method that holds the routine's loops.
+  - **A routine that holds none and has no buffers stays one plain
+    method.** What it calls sees to itself: a routine that writes,
+    called while nothing is open, opens its own.
+  - **The same in every mode of the local buffers**, the stack's among
+    them, where the arena's entry opens nothing.
 - **What a statement as a value costs is to be timed again on hosted
   machines.** It was timed on one machine.
-- **A statement left unfinished leaves that note behind**, and nothing
-  else: what it held is the method's, and gone with it. No program of
-  Fortran leaves a statement so; it happens where an exception passes
-  through one, a failure of the runtime or of a host's own code that the
-  host catches before it calls again. The reference compiler does
-  nothing for it: a statement left by a jump out of its list leaves the
-  unit refusing every statement after. Here the note is to carry which
-  entry into translated code made it, the outermost call or a call
-  through a procedure argument, and one of an entry that has ended is no
-  note: translated code catches nothing, so an exception always comes to
-  such an entry. That is one way and not yet the one: since no compiler
-  has the case, the owner asked on 2026-12-28 that ways which do less be
-  weighed against it when this is reached, a note that needs no setting
-  right among them.
-- **The order of the work**: the note's rule next, the refusal and what
-  a statement left unfinished leaves; then what is of the same shape
-  and still to come, each when it is reached.
+- **A host's code that catches what a routine it called threw, inside a
+  statement's list**, and goes on: the statement the routine left has
+  its note under the scope that is still open, and the unit refuses
+  until that scope ends. Nothing is planned for it until a host has
+  the case.
+- **The order of the work**: the translator's part next; then what is
+  of the same shape and still to come, each when it is reached.
 - **What is of the same shape already, and right**: text joined by `//`
   is a value passed from call to call; the memory a call takes for its
   arrays is given back to a mark the call holds; and the copy of the
@@ -287,3 +289,4 @@ has the kinds of difference and how each is answered.
 [*A library is given the libraries it calls into, and asks its context for none*]: ../design/runtime.md#a-library-is-given-the-libraries-it-calls-into-and-asks-its-context-for-none
 [*A procedure is passed as its address and what it belongs to*]: ../design/language-77.md#a-procedure-is-passed-as-its-address-and-what-it-belongs-to
 [*A formatted `WRITE` to a unit is a value its method holds*]: ../design/input-output.md#a-formatted-write-to-a-unit-is-a-value-its-method-holds
+[*A statement on a unit that has one not ended is refused, by a note that does not outlive its statement scope*]: ../design/input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-its-statement-scope

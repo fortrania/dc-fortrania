@@ -66,7 +66,7 @@ sealed unsafe partial class FortranIOContext
             connected.NextRecord = record + 1;
         }
 
-        return status == 0 ? connected : null;
+        return HoldUnit(status == 0 ? connected : null, unit, ref status);
     }
 
     /// <summary>
@@ -92,6 +92,9 @@ sealed unsafe partial class FortranIOContext
 
         /// <summary>Gets a value indicating whether the statement names a record by number.</summary>
         public readonly bool IsSet => _unit is not null;
+
+        /// <summary>Gets the unit, for the statement to let go of as it ends.</summary>
+        public readonly Unit? Unit => _unit;
 
         /// <summary>Reads the next record into memory the statement has for it.</summary>
         /// <param name="io">The context, for what goes wrong to be said through.</param>
