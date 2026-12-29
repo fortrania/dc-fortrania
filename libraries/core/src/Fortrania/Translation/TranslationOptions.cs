@@ -336,6 +336,28 @@ public sealed class TranslationOptions
     }
 
     /// <summary>
+    /// Whether a format written in the source is read once for the
+    /// library and kept, or given as text by each statement that has it.
+    /// </summary>
+    public enum FormatPooling
+    {
+        /// <summary>
+        /// It is read once: the library's class keeps each format as the
+        /// runtime read it, and a statement takes it from there with
+        /// nothing to look for.
+        /// </summary>
+        Enabled,
+
+        /// <summary>
+        /// Each statement gives its format as text, and the runtime
+        /// looks for it among the few it keeps. The code is plainer, and
+        /// a library with many formats reads some of them again and
+        /// again.
+        /// </summary>
+        Disabled,
+    }
+
+    /// <summary>
     /// Whether a named constant that the target language has no constant
     /// for, a complex value or text, is written where it is used, or
     /// reached by its name.
@@ -412,6 +434,9 @@ public sealed class TranslationOptions
     {
         /// <summary>Gets or sets whether the character constants are gathered in one block; they are unless set.</summary>
         public TextConstantPooling TextConstantPooling { get; set; }
+
+        /// <summary>Gets or sets whether a format written in the source is read once and kept; it is unless set.</summary>
+        public FormatPooling FormatPooling { get; set; }
 
         /// <summary>
         /// Gets or sets whether a named constant that C# has no constant for

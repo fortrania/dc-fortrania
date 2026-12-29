@@ -87,10 +87,11 @@ internal static class TreeRewriter
             TreeExpression.MemberCall member => member with { Target = Rewrite(member.Target, change), Arguments = RewriteAll(member.Arguments) },
             TreeExpression.New made => made with { Arguments = RewriteAll(made.Arguments) },
             TreeExpression.NamedArgument named => named with { Value = Rewrite(named.Value, change) },
-            TreeExpression.Bytes bytes => new TreeExpression.Bytes(Rewrite(bytes.Address, change), Rewrite(bytes.Length, change)),
+            TreeExpression.Bytes bytes => bytes with { Address = Rewrite(bytes.Address, change), Length = Rewrite(bytes.Length, change) },
             TreeExpression.Invoke invoke => new TreeExpression.Invoke(Rewrite(invoke.Target, change), RewriteAll(invoke.Arguments)),
             TreeExpression.Grouped grouped => new TreeExpression.Grouped(Rewrite(grouped.Inner, change)),
             TreeExpression.Noted noted => noted with { Inner = Rewrite(noted.Inner, change) },
+            TreeExpression.MadeOnce made => made with { Value = Rewrite(made.Value, change) },
 
             // What has no parts.
             _ => node,

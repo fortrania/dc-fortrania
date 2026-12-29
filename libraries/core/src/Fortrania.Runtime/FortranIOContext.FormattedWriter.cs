@@ -34,7 +34,16 @@ sealed unsafe partial class FortranIOContext
     /// <param name="format">The format, parentheses included.</param>
     /// <returns>The statement, on which its items are written and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format)
+    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format) =>
+        BeginFormattedWrite(programUnit, unit, FindOrParse(format));
+
+    /// <summary>Begins a formatted <c>WRITE</c> to a unit written in sequence.</summary>
+    /// <param name="programUnit">The program unit the statement is in.</param>
+    /// <param name="unit">The unit number; 6 where the statement has an asterisk.</param>
+    /// <param name="format">The format, read already.</param>
+    /// <returns>The statement, on which its items are written and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, FortranFormatSpecification format)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
@@ -52,7 +61,17 @@ sealed unsafe partial class FortranIOContext
     /// <param name="record">The record number, counted from one.</param>
     /// <returns>The statement, on which its items are written and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format, int record)
+    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format, int record) =>
+        BeginFormattedWrite(programUnit, unit, FindOrParse(format), record);
+
+    /// <summary>Begins a formatted <c>WRITE</c> of the record a statement names by <c>REC</c>, of a unit opened for direct access.</summary>
+    /// <param name="programUnit">The program unit the statement is in.</param>
+    /// <param name="unit">The unit number.</param>
+    /// <param name="format">The format, read already.</param>
+    /// <param name="record">The record number, counted from one.</param>
+    /// <returns>The statement, on which its items are written and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedWriter BeginFormattedWrite(FortranProgramUnit programUnit, int unit, FortranFormatSpecification format, int record)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit, record);
@@ -82,7 +101,17 @@ sealed unsafe partial class FortranIOContext
     /// <param name="format">The format, parentheses included.</param>
     /// <returns>The statement, on which its items are written and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedWriter BeginFormattedWrite(byte* text, int length, int records, ReadOnlySpan<byte> format)
+    public FormattedWriter BeginFormattedWrite(byte* text, int length, int records, ReadOnlySpan<byte> format) =>
+        BeginFormattedWrite(text, length, records, FindOrParse(format));
+
+    /// <summary>Begins a formatted <c>WRITE</c> to a character variable.</summary>
+    /// <param name="text">The first byte of the character variable, array or substring written to.</param>
+    /// <param name="length">The length of one record.</param>
+    /// <param name="records">The number of records.</param>
+    /// <param name="format">The format, read already.</param>
+    /// <returns>The statement, on which its items are written and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedWriter BeginFormattedWrite(byte* text, int length, int records, FortranFormatSpecification format)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         var status = 0;
@@ -92,35 +121,39 @@ sealed unsafe partial class FortranIOContext
 
     // Where a statement begins in its format. No statement changes a
     // format that is kept, and each has its own place in it.
-    private FormatCursor MakeCursor(ReadOnlySpan<byte> format, ref int status)
+    private FormatCursor MakeCursor(FortranFormatSpecification format, ref int status)
     {
-        ParsedFormat? parsed = null;
+        ArgumentNullException.ThrowIfNull(format);
+        if (format.Items is null && status == 0)
+        {
+            status = Fail(FormatError, "The format is not one this runtime can follow: " + Encoding.UTF8.GetString(format.Text));
+        }
+
+        return new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], format.Items, format.Reversion);
+    }
+
+    // A format given as its text, read: the one kept that says the same,
+    // or read now and kept in the place of the one kept longest. A format
+    // the program puts together as it runs comes this way; one written
+    // in the source is given read already.
+    private FortranFormatSpecification FindOrParse(ReadOnlySpan<byte> format)
+    {
         foreach (var kept in _formats)
         {
             if (kept is not null && format.SequenceEqual(kept.Text))
             {
-                parsed = kept;
-                break;
+                return kept;
             }
         }
 
-        if (parsed is null)
+        var parsed = FortranFormatSpecification.Parse(format);
+        if (_formats.Length > 0)
         {
-            var items = FormatParser.Parse(format);
-            parsed = new ParsedFormat(format.ToArray(), items, items is null ? 0 : Math.Max(items.FindLastIndex(item => item.Kind == FormatKind.Group), 0));
-            if (_formats.Length > 0)
-            {
-                _formats[_formatReplaced] = parsed;
-                _formatReplaced = (_formatReplaced + 1) % _formats.Length;
-            }
+            _formats[_formatReplaced] = parsed;
+            _formatReplaced = (_formatReplaced + 1) % _formats.Length;
         }
 
-        if (parsed.Items is null && status == 0)
-        {
-            status = Fail(FormatError, "The format is not one this runtime can follow: " + Encoding.UTF8.GetString(format));
-        }
-
-        return new FormatCursor(_spareFrames.Count > 0 ? _spareFrames.Pop() : [], parsed.Items, parsed.Reversion);
+        return parsed;
     }
 
     // Writes what a statement has of a record to a unit written in

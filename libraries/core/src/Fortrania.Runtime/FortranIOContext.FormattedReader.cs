@@ -25,7 +25,16 @@ sealed unsafe partial class FortranIOContext
     /// <param name="format">The format, parentheses included.</param>
     /// <returns>The statement, on which its items are read and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format)
+    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format) =>
+        BeginFormattedRead(programUnit, unit, FindOrParse(format));
+
+    /// <summary>Begins a formatted <c>READ</c> from a unit read in sequence, which reads its first record.</summary>
+    /// <param name="programUnit">The program unit the statement is in.</param>
+    /// <param name="unit">The unit number; 5 where the statement has an asterisk.</param>
+    /// <param name="format">The format, read already.</param>
+    /// <returns>The statement, on which its items are read and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, FortranFormatSpecification format)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit);
@@ -44,7 +53,17 @@ sealed unsafe partial class FortranIOContext
     /// <param name="record">The record number, counted from one.</param>
     /// <returns>The statement, on which its items are read and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format, int record)
+    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, ReadOnlySpan<byte> format, int record) =>
+        BeginFormattedRead(programUnit, unit, FindOrParse(format), record);
+
+    /// <summary>Begins a formatted <c>READ</c> of the record a statement names by <c>REC</c>, of a unit opened for direct access.</summary>
+    /// <param name="programUnit">The program unit the statement is in.</param>
+    /// <param name="unit">The unit number.</param>
+    /// <param name="format">The format, read already.</param>
+    /// <param name="record">The record number, counted from one.</param>
+    /// <returns>The statement, on which its items are read and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedReader BeginFormattedRead(FortranProgramUnit programUnit, int unit, FortranFormatSpecification format, int record)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         SetCurrent(programUnit, unit, record);
@@ -73,7 +92,17 @@ sealed unsafe partial class FortranIOContext
     /// <param name="format">The format, parentheses included.</param>
     /// <returns>The statement, on which its items are read and which is then ended.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
-    public FormattedReader BeginFormattedRead(byte* text, int length, int records, ReadOnlySpan<byte> format)
+    public FormattedReader BeginFormattedRead(byte* text, int length, int records, ReadOnlySpan<byte> format) =>
+        BeginFormattedRead(text, length, records, FindOrParse(format));
+
+    /// <summary>Begins a formatted <c>READ</c> from a character variable, which reads its first record.</summary>
+    /// <param name="text">The first byte of the character variable, array or substring read from.</param>
+    /// <param name="length">The length of one record.</param>
+    /// <param name="records">The number of records.</param>
+    /// <param name="format">The format, read already.</param>
+    /// <returns>The statement, on which its items are read and which is then ended.</returns>
+    /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    public FormattedReader BeginFormattedRead(byte* text, int length, int records, FortranFormatSpecification format)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
         var status = 0;

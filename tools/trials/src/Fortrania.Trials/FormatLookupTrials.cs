@@ -8,11 +8,11 @@ namespace Fortrania.Trials;
 /// What finding a statement's format costs it: a line of three short
 /// texts written by the format a context finds first among the eight it
 /// keeps as read, against the same line by the one it finds last, and by
-/// a context that keeps none and reads the format at every statement.
-/// The first is the nearest there is today to a format given outright,
-/// which <c>docs/planned/emitted-code.md</c>, <em>A format written in the
-/// source is to be read once, where it stands</em>, is to be held
-/// against.
+/// a context that keeps none and reads the format at every statement;
+/// and by the format given read already, as translated code gives one
+/// written in its source, where nothing is looked for.
+/// <c>docs/design/emitted-code.md</c>, <em>A format written in the source
+/// is read once for its library</em>, has what was found.
 /// </summary>
 /// <remarks>
 /// The eight formats say one thing and differ in where one blank stands,
@@ -49,6 +49,10 @@ public unsafe class FormatLookupTrials : IDisposable
     private readonly byte[] _text = new byte[Length];
     private FortranIOContext? _keeping;
     private FortranIOContext? _keepingNone;
+
+    // Read from a field and filled where it is empty, as the translator
+    // writes it for a format of the source.
+    private FortranFormatSpecification? _read;
 
     /// <summary>Gets how many lines the last run wrote without a fault.</summary>
     public int Written { get; private set; }
@@ -89,6 +93,28 @@ public unsafe class FormatLookupTrials : IDisposable
 
     [Benchmark(OperationsPerInvoke = TrialConfig.Repeats)]
     public int WriteByAFormatReadEachTime() => WriteLines(_keepingNone!, Formats[0]);
+
+    [Benchmark(OperationsPerInvoke = TrialConfig.Repeats)]
+    public int WriteByTheFormatGivenRead()
+    {
+        var io = _keeping!;
+        var sum = io.Rewind(Caller, Unit);
+        fixed (byte* text = _text)
+        {
+            for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
+            {
+                text[0] = (byte)('0' + (repeat & 7));
+                var writer2 = io.BeginFormattedWrite(Caller, Unit, _read ??= FortranFormatSpecification.Parse(Formats[0]));
+                writer2.Write(text, Length);
+                writer2.Write(text, Length);
+                writer2.Write(text, Length);
+                sum += writer2.End();
+            }
+        }
+
+        Written = sum == 0 ? TrialConfig.Repeats : 0;
+        return sum;
+    }
 
     private static FortranIOContext Open(int formatCacheSize)
     {

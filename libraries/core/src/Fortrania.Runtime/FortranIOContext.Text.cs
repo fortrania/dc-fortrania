@@ -34,7 +34,7 @@ sealed unsafe partial class FortranIOContext
     // The formats read last, each as it was written and as it was read,
     // since a statement is mostly run again with the format it had, and a
     // procedure has a handful of them that it uses in turn.
-    private ParsedFormat?[] _formats = new ParsedFormat?[DefaultFormatCacheSize];
+    private FortranFormatSpecification?[] _formats = new FortranFormatSpecification?[DefaultFormatCacheSize];
     private int _formatReplaced;
 
     // The record a unit's reading found last: where its bytes lie.
@@ -377,16 +377,5 @@ sealed unsafe partial class FortranIOContext
         public int Index;
         public int Used;
         public int Rounds = rounds;
-    }
-
-    // A format as it was written, its parts, and the part it starts again
-    // at when it is used up with items left.
-    private sealed class ParsedFormat(byte[] text, List<FormatItem>? items, int reversion)
-    {
-        public byte[] Text { get; } = text;
-
-        public List<FormatItem>? Items { get; } = items;
-
-        public int Reversion { get; } = reversion;
     }
 }

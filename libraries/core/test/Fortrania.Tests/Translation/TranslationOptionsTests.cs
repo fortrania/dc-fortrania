@@ -45,7 +45,7 @@ public class TranslationOptionsTests
             """
             {
               "output": ".",
-              "emit": { "textConstantPooling": "disabled", "namedConstantInlining": "disabled", "arrayLoopOptimization": "disabled", "argumentAliasing": "allowed" },
+              "emit": { "textConstantPooling": "disabled", "formatPooling": "disabled", "namedConstantInlining": "disabled", "arrayLoopOptimization": "disabled", "argumentAliasing": "allowed" },
             }
             """;
         const string AtTheRoot =
@@ -58,6 +58,8 @@ public class TranslationOptionsTests
         var unset = TranslationOptions.Parse("""{ "output": "." }""").Emit;
 
         // Assert
+        emit.FormatPooling.ShouldBe(TranslationOptions.FormatPooling.Disabled);
+        unset.FormatPooling.ShouldBe(TranslationOptions.FormatPooling.Enabled);
         (emit.TextConstantPooling, emit.NamedConstantInlining, emit.ArrayLoopOptimization, emit.ArgumentAliasing).ShouldBe(
             (TranslationOptions.TextConstantPooling.Disabled, TranslationOptions.NamedConstantInlining.Disabled, TranslationOptions.ArrayLoopOptimization.Disabled, TranslationOptions.ArgumentAliasing.Allowed));
         (unset.TextConstantPooling, unset.NamedConstantInlining, unset.ArrayLoopOptimization, unset.ArgumentAliasing).ShouldBe(

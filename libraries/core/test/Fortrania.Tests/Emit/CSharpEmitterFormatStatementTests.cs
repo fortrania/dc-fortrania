@@ -136,8 +136,8 @@ public class CSharpEmitterFormatStatementTests
             "      SUBROUTINE S ( N )|      INTEGER N|      CHARACTER*5 PARTS(4)|      WRITE ( 6, PARTS ) N|      WRITE ( 6, PARTS(2) ) N|      END|".Replace('|', (char)10))[0];
 
         // Assert
-        translated.ShouldContain("new(parts, 20)");
-        translated.ShouldContain("new(parts + 1 * 5, 5)");
+        translated.ShouldContain("new ReadOnlySpan<byte>(parts, 20)");
+        translated.ShouldContain("new ReadOnlySpan<byte>(parts + 1 * 5, 5)");
     }
 
     private static string Unit(string body) =>
