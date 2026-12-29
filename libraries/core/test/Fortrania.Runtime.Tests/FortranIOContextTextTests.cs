@@ -13,7 +13,7 @@ namespace Fortrania.Runtime.Tests;
 public unsafe class FortranIOContextTextTests
 {
     [Fact]
-    public void ReadFormatted_WhenLinesEndInAnyOfTheThreeEndings_ShouldTakeEachAsOneRecord()
+    public void BeginFormattedRead_WhenLinesEndInAnyOfTheThreeEndings_ShouldTakeEachAsOneRecord()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -36,7 +36,7 @@ public unsafe class FortranIOContextTextTests
     [InlineData(4096)]
     [InlineData(4097)]
     [InlineData(20000)]
-    public void ReadFormatted_WhenALineIsLongerThanWhatIsReadAhead_ShouldStillReadItWhole(int length)
+    public void BeginFormattedRead_WhenALineIsLongerThanWhatIsReadAhead_ShouldStillReadItWhole(int length)
     {
         // Arrange
         var text = new string('x', length) + "\r\n" + "next" + "\n";
@@ -55,7 +55,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void ReadFormatted_WhenACarriageReturnIsTheLastByteReadAhead_ShouldLookForItsLineFeedInWhatFollows()
+    public void BeginFormattedRead_WhenACarriageReturnIsTheLastByteReadAhead_ShouldLookForItsLineFeedInWhatFollows()
     {
         // Arrange
         var text = new string('x', 4095) + "\r\nnext\n";
@@ -69,7 +69,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTheLineEndingIsSet_ShouldEndEveryRecordWithIt()
+    public void BeginFormattedWrite_WhenTheLineEndingIsSet_ShouldEndEveryRecordWithIt()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -87,7 +87,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenARecordIsWrittenBeforeOthers_ShouldMakeItTheLastOfTheFile()
+    public void BeginFormattedWrite_WhenARecordIsWrittenBeforeOthers_ShouldMakeItTheLastOfTheFile()
     {
         // Arrange
         using var stream = new MemoryStream(Encoding.ASCII.GetBytes("one\ntwo\nthree\n"));
@@ -105,7 +105,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTheUnitIsTheScreen_ShouldWriteToTheWriterGiven()
+    public void BeginFormattedWrite_WhenTheUnitIsTheScreen_ShouldWriteToTheWriterGiven()
     {
         // Arrange
         using var output = new StringWriter();
@@ -123,7 +123,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void ReadFormatted_WhenTheUnitIsTheKeyboard_ShouldReadLinesFromTheReaderGiven()
+    public void BeginFormattedRead_WhenTheUnitIsTheKeyboard_ShouldReadLinesFromTheReaderGiven()
     {
         // Arrange
         using var input = new StringReader("first\nsecond");
@@ -136,7 +136,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenNothingIsSetForTheScreenAndKeyboard_ShouldDropWhatIsWrittenAndFindNothingToRead()
+    public void BeginFormattedWrite_WhenNothingIsSetForTheScreenAndKeyboard_ShouldDropWhatIsWrittenAndFindNothingToRead()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -169,7 +169,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenAFileIsOpenedOnAStandardUnit_ShouldWriteToTheFileFromThenOn()
+    public void BeginFormattedWrite_WhenAFileIsOpenedOnAStandardUnit_ShouldWriteToTheFileFromThenOn()
     {
         // Arrange
         using var output = new StringWriter();
@@ -192,7 +192,7 @@ public unsafe class FortranIOContextTextTests
     [InlineData(6, true, 5001)]
     [InlineData(19, false, 5005)]
     [InlineData(19, true, 5005)]
-    public void WriteFormatted_WhenTheUnitCannotBeUsedSo_ShouldGiveTheStatus(int unit, bool reads, int expected)
+    public void BeginFormattedWrite_WhenTheUnitCannotBeUsedSo_ShouldGiveTheStatus(int unit, bool reads, int expected)
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO()) { Output = TextWriter.Null, Input = TextReader.Null };
@@ -215,7 +215,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTheFileCannotBeWritten_ShouldGiveTheStatusOfAFileNotPermitted()
+    public void BeginFormattedWrite_WhenTheFileCannotBeWritten_ShouldGiveTheStatusOfAFileNotPermitted()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -289,7 +289,7 @@ public unsafe class FortranIOContextTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTextIsNotAscii_ShouldPassItsBytesThroughToAFileAndDecodeThemForTheScreen()
+    public void BeginFormattedWrite_WhenTextIsNotAscii_ShouldPassItsBytesThroughToAFileAndDecodeThemForTheScreen()
     {
         // Arrange
         using var output = new StringWriter();

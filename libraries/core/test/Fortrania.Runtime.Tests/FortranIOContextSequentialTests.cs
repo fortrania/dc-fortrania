@@ -17,7 +17,7 @@ public unsafe class FortranIOContextSequentialTests
     private static readonly byte[] Reference = MachineBytes.Of(33, 42, 1.5, -2.25, 3.0, "HELLO", 33, 0, 0, 4, 7, 4);
 
     [Fact]
-    public void WriteUnformatted_WhenRecordsAreWrittenInSequence_ShouldLayThemOutAsTheReferenceCompilerDoes()
+    public void BeginUnformattedWrite_WhenRecordsAreWrittenInSequence_ShouldLayThemOutAsTheReferenceCompilerDoes()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -48,7 +48,7 @@ public unsafe class FortranIOContextSequentialTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenAFileOfTheReferenceCompilersIsRead_ShouldGiveItsItemsAndItsStatuses()
+    public void BeginUnformattedRead_WhenAFileOfTheReferenceCompilersIsRead_ShouldGiveItsItemsAndItsStatuses()
     {
         // Arrange
         using var io = Open(new MemoryStream(Reference.ToArray()));
@@ -83,7 +83,7 @@ public unsafe class FortranIOContextSequentialTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenItemsTakeLessThanTheRecord_ShouldPassOverTheRestAndSkipARecordWithNoItem()
+    public void BeginUnformattedRead_WhenItemsTakeLessThanTheRecord_ShouldPassOverTheRestAndSkipARecordWithNoItem()
     {
         // Arrange
         using var io = Open(new MemoryStream(Reference.ToArray()));
@@ -101,7 +101,7 @@ public unsafe class FortranIOContextSequentialTests
     }
 
     [Fact]
-    public void WriteUnformatted_WhenWrittenInTheMiddle_ShouldMakeTheRecordTheLastOfTheFile()
+    public void BeginUnformattedWrite_WhenWrittenInTheMiddle_ShouldMakeTheRecordTheLastOfTheFile()
     {
         // Arrange
         var stream = new MemoryStream();
@@ -130,7 +130,7 @@ public unsafe class FortranIOContextSequentialTests
     }
 
     [Fact]
-    public void WriteUnformatted_WhenARecordIsLong_ShouldGrowWithItsItemsAndReadBackWholeOrInParts()
+    public void BeginUnformattedWrite_WhenARecordIsLong_ShouldGrowWithItsItemsAndReadBackWholeOrInParts()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -181,7 +181,7 @@ public unsafe class FortranIOContextSequentialTests
     [Theory]
     [InlineData(false, 5017)]
     [InlineData(true, 5009)]
-    public void ReadUnformatted_WhenTheFileIsCutShort_ShouldSaySoAsTheReferenceCompilerDoes(bool inTheCount, int expected)
+    public void BeginUnformattedRead_WhenTheFileIsCutShort_ShouldSaySoAsTheReferenceCompilerDoes(bool inTheCount, int expected)
     {
         // Arrange: a record of eight bytes of which four are there, or half
         // of a count.
@@ -202,7 +202,7 @@ public unsafe class FortranIOContextSequentialTests
     /// number of a file that is not laid out as it should be for both.
     /// </summary>
     [Fact]
-    public void ReadUnformatted_WhenACountCannotBeOne_ShouldRefuseTheReadAndTheStepBack()
+    public void BeginUnformattedRead_WhenACountCannotBeOne_ShouldRefuseTheReadAndTheStepBack()
     {
         // Arrange
         using var negative = Open(new MemoryStream(MachineBytes.Of(-4, 1, -4)));
@@ -219,7 +219,7 @@ public unsafe class FortranIOContextSequentialTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenTheUnitIsNotOneForRecordsInSequence_ShouldRefuse()
+    public void BeginUnformattedRead_WhenTheUnitIsNotOneForRecordsInSequence_ShouldRefuse()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());

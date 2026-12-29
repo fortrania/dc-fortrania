@@ -300,7 +300,7 @@ public unsafe class FortranIOContextTests
     }
 
     [Fact]
-    public void WriteUnformatted_WhenRecordsAreWrittenOutOfOrder_ShouldReadEachBackAndFindZerosBetween()
+    public void BeginUnformattedWrite_WhenRecordsAreWrittenOutOfOrder_ShouldReadEachBackAndFindZerosBetween()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -336,7 +336,7 @@ public unsafe class FortranIOContextTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenTheStatementCannotBeDone_ShouldGiveTheStatusAndLeaveTheItemsAlone()
+    public void BeginUnformattedRead_WhenTheStatementCannotBeDone_ShouldGiveTheStatusAndLeaveTheItemsAlone()
     {
         // Arrange
         using var stream = new MemoryStream(new byte[32]);
@@ -360,7 +360,7 @@ public unsafe class FortranIOContextTests
     }
 
     [Fact]
-    public void WriteUnformatted_WhenTheItemsDoNotFitTheRecord_ShouldWriteNothing()
+    public void BeginUnformattedWrite_WhenTheItemsDoNotFitTheRecord_ShouldWriteNothing()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -380,7 +380,7 @@ public unsafe class FortranIOContextTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenTheFileEndsInsideTheLastRecord_ShouldReadWhatIsThereFollowedByZeros()
+    public void BeginUnformattedRead_WhenTheFileEndsInsideTheLastRecord_ShouldReadWhatIsThereFollowedByZeros()
     {
         // Arrange
         using var stream = new MemoryStream([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);

@@ -16,7 +16,7 @@ public class ConstantEvaluatorTests
     [InlineData("FROMI = 7 / 2", 3.0)]
     [InlineData("DSUM = 0.1 + 0.2D0", 3.00000001490116130E-01)]
     [InlineData("DPART = ( 1.5D0, 2.0D0 )", 1.5)]
-    public void ValueOf_WhenConstantIsDoublePrecision_ShouldComputeAsTheReferenceCompilerDoes(string definition, double expected)
+    public void GetValue_WhenConstantIsDoublePrecision_ShouldComputeAsTheReferenceCompilerDoes(string definition, double expected)
     {
         // Act
         var value = GetValue($"      DOUBLE PRECISION {NameIn(definition)}", definition);
@@ -34,7 +34,7 @@ public class ConstantEvaluatorTests
     [InlineData("RWIDE = 1.D0 / 3", 3.333333433E-01f)]
     [InlineData("RINT = 3", 3f)]
     [InlineData("RPART = ( 2.5, 1.0 )", 2.5f)]
-    public void ValueOf_WhenConstantIsReal_ShouldComputeInSinglePrecision(string definition, float expected)
+    public void GetValue_WhenConstantIsReal_ShouldComputeInSinglePrecision(string definition, float expected)
     {
         // Act
         var value = GetValue($"      REAL {NameIn(definition)}", definition);
@@ -58,7 +58,7 @@ public class ConstantEvaluatorTests
     [InlineData("MOST = 2147483647", int.MaxValue)]
     [InlineData("ARITH = ( 1 + 2 ) * 3 - +4", 5)]
     [InlineData("ZEROPW = 5 ** 0", 1)]
-    public void ValueOf_WhenConstantIsInteger_ShouldTruncateTowardZeroAndKeepTo32Bits(string definition, int expected)
+    public void GetValue_WhenConstantIsInteger_ShouldTruncateTowardZeroAndKeepTo32Bits(string definition, int expected)
     {
         // Act
         var value = GetValue($"      INTEGER {NameIn(definition)}", definition);
@@ -75,7 +75,7 @@ public class ConstantEvaluatorTests
     [InlineData("CHARACTER*(*) QUOTE", "QUOTE = 'IT''S'", "IT'S")]
     [InlineData("CHARACTER*(2+1) SIZED", "SIZED = 'A'", "A  ")]
     [InlineData("CHARACTER*(*) LOWER", "LOWER = 'a b'", "a b")]
-    public void ValueOf_WhenConstantIsCharacter_ShouldCutOrPadToItsLength(string declaration, string definition, string expected)
+    public void GetValue_WhenConstantIsCharacter_ShouldCutOrPadToItsLength(string declaration, string definition, string expected)
     {
         // Act
         var value = GetValue($"      {declaration}", definition);
@@ -94,7 +94,7 @@ public class ConstantEvaluatorTests
     [InlineData("AGREE = .TRUE. .EQV. .FALSE.", false)]
     [InlineData("DIFFER = .TRUE. .NEQV. .FALSE.", true)]
     [InlineData("LE = 3 .LE. 3", true)]
-    public void ValueOf_WhenConstantIsLogical_ShouldCompareAndCombine(string definition, bool expected)
+    public void GetValue_WhenConstantIsLogical_ShouldCompareAndCombine(string definition, bool expected)
     {
         // Act
         var value = GetValue($"      LOGICAL {NameIn(definition)}", definition);
@@ -104,7 +104,7 @@ public class ConstantEvaluatorTests
     }
 
     [Fact]
-    public void ValueOf_WhenConstantsBuildOnEachOther_ShouldFollowTheChain()
+    public void GetValue_WhenConstantsBuildOnEachOther_ShouldFollowTheChain()
     {
         // Arrange
         string[] lines =
@@ -192,7 +192,7 @@ public class ConstantEvaluatorTests
     [InlineData("DOUBLE PRECISION BAD", "BAD = ( -8.D0 ) ** 0.5D0")]
     [InlineData("CHARACTER*(VAR) BAD", "BAD = 'X'")]
     [InlineData("CHARACTER*(0) BAD", "BAD = 'X'")]
-    public void ValueOf_WhenConstantHasNoValue_ShouldThrowWhereItIsDeclared(string declaration, string definition)
+    public void GetValue_WhenConstantHasNoValue_ShouldThrowWhereItIsDeclared(string declaration, string definition)
     {
         // Arrange
         var table = Build(["      SUBROUTINE S ( VAR )", "      INTEGER VAR", $"      {declaration}", $"      PARAMETER ( {definition} )", "      END"]);
@@ -223,7 +223,7 @@ public class ConstantEvaluatorTests
     }
 
     [Fact]
-    public void ValueOf_WhenSymbolIsNotAConstantOfTheUnit_ShouldRefuseIt()
+    public void GetValue_WhenSymbolIsNotAConstantOfTheUnit_ShouldRefuseIt()
     {
         // Arrange
         string[] lines = ["      SUBROUTINE S", "      INTEGER N, V", "      PARAMETER ( N = 1 )", "      V = N", "      END"];

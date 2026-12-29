@@ -57,7 +57,7 @@ public unsafe class FortranIOContextMismatchTests
     }
 
     [Fact]
-    public void WriteList_WhenTheUnitIsNotOneForTextInSequence_ShouldGiveTheNumberOfAFormattedStatement()
+    public void BeginListWrite_WhenTheUnitIsNotOneForTextInSequence_ShouldGiveTheNumberOfAFormattedStatement()
     {
         // Arrange
         using var direct = Open("DIRECT", "FORMATTED");

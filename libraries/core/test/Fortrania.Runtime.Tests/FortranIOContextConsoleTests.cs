@@ -7,7 +7,7 @@ namespace Fortrania.Runtime.Tests;
 public unsafe class FortranIOContextConsoleTests
 {
     [Fact]
-    public void WriteFormatted_WhenAProviderGivesTheScreen_ShouldAskItOnceAndWriteThere()
+    public void BeginFormattedWrite_WhenAProviderGivesTheScreen_ShouldAskItOnceAndWriteThere()
     {
         // Arrange
         var screen = new StringWriter();
@@ -29,7 +29,7 @@ public unsafe class FortranIOContextConsoleTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenAProviderGivesTheErrorOutputAndTheKeyboard_ShouldAskForEachByItsOwnName()
+    public void BeginFormattedWrite_WhenAProviderGivesTheErrorOutputAndTheKeyboard_ShouldAskForEachByItsOwnName()
     {
         // Arrange
         var screen = new StringWriter();
@@ -53,7 +53,7 @@ public unsafe class FortranIOContextConsoleTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTheContextHasAWriterOfItsOwn_ShouldAskNoProvider()
+    public void BeginFormattedWrite_WhenTheContextHasAWriterOfItsOwn_ShouldAskNoProvider()
     {
         // Arrange
         var own = new StringWriter();
@@ -92,7 +92,7 @@ public unsafe class FortranIOContextConsoleTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenNothingGivesTheScreen_ShouldDropWhatIsWrittenAndAskNoProvider()
+    public void BeginFormattedWrite_WhenNothingGivesTheScreen_ShouldDropWhatIsWrittenAndAskNoProvider()
     {
         // Arrange: a provider of files, and none of the console's.
         var provider = new RecordingFileProvider();
@@ -111,7 +111,7 @@ public unsafe class FortranIOContextConsoleTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTheUnitIsNotTheOneItsFileIsFor_ShouldRefuse()
+    public void BeginFormattedWrite_WhenTheUnitIsNotTheOneItsFileIsFor_ShouldRefuse()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO(ScreenFileProvider.Options, providers: [new ScreenFileProvider(new StringWriter())]));
@@ -202,7 +202,30 @@ public unsafe class FortranIOContextConsoleTests
     }
 
     [Fact]
-    public void ReadFormatted_WhenAFileCannotSeek_ShouldTakeItsLinesAsTheyComeAndAskForNoMoreThanTheLineWanted()
+    public void BeginFormattedWrite_WhenTheConsolesProviderThrows_ShouldFailTheStatementAndSayWhy()
+    {
+        // Arrange: a provider for the screen that cannot give one.
+        var options = new FortranIOOptions { ConsoleProvider = nameof(NoScreenProvider) };
+        using var io = new FortranIOContext(TestFortran.CreateIO(options, providers: [new NoScreenProvider(), new DiskFileProvider()]));
+        var bytes = "a"u8;
+
+        // Act
+        var sut = io.BeginFormattedWrite(Caller, 6, "(A)"u8);
+        fixed (byte* first = bytes)
+        {
+            sut.Write(first, bytes.Length);
+        }
+
+        var status = sut.End();
+        var thrown = Should.Throw<FortranIOException>(() => io.Require(status));
+
+        // Assert
+        status.ShouldBe(5);
+        thrown.Message.ShouldContain("Unit 6 could not be given its screen or keyboard: No screen here.");
+    }
+
+    [Fact]
+    public void BeginFormattedRead_WhenAFileCannotSeek_ShouldTakeItsLinesAsTheyComeAndAskForNoMoreThanTheLineWanted()
     {
         // Arrange: a carriage return ends one piece and its line feed
         // begins the next.
@@ -226,7 +249,7 @@ public unsafe class FortranIOContextConsoleTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenAFileCannotSeek_ShouldNeverCutItOffAndRefuseToGoBack()
+    public void BeginFormattedWrite_WhenAFileCannotSeek_ShouldNeverCutItOffAndRefuseToGoBack()
     {
         // Arrange
         var file = new ChunkedFile();
@@ -342,6 +365,20 @@ public unsafe class FortranIOContextConsoleTests
         }
 
         return Encoding.UTF8.GetString(text, 8).TrimEnd(' ');
+    }
+
+    // A provider of the screen and keyboard that has neither.
+    private sealed class NoScreenProvider : IFortranFileProvider
+    {
+        public bool Exists(in FortranFileRequest request) => true;
+
+        public string Identify(in FortranFileRequest request) => request.StandardIO.ToString();
+
+        public FortranFile Open(in FortranFileRequest request) => throw new IOException("No screen here.");
+
+        public void Delete(in FortranFileRequest request)
+        {
+        }
     }
 
     // Gives one file for every name.
