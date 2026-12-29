@@ -203,18 +203,18 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         var one = File.ReadAllText(Path.Combine(_root, "out/Example.Toolkit/Generated/Core/ONE.g.cs"));
 
         // Assert: its core lets go of the frames its body takes.
-        mix.ShouldContain("byte* large_ = _region.Start + 24;");
+        mix.ShouldContain("byte* __large = _region.Start + 24;");
         mix.ShouldContain("long dyn_bytes = Math.Max(0L, (*n * *n)) * 8;");
-        mix.ShouldContain("if (_context.DynamicLayoutArena.TryTakeFromStack(dyn_bytes, ref stackLeft_))");
+        mix.ShouldContain("if (_context.DynamicLayoutArena.TryTakeFromStack(dyn_bytes, ref __stackLeft))");
         mix.ShouldContain("dyn = (double*)_context.DynamicLayoutArena.Take(dyn_bytes);");
 
         // The stack it may still take is the whole page: its buffer of a
         // known size that keeps the stack is too small to count.
-        mix.ShouldContain("long stackLeft_ = 4096;");
+        mix.ShouldContain("long __stackLeft = 4096;");
         mix.ShouldContain("internal void _MIX_core(int* n, double* s)");
         mix.ShouldContain("_MIX_body(n, s);");
-        mix.ShouldContain("var scope_ = _context.EnterCallScope(CallScopeFeatures.Arena, _region);");
-        one.ShouldContain("long stackLeft_ = 4096;");
+        mix.ShouldContain("var __scope = _context.EnterCallScope(CallScopeFeatures.Arena, _region);");
+        one.ShouldContain("long __stackLeft = 4096;");
         one.ShouldContain("byte* w_onStack = stackalloc byte[(int)w_bytes];");
         one.ShouldContain("_context.DynamicLayoutArena.Clear();");
 
@@ -312,10 +312,10 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         var sized = File.ReadAllText(Path.Combine(_root, "out/Example.Toolkit/Generated/Core/SIZED.g.cs"));
 
         // Assert
-        sized.ShouldContain("byte* onStack_ = stackalloc byte[2016];");
-        sized.ShouldContain("byte* largeOnStack_ = stackalloc byte[3000];");
-        sized.ShouldContain("long stackLeft_ = 2096;");
-        sized.ShouldContain("if (_context.DynamicLayoutArena.TryTakeFromStack(w_bytes, ref stackLeft_))");
+        sized.ShouldContain("byte* __onStack = stackalloc byte[2016];");
+        sized.ShouldContain("byte* __largeOnStack = stackalloc byte[3000];");
+        sized.ShouldContain("long __stackLeft = 2096;");
+        sized.ShouldContain("if (_context.DynamicLayoutArena.TryTakeFromStack(w_bytes, ref __stackLeft))");
     }
 
     [Fact]
@@ -344,8 +344,8 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         var tinies = File.ReadAllText(Path.Combine(_root, "out/Example.Toolkit/Generated/Core/TINIES.g.cs"));
 
         // Assert
-        tinies.ShouldContain("byte* onStack_ = stackalloc byte[6120];");
-        tinies.ShouldContain("long stackLeft_ = 24;");
+        tinies.ShouldContain("byte* __onStack = stackalloc byte[6120];");
+        tinies.ShouldContain("long __stackLeft = 24;");
         result.StackUse.Single(use => use.Procedure == "TINIES").OwnBytes.ShouldBeLessThanOrEqualTo(6144);
     }
 
@@ -402,7 +402,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         // Assert: frames are taken, which the blocks the arena holds
         // afterwards show, only where the context chose the arenas.
         down.ShouldContain("if (_region.SmallSource == BufferSource.Stack)");
-        down.ShouldContain("locals_ = _context.DynamicLayoutArena.Take(80);");
+        down.ShouldContain("__locals = _context.DynamicLayoutArena.Take(80);");
         program.Run<double[]>("Run").ShouldBe([5050.0, 1.0, 0.0, 5050.0, 1.0, 1.0, 5050.0, 1.0, 0.0]);
     }
 

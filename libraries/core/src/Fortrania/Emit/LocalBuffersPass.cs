@@ -43,15 +43,15 @@ internal static class LocalBuffersPass
     /// <summary>The field of a library that holds its project's region.</summary>
     public const string RegionField = "_region";
 
-    private const string Piece = "locals_";
-    private const string LargePiece = "large_";
-    private const string OnStack = "onStack_";
-    private const string LargeOnStack = "largeOnStack_";
-    private const string Mark = "mark_";
-    private const string Result = "result_";
-    private const string ScopeEntered = "scope_";
+    private const string Piece = "__locals";
+    private const string LargePiece = "__large";
+    private const string OnStack = "__onStack";
+    private const string LargeOnStack = "__largeOnStack";
+    private const string Mark = "__mark";
+    private const string Result = "__result";
+    private const string ScopeEntered = "__scope";
     private const string FrameArena = "_context.DynamicLayoutArena";
-    private const string StackLeft = "stackLeft_";
+    private const string StackLeft = "__stackLeft";
 
     /// <summary>Gives the bytes a method's piece takes: what its buffers take together, up to a multiple of 8.</summary>
     /// <param name="stackBytes">What the method takes from the stack as it is written before the pass.</param>

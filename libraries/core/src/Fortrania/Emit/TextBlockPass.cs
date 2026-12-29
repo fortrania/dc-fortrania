@@ -28,7 +28,7 @@ internal static class TextBlockPass
     /// <summary>The field of a library that holds the address of its block.</summary>
     public const string BlockField = "_textBlock";
 
-    private const string Block = "text_";
+    private const string Block = "__text";
     private const string AddressOfConstant = "AddrOf";
 
     /// <summary>Rewrites the methods of a file that take the address of a constant.</summary>

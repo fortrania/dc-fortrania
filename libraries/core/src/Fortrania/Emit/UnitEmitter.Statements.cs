@@ -393,8 +393,8 @@ internal sealed partial class UnitEmitter
             var limit = last;
             if (_evaluator.TryEvaluate(loop.Last, _line) is null)
             {
-                limit = new TreeExpression.Local($"last{number}_");
-                _body.Add(new TreeStatement.Declare(type, $"last{number}_", last));
+                limit = new TreeExpression.Local($"__last{number}");
+                _body.Add(new TreeStatement.Declare(type, $"__last{number}", last));
             }
 
             var comparison = known > 0 ? TreeExpression.Operation.LessOrEqual : TreeExpression.Operation.GreaterOrEqual;
@@ -407,9 +407,9 @@ internal sealed partial class UnitEmitter
         }
 
         var increment = loop.Step is null ? One : StoredNode(Value(loop.Step), variableType);
-        var stepName = new TreeExpression.Local($"step{number}_");
-        var lastName = new TreeExpression.Local($"last{number}_");
-        var countName = new TreeExpression.Local($"count{number}_");
+        var stepName = new TreeExpression.Local($"__step{number}");
+        var lastName = new TreeExpression.Local($"__last{number}");
+        var countName = new TreeExpression.Local($"__count{number}");
         _body.Add(new TreeStatement.Declare(type, stepName.Name, increment));
         _body.Add(new TreeStatement.Declare(type, lastName.Name, last));
         _body.Add(new TreeStatement.Assign(variable, first));

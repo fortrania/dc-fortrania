@@ -277,7 +277,7 @@ internal sealed partial class UnitEmitter
             return;
         }
 
-        var status = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"status{++_tests}_"));
+        var status = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"__status{++_tests}"));
         _body.Add(new TreeStatement.Declare("int", status.Name, call));
         if (given is not null)
         {
@@ -358,7 +358,7 @@ internal sealed partial class UnitEmitter
         // The statement is a value the method holds, as one of text is.
         var begin = isRead ? "BeginUnformattedRead" : "BeginUnformattedWrite";
         _hasUnitDataTransfer = true;
-        var held = string.Create(CultureInfo.InvariantCulture, $"{(isRead ? "reader" : "writer")}{++_heldStatements}_");
+        var held = string.Create(CultureInfo.InvariantCulture, $"__{(isRead ? "reader" : "writer")}{++_heldStatements}");
         _body.Add(new TreeStatement.Declare("var", held, controls.GetValueOrDefault("REC") is { } record
             ? OnIOFromHere(begin, unit, new TreeExpression.NamedArgument("record", StoredNode(Value(record), DataType.Integer)))
             : OnIOFromHere(begin, unit)));
@@ -436,7 +436,7 @@ internal sealed partial class UnitEmitter
 
         // A unit given by its number says which program unit names it; a
         // character variable is no unit and says nothing.
-        var held = string.Create(CultureInfo.InvariantCulture, $"{(isRead ? "reader" : "writer")}{++_heldStatements}_");
+        var held = string.Create(CultureInfo.InvariantCulture, $"__{(isRead ? "reader" : "writer")}{++_heldStatements}");
         _hasUnitDataTransfer |= unit.Length == 1;
         _body.Add(new TreeStatement.Declare("var", held, unit.Length == 1 ? OnIOFromHere(begin, arguments) : OnIO(begin, arguments)));
         if (advance is not null)

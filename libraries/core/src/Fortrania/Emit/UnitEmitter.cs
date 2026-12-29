@@ -600,7 +600,7 @@ internal sealed partial class UnitEmitter
     {
         for (var number = 1; number <= _buffers.Count; number++)
         {
-            var name = string.Create(CultureInfo.InvariantCulture, $"s{number}_");
+            var name = string.Create(CultureInfo.InvariantCulture, $"__s{number}");
             file.Add(new TreeStatement.Declare("byte*", name, TakeFromStack("byte", _buffers[number - 1], _buffers[number - 1])));
         }
 
@@ -722,13 +722,13 @@ internal sealed partial class UnitEmitter
 
     private static string Slot(DataType type, int number) => type switch
     {
-        DataType.Integer => string.Create(CultureInfo.InvariantCulture, $"i{number}_"),
-        DataType.Integer8 => string.Create(CultureInfo.InvariantCulture, $"l{number}_"),
-        DataType.Real => string.Create(CultureInfo.InvariantCulture, $"r{number}_"),
-        DataType.Character => string.Create(CultureInfo.InvariantCulture, $"c{number}_"),
-        DataType.Complex => string.Create(CultureInfo.InvariantCulture, $"x{number}_"),
-        DataType.DoubleComplex => string.Create(CultureInfo.InvariantCulture, $"z{number}_"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"d{number}_"),
+        DataType.Integer => string.Create(CultureInfo.InvariantCulture, $"__i{number}"),
+        DataType.Integer8 => string.Create(CultureInfo.InvariantCulture, $"__l{number}"),
+        DataType.Real => string.Create(CultureInfo.InvariantCulture, $"__r{number}"),
+        DataType.Character => string.Create(CultureInfo.InvariantCulture, $"__c{number}"),
+        DataType.Complex => string.Create(CultureInfo.InvariantCulture, $"__x{number}"),
+        DataType.DoubleComplex => string.Create(CultureInfo.InvariantCulture, $"__z{number}"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"__d{number}"),
     };
 
     // Names a local set aside for passing one value in the statement being

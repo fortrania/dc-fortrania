@@ -128,8 +128,8 @@ public class CSharpEmitterInputOutputTests
         file.ShouldContain("= _io.BeginUnformattedWrite(ProgramUnits.SEQS.Value, 13);", Case.Sensitive);
         file.ShouldContain(
             """
-                    var reader10_ = _io.BeginUnformattedRead(ProgramUnits.SEQS.Value, 13);
-                    _io.Require(reader10_.End());
+                    var __reader10 = _io.BeginUnformattedRead(ProgramUnits.SEQS.Value, 13);
+                    _io.Require(__reader10.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }
@@ -193,19 +193,19 @@ public class CSharpEmitterInputOutputTests
         // Assert
         file.ShouldContain(
             """
-                    var writer2_ = _io.BeginUnformattedWrite(ProgramUnits.RECS.Value, unit, record: 4);
+                    var __writer2 = _io.BeginUnformattedWrite(ProgramUnits.RECS.Value, unit, record: 4);
                     for (i = 4; i >= 1; i -= 1)
                     {
-                        writer2_.Write(&ia[i - 1], 4, 4);
+                        __writer2.Write(&ia[i - 1], 4, 4);
                     }
-                    writer2_.Write(Arg(&d1_, d[0] + d[1]), 8, 8);
-                    _io.Require(writer2_.End());
+                    __writer2.Write(Arg(&__d1, d[0] + d[1]), 8, 8);
+                    _io.Require(__writer2.End());
 
-                    var reader3_ = _io.BeginUnformattedRead(ProgramUnits.RECS.Value, unit, record: 2);
-                    reader3_.Read(word, 8, 1);
-                    reader3_.Read(vals, 16, 8);
-                    reader3_.Read(&@out[4], 4, 4);
-                    ios = reader3_.End();
+                    var __reader3 = _io.BeginUnformattedRead(ProgramUnits.RECS.Value, unit, record: 2);
+                    __reader3.Read(word, 8, 1);
+                    __reader3.Read(vals, 16, 8);
+                    __reader3.Read(&@out[4], 4, 4);
+                    ios = __reader3.End();
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

@@ -71,8 +71,8 @@ public class CSharpEmitterProcedureArgumentTests
                 public double APPLY(delegate*<object, double*, double> f, object f_target, double* x)
                 {
                     double apply = 0;
-                    double d1_ = 0;
-                    apply = _context.ResumeCallScope(f(_context.SuspendCallScope(f_target), x)) + _context.ResumeCallScope(f(_context.SuspendCallScope(f_target), Arg(&d1_, *x + 1.0)));
+                    double __d1 = 0;
+                    apply = _context.ResumeCallScope(f(_context.SuspendCallScope(f_target), x)) + _context.ResumeCallScope(f(_context.SuspendCallScope(f_target), Arg(&__d1, *x + 1.0)));
                     return apply;
                 }
             """.ReplaceLineEndings("\n"),
@@ -130,8 +130,8 @@ public class CSharpEmitterProcedureArgumentTests
         file.ShouldContain("    private static byte* _DRIVER_passes_TAG(object target, byte* result, int result_len, int* a1)\n");
         file.ShouldContain("        return owner.TAG(result, result_len, a1);\n");
         file.Split("private static double _DRIVER_passes_SQUARE").Length.ShouldBe(2);
-        file.ShouldContain("@out[0] = APPLY(&_DRIVER_passes_SQUARE, this, Arg(&d1_, 2.0));");
-        file.ShouldContain("@out[2] = RELAY((void*)(delegate*<object, double*, double>)&_DRIVER_passes_SQUARE, this, Arg(&d1_, 3.0));");
+        file.ShouldContain("@out[0] = APPLY(&_DRIVER_passes_SQUARE, this, Arg(&__d1, 2.0));");
+        file.ShouldContain("@out[2] = RELAY((void*)(delegate*<object, double*, double>)&_DRIVER_passes_SQUARE, this, Arg(&__d1, 3.0));");
     }
 
     [Fact]

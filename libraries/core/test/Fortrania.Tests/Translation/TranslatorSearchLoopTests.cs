@@ -83,7 +83,7 @@ public sealed class TranslatorSearchLoopTests : IDisposable
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
         var where = Text("WHERE.g.cs");
         var known = Text("KNOWN.g.cs");
-        where.ShouldContain("for (i = 1; i <= last1_; i += 1)");
+        where.ShouldContain("for (i = 1; i <= __last1; i += 1)");
         if (keepsLoops)
         {
             where.ShouldNotContain("FindElement");
@@ -92,9 +92,9 @@ public sealed class TranslatorSearchLoopTests : IDisposable
         else
         {
             where.ShouldContain("/* A long run is looked through by the runtime and a short one by the loop; \"arrayLoopOptimization\": \"disabled\" under \"emit\" in the translation's settings writes the loop alone. */");
-            where.ShouldContain("if (last1_ >= LongRun)");
-            where.ShouldContain("i = FindElement(array, last1_, value_value);");
-            where.ShouldContain("if (i <= last1_)");
+            where.ShouldContain("if (__last1 >= LongRun)");
+            where.ShouldContain("i = FindElement(array, __last1, value_value);");
+            where.ShouldContain("if (i <= __last1)");
             known.ShouldContain("/* A loop that looks for a value, done by the runtime; \"arrayLoopOptimization\": \"disabled\" under \"emit\" in the translation's settings writes the loop. */");
             known.ShouldContain("i = FindElement(array, 40, *value);");
             known.ShouldNotContain("for (");

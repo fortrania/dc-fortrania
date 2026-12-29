@@ -176,7 +176,7 @@ internal sealed partial class UnitEmitter
         ? GetConstantLength(symbol)
         : symbol.Type.Type.GetStorageSize();
 
-    private TreeStatement.Declare KeptDeclaration(Symbol symbol) => PlacedDeclaration(symbol, "state_", _offsets[symbol.Name]);
+    private TreeStatement.Declare KeptDeclaration(Symbol symbol) => PlacedDeclaration(symbol, "__state", _offsets[symbol.Name]);
 
     // Declares a variable as a pointer to its place in a block of bytes.
     private static TreeStatement.Declare PlacedDeclaration(Symbol symbol, string block, long place)
@@ -201,7 +201,7 @@ internal sealed partial class UnitEmitter
             return [];
         }
 
-        var state = new TreeExpression.Local("state_");
+        var state = new TreeExpression.Local("__state");
         var data = new List<TreeStatement>();
         var named = new List<Symbol>();
         WriteData(data, named);
@@ -232,7 +232,7 @@ internal sealed partial class UnitEmitter
             return;
         }
 
-        var state = new TreeExpression.Local("state_");
+        var state = new TreeExpression.Local("__state");
         file.Add(new TreeStatement.Declare("byte*", state.Name, new TreeExpression.Local(StateField)));
         file.Add(new TreeStatement.If(
         [
@@ -365,7 +365,7 @@ internal sealed partial class UnitEmitter
             else
             {
                 // A run of elements that take one value: a loop over them.
-                var k = new TreeExpression.Local("k_");
+                var k = new TreeExpression.Local("__k");
                 var address = Add(Plus(name), Plus(new TreeExpression.Product([k, length])));
                 data.Add(new TreeStatement.For(
                     new TreeStatement.Declare("var", k.Name, new TreeExpression.Integer(first.Element)),

@@ -123,7 +123,7 @@ public sealed partial class TranslatorTests : IDisposable
         program.ShouldContain("<OutputType>Exe</OutputType>");
         program.ShouldContain("<ProjectReference Include=\"../Example.Toolkit/Example.Toolkit.csproj\" />");
         Text("out/Example.Tool/Program.cs").ShouldContain("context.GetOrCreate<ToolMain>().TOOL();");
-        Text("out/Example.Tool/Generated/ToolMain/TOOL.g.cs").ShouldContain("_Core.CPUT(Arg(&i1_, 5));");
+        Text("out/Example.Tool/Generated/ToolMain/TOOL.g.cs").ShouldContain("_Core.CPUT(Arg(&__i1, 5));");
 
         var compiled = TranslatedProgram.FromSources(
             Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
@@ -930,22 +930,22 @@ public sealed partial class TranslatorTests : IDisposable
         result.LocalBufferRegions.ShouldBe([new LocalBufferRegion("Example.Toolkit", 496, 496)]);
 
         var runf = Text("out/Example.Toolkit/Generated/Core/RUNF.g.cs");
-        runf.ShouldContain("byte* locals_ = _region.Start + 80;");
+        runf.ShouldContain("byte* __locals = _region.Start + 80;");
         runf.ShouldContain("if (_region.CurrentSource == BufferSource.Stack)");
         runf.ShouldNotContain("else if (_region.CurrentSource == BufferSource.None)");
         runf.ShouldContain("public void RUNF(");
         runf.ShouldContain("if (_context.NeedsCallScope(CallScopeFeatures.Arena, _region))");
         runf.ShouldContain("_RUNF_scoped(");
-        runf.ShouldContain("var scope_ = _context.EnterCallScope(CallScopeFeatures.Arena, _region);");
-        runf.ShouldContain("_context.LeaveCallScope(scope_);");
+        runf.ShouldContain("var __scope = _context.EnterCallScope(CallScopeFeatures.Arena, _region);");
+        runf.ShouldContain("_context.LeaveCallScope(__scope);");
         runf.ShouldNotContain("_RUNF_with_arena(");
         runf.ShouldContain("internal void _RUNF_core(");
 
         // A core calls the core of the procedure it calls, which has one too.
         Text("out/Example.Toolkit/Generated/Core/TOP.g.cs").ShouldContain("_RUNF_core(");
-        runf.ShouldContain("byte* onStack_ = stackalloc byte[160];");
-        runf.ShouldContain("double* w = (double*)locals_;");
-        Text("out/Example.Toolkit/Generated/Core/SUMUP.g.cs").ShouldContain("byte* tag = locals_ + 240;");
+        runf.ShouldContain("byte* __onStack = stackalloc byte[160];");
+        runf.ShouldContain("double* w = (double*)__locals;");
+        Text("out/Example.Toolkit/Generated/Core/SUMUP.g.cs").ShouldContain("byte* tag = __locals + 240;");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs")
             .ShouldContain("_region = context.StaticLayoutArena.Register(\"Example.Toolkit\", 496, 496, [], BufferPlacement.Balanced, hasLargeBuffers: false);");
 
@@ -1056,19 +1056,19 @@ public sealed partial class TranslatorTests : IDisposable
             ignoreOrder: true);
 
         var runf = Text("out/Example.Toolkit/Generated/Core/RUNF.g.cs");
-        runf.ShouldContain("byte* locals_ = _region.Start + 8000;");
-        runf.ShouldContain("byte* onStack_ = stackalloc byte[40];");
-        runf.ShouldContain("byte* large_ = _region.Start + 8040;");
+        runf.ShouldContain("byte* __locals = _region.Start + 8000;");
+        runf.ShouldContain("byte* __onStack = stackalloc byte[40];");
+        runf.ShouldContain("byte* __large = _region.Start + 8040;");
         runf.ShouldContain("if (_region.LargeSource == BufferSource.Stack)");
-        runf.ShouldContain("byte* largeOnStack_ = stackalloc byte[4800];");
-        runf.ShouldContain("double* w = (double*)large_;");
-        runf.ShouldContain("double* t = (double*)locals_;");
+        runf.ShouldContain("byte* __largeOnStack = stackalloc byte[4800];");
+        runf.ShouldContain("double* w = (double*)__large;");
+        runf.ShouldContain("double* t = (double*)__locals;");
 
         // One that has nothing but what is too large keeps nothing, and
         // has no piece for the context to place.
         var big = Text("out/Example.Toolkit/Generated/Core/BIG.g.cs");
-        big.ShouldContain("byte* large_ = _region.Start;");
-        big.ShouldNotContain("locals_");
+        big.ShouldContain("byte* __large = _region.Start;");
+        big.ShouldNotContain("__locals");
         big.ShouldNotContain("_stateMemory");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs")
             .ShouldContain("_region = context.StaticLayoutArena.Register(\"Example.Toolkit\", 12840, 12840, [], BufferPlacement.Balanced, hasLargeBuffers: true);");
@@ -1137,11 +1137,11 @@ public sealed partial class TranslatorTests : IDisposable
         result.LocalBufferRegions.ShouldBe([new LocalBufferRegion("Example.Toolkit", 0, 0) { HasLargeBuffers = true }]);
         result.StackUse.Single(use => use.Procedure == "PING").OwnBytes.ShouldBe(0);
         var ping = Text("out/Example.Toolkit/Generated/Core/PING.g.cs");
-        ping.ShouldContain("large_ = _context.DynamicLayoutArena.Take(8000);");
-        ping.ShouldContain("byte* largeOnStack_ = stackalloc byte[8000];");
-        ping.ShouldContain("double* a = (double*)large_;");
+        ping.ShouldContain("__large = _context.DynamicLayoutArena.Take(8000);");
+        ping.ShouldContain("byte* __largeOnStack = stackalloc byte[8000];");
+        ping.ShouldContain("double* a = (double*)__large;");
         ping.ShouldContain("a frame each call takes");
-        ping.ShouldContain("_context.DynamicLayoutArena.Release(mark_);");
+        ping.ShouldContain("_context.DynamicLayoutArena.Release(__mark);");
         ping.ShouldNotContain("_stateMemory");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs").ShouldContain("context.DynamicLayoutArena.Declare([8000]);");
 
@@ -1200,10 +1200,10 @@ public sealed partial class TranslatorTests : IDisposable
         // files' names, CHECK before ONE before TWO.
         result.Succeeded.ShouldBeTrue();
         var one = Text("out/Example.Toolkit/Generated/Core/ONE.g.cs");
-        one.ShouldContain("byte* text_ = _textBlock;");
-        one.ShouldContain("text_ /* \"first\" */, 5);");
+        one.ShouldContain("byte* __text = _textBlock;");
+        one.ShouldContain("__text /* \"first\" */, 5);");
         one.ShouldNotContain("u8");
-        Text("out/Example.Toolkit/Generated/Core/TWO.g.cs").ShouldContain("text_ + 8 /* \"2* /\\\"q\" */, 5);");
+        Text("out/Example.Toolkit/Generated/Core/TWO.g.cs").ShouldContain("__text + 8 /* \"2* /\\\"q\" */, 5);");
         var block = Text("out/Example.Toolkit/Generated/Core/Core.Text.g.cs");
         block.ShouldContain("\"first\\0\\0\\02*/\\\"q\\0\\0\\0\"u8);");
         block.ShouldContain("set \"textConstantPooling\": \"disabled\" under \"emit\" in the translation's settings");
@@ -1234,7 +1234,7 @@ public sealed partial class TranslatorTests : IDisposable
         result.Succeeded.ShouldBeTrue();
         var one = Text("out/Example.Toolkit/Generated/Core/ONE.g.cs");
         one.ShouldContain("AddrOf(\"first\"u8), 5);");
-        one.ShouldNotContain("text_");
+        one.ShouldNotContain("__text");
         File.Exists(Path.Combine(_root, "out/Example.Toolkit/Generated/Core/Core.Text.g.cs")).ShouldBeFalse();
     }
 
@@ -1291,9 +1291,9 @@ public sealed partial class TranslatorTests : IDisposable
         var count = Text("out/Example.Toolkit/Generated/Core/COUNT.g.cs");
         count.ShouldContain("if (*c == 'U')");
         count.ShouldContain("if (*c != 'X')");
-        count.ShouldContain("if (IsEqual(name, name_len, text_");
+        count.ShouldContain("if (IsEqual(name, name_len, __text");
         count.ShouldContain("/* \"J2000\" */, 5))");
-        count.ShouldContain("if (!IsEqual(name, name_len, text_");
+        count.ShouldContain("if (!IsEqual(name, name_len, __text");
         count.ShouldContain("if (IsEqual(name, name_len, other, other_len))");
         count.ShouldContain("if (!IsEqual(other, other_len, name, name_len))");
         count.ShouldContain("/* \"K\" */, 1) < 0)");
@@ -1475,12 +1475,12 @@ public sealed partial class TranslatorTests : IDisposable
         result.Succeeded.ShouldBeTrue();
         var copy = Text("out/Example.Toolkit/Generated/Core/COPY.g.cs");
         copy.ShouldContain("/* A long run is done at once and a short one by the loop; \"arrayLoopOptimization\": \"disabled\" under \"emit\" in the translation's settings writes the loop alone. */");
-        copy.ShouldContain("if (ShouldMoveElements(a, b, last1_))");
-        copy.ShouldContain("i = MoveElements(a, b, last1_);");
+        copy.ShouldContain("if (ShouldMoveElements(a, b, __last1))");
+        copy.ShouldContain("i = MoveElements(a, b, __last1);");
         copy.ShouldContain("b[i - 1] = a[i - 1];");
         var fill = Text("out/Example.Toolkit/Generated/Core/SETALL.g.cs");
-        fill.ShouldContain("if (last1_ >= LongRun)");
-        fill.ShouldContain("i = FillElements(b, last1_, v_value);");
+        fill.ShouldContain("if (__last1 >= LongRun)");
+        fill.ShouldContain("i = FillElements(b, __last1, v_value);");
         var others = Text("out/Example.Toolkit/Generated/Core/OTHERS.g.cs");
         others.ShouldNotContain("Elements(");
 

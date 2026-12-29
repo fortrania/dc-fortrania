@@ -163,24 +163,24 @@ public class CSharpEmitterEntryTests
 
                 public void PUT(int* value)
                 {
-                    byte* state_ = _state_KEEP;
-                    if (state_ == null)
+                    byte* __state = _state_KEEP;
+                    if (__state == null)
                     {
-                        state_ = _load_KEEP();
+                        __state = _load_KEEP();
                     }
-                    int* last = (int*)(state_ + 0);
+                    int* last = (int*)(__state + 0);
                     *last = *value;
                     return;
                 }
 
                 public void GET(int* value)
                 {
-                    byte* state_ = _state_KEEP;
-                    if (state_ == null)
+                    byte* __state = _state_KEEP;
+                    if (__state == null)
                     {
-                        state_ = _load_KEEP();
+                        __state = _load_KEEP();
                     }
-                    int* last = (int*)(state_ + 0);
+                    int* last = (int*)(__state + 0);
                     int i = 0;
                     int* work = stackalloc int[8];
                     for (i = 1; i <= 8; i += 1)

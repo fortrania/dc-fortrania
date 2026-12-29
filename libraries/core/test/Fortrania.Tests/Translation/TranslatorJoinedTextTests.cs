@@ -193,7 +193,7 @@ public sealed class TranslatorJoinedTextTests : IDisposable
         // pieces joined there, the statement run and the memory given back.
         var unit = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "SHOW.g.cs")).ReplaceLineEndings("\n");
         unit.ShouldMatch(@"(l_\d+) = \(2 \+ \(LenTrim\(file_name, file_name_len\)\)\);\s+var (t_\d+)_mark = _context\.DynamicLayoutArena\.GetMark\(\);\s+\2 = \(byte\*\)_context\.DynamicLayoutArena\.Take\(\(long\)1 \* \1\);");
-        unit.ShouldMatch(@"writer\d+_\.Write\((t_\d+), l_\d+\);[^;]*;?\s+_context\.DynamicLayoutArena\.Release\(\1_mark\);");
+        unit.ShouldMatch(@"__writer\d+\.Write\((t_\d+), l_\d+\);[^;]*;?\s+_context\.DynamicLayoutArena\.Release\(\1_mark\);");
     }
 
     [Theory]

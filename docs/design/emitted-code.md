@@ -161,7 +161,7 @@ A constant or an expression given as an argument has to be stored somewhere
 its address can be taken. A statement before the call would do that, but a
 call can stand in the condition of an `ELSE IF` or a `DO WHILE`, where there
 is no place for a statement that runs each time the condition does. So the
-store is itself an expression: `Arg(&i1_, n + 1)` stores into a local set
+store is itself an expression: `Arg(&__i1, n + 1)` stores into a local set
 aside for it and returns its address, and the just-in-time compiler inlines
 it to the store. The locals are reused from statement to statement.
 
@@ -170,7 +170,9 @@ it to the store. The locals are reused from statement to statement.
 A variable `STATE` becomes `state` and the subroutine `VADD` stays `VADD`,
 so no variable can meet a member of the class, the two differing in case,
 and the code reads beside its source. A name that is a C# keyword once in
-lower case takes the `@` escape.
+lower case takes the `@` escape. What the emitter adds begins with an
+underscore, which begins no FORTRAN name: a field or a method with one, a
+local with two.
 
 ## A name the emitter derives is obvious before it is idiomatic
 
@@ -178,28 +180,34 @@ Code written by hand is named by someone who can see what is around it; the
 emitter names things for every source it will ever be given, and its reader
 is usually setting the output beside the FORTRAN. So a derived name, a
 method beside a procedure's own (`_VADD_core`, `_VADD_with_arena`), a field
-the emitter adds (`_region`, `_stateMemory`) or a local (`locals_`, `s1_`),
+the emitter adds (`_region`, `_stateMemory`) or a local (`__locals`, `__s1`),
 has four properties, where C#'s own style would give `VADDCore`:
 
 - **The source name is kept whole**, so the output maps back to the source
   by eye and by search. `VADDCore` would run into the name, and since
   FORTRAN names ignore case and the usual extensions allow them longer than
   six letters, it could be read as a routine `VADDCORE`.
-- **No source name can take its form.** The emitter cannot check every
-  source in advance, so the form itself keeps the two apart:
-  - **A method or a field begins with an underscore**, which begins no
-    FORTRAN name with any extension.
-  - **A local ends with one underscore**, `state_`, `text_`, `i1_`, so that
-    a name that begins with one is a field wherever it is read, as C#'s
-    readers expect. A name of Fortran 90 may end with an underscore too,
-    so a name of the program's that does is spelled with one more,
-    `state__` for `STATE_`: no name of the program's ends with exactly one.
+- **No source name can take its form.** It begins with an underscore, which
+  begins no FORTRAN name with any extension, so no source can make a name
+  that meets it; the emitter cannot check every source in advance.
+  - **One underscore is a field or a method, two a local**: `_textBlock`
+    is the class's and `__text` the method's copy of it, `_state_VADD` and
+    `__state`. A name that begins with one underscore is then a field
+    wherever it is read, as C#'s readers expect. The language keeps names
+    with two underscores together for the compiler's own use, and the
+    compiler takes them all the same but for four words of its own, none
+    of which the emitter makes.
+  - **Both compilers refuse a name that begins with an underscore**, the
+    reference compiler with its loosest settings and the second compiler
+    alike; and Fortran 90 could not allow one, since `0.5_WP` would then
+    read two ways.
   - **A local named after one of the program's has a number after it where
     the unit has that name already.** The length of the text `NAME` is
     `name_len`, an argument or a kept variable held in a local `n_value`,
     what a passed procedure belongs to `f_target`, the bytes of an array
-    sized at the call `w_bytes`: each is a name a program may have. Beside
-    a `NAME_LEN` of the unit's, the length is `name_len2`.
+    sized at the call `w_bytes`: each keeps the source name in front, and
+    so is a name a program may have. Beside a `NAME_LEN` of the unit's,
+    the length is `name_len2`.
 - **A search finds a procedure's names together.** `_VADD_` finds every
   method derived from `VADD` and nothing else, where `VADD` alone also finds
   `VADDG`.
@@ -421,7 +429,7 @@ of its own:
     double sum_value = *sum;
     int i_value = *i;
     ...
-    for (i_value = 1; i_value <= last1_; i_value += 1)
+    for (i_value = 1; i_value <= __last1; i_value += 1)
 
 - **A call that may come back into the unit is bracketed.** FORTRAN 77
   forbids a procedure to call itself by any way round, another of its
@@ -486,13 +494,13 @@ from a value it does not change, keeps its loop and gains a second way
 beside it, under a remark that says so:
 
     /* A long run is done at once and a short one by the loop; ... */
-    if (ShouldMoveElements(vin, vout, last1_))
+    if (ShouldMoveElements(vin, vout, __last1))
     {
-        i = MoveElements(vin, vout, last1_);
+        i = MoveElements(vin, vout, __last1);
     }
     else
     {
-        for (i = 1; i <= last1_; i += 1)
+        for (i = 1; i <= __last1; i += 1)
         {
             vout[i - 1] = vin[i - 1];
         }
@@ -557,7 +565,7 @@ reference sources' test program, a method of 1,500 lines took 68 KB of frame
 that way. So a pass gives each constant a place in a block that the
 library's class keeps, in a file of its own, and a method takes the block's
 address once and adds a number to it, with the constant written beside the
-number as a note: `text_ + 310 /* "thu w" */`. The same method then takes
+number as a note: `__text + 310 /* "thu w" */`. The same method then takes
 456 bytes.
 
 - **One block for a library, each constant once.** Units share a

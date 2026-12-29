@@ -192,7 +192,7 @@ finds one that is spelled.
 - **A label is `L` and its number.** No variable is spelled so, a
   variable's name being in lower case.
 - **A computed `GO TO` is its selector worked out once and a chain of
-  tests**, `if (selector1_ == 1) goto L20; else if (selector1_ == 2) ...`,
+  tests**, `if (__selector1 == 1) goto L20; else if (__selector1 == 2) ...`,
   and control goes on where the selector counts to no label, as the
   language has it. A `switch` would say the same; the chain is made of
   statements every pass over the tree already reads, and the lists are

@@ -64,7 +64,7 @@ internal sealed partial class UnitEmitter
                 new TreeExpression.Call(
                     $"FortranArrayDescriptor.GetKeptAllocatable<{type}>",
                     [
-                        Add(Plus(new TreeExpression.Local("state_")), Plus(new TreeExpression.Integer(_offsets[symbol.Name]))),
+                        Add(Plus(new TreeExpression.Local("__state")), Plus(new TreeExpression.Integer(_offsets[symbol.Name]))),
                         new TreeExpression.Integer(rank),
                         .. elementUnitCount,
                     ])));

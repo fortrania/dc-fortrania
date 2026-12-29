@@ -123,12 +123,12 @@ public class CSharpEmitterSmallFormTests
 
         // Assert: the labels are written for the loop that has the
         // statements, and for no other.
-        translated.ShouldContain("goto cycle1_;");
-        translated.ShouldContain("goto exit1_;");
-        translated.ShouldContain("cycle1_: ;");
-        translated.ShouldContain("exit1_: ;");
-        translated.ShouldNotContain("cycle2_");
-        translated.ShouldNotContain("exit2_");
+        translated.ShouldContain("goto __cycle1;");
+        translated.ShouldContain("goto __exit1;");
+        translated.ShouldContain("__cycle1: ;");
+        translated.ShouldContain("__exit1: ;");
+        translated.ShouldNotContain("__cycle2");
+        translated.ShouldNotContain("__exit2");
     }
 
     [Theory]

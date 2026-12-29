@@ -49,7 +49,7 @@ public class CSharpEmitterArrayStatementTests
         var translated = TranslatedProgram.Translate(Unit("      DOUBLE PRECISION Z ( 10, 6 )|      INTEGER I, J, C, D|      Z ( I:J, C ) = Z ( I:J, C ) + Z ( I:J, D )"))[0];
 
         // Assert
-        translated.ShouldContain("for (i_1 = i; i_1 <= last");
+        translated.ShouldContain("for (i_1 = i; i_1 <= __last");
         translated.ShouldContain("z[i_1 + c * 10 - 11] = z[i_1 + c * 10 - 11] + z[i_1 + d * 10 - 11];");
     }
 

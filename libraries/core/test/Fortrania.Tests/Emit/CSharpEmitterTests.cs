@@ -98,8 +98,8 @@ public class CSharpEmitterTests
                     byte* key = stackalloc byte[8];
                     Assign(key, 8, name + 1, name_len - 1);
                     same = 0;
-                    int last1_ = *n;
-                    for (i = 1; i <= last1_; i += 1)
+                    int __last1 = *n;
+                    for (i = 1; i <= __last1; i += 1)
                     {
                         if (Compare(list + (i - 1) * list_len, list_len, key, 8) == 0)
                         {

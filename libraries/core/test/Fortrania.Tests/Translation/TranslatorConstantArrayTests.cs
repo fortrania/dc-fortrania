@@ -114,7 +114,7 @@ public sealed class TranslatorConstantArrayTests : IDisposable
         _translation.Translate("tables.f90", Source).Messages.Where(message => message.IsError).ShouldBeEmpty();
 
         // Assert
-        Read("TABLES.g.cs").ShouldContain("byte* month = text_ + _MONTH_of_TABLES;");
+        Read("TABLES.g.cs").ShouldContain("byte* month = __text + _MONTH_of_TABLES;");
         var block = Read("Core.Text.g.cs");
         block.ShouldContain(
             """

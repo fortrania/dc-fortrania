@@ -23,23 +23,10 @@ internal static class CSharpSpellingExtensions
         "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
     }.ToFrozenSet(StringComparer.Ordinal);
 
-    /// <summary>
-    /// Spells the FORTRAN name of a variable, an argument or a constant.
-    /// </summary>
-    /// <remarks>
-    /// A local the translator adds ends with one underscore, <c>state_</c>,
-    /// <c>s1_</c>, which a name of Fortran 90 may too. So a name of the
-    /// program's that ends with an underscore is given one more, and no
-    /// name of the program's can be spelled as one the translator adds.
-    /// </remarks>
+    /// <summary>Spells the FORTRAN name of a variable, an argument or a constant.</summary>
     public static string ToCSharpLocal(this string name)
     {
         var lower = name.ToLowerInvariant();
-        if (lower.EndsWith('_'))
-        {
-            return lower + "_";
-        }
-
         return Keywords.Contains(lower) ? "@" + lower : lower;
     }
 

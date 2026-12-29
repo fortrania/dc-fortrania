@@ -3,12 +3,12 @@ using Shouldly;
 namespace Fortrania.Tests.Translation;
 
 /// <summary>
-/// A unit whose own names are spelled as the names the translator makes:
-/// those that end with an underscore, as a local the translator adds does,
-/// and those that are another name of the unit's with what the translator
-/// puts after one, for a text's length, a kept variable held in a local, what a
-/// passed procedure belongs to and the bytes of an array sized at the
-/// call. The expected lines are what the reference compiler's program
+/// A unit whose own names are close to the names the translator makes:
+/// those of the locals it adds with the underscores at the other end, and
+/// those that are another name of the unit's with what the translator
+/// puts after one, for a text's length, a kept variable held in a local,
+/// what a passed procedure belongs to and the bytes of an array sized at
+/// the call. The expected lines are what the reference compiler's program
 /// wrote.
 /// </summary>
 public sealed class TranslatorNameClashTests : IDisposable
@@ -83,7 +83,7 @@ public sealed class TranslatorNameClashTests : IDisposable
     public void Dispose() => _translation.Dispose();
 
     [Fact]
-    public void Run_WhenAUnitHasNamesSpelledAsTheTranslatorsOwn_ShouldWriteWhatTheReferenceCompilersProgramWrites()
+    public void Run_WhenAUnitHasNamesTheTranslatorWouldDerive_ShouldWriteWhatTheReferenceCompilersProgramWrites()
     {
         // Act
         var lines = _translation.Run("clash.f90", Source, "CLASH");
@@ -93,20 +93,20 @@ public sealed class TranslatorNameClashTests : IDisposable
     }
 
     [Fact]
-    public void Translate_WhenAUnitHasNamesSpelledAsTheTranslatorsOwn_ShouldGiveItsOwnOneUnderscoreMoreAndTheDerivedOnesANumber()
+    public void Translate_WhenAUnitHasNamesTheTranslatorWouldDerive_ShouldKeepItsOwnAsWrittenAndGiveTheDerivedOnesANumber()
     {
         // Act
         _translation.Translate("clash.f90", Source).Messages.Where(message => message.IsError).ShouldBeEmpty();
 
-        // Assert: a name of the unit's that ends with an underscore has
-        // two, beside the translator's local with one; and a name the
-        // translator derives has a number after it where the unit has the
-        // name without.
+        // Assert: a local the translator adds begins with two underscores,
+        // as no name of the unit's can, and the unit's are as written; and
+        // a name the translator derives has a number after it where the
+        // unit has the name without.
         var unit = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "WORK.g.cs")).ReplaceLineEndings("\n");
-        unit.ShouldContain("byte* state_ = _state_WORK;");
-        unit.ShouldContain("state__ = 1;");
-        unit.ShouldContain("Arg(&i1_, i + 1)");
-        unit.ShouldContain("i1__ = 4;");
+        unit.ShouldContain("byte* __state = _state_WORK;");
+        unit.ShouldContain("state_ = 1;");
+        unit.ShouldContain("Arg(&__i1, i + 1)");
+        unit.ShouldContain("i1_ = 4;");
         unit.ShouldContain("public void WORK(byte* name, int name_len2, int* n, delegate*<object, int*, int> f, object f_target2)");
         unit.ShouldContain("name_len = 8;");
         unit.ShouldContain("int kept_value2 = *kept;");

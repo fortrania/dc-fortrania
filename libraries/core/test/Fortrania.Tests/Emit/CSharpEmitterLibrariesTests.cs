@@ -164,8 +164,8 @@ public class CSharpEmitterLibrariesTests
         var appClass = files.Single(file => file.Contains("public App("));
 
         // Assert
-        caller.ShouldContain("_Core.CPUT(Arg(&i1_, 5));");
-        caller.ShouldContain("_Core.COPEN(name, name_len, Arg(&i1_, 31));");
+        caller.ShouldContain("_Core.CPUT(Arg(&__i1, 5));");
+        caller.ShouldContain("_Core.COPEN(name, name_len, Arg(&__i1, 31));");
         appClass.ShouldContain("private readonly global::Translated.Core _Core;");
         appClass.ShouldContain("public App(global::Translated.Core libraryCore)");
         appClass.ShouldContain("public unsafe partial class App : FortranLibrary, IFortranLibrary<App>");
@@ -185,8 +185,8 @@ public class CSharpEmitterLibrariesTests
             .Single(file => file.Contains("public void ARUN("));
 
         // Assert: its own procedure goes with itself, the other library's with that library.
-        caller.ShouldContain("@out[2] = _Core.CAPPLY(&_ARUN_passes_ATRIPL, this, Arg(&i1_, 4));");
-        caller.ShouldContain("@out[3] = _Core.CAPPLY(&_ARUN_passes_CTWICE, _Core, Arg(&i1_, 4));");
+        caller.ShouldContain("@out[2] = _Core.CAPPLY(&_ARUN_passes_ATRIPL, this, Arg(&__i1, 4));");
+        caller.ShouldContain("@out[3] = _Core.CAPPLY(&_ARUN_passes_CTWICE, _Core, Arg(&__i1, 4));");
         caller.ShouldContain("private static int _ARUN_passes_ATRIPL(object target, int* a1)");
         caller.ShouldContain("App owner = Unsafe.As<App>(target);");
         caller.ShouldContain("return owner.ATRIPL(a1);");
