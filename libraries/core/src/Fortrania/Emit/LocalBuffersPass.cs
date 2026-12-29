@@ -43,15 +43,15 @@ internal static class LocalBuffersPass
     /// <summary>The field of a library that holds its project's region.</summary>
     public const string RegionField = "_region";
 
-    private const string Piece = "_locals";
-    private const string LargePiece = "_large";
-    private const string OnStack = "_onStack";
-    private const string LargeOnStack = "_largeOnStack";
-    private const string Mark = "_mark";
-    private const string Result = "_result";
-    private const string ScopeEntered = "_scope";
+    private const string Piece = "locals_";
+    private const string LargePiece = "large_";
+    private const string OnStack = "onStack_";
+    private const string LargeOnStack = "largeOnStack_";
+    private const string Mark = "mark_";
+    private const string Result = "result_";
+    private const string ScopeEntered = "scope_";
     private const string FrameArena = "_context.DynamicLayoutArena";
-    private const string StackLeft = "_stackLeft";
+    private const string StackLeft = "stackLeft_";
 
     /// <summary>Gives the bytes a method's piece takes: what its buffers take together, up to a multiple of 8.</summary>
     /// <param name="stackBytes">What the method takes from the stack as it is written before the pass.</param>
@@ -266,6 +266,7 @@ internal static class LocalBuffersPass
         }
 
         var declarations = new List<TreeStatement>();
+        var names = method.CollectDeclaredNames();
         var isFirst = true;
         foreach (var declaration in method.Declarations)
         {
@@ -281,8 +282,10 @@ internal static class LocalBuffersPass
                 isFirst = false;
             }
 
-            var bytes = new TreeExpression.Local($"{buffer.Name}_bytes");
-            var onStack = $"{buffer.Name}_onStack";
+            var bytes = new TreeExpression.Local($"{buffer.Name}_bytes".ToFreeName(names.Contains));
+            var onStack = $"{buffer.Name}_onStack".ToFreeName(names.Contains);
+            names.Add(bytes.Name);
+            names.Add(onStack);
             var pointer = new TreeExpression.Local(buffer.Name);
             declarations.Add(new TreeStatement.Declare("long", bytes.Name, new TreeExpression.Product([taken.Count, new TreeExpression.Integer(taken.ElementBytes)])));
             declarations.Add(new TreeStatement.Declare(buffer.Type, buffer.Name, new TreeExpression.Local("null")));

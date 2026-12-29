@@ -86,8 +86,8 @@ public class CSharpEmitterStatementFunctionTests
                     static int mixed(int i, int* n, int local) => pure(i) + *n + local;
                     int calls(int i)
                     {
-                        int _i1 = 0;
-                        return TWICE(&i) + TWICE(Arg(&_i1, i + 1));
+                        int i1_ = 0;
+                        return TWICE(&i) + TWICE(Arg(&i1_, i + 1));
                     }
                     local = 5;
                     *r = mixed(2, n, local) + calls(*r);

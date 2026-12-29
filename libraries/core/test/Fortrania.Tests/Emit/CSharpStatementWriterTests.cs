@@ -15,7 +15,7 @@ public class CSharpStatementWriterTests
         // Arrange
         IReadOnlyList<TreeStatement> statements =
         [
-            new TreeStatement.Declare("int", "_last1", N),
+            new TreeStatement.Declare("int", "last1_", N),
             new TreeStatement.Assign(I, One),
             new TreeStatement.Evaluate(new TreeExpression.Call("SUB", [I])),
             new TreeStatement.Advance(I, One),
@@ -31,7 +31,7 @@ public class CSharpStatementWriterTests
         // Assert
         text.ShouldBe(
             """
-            int _last1 = n;
+            int last1_ = n;
             i = 1;
             SUB(i);
             i += 1;
@@ -83,9 +83,9 @@ public class CSharpStatementWriterTests
     public void Write_WhenGivenLoops_ShouldWriteTheirHeadingsOnOneLineAndTheirBodiesMovedIn()
     {
         // Arrange
-        var count = new TreeExpression.Local("_count1");
+        var count = new TreeExpression.Local("count1_");
         var counted = new TreeStatement.For(
-            new TreeStatement.Declare("int", "_count1", N),
+            new TreeStatement.Declare("int", "count1_", N),
             new TreeExpression.Binary(TreeExpression.Operation.Greater, count, new TreeExpression.Integer(0)),
             [new TreeStatement.Decrement(count), new TreeStatement.Advance(I, One)],
             [new TreeStatement.While(new TreeExpression.Binary(TreeExpression.Operation.Less, I, N), [new TreeStatement.Advance(I, One)])]);
@@ -96,7 +96,7 @@ public class CSharpStatementWriterTests
         // Assert
         text.ShouldBe(
             """
-            for (int _count1 = n; _count1 > 0; _count1--, i += 1)
+            for (int count1_ = n; count1_ > 0; count1_--, i += 1)
             {
                 while (i < n)
                 {
@@ -112,12 +112,12 @@ public class CSharpStatementWriterTests
     public void Write_WhenGivenWhatStandsAtTheTopOfAMethod_ShouldDeclareEachAsCSharpDoes()
     {
         // Arrange
-        var state = new TreeExpression.Local("_state");
+        var state = new TreeExpression.Local("state_");
         var place = new TreeExpression.Sum([new(state), new(new TreeExpression.Integer(16))]);
         IReadOnlyList<TreeStatement> statements =
         [
             new TreeStatement.Declare("int", "limit", new TreeExpression.Integer(8), IsConstant: true),
-            new TreeStatement.Declare("byte*", "_state", new TreeExpression.Local("_state_SUB")),
+            new TreeStatement.Declare("byte*", "state_", new TreeExpression.Local("_state_SUB")),
             new TreeStatement.Declare("double*", "kept", new TreeExpression.Converted("double*", new TreeExpression.Grouped(place))),
             new TreeStatement.Declare("double*", "work", new TreeExpression.StackAllocation("double", 3)),
             new TreeStatement.Declare("int*", "stray", new TreeExpression.StackAllocation("int", 1, IsZeroed: true)),
@@ -135,8 +135,8 @@ public class CSharpStatementWriterTests
         text.ShouldBe(
             """
             const int limit = 8;
-            byte* _state = _state_SUB;
-            double* kept = (double*)(_state + 16);
+            byte* state_ = _state_SUB;
+            double* kept = (double*)(state_ + 16);
             double* work = stackalloc double[3];
             int* stray = stackalloc int[1] { 0 };
             delegate*<void> passed = null;
@@ -157,7 +157,7 @@ public class CSharpStatementWriterTests
             "int",
             "g",
             ["int i"],
-            [new TreeStatement.Declare("int", "_i1", new TreeExpression.Integer(0)), new TreeStatement.Return(I)]);
+            [new TreeStatement.Declare("int", "i1_", new TreeExpression.Integer(0)), new TreeStatement.Return(I)]);
 
         // Act
         var text = Written([plain, withLocal]);
@@ -168,7 +168,7 @@ public class CSharpStatementWriterTests
             static int f(int i, int n) => i + n;
             int g(int i)
             {
-                int _i1 = 0;
+                int i1_ = 0;
                 return i;
             }
 
@@ -211,9 +211,9 @@ public class CSharpStatementWriterTests
     public void Write_WhenALoopCountsUp_ShouldWriteItsStepAsAnIncrement()
     {
         // Arrange
-        var k = new TreeExpression.Local("_k");
+        var k = new TreeExpression.Local("k_");
         var loop = new TreeStatement.For(
-            new TreeStatement.Declare("var", "_k", new TreeExpression.Integer(2)),
+            new TreeStatement.Declare("var", "k_", new TreeExpression.Integer(2)),
             new TreeExpression.Binary(TreeExpression.Operation.Less, k, new TreeExpression.Integer(6)),
             [new TreeStatement.Increment(k)],
             [new TreeStatement.Increment(I)]);
@@ -224,7 +224,7 @@ public class CSharpStatementWriterTests
         // Assert
         text.ShouldBe(
             """
-            for (var _k = 2; _k < 6; _k++)
+            for (var k_ = 2; k_ < 6; k_++)
             {
                 i++;
             }

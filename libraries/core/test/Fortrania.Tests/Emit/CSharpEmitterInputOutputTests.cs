@@ -128,8 +128,8 @@ public class CSharpEmitterInputOutputTests
         file.ShouldContain("= _io.BeginUnformattedWrite(ProgramUnits.SEQS.Value, 13);", Case.Sensitive);
         file.ShouldContain(
             """
-                    var _reader10 = _io.BeginUnformattedRead(ProgramUnits.SEQS.Value, 13);
-                    _io.Require(_reader10.End());
+                    var reader10_ = _io.BeginUnformattedRead(ProgramUnits.SEQS.Value, 13);
+                    _io.Require(reader10_.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }
@@ -193,19 +193,19 @@ public class CSharpEmitterInputOutputTests
         // Assert
         file.ShouldContain(
             """
-                    var _writer2 = _io.BeginUnformattedWrite(ProgramUnits.RECS.Value, unit, record: 4);
+                    var writer2_ = _io.BeginUnformattedWrite(ProgramUnits.RECS.Value, unit, record: 4);
                     for (i = 4; i >= 1; i -= 1)
                     {
-                        _writer2.Write(&ia[i - 1], 4, 4);
+                        writer2_.Write(&ia[i - 1], 4, 4);
                     }
-                    _writer2.Write(Arg(&_d1, d[0] + d[1]), 8, 8);
-                    _io.Require(_writer2.End());
+                    writer2_.Write(Arg(&d1_, d[0] + d[1]), 8, 8);
+                    _io.Require(writer2_.End());
 
-                    var _reader3 = _io.BeginUnformattedRead(ProgramUnits.RECS.Value, unit, record: 2);
-                    _reader3.Read(word, 8, 1);
-                    _reader3.Read(vals, 16, 8);
-                    _reader3.Read(&@out[4], 4, 4);
-                    ios = _reader3.End();
+                    var reader3_ = _io.BeginUnformattedRead(ProgramUnits.RECS.Value, unit, record: 2);
+                    reader3_.Read(word, 8, 1);
+                    reader3_.Read(vals, 16, 8);
+                    reader3_.Read(&@out[4], 4, 4);
+                    ios = reader3_.End();
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

@@ -85,22 +85,22 @@ public class CSharpEmitterListDirectedTests
         // Assert
         file.ShouldContain(
             """
-                    var _writer1 = _io.BeginListWrite(ProgramUnits.SHOW.Value, *unit);
-                    _writer1.Write(name, name_len);
-                    _writer1.Write(*n + 1);
-                    _writer1.Write(*x);
-                    ios = _writer1.End();
-                    var _writer2 = _io.BeginListWrite(ProgramUnits.SHOW.Value, 6);
-                    _writer2.Write(table, 3);
-                    _io.Require(_writer2.End());
-                    var _reader3 = _io.BeginListRead(ProgramUnits.SHOW.Value, *unit);
-                    _reader3.Read(name, name_len);
-                    _reader3.Read(n);
-                    _reader3.Read(x);
-                    _io.Require(_reader3.End());
-                    var _reader4 = _io.BeginListRead(ProgramUnits.SHOW.Value, 5);
-                    _reader4.Read(table, 3);
-                    _io.Require(_reader4.End());
+                    var writer1_ = _io.BeginListWrite(ProgramUnits.SHOW.Value, *unit);
+                    writer1_.Write(name, name_len);
+                    writer1_.Write(*n + 1);
+                    writer1_.Write(*x);
+                    ios = writer1_.End();
+                    var writer2_ = _io.BeginListWrite(ProgramUnits.SHOW.Value, 6);
+                    writer2_.Write(table, 3);
+                    _io.Require(writer2_.End());
+                    var reader3_ = _io.BeginListRead(ProgramUnits.SHOW.Value, *unit);
+                    reader3_.Read(name, name_len);
+                    reader3_.Read(n);
+                    reader3_.Read(x);
+                    _io.Require(reader3_.End());
+                    var reader4_ = _io.BeginListRead(ProgramUnits.SHOW.Value, 5);
+                    reader4_.Read(table, 3);
+                    _io.Require(reader4_.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

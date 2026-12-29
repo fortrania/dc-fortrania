@@ -237,7 +237,7 @@ internal sealed partial class UnitEmitter
     // over the tree already knows.
     private void WriteComputedJump(Statement.ComputedGoTo jump)
     {
-        var selector = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"_selector{++_tests}"));
+        var selector = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"selector{++_tests}_"));
         _body.Add(new TreeStatement.Declare("int", selector.Name, Value(jump.Selector).Node));
         _body.Add(new TreeStatement.If(
         [
@@ -256,7 +256,7 @@ internal sealed partial class UnitEmitter
     private void WriteArithmeticIf(Statement.ArithmeticIf test)
     {
         var value = Value(test.Value);
-        var sign = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"_sign{++_tests}"));
+        var sign = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"sign{++_tests}_"));
         _body.Add(new TreeStatement.Declare(ValueType(value.Type), sign.Name, value.Node));
 
         TreeExpression Compare(TreeExpression.Operation operation) => new TreeExpression.Binary(operation, sign, Zero);
@@ -361,7 +361,7 @@ internal sealed partial class UnitEmitter
             throw Fault($"{call.Name} takes {callee.AlternateReturns} alternate returns and is given {call.ReturnLabels.Count} labels.");
         }
 
-        var back = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"_return{++_tests}"));
+        var back = new TreeExpression.Local(string.Create(CultureInfo.InvariantCulture, $"return{++_tests}_"));
         _body.Add(new TreeStatement.Declare("int", back.Name, InvocationNode(call.Name, call.Arguments)));
         _body.Add(new TreeStatement.If(
         [
@@ -398,9 +398,9 @@ internal sealed partial class UnitEmitter
     private sealed class LoopJumps(int number, string? name)
     {
         public string? Name { get; } = name;
-        public string ExitLabel { get; } = string.Create(CultureInfo.InvariantCulture, $"_exit{number}");
+        public string ExitLabel { get; } = string.Create(CultureInfo.InvariantCulture, $"exit{number}_");
 
-        public string CycleLabel { get; } = string.Create(CultureInfo.InvariantCulture, $"_cycle{number}");
+        public string CycleLabel { get; } = string.Create(CultureInfo.InvariantCulture, $"cycle{number}_");
 
         public bool Exits { get; set; }
 

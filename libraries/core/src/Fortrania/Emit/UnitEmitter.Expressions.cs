@@ -296,15 +296,22 @@ internal sealed partial class UnitEmitter
         && _evaluator.TryEvaluate(length, _line) is not Constant.Integer;
 
     // Names the argument that carries the length of a character dummy
-    // argument. The underscore inside it is in no FORTRAN 77 name; where a
-    // compiler's extension has let the unit have such a name all the same,
-    // one more underscore in front keeps the two apart.
+    // argument. The underscore inside it is in no FORTRAN 77 name; where
+    // the unit has such a name all the same, a number after it keeps the
+    // two apart.
     private string LengthName(Symbol dummy)
     {
         dummy = Use(dummy);
-        var name = dummy.Name.ToLowerInvariant() + "_len";
-        return _table.Find(dummy.Name + "_LEN") is null ? name : "_" + name;
+        return (dummy.Name.ToLowerInvariant() + "_len").ToFreeName(IsNameOfUnit);
     }
+
+    // Names where the arena of frames stood before a temporary array took
+    // its memory, after the array.
+    private string GetMarkName(string temporary) => (temporary + TemporaryMark).ToFreeName(IsNameOfUnit);
+
+    // Whether a name is one of the unit's, as a local of it is spelled.
+    private bool IsNameOfUnit(string name) =>
+        (_spelledNames ??= [.. _table.Symbols.Select(symbol => symbol.Name.ToCSharpLocal())]).Contains(name);
 
     // Part of a character value, from one position to another, both counted
     // from one and both included.

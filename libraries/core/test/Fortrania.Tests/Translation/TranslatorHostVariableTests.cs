@@ -173,10 +173,10 @@ public sealed class TranslatorHostVariableTests : IDisposable
         // on what that one is given; and one that uses none is given none.
         var folder = Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core");
         var unit = File.ReadAllText(Path.Combine(folder, "HOSTV.g.cs")).ReplaceLineEndings("\n");
-        unit.ShouldContain("HOSTV_inner_ADD(Arg(&_i1, 2), &total, &step, &calls, &seen);");
-        unit.ShouldContain("HOSTV_inner_TWICE(Arg(&_i1, 3))");
+        unit.ShouldContain("HOSTV_inner_ADD(Arg(&i1_, 2), &total, &step, &calls, &seen);");
+        unit.ShouldContain("HOSTV_inner_TWICE(Arg(&i1_, 3))");
         File.ReadAllText(Path.Combine(folder, "HOSTV_inner_ADD.g.cs")).ShouldContain("HOSTV_inner_NOTE(calls, seen);");
-        File.ReadAllText(Path.Combine(folder, "HOSTV_inner_SHADOW.g.cs")).ShouldContain("HOSTV_inner_ADD(Arg(&_i1, 1), total, step_of_hostv, calls, seen);");
+        File.ReadAllText(Path.Combine(folder, "HOSTV_inner_SHADOW.g.cs")).ShouldContain("HOSTV_inner_ADD(Arg(&i1_, 1), total, step_of_hostv, calls, seen);");
     }
 
     [Theory]

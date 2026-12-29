@@ -188,7 +188,7 @@ public sealed class TranslatorModuleTests : IDisposable
 
         // Assert
         lines.ShouldBe(["filled  1.0  2.0"]);
-        fills.ShouldContain("FillElements(z, _last1, new FortranDoubleComplex(1.0, 2.0) /* BOTH */)");
+        fills.ShouldContain("FillElements(z, last1_, new FortranDoubleComplex(1.0, 2.0) /* BOTH */)");
     }
 
     [Theory]

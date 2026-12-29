@@ -86,7 +86,7 @@ internal sealed partial class UnitEmitter
     private const string ResumeCallScope = "_context.ResumeCallScope";
 
     // The name of what a dummy procedure belongs to, which follows it.
-    private static string TargetName(string procedure) => procedure + "_target";
+    private string TargetName(string procedure) => (procedure + "_target").ToFreeName(IsNameOfUnit);
 
     // The type of a pointer to a method that takes what it belongs to and
     // then what a procedure takes, each a type as a parameter has it. A

@@ -23,11 +23,48 @@ internal static class CSharpSpellingExtensions
         "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
     }.ToFrozenSet(StringComparer.Ordinal);
 
-    /// <summary>Spells the FORTRAN name of a variable, an argument or a constant.</summary>
+    /// <summary>
+    /// Spells the FORTRAN name of a variable, an argument or a constant.
+    /// </summary>
+    /// <remarks>
+    /// A local the translator adds ends with one underscore, <c>state_</c>,
+    /// <c>s1_</c>, which a name of Fortran 90 may too. So a name of the
+    /// program's that ends with an underscore is given one more, and no
+    /// name of the program's can be spelled as one the translator adds.
+    /// </remarks>
     public static string ToCSharpLocal(this string name)
     {
         var lower = name.ToLowerInvariant();
+        if (lower.EndsWith('_'))
+        {
+            return lower + "_";
+        }
+
         return Keywords.Contains(lower) ? "@" + lower : lower;
+    }
+
+    /// <summary>
+    /// Gives a name the translator derives from one of the program's,
+    /// <c>n_value</c>, <c>name_len</c>, or the name with the first number
+    /// after it that leaves it free, where the program has a name spelled
+    /// the same.
+    /// </summary>
+    /// <param name="isTaken">Says whether a name is one the program has, or one made already.</param>
+    public static string ToFreeName(this string name, Func<string, bool> isTaken)
+    {
+        if (!isTaken(name))
+        {
+            return name;
+        }
+
+        for (var number = 2; ; number++)
+        {
+            var numbered = string.Create(CultureInfo.InvariantCulture, $"{name}{number}");
+            if (!isTaken(numbered))
+            {
+                return numbered;
+            }
+        }
     }
 
     /// <summary>

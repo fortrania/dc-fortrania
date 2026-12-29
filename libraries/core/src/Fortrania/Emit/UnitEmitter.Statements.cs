@@ -195,14 +195,14 @@ internal sealed partial class UnitEmitter
                     ? GetLengthNode(temporary)
                     : new TreeExpression.Integer(temporary.Type.Type.GetStorageSize());
                 var bytes = new TreeExpression.Product([new TreeExpression.Converted("long", Group(Value(take.Count).Node)), size]);
-                _body.Add(new TreeStatement.Declare("var", held.Name + TemporaryMark, new TreeExpression.Call(FrameArena + ".GetMark", [])));
+                _body.Add(new TreeStatement.Declare("var", GetMarkName(held.Name), new TreeExpression.Call(FrameArena + ".GetMark", [])));
                 _body.Add(new TreeStatement.Assign(held, new TreeExpression.Converted(storage + "*", new TreeExpression.Call(FrameArena + ".Take", [bytes]))));
                 break;
 
             case Statement.ReleaseTemporary release:
                 _body.Add(new TreeStatement.Evaluate(new TreeExpression.Call(
                     FrameArena + ".Release",
-                    [new TreeExpression.Local(_table.Find(release.Name)!.Name.ToCSharpLocal() + TemporaryMark)])));
+                    [new TreeExpression.Local(GetMarkName(_table.Find(release.Name)!.Name.ToCSharpLocal()))])));
                 break;
 
             // No more is copied than either side has.
@@ -393,8 +393,8 @@ internal sealed partial class UnitEmitter
             var limit = last;
             if (_evaluator.TryEvaluate(loop.Last, _line) is null)
             {
-                limit = new TreeExpression.Local($"_last{number}");
-                _body.Add(new TreeStatement.Declare(type, $"_last{number}", last));
+                limit = new TreeExpression.Local($"last{number}_");
+                _body.Add(new TreeStatement.Declare(type, $"last{number}_", last));
             }
 
             var comparison = known > 0 ? TreeExpression.Operation.LessOrEqual : TreeExpression.Operation.GreaterOrEqual;
@@ -407,9 +407,9 @@ internal sealed partial class UnitEmitter
         }
 
         var increment = loop.Step is null ? One : StoredNode(Value(loop.Step), variableType);
-        var stepName = new TreeExpression.Local($"_step{number}");
-        var lastName = new TreeExpression.Local($"_last{number}");
-        var countName = new TreeExpression.Local($"_count{number}");
+        var stepName = new TreeExpression.Local($"step{number}_");
+        var lastName = new TreeExpression.Local($"last{number}_");
+        var countName = new TreeExpression.Local($"count{number}_");
         _body.Add(new TreeStatement.Declare(type, stepName.Name, increment));
         _body.Add(new TreeStatement.Declare(type, lastName.Name, last));
         _body.Add(new TreeStatement.Assign(variable, first));

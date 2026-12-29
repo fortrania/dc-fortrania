@@ -109,7 +109,7 @@ public class CSharpEmitterBlockDataTests
         translated.ShouldContain("private void _blockData_FIRST_ONE()");
         translated.ShouldContain("private void _blockData_FIRST_TWO()");
         translated.ShouldNotContain("_blockData_FIRST_NIL");
-        translated.ShouldContain("byte* _c_one = _common_ONE.Address;");
+        translated.ShouldContain("byte* c_one_ = _common_ONE.Address;");
         translated.ShouldContain("n[0] = 1;");
     }
 

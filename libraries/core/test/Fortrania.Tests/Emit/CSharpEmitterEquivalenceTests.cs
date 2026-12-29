@@ -69,9 +69,9 @@ public class CSharpEmitterEquivalenceTests
         // Assert
         file.ShouldContain(
             """
-                    byte* _e1 = stackalloc byte[8];
-                    double* dequiv = (double*)(_e1 + 0);
-                    int* iequiv = (int*)(_e1 + 0);
+                    byte* e1_ = stackalloc byte[8];
+                    double* dequiv = (double*)(e1_ + 0);
+                    int* iequiv = (int*)(e1_ + 0);
                     *dequiv = *d;
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
@@ -84,12 +84,12 @@ public class CSharpEmitterEquivalenceTests
         var file = TranslatedProgram.Translate(EquivalenceSample.Source)[2];
 
         // Assert
-        file.ShouldContain("byte* _state = _stateMemory.Allocate(16);");
+        file.ShouldContain("byte* state_ = _stateMemory.Allocate(16);");
         file.ShouldContain(
             """
-                    int* a = (int*)(_state + 0);
-                    int* b = (int*)(_state + 4);
-                    int* c = (int*)(_state + 12);
+                    int* a = (int*)(state_ + 0);
+                    int* b = (int*)(state_ + 4);
+                    int* c = (int*)(state_ + 12);
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

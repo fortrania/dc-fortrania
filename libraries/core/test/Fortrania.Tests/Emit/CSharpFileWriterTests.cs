@@ -12,7 +12,7 @@ public class CSharpFileWriterTests
     public void Write_WhenGivenAFile_ShouldWriteItsHeadingAndItsMembersABlankLineApart()
     {
         // Arrange
-        var state = new TreeExpression.Local("_state");
+        var state = new TreeExpression.Local("state_");
         var loader = new TreeMethod([], "byte*", "_load_FIRST", [], [], [], [new TreeStatement.Return(state)])
         {
             IsPublic = false,
@@ -79,7 +79,7 @@ public class CSharpFileWriterTests
                 [MethodImpl(MethodImplOptions.NoInlining)]
                 private byte* _load_FIRST()
                 {
-                    return _state;
+                    return state_;
                 }
 
                 private static void _FIRST_passes_SECOND(FortranContext context) => context.GetOrCreate<Library>().SECOND();
