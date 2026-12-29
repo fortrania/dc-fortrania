@@ -1849,6 +1849,7 @@ public static partial class Translator
                 // In the order of the files' names, so that a constant has
                 // the same place however the units came to be read.
                 var text = source.Part.Settings.Emit.TextConstantPooling == TranslationOptions.TextConstantPooling.Disabled ? null : new TextBlock();
+                var formats = source.Part.Settings.Emit.FormatPooling == TranslationOptions.FormatPooling.Disabled ? null : new FormatPool();
                 foreach (var (name, emitted) in source.Emitted.OrderBy(unit => unit.Key, StringComparer.Ordinal))
                 {
                     // A file of a module names its procedures as the
@@ -1859,6 +1860,7 @@ public static partial class Translator
                         emitted,
                         procedure => _places.TryGetValue((source, source.Qualify(name, procedure)), out var place) ? place : null,
                         text,
+                        formats,
                         source.Part.Settings.Emit.ArrayLoopOptimization == TranslationOptions.ArrayLoopOptimization.Disabled,
                         procedure => _whyOnStack.TryGetValue((source, source.Qualify(name, procedure)), out var why) && why.Count > 0 ? why : null,
                         called => HasCore(name, called),
@@ -1888,6 +1890,12 @@ public static partial class Translator
                 if (text is { IsEmpty: false })
                 {
                     source.Files[FileName(source.ClassName + ".Text")] = emitter.EmitTextBlock(text);
+                }
+
+                // And the formats in one of theirs, named the same way.
+                if (formats is { IsEmpty: false })
+                {
+                    source.Files[FileName(source.ClassName + ".Formats")] = emitter.EmitFormats(formats);
                 }
             }
         }

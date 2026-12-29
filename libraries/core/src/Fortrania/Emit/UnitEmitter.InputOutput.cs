@@ -200,11 +200,16 @@ internal sealed partial class UnitEmitter
     {
         if (format is Expression.Name name && _table.Find(name.Identifier) is { Kind: SymbolKind.Variable, IsArray: true, Type.Type: DataType.Character } array)
         {
-            return new TreeExpression.Bytes(new TreeExpression.Local(Local(array)), WholeSize(array));
+            return new TreeExpression.Bytes(new TreeExpression.Local(Local(array)), WholeSize(array), IsTyped: true);
         }
 
+        // A format put together as the program runs is a span by name: a
+        // statement takes a format read already too, and the two are
+        // not told apart by an address and a length.
         _typer ??= new ExpressionTyper(_table);
-        return _typer.ResolveType(format, _line, null) == DataType.Integer ? AssignedFormat(format) : Bytes(format);
+        return _typer.ResolveType(format, _line, null) == DataType.Integer
+            ? AssignedFormat(format)
+            : Bytes(format) is TreeExpression.Bytes bytes ? bytes with { IsTyped = true } : Bytes(format);
     }
 
     // A format given by an integer variable is that of the FORMAT

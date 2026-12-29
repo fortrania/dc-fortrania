@@ -163,7 +163,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
             ArgumentOutOfRangeException.ThrowIfNegative(value);
             if (value != _formats.Length)
             {
-                _formats = new ParsedFormat?[value];
+                _formats = new FortranFormatSpecification?[value];
                 _formatReplaced = 0;
             }
         }

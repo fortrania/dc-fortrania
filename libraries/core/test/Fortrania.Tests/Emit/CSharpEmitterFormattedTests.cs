@@ -93,7 +93,7 @@ public class CSharpEmitterFormattedTests
                     __writer1.Write(Concat(__s1, 5).Add(tag, 4).Add(AddrOf(":"u8), 1).End(&__i1), __i1);
                     __writer1.Write(*n + 1);
                     ios = __writer1.End();
-                    var __writer2 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, new(f, f_len));
+                    var __writer2 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, new ReadOnlySpan<byte>(f, f_len));
                     __writer2.Write(*x);
                     __writer2.Write(*flag != 0);
                     __writer2.Write(table, 3);

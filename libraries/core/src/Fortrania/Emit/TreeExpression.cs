@@ -145,7 +145,10 @@ internal abstract record TreeExpression
     internal sealed record NamedArgument(string Name, TreeExpression Value) : TreeExpression;
 
     /// <summary>So many bytes at an address, as one value: a span.</summary>
-    internal sealed record Bytes(TreeExpression Address, TreeExpression Length) : TreeExpression;
+    /// <param name="Address">Where they begin.</param>
+    /// <param name="Length">How many they are.</param>
+    /// <param name="IsTyped">Whether it is written with the name of its type, where what takes it takes values of other types too and could not tell which is meant.</param>
+    internal sealed record Bytes(TreeExpression Address, TreeExpression Length, bool IsTyped = false) : TreeExpression;
 
     /// <summary>A call through the address of a procedure.</summary>
     internal sealed record Invoke(TreeExpression Target, IReadOnlyList<TreeExpression> Arguments) : TreeExpression;
@@ -162,6 +165,14 @@ internal abstract record TreeExpression
     /// says what the value stands for where a pass has left only a number.
     /// </summary>
     internal sealed record Noted(TreeExpression Inner, string Note) : TreeExpression;
+
+    /// <summary>
+    /// A field read, and given its value first where it has none yet:
+    /// what is made the first time it is reached and kept from then on.
+    /// </summary>
+    /// <param name="Field">The field, which holds nothing until it is first reached.</param>
+    /// <param name="Value">What makes its value.</param>
+    internal sealed record MadeOnce(string Field, TreeExpression Value) : TreeExpression;
 
     /// <summary>A term of a <see cref="Sum"/>.</summary>
     /// <param name="Value">The term.</param>

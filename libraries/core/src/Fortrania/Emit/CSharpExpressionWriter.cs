@@ -80,11 +80,13 @@ internal static class CSharpExpressionWriter
             case TreeExpression.NamedArgument named:
                 return $"{named.Name}: {Write(named.Value)}";
             case TreeExpression.Bytes bytes:
-                return $"new({Write(bytes.Address)}, {Write(bytes.Length)})";
+                return $"new{(bytes.IsTyped ? " ReadOnlySpan<byte>" : string.Empty)}({Write(bytes.Address)}, {Write(bytes.Length)})";
             case TreeExpression.Invoke invoke:
                 return $"{WriteAt(invoke.Target, Level.Primary)}({string.Join(", ", invoke.Arguments.Select(Write))})";
             case TreeExpression.Grouped grouped:
                 return $"({Write(grouped.Inner)})";
+            case TreeExpression.MadeOnce made:
+                return $"{made.Field} ??= {Write(made.Value)}";
             case TreeExpression.Noted noted:
                 // A note may hold anything but what would end it.
                 return $"{Write(noted.Inner)} /* {noted.Note.Replace("*/", "* /", StringComparison.Ordinal)} */";
@@ -119,6 +121,10 @@ internal static class CSharpExpressionWriter
         TreeExpression.Sum => Level.Additive,
         TreeExpression.Product => Level.Multiplicative,
         TreeExpression.Conditional => Level.Conditional,
+
+        // An assignment binds less than anything: it stands whole as an
+        // argument, and in parentheses anywhere else.
+        TreeExpression.MadeOnce => Level.Conditional,
         TreeExpression.Noted noted => GetLevel(noted.Inner),
 
         _ => Level.Primary,

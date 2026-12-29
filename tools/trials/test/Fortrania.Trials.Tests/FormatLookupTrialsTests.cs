@@ -18,6 +18,7 @@ public class FormatLookupTrialsTests
             sut.WriteByTheFormatFoundFirstOnceMore(),
             sut.WriteByTheFormatFoundLast(),
             sut.WriteByAFormatReadEachTime(),
+            sut.WriteByTheFormatGivenRead(),
         ];
 
         // Assert
