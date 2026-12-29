@@ -104,6 +104,12 @@ abstract class FortranFile : IDisposable
     /// </remarks>
     public virtual bool IsSynchronized => false;
 
+    // Whether a call to the file may run a host's code, which may call
+    // back into a library: any file may, but for those of the runtime
+    // that have nothing of a host's behind them. The input and output
+    // suspends the call scope around a file that may.
+    internal virtual bool CanCallBack => true;
+
     /// <summary>Reads bytes from a position.</summary>
     /// <param name="offset">The position of the first byte, counted from zero.</param>
     /// <param name="buffer">Where the bytes go.</param>
@@ -150,6 +156,9 @@ abstract class FortranFile : IDisposable
         public override bool CanWrite => true;
 
         public override bool CanSeek => canSeek;
+
+        // Nothing of a host's is behind it.
+        internal override bool CanCallBack => false;
 
         public override int Read(long offset, Span<byte> buffer) => 0;
 

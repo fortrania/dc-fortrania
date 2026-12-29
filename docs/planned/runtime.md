@@ -13,9 +13,6 @@ what is built of the same is in [`docs/design`](../design).
 its context for none*][] and [*A procedure is passed as its address and what
 it belongs to*][], has what is built. Left open:
 
-- **How the local buffers are pushed and popped for a host's method**
-  that calls back into a library. It does so itself today, on a context
-  it knows.
 - **Whether a library can be disposed.** Each program unit's saved state
   is a piece carved from blocks of the context's, beside the pieces of
   other libraries, so a library cannot give its own back unless its
@@ -245,18 +242,9 @@ on 2026-12-28:
 - **A statement on a unit that has one not ended is refused**, in the
   runtime and in a translated program: `docs/design/input-output.md`,
   [*A statement on a unit that has one not ended is refused, by a note
-  that does not outlive the call scope it began in*][]. Left of it is
-  the item below on a host's code.
+  that does not outlive the call scope it began in*][].
 - **What a statement as a value costs is to be timed again on hosted
   machines.** It was timed on one machine.
-- **A host's code that the runtime itself called, a writer or a
-  stream, and that catches what a routine it called threw inside a
-  statement's list**, and goes on: the statement the routine left has
-  its note in the call scope that is still entered, and the unit
-  refuses until that scope is left. It is a call that comes back in
-  from a handler: [*A call scope is to have the frames too, and a call
-  that comes back in from a handler one of its
-  own*](#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own).
 - **The order of the work**: the translator's part next; then what is
   of the same shape and still to come, each when it is reached.
 - **What is of the same shape already, and right**: text joined by `//`
@@ -283,7 +271,7 @@ on 2026-12-28:
     handler for a file that closes among them, may call translated code
     that reads or writes. It is the same nesting, entered from outside.
 
-## A call scope is to have the frames too, and a call that comes back in from a handler one of its own
+## A call scope is to have the frames too
 
 A call from outside runs in a call scope, entered by one wrapper for
 whichever features a procedure needs, but for the frames; and more
@@ -304,18 +292,10 @@ call of its own is no part of it. Left, in order:
   timed alone on hosted machines**, and a call by name, against what
   was written before it. The reference sources' tests have the cost of
   all of it together, in `docs/design/runtime.md`.
-- **A call that comes back in from a handler of the runtime's is to
-  have a call scope of its own.** One that comes back through a
-  procedure argument has. A host's writer, stream or provider of files
-  that the runtime calls during a statement, and that calls a procedure
-  of the library by its name, does not suspend the scope: the procedure
-  shares the buffers of the call that is running, and a statement it
-  leaves unfinished keeps its unit until that call ends.
-  - **The input and output's calls out are to suspend the scope** as a
-    call through an argument does, where the cost is nothing beside a
-    statement's.
-  - **The heap's and the clock's are to say that they do not call
-    back**, in what a host is told of them.
+- **What suspending the scope around a file costs a statement is to be
+  timed on hosted machines**, with the timing of input and output: two
+  additions to a number at each call to a file that may be a host's,
+  and none for a file of the disk or of memory.
 - **What a procedure with no buffers costs where it calls ones that
   have, while the scope is suspended**, is to be measured on the reference
   sources' tests: each such call opens a copy of its own, where one

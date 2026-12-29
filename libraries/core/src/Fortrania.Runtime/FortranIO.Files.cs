@@ -222,6 +222,8 @@ sealed unsafe partial class FortranIO
     {
         public override bool CanWrite => false;
 
+        internal override bool CanCallBack => Inner.CanCallBack;
+
         public override void Write(long offset, ReadOnlySpan<byte> buffer) =>
             throw new UnauthorizedAccessException("The file is one of those only read.");
 

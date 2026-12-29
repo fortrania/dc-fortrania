@@ -16,8 +16,16 @@ namespace Fortrania.Runtime;
 /// <see cref="GetCpuTime"/>.
 /// </summary>
 /// <remarks>
+/// <para>
 /// A context reads its clock from whatever thread it runs on, so a clock is
 /// to be safe to read from several, as the system's own is.
+/// </para>
+/// <para>
+/// A clock, and the provider it reads, does not call back into a library.
+/// It is read in the middle of what a context is doing, with the call
+/// scope of the call that is running as it stands, and what a procedure
+/// reached from here would do to that call is not answered for.
+/// </para>
 /// </remarks>
 /// <param name="timeProvider">What the date, the time of day, the zone and the counter of intervals are read from.</param>
 #if FORTRANIA_RUNTIME_INTERNAL

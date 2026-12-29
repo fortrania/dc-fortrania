@@ -513,12 +513,24 @@ constant, and the context does the rest:
     benchmark before it is taken as found. On the procedure and not on
     a program: the reference sources' tests are to say what a program
     pays.
-  - **What the runtime itself calls of a host's does not suspend the
-    scope**: a writer, a stream, a provider of files, the heap, the
-    clock. One that calls back into a library takes the call scope
-    entered for its own; `docs/planned/runtime.md`, [*A call scope is
-    to have the frames too, and a call that comes back in from a
-    handler one of its own*][].
+  - **What the input and output calls of a host's suspends the scope
+    too, and so does an event**: a file and what a file is made over, a
+    writer, a reader or a stream; a provider of files and its
+    connections; whoever listens as a file closes or a program pauses.
+    Any of them may call back into a library, and a procedure it calls
+    is given a call scope of its own.
+    - **A file that may be a host's is held behind one that suspends
+      around every call to it**, put there as a unit is connected. A
+      file of the disk or of memory has nothing of a host's behind it
+      and is held as it is, so a statement on one pays nothing.
+    - **Here the scope is resumed in a `finally`**, where a call
+      through an argument has none: the input and output turns some of
+      what a file throws into a status and goes on.
+  - **The heap and the clock do not suspend it, and say that they do
+    not call back.** Neither has a reason to run a program's
+    procedures, and what one that did would do to the call that is
+    running is not answered for; `IFortranHeap` and `FortranClock` say
+    so to whoever writes one.
 - **A feature is for what is set up once for a call from outside.**
   What a procedure gives back at every call of its own, an allocatable
   array, is the procedure's and is released in it.
@@ -541,8 +553,8 @@ constant, and the context does the rest:
 
   A procedure that needs none is one plain method. The frames a
   procedure takes are let go of by a wrapper of their own still:
-  `docs/planned/runtime.md`, [*A call scope is to have the frames too,
-  and a call that comes back in from a handler one of its own*][].
+  `docs/planned/runtime.md`, [*A call scope is to have the frames
+  too*][].
 - **Measured, it costs the reference sources' tests one part in a
   hundred.** The translated library's quick test families, 379, each
   alone, five rounds in turn in one job on a hosted machine: the
@@ -584,7 +596,7 @@ constant, and the context does the rest:
     as dear in `CallScopeSuspensionTrials`, where it is 1.28 now.
   What a call from outside costs through the one wrapper has no trial
   yet; `docs/planned/runtime.md`, [*A call scope is to have the frames
-  too, and a call that comes back in from a handler one of its own*][].
+  too*][].
 
 ## At a `PAUSE` the context tells whoever listens, and the program goes on only where the answer is to
 
@@ -678,5 +690,5 @@ by every method of `Fortran`.
 
 [*One caller at a time, and a pool of contexts*]: ../planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
 [*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
-[*A call scope is to have the frames too, and a call that comes back in from a handler one of its own*]: ../planned/runtime.md#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own
+[*A call scope is to have the frames too*]: ../planned/runtime.md#a-call-scope-is-to-have-the-frames-too
 [*A statement on a unit that has one not ended is refused, by a note that does not outlive the call scope it began in*]: input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-the-call-scope-it-began-in

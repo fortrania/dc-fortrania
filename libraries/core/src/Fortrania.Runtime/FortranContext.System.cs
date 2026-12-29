@@ -117,13 +117,24 @@ sealed unsafe partial class FortranContext
     public void Pause(FortranLibrary library, FortranProgramUnit programUnit, ReadOnlySpan<byte> text = default)
     {
         var pausing = new FortranPausingEventArgs(library, programUnit, Encoding.UTF8.GetString(text));
-        if (Pausing is { } told)
+
+        // Whoever listens may call back into a library, and so may a
+        // host's writer or reader that stands for the screen or keyboard.
+        SuspendCallScope();
+        try
         {
-            told(this, pausing);
+            if (Pausing is { } told)
+            {
+                told(this, pausing);
+            }
+            else if (_asksAtKeyboard)
+            {
+                AskAtKeyboard(pausing);
+            }
         }
-        else if (_asksAtKeyboard)
+        finally
         {
-            AskAtKeyboard(pausing);
+            ResumeCallScope();
         }
 
         if (pausing.Response != FortranPauseResponse.Resume)

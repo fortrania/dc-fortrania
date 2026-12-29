@@ -31,6 +31,9 @@ sealed class MemoryFile : FortranFile
     /// <inheritdoc/>
     public override bool CanWrite => false;
 
+    // Nothing of a host's is behind it.
+    internal override bool CanCallBack => false;
+
     /// <inheritdoc/>
     public override int Read(long offset, Span<byte> buffer)
     {

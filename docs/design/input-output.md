@@ -172,10 +172,10 @@ context enters for a procedure in one way*][], has the call scope.
   method was reached through a procedure argument: the call suspended
   the scope, the routine had one of its own, and the statement left is
   over with it. Where the runtime itself called the host's code, a
-  writer or a stream, the scope is not suspended, and the unit refuses
-  until the scope is left: `docs/planned/runtime.md`, [*A call scope is
-  to have the frames too, and a call that comes back in from a handler
-  one of its own*][].
+  writer or a stream, the scope is suspended as well, and the routine
+  has a call scope of its own in the same way:
+  `runtime.md`, [*A call from outside runs in a call scope, which a
+  context enters for a procedure in one way*][].
 - **Tried and not taken**, each in a program of its own:
   - **Where the statement's value lies on the stack.** A statement that
     is deeper than the note is inside it, and one that is not has seen
@@ -992,4 +992,3 @@ type says how its value is read, as with a format, and the item's call is
 the same call.
 
 [*A call from outside runs in a call scope, which a context enters for a procedure in one way*]: runtime.md#a-call-from-outside-runs-in-a-call-scope-which-a-context-enters-for-a-procedure-in-one-way
-[*A call scope is to have the frames too, and a call that comes back in from a handler one of its own*]: ../planned/runtime.md#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own

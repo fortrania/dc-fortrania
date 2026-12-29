@@ -74,6 +74,13 @@ sealed unsafe partial class FortranContext
         return target;
     }
 
+    // Suspends the call scope, as the runtime itself calls what may be
+    // a host's and may call back into a library: a file, a provider of
+    // files, whoever listens to an event. ResumeCallScope follows, in a
+    // finally where the runtime may catch what was thrown and go on.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal void SuspendCallScope() => _suspensions++;
+
     /// <summary>Resumes the call scope, as a call that suspended it returns.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
