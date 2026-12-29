@@ -491,11 +491,15 @@ and 1.02, each within what the pairs of one run differ by.
 ## A format is followed as the items come
 
 A format is a character value, most often a constant and sometimes put
-together when the program runs, so the runtime reads it then, and keeps the
-last few as read, eight unless a context is told another number, since a
-statement is mostly run again with the format it had and a procedure has a
-handful that it uses in turn. A format is found among those kept by what it
-says, and one more than are kept puts out the one kept longest. Where a
+together when the program runs. One given as text the runtime reads then,
+and keeps the last few as read, eight unless a context is told another
+number, since a statement is mostly run again with the format it had and a
+procedure has a handful that it uses in turn. A format is found among those
+kept by what it says, and one more than are kept puts out the one kept
+longest. A statement may give its format read already instead, a
+`FortranFormatSpecification`, which is looked for nowhere; translated code
+does for a format written in its source: `emitted-code.md`, *A format
+written in the source is read once for its library*. Where a
 statement is in its format is held in a list the context lends it, the
 places as values in the list, so that a formatted statement whose format
 is kept takes no memory of its own; a test holds the runtime to that.

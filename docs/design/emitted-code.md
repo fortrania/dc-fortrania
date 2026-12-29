@@ -586,6 +586,80 @@ number as a note: `__text + 310 /* "thu w" */`. The same method then takes
   "disabled"` under `emit`: each constant where it is used, as the FORTRAN has it, for a small program
   or for whoever reads the translation.
 
+## A format written in the source is read once for its library
+
+A statement that gives the runtime its format as text has the runtime
+look for it at every statement among the few formats it keeps as read,
+and read it again where it has let go of it: `input-output.md`, [*A
+format is followed as the items come*][]. A format that is a constant
+of the source, which most are, needs neither. So a pass gives each a
+field of the library's class, in a file of its own, and a statement
+gives the field, filled with the format read the first time a statement
+reaches it:
+
+    var __writer1 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 11, _format1 ??= FortranFormatSpecification.Parse("(1X,I3)"u8));
+
+- **It is every format whose text the translator has**: one of a
+  `FORMAT` statement named by its label, one written in the statement,
+  and a named constant, in a `READ`, a `WRITE` or a `PRINT`, on a unit
+  or on a character variable. No count and no size decides.
+- **A format put together as the program runs stays text**, a
+  character variable or expression, and so does one chosen by a label
+  an `ASSIGN` gave a variable: neither has one text to read ahead. The
+  runtime finds it among those it keeps, as before.
+- **One field for a library, each format once.** Units share a format
+  they both have, by its text as it is written: two that say the same
+  and differ by a blank are two.
+- **The field is the class's and not a context's**, since what is read
+  depends on the format's text alone and nothing changes it: no
+  setting, no unit, no statement. Every context and every thread uses
+  the same one, and it is read once for as long as the program runs,
+  however many contexts a host makes.
+- **It is filled where it is first reached, with no lock and no
+  `volatile`.** Two threads that find it empty at the same moment each
+  read the format and each store what they read; the two are alike,
+  one stays, and each statement goes on with its own. The platform
+  gives a reference stored in a field whole, and whoever reads it the
+  object as it was made: its memory model, under *Object assignment*
+  and *Atomic memory accesses*.
+- **Filled when the class is first used, every format at once, was not
+  taken.** The platform would then know the field never changes and
+  leave out the test for an empty one; but a library with many formats
+  would read them all, reached or not, in one method run before
+  anything else of the class.
+- **Measured, `FormatLookupTrials`**, a line of three short texts, in
+  three rounds of 300 pairs on a hosted machine, an AMD EPYC 9V74,
+  each against the format found first among the eight kept, which is
+  the best the runtime does with text:
+
+  | The format | Ratio over the rounds |
+  |---|---|
+  | given read already | 0.95 to 0.97 |
+  | found last of the eight | 1.13 to 1.14 |
+  | read at every statement, as where more than eight are used in turn | 2.74 to 2.82 |
+
+  The line is a short one, so before a line of numbers the share is
+  less. On the statement and not on a program: the reference sources'
+  libraries have 116 formatted statements, 110 of them with a format
+  of the source, 19 formats in all, and their tests are not expected
+  to show it.
+- **A setting has each statement give its text**,
+  `"formatPooling": "disabled"` under `emit`, for whoever reads the
+  translation.
+
+### Trade-offs taken
+
+- **A statement is longer to read**, the field and the call that fills
+  it where the format alone stood. The format is still written at the
+  statement, so nothing has to be looked up to read one.
+- **The formats read stay for as long as the program runs**, where a
+  context let go of its own as it was disposed. They are small, and as
+  many as the source has.
+- **A statement given a format takes a format read or its text**, two
+  methods of one name, so a span made from an address and a length is
+  written with its type where it is a format: `new ReadOnlySpan<byte>(f,
+  7)`.
+
 ## What a procedure looks like from outside is a convention, and can be replaced
 
 Its name, the type of a logical result and the place of a character
@@ -629,3 +703,4 @@ its class.
 [*Measurements still to make*]: ../planned/emitted-code.md#measurements-still-to-make
 [*What a unit keeps between calls lies in a block of the instance, and is a pointer inside the method*]: memory.md#what-a-unit-keeps-between-calls-lies-in-a-block-of-the-instance-and-is-a-pointer-inside-the-method
 [*What is translated is set out in settings files, and the project is its own*]: translation.md#what-is-translated-is-set-out-in-settings-files-and-the-project-is-its-own
+[*A format is followed as the items come*]: input-output.md#a-format-is-followed-as-the-items-come

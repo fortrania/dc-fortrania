@@ -27,7 +27,7 @@ use.
 
 | File | What is planned there |
 |---|---|
-| [`emitted-code.md`](docs/planned/emitted-code.md) | A tree between the analysis and the writers, what could be written more simply, a checked build, a format read once, measurements still to make, a variable off its alignment |
+| [`emitted-code.md`](docs/planned/emitted-code.md) | A tree between the analysis and the writers, what could be written more simply, a checked build, measurements still to make, a variable off its alignment |
 | [`language-77.md`](docs/planned/language-77.md) | What of FORTRAN 77 is not handled yet |
 | [`language-90.md`](docs/planned/language-90.md) | The designs Fortran 90 is built from: arrays, free form, modules and the C preprocessor, and what the libraries still need |
 | [`memory.md`](docs/planned/memory.md) | Saved state, the heap, common blocks, the arena of frames, local buffers, storage of two gigabytes or more |
