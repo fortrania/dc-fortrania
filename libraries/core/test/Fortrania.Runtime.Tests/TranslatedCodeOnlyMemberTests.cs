@@ -19,7 +19,7 @@ public class TranslatedCodeOnlyMemberTests
     [InlineData(typeof(DynamicLayoutArena), nameof(DynamicLayoutArena.Take))]
     [InlineData(typeof(DynamicLayoutArena), nameof(DynamicLayoutArena.Release))]
     [InlineData(typeof(DynamicLayoutArena), nameof(DynamicLayoutArena.Clear))]
-    [InlineData(typeof(StateMemory), nameof(StateMemory.Allocate))]
+    [InlineData(typeof(FortranHeapContext), nameof(FortranHeapContext.AllocateSavedState))]
     [InlineData(typeof(FortranSharedMemoryContext), nameof(FortranSharedMemoryContext.DeclareCommonBlock))]
     [InlineData(typeof(FortranCommonBlock), nameof(FortranCommonBlock.Allocate))]
     [InlineData(typeof(FortranCommonBlock), nameof(FortranCommonBlock.SetInitialValues))]

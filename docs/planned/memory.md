@@ -68,8 +68,8 @@ has the answers and what is left.
 ## A context's native memory comes from one heap
 
 The heap is built for native memory, [*A context's memory
-comes from one heap*][]: `FortranHeapContext`, which `StateMemory` and
-`StaticLayoutArena` take their memory from, and the shared `FortranHeap` behind
+comes from one heap*][]: `FortranHeapContext`, which hands out the state blocks and which a
+`StaticLayoutArena` takes its memory from, and the shared `FortranHeap` behind
 it. Left of what was decided:
 
 - **Two more places for a heap to take memory from**, each a class

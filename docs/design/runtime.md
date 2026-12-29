@@ -203,10 +203,10 @@ Three rules:
 | `DiskFileProvider`, `ConsoleFileProvider`, `NullFileProvider` | nothing | nothing they keep | nothing |
 | `FortranIO` | its options, read once; a heap; its providers; what its rules' conditions name | what it holds of files in memory | nothing; what is kept in memory is let go through `FileEntries` |
 | `FortranClock` | a `TimeProvider` | nothing | nothing |
-| `FortranContext` | its options, read once; a clock; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `StateMemory`, `FortranSharedMemoryContext`, `StaticLayoutArena` and `DynamicLayoutArena`; each library, the first time it is asked for | nothing of its own |
+| `FortranContext` | its options, read once; a clock; a heap; a `FortranIO` | its `FortranIOContext`, `FortranHeapContext`, `FortranSharedMemoryContext`, `StaticLayoutArena` and `DynamicLayoutArena`; each library, the first time it is asked for | nothing of its own |
 | `FortranIOContext` | the `FortranIO`; a `FortranIO` of its own, `Local`; the writers and reader of the screen and keyboard | its units, and the file of each | all it is given but the first, each read at the next `OPEN` or the next statement |
 | `FortranHeapContext` | the heap | every block it took | nothing |
-| `StateMemory`, `StaticLayoutArena` | the context's `FortranHeapContext` | nothing: their memory goes back with it | nothing |
+| `StaticLayoutArena` | the context's `FortranHeapContext` | nothing: its memory goes back with it | nothing |
 | A translated library | the context, or the libraries it calls into | nothing: its state is the context's memory | nothing |
 
 - **A context is fixed in everything but its files.** Its name, tag,
@@ -229,7 +229,7 @@ Three rules:
   its constructor and kept in a field too. It is not disposable, since
   it holds nothing that is its own.
 - **What only a context makes, only a context can make.** A
-  `FortranIOContext`, a `FortranHeapContext`, a `StateMemory` and a
+  `FortranIOContext`, a `FortranHeapContext` and a
   `StaticLayoutArena` have no public constructor: a host has them of its
   `FortranContext`, and one made by itself would be of no context, with
   nothing a translated library could be made over. They are public as
@@ -310,7 +310,8 @@ balanced, or with a layout only it knows.
   its type say that it is not meant to be called from a host's code.**
   They are what sets up the memory of a library and its common blocks,
   `StaticLayoutArena.Register`, `DynamicLayoutArena.Declare`,
-  `StateMemory.Allocate`, `FortranSharedMemoryContext.DeclareCommonBlock`,
+  `FortranHeapContext.AllocateSavedState`,
+  `FortranSharedMemoryContext.DeclareCommonBlock`,
   `FortranCommonBlock.Allocate` and `SetInitialValues`; what takes and
   lets go of a call's frames, `TryTakeFromStack`, `GetMark`, `Take`,
   `Release` and `Clear` of the `DynamicLayoutArena`; and the call

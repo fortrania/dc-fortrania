@@ -212,7 +212,6 @@ public class CSharpEmitterTests
             public unsafe partial class C : FortranLibrary, IFortranLibrary<C>
             {
                 private readonly FortranContext _context;
-                private readonly StateMemory _stateMemory;
                 private readonly FortranIOContext _io;
 
             """.ReplaceLineEndings("\n"),
@@ -223,7 +222,6 @@ public class CSharpEmitterTests
                     : base(context)
                 {
                     _context = context;
-                    _stateMemory = context.StateMemory;
                     _io = context.IO;
                 }
 

@@ -60,7 +60,6 @@ internal static class ModuleClassWriter
             file.Open($"public sealed unsafe partial class {module.Name}");
             file.Line($"private readonly {className} {CSharpEmitter.LibraryField};");
             file.Line("private readonly FortranContext _context;");
-            file.Line("private readonly StateMemory _stateMemory;");
             file.Line("private readonly FortranIOContext _io;");
             if (hasRegion)
             {
@@ -71,7 +70,6 @@ internal static class ModuleClassWriter
             file.Open($"internal {module.Name}({className} library)");
             file.Line($"{CSharpEmitter.LibraryField} = library;");
             file.Line("_context = library._context;");
-            file.Line("_stateMemory = library._stateMemory;");
             file.Line("_io = library._io;");
             if (hasRegion)
             {

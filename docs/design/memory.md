@@ -530,10 +530,10 @@ counting only what the translation takes itself:
 
 ## A context's memory comes from one heap
 
-Two parts of the runtime hold memory that never moves: `StateMemory`, what
-program units keep between calls, and `StaticLayoutArena`, the copies of the
-local buffers. Both take it from the context's `FortranHeapContext`,
-`context.Heap`, which takes it from an `IFortranHeap` that contexts may
+Two kinds of a context's memory never move: the state blocks, what
+program units keep between calls, and the copies of the local buffers, a
+`StaticLayoutArena`'s. Both come from the context's `FortranHeapContext`,
+`context.Heap`, the first by its `AllocateSavedState`, which takes it from an `IFortranHeap` that contexts may
 share. The names follow the rule of input and output: the plain one is
 shared and safe for several threads, and the one that ends in `Context` is
 one context's, serves one caller at a time and takes no lock.
@@ -568,8 +568,8 @@ one context's, serves one caller at a time and takes no lock.
   gains nothing from being zero already, took the same.
 - **It is counted by what it is for.** `GetBytes` says what is handed out
   as saved state and as local buffers, and `ReservedBytes` what is
-  taken from the heap, blocks whole. `StateMemory.Allocated` and
-  `StaticLayoutArena.Bytes` say what they said.
+  taken from the heap, blocks whole. `StaticLayoutArena.Bytes` says what
+  one copy of the arena takes.
 - **What the runtime asks of a heap is one call, `IFortranHeap.Rent`**,
   which gives a block that gives itself back, `IFortranHeapBlock`: an
   address, a length, a way to make it longer, and `Dispose`. A context, a

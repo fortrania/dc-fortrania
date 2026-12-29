@@ -90,7 +90,7 @@ public class FortranContextTests
         var heap = new CountingHeap();
         using var shared = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(MemoryFileProvider) }, providers: [new MemoryFileProvider(FortranHeap.Native)]);
         var sut = new FortranContext(new FortranContextOptions(), FortranClock.System, heap, shared);
-        sut.StateMemory.Allocate(16);
+        sut.Heap.AllocateSavedState(16);
         sut.IO.FileClosing += (in FortranFileClosing _) => throw new InvalidOperationException("The host's own.");
         sut.IO.Open(Caller, 11, status: "SCRATCH"u8).ShouldBe(0);
 
@@ -115,7 +115,7 @@ public class FortranContextTests
         // Assert
         first.ShouldNotBeSameAs(second);
         one.IO.ShouldNotBeSameAs(other.IO);
-        one.StateMemory.ShouldNotBeSameAs(other.StateMemory);
+        one.Heap.ShouldNotBeSameAs(other.Heap);
     }
 
     [Fact]
@@ -360,14 +360,14 @@ public class FortranContextTests
         // Arrange
         var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         context.GetOrCreate<FirstLibrary>();
-        context.StateMemory.Allocate(16);
+        context.Heap.AllocateSavedState(16);
 
         // Act
         context.Dispose();
         context.Dispose();
 
         // Assert
-        Should.Throw<ObjectDisposedException>(() => context.StateMemory.Allocate(16));
+        Should.Throw<ObjectDisposedException>(() => context.Heap.AllocateSavedState(16));
         Should.Throw<ObjectDisposedException>(() => context.IO.Open(Caller, 11));
         Should.Throw<ObjectDisposedException>(() => context.GetOrCreate<SecondLibrary>());
         Should.Throw<ObjectDisposedException>(() => context.Handle);
