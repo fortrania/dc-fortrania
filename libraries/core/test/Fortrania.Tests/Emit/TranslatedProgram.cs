@@ -27,9 +27,11 @@ internal sealed class TranslatedProgram
         MetadataReference.CreateFromFile(typeof(Fortran).Assembly.Location),
     ];
 
-    private readonly Assembly _assembly;
+    // The assemblies of the program, each project's before those that
+    // call into it.
+    private readonly IReadOnlyList<Assembly> _assemblies;
 
-    private TranslatedProgram(Assembly assembly) => _assembly = assembly;
+    private TranslatedProgram(IReadOnlyList<Assembly> assemblies) => _assemblies = assemblies;
 
     /// <summary>Translates every program unit of <paramref name="fortran"/>, one C# file each.</summary>
     public static IReadOnlyList<string> Translate(string fortran, EmitOptions? options = null) => Translate(fortran, options, null);
@@ -191,10 +193,75 @@ internal sealed class TranslatedProgram
     /// <summary>Compiles C# sources written elsewhere, a whole translation's among them.</summary>
     public static TranslatedProgram FromSources(IEnumerable<string> sources) => Load([.. sources]);
 
+    /// <summary>
+    /// Compiles what a translation wrote under a folder, each project into
+    /// an assembly of its own and of its name, as a build does: a context
+    /// knows a project by its assembly. A project is a folder that has a
+    /// summary; what lies in none, and <paramref name="others"/>, is
+    /// compiled last into one assembly that refers to them all.
+    /// </summary>
+    public static TranslatedProgram FromFolder(string folder, params string[] others)
+    {
+        var roots = Directory.GetFiles(folder, "*.fortrania-summary.json", SearchOption.AllDirectories)
+            .Select(summary => Path.GetDirectoryName(summary)!)
+            .Distinct(StringComparer.Ordinal)
+            .OrderByDescending(root => root.Length)
+            .ToList();
+        var projects = roots.ToDictionary(root => root, _ => new List<string>(), StringComparer.Ordinal);
+        var rest = new List<string>();
+        foreach (var file in Directory.GetFiles(folder, "*.cs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
+        {
+            var root = roots.FirstOrDefault(root => file.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.Ordinal));
+            (root is null ? rest : projects[root]).Add(File.ReadAllText(file));
+        }
+
+        rest.AddRange(others);
+        var images = new List<(string Name, byte[] Image)>();
+        var pending = projects.Where(project => project.Value.Count > 0).Select(project => (Name: Path.GetFileName(project.Key), Sources: project.Value)).ToList();
+
+        // A project compiles once those it calls into have: each turn takes
+        // every one that does, and a turn that takes none has found what
+        // does not compile at all.
+        while (pending.Count > 0)
+        {
+            var compiled = pending.Select(project => (project, Image: TryCompile(project.Name, project.Sources, images, out _))).Where(one => one.Image is not null).ToList();
+            if (compiled.Count == 0)
+            {
+                TryCompile(pending[0].Name, pending[0].Sources, images, out var errors);
+                throw new InvalidOperationException($"The translated code of {pending[0].Name} does not compile:\n{errors}");
+            }
+
+            foreach (var (project, image) in compiled)
+            {
+                images.Add((project.Name, image!));
+                pending.Remove(project);
+            }
+        }
+
+        if (rest.Count > 0)
+        {
+            var name = "Translated" + Guid.NewGuid().ToString("N");
+            images.Add((name, TryCompile(name, rest, images, out var errors)
+                ?? throw new InvalidOperationException("The translated code does not compile:\n" + errors + "\n\n" + string.Join("\n\n", rest))));
+        }
+
+        // A context of their own, so that two tests may each have a project
+        // of one name; a project finds those it calls into among them.
+        var context = new AssemblyLoadContext("Translated" + Guid.NewGuid().ToString("N"));
+        var loaded = new Dictionary<string, Assembly>(StringComparer.Ordinal);
+        context.Resolving += (_, wanted) => wanted.Name is { } name ? loaded.GetValueOrDefault(name) : null;
+        foreach (var (name, image) in images)
+        {
+            loaded[name] = context.LoadFromStream(new MemoryStream(image));
+        }
+
+        return new TranslatedProgram([.. images.Select(image => loaded[image.Name])]);
+    }
+
     /// <summary>Calls the <c>Main</c> of a class that takes nothing and gives the program's exit code.</summary>
     public int RunMain(string typeName)
     {
-        var main = _assembly.GetType(typeName)!.GetMethod("Main", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
+        var main = FindType(typeName).GetMethod("Main", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!;
         return (int)main.Invoke(null, null)!;
     }
 
@@ -216,13 +283,31 @@ internal sealed class TranslatedProgram
         }
 
         image.Position = 0;
-        return new TranslatedProgram(AssemblyLoadContext.Default.LoadFromStream(image));
+        return new TranslatedProgram([AssemblyLoadContext.Default.LoadFromStream(image)]);
     }
+
+    private static byte[]? TryCompile(string name, IReadOnlyList<string> sources, IReadOnlyList<(string Name, byte[] Image)> projects, out string errors)
+    {
+        var compilation = CSharpCompilation.Create(
+            name,
+            sources.Select(source => CSharpSyntaxTree.ParseText(source)),
+            [.. References, .. projects.Select(project => MetadataReference.CreateFromImage(project.Image))],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Release, allowUnsafe: true));
+
+        using var image = new MemoryStream();
+        var result = compilation.Emit(image);
+        errors = string.Join('\n', result.Diagnostics.Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error));
+        return result.Success ? image.ToArray() : null;
+    }
+
+    private Type FindType(string name) =>
+        _assemblies.Select(assembly => assembly.GetType(name)).FirstOrDefault(type => type is not null)
+            ?? throw new InvalidOperationException($"The program has no type {name}.");
 
     /// <summary>Calls a static method of the driver that takes no arguments.</summary>
     public T Run<T>(string method)
     {
-        var driver = _assembly.GetType($"{Namespace}.Driver")!;
+        var driver = FindType($"{Namespace}.Driver");
         try
         {
             return (T)driver.GetMethod(method)!.Invoke(null, null)!;

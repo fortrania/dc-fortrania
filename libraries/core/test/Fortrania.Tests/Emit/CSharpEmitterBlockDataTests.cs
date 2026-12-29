@@ -106,10 +106,10 @@ public class CSharpEmitterBlockDataTests
         var translated = TranslatedProgram.Translate(BlockData("      INTEGER N, M, K|      COMMON /ONE/ N|      COMMON /TWO/ M|      COMMON /NIL/ K|      DATA N, M, K / 1, 2, 0 /"))[0];
 
         // Assert
-        translated.ShouldContain("private void _blockData_FIRST_ONE()");
-        translated.ShouldContain("private void _blockData_FIRST_TWO()");
+        translated.ShouldContain("private static void _blockData_FIRST_ONE(byte* __c_one)");
+        translated.ShouldContain("private static void _blockData_FIRST_TWO(byte* __c_two)");
         translated.ShouldNotContain("_blockData_FIRST_NIL");
-        translated.ShouldContain("byte* __c_one = _common_ONE.Address;");
+        translated.ShouldNotContain("_common_ONE.Address");
         translated.ShouldContain("n[0] = 1;");
     }
 

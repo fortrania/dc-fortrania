@@ -43,10 +43,11 @@ side by side.
   units' variables: a unit that sees two numbers where another sees an
   array of four words reads the same bytes.
 - **In a method a variable of a block is a pointer**, as one the unit
-  keeps between calls is: the method takes the block's address from the
-  block's object, tests it, and declares a pointer for each variable it
-  names. No such variable is kept in a local while the method runs,
-  since any procedure it calls may change it.
+  keeps between calls is: the method asks the block's object for
+  its address, `GetOrAllocate`, which takes the storage where the block
+  has none yet, and declares a pointer for each variable it names. No
+  such variable is kept in a local while the method runs, since any
+  procedure it calls may change it.
 - **A library declares its blocks when it is made, and says how many
   bytes its units take of each.** The class holds a field for every
   block its units name, set in its constructor from the context's
@@ -68,8 +69,16 @@ side by side.
   procedure of one name: in a collection of libraries by many hands,
   two that meet in a name by chance would otherwise write over each
   other, as they would in one FORTRAN program. A library declares a
-  block under its project, and the context says which block that is,
+  block by its own class, and the context says which block that is,
   which is where a wider or a narrower sharing can be said later.
+- **A context knows a project by its assembly**, the one a library's
+  class is in, and no name of a project is written into translated
+  code: `DeclareCommonBlock<Core>("BLK", 12)`. A translation takes its
+  project's name from the assembly it is built into, so the two were
+  one already, and code that is compiled under another name needs no
+  translating again. So a project is compiled into an assembly of its
+  own: two compiled into one are one project to a context, with one
+  block of a name and one region for two layouts.
 - **Units that take different amounts of a named block are said when
   they are translated**, and the block is given the larger: the language
   has a named block the same size everywhere, and one of the units may
@@ -79,8 +88,9 @@ side by side.
 - **A block data subprogram is the first values of its blocks, stored
   when a block's storage is taken.** It is no procedure and nothing
   calls it. For each block it has values for it becomes one method,
-  which its library hands the block when the library is made and the
-  block runs once, straight after its storage is taken and found zero.
+  static and given the block's address, which its library hands over
+  as it declares the block, in the same call, and the block runs once,
+  straight after its storage is taken and found zero.
   A method for each block, and not one for the unit, so that taking one
   block's storage does not take another's before its size is settled.
   A value of zero is not stored, and a block given zeros alone has no
@@ -90,7 +100,9 @@ side by side.
   when the project is translated, and by the block when a library
   brings one. One that comes for a block that has its storage would
   never be run, and is refused as a size that does not fit is. A second
-  library of a class brings what the first brought and is given no say.
+  library of a class brings what the first brought and is given no say;
+  it is known by its class, since two addresses of one method need not
+  be equal.
 - **The rest of a character variable that `DATA` gives a part of is
   blanks**, which is what the reference compiler has there; one given
   nothing is zeros, as all storage handed out is.
@@ -126,7 +138,9 @@ arena cannot.
   any program. The arena puts the regions one after another, a project's
   after those of every project that can call into it, and has room for
   all a call can reach before anything runs, since each project says what
-  it reaches.
+  it reaches. A library asks for its region by its own class, whose
+  assembly is the project, and names a class of each project it calls
+  into.
 - **A region is as large as the libraries made so far need.** Each library
   of a project asks, when it is made, for what its own procedures and
   those of the project's libraries it calls into need, however far down,

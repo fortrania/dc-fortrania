@@ -301,8 +301,7 @@ public sealed class TranslatorCallChainTests : IDisposable
             ],
             new TranslationRunOptions());
         result.Messages.Where(message => message.IsError).ShouldBeEmpty();
-        var program = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var program = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
 
         // Act
         var runs = program.Run<string[]>("Run").Select(run => run.Split('|')).ToArray();

@@ -5,6 +5,7 @@
 
 using System;
 using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Fortrania.Runtime;
@@ -23,10 +24,11 @@ namespace Fortrania.Runtime;
 /// one caller at a time and takes no lock.
 /// </para>
 /// <para>
-/// <see cref="Allocate"/> and <see cref="SetInitialValues"/> are written
-/// into translated code by the translator, which calls each where the
-/// block's layout is known to it, and are public for that alone: neither
-/// is meant to be called from a host's code.
+/// <see cref="GetOrAllocate"/> is written into translated code by the
+/// translator, which lays the block out with the variables of the unit
+/// that asks, and is public for that alone: it is not meant to be called
+/// from a host's code. A host that looks at a block reads
+/// <see cref="Address"/>, which takes nothing.
 /// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
@@ -45,19 +47,21 @@ sealed unsafe class FortranCommonBlock
     private string _largestDeclarer = string.Empty;
 
     // What stores the block's first values, run once when its storage is
-    // taken, and the block data subprogram it was written from.
-    private Action? _storeInitialValues;
-    private string? _initialValuesFrom;
+    // taken, and the class of the library that brought it, by which a
+    // second library of the class is known: two addresses of one method
+    // need not be equal.
+    private delegate*<byte*, void> _storeInitialValues;
+    private Type? _initialValuesFrom;
 
-    internal FortranCommonBlock(FortranHeapContext heap, string scope, string name)
+    internal FortranCommonBlock(FortranHeapContext heap, Assembly assembly, string name)
     {
         _heap = heap;
-        Scope = scope;
+        Assembly = assembly;
         Name = name;
     }
 
-    /// <summary>Gets what the block's name is known within: the project whose libraries share it.</summary>
-    public string Scope { get; }
+    /// <summary>Gets what the block's name is known within: the assembly whose libraries share it, which is their project.</summary>
+    public Assembly Assembly { get; }
 
     /// <summary>Gets the block's name, in upper case; empty for blank common.</summary>
     public string Name { get; }
@@ -68,70 +72,21 @@ sealed unsafe class FortranCommonBlock
     /// <summary>Gets the address of the block's first byte, or null while no procedure has used the block.</summary>
     public byte* Address => _address;
 
-    /// <summary>Takes the block's storage where it has none yet. Its bytes are zero.</summary>
-    /// <returns>The address of the block's first byte, which never changes.</returns>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    public byte* Allocate()
-    {
-        if (_address == null)
-        {
-            _address = _heap.Allocate(FortranHeapUsage.CommonBlocks, Size, Alignment);
-
-            // The address is set first: what stores the values asks for it.
-            var store = _storeInitialValues;
-            _storeInitialValues = null;
-            store?.Invoke();
-        }
-
-        return _address;
-    }
-
     /// <summary>
-    /// Gives the block what stores its first values, those a block data
-    /// subprogram has for it. It is run once, when the block's storage is
-    /// taken, on storage that is zero.
+    /// Gives the address of the block's first byte, taking the block's
+    /// storage where it has none yet: its bytes are zero, but for the
+    /// first values a block data subprogram has for it.
     /// </summary>
-    /// <param name="source">The block data subprogram, by a name that is the same for every library of its class.</param>
-    /// <param name="store">What stores the values.</param>
-    /// <exception cref="InvalidOperationException">
-    /// Another block data subprogram gives the block its first values, or
-    /// the block has its storage already and so will not be given these.
-    /// </exception>
-    /// <remarks>A second library of a class brings the values the first brought, and is given no say.</remarks>
+    /// <returns>The address, which never changes.</returns>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public void SetInitialValues(string source, Action store)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(store);
-        if (_initialValuesFrom == source)
-        {
-            return;
-        }
-
-        var block = Name.Length == 0 ? "Blank common" : $"The common block {Name}";
-        if (_initialValuesFrom is not null)
-        {
-            throw new InvalidOperationException(
-                $"{block} of {Scope} is given its first values by {_initialValuesFrom}, and {source} would give them too. A block has them from one block data subprogram.");
-        }
-
-        if (_address != null)
-        {
-            throw new InvalidOperationException(
-                $"{block} of {Scope} has its storage, and {source} comes with its first values, which it would never be given. "
-                + "Make the library before any procedure that uses the block runs.");
-        }
-
-        _initialValuesFrom = source;
-        _storeInitialValues = store;
-    }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public byte* GetOrAllocate() => _address != null ? _address : Allocate();
 
     // A library says how many bytes its units take of the block. One that
     // takes no more than the block has joins it, before its storage is
     // taken or after; one that takes more makes the block larger while it
     // has no storage, and is refused once it has.
-    internal void Declare(long size, string library)
+    internal void Declare(long size, Type library)
     {
         if (size <= Size)
         {
@@ -140,13 +95,57 @@ sealed unsafe class FortranCommonBlock
 
         if (_address != null)
         {
-            var block = Name.Length == 0 ? "Blank common" : $"The common block {Name}";
             throw new InvalidOperationException(
-                $"{block} of {Scope} has its storage, {Size} bytes as {_largestDeclarer} declares it, and the library {library} declares it with {size}. "
+                $"{Describe()} has its storage, {Size} bytes as {_largestDeclarer} declares it, and the library {library.Name} declares it with {size}. "
                 + "Storage that is in use cannot grow: make the library before any procedure that uses the block runs.");
         }
 
         Size = size;
-        _largestDeclarer = library;
+        _largestDeclarer = library.Name;
     }
+
+    // A library brings what stores the block's first values, those a
+    // block data subprogram of it has for the block. A second library of
+    // a class brings what the first brought, and is given no say.
+    internal void SetInitialValues(delegate*<byte*, void> store, Type library)
+    {
+        if (_initialValuesFrom == library)
+        {
+            return;
+        }
+
+        if (_initialValuesFrom is not null)
+        {
+            throw new InvalidOperationException(
+                $"{Describe()} is given its first values by a block data subprogram of {_initialValuesFrom.Name}, and one of {library.Name} would give them too. "
+                + "A block has them from one block data subprogram.");
+        }
+
+        if (_address != null)
+        {
+            throw new InvalidOperationException(
+                $"{Describe()} has its storage, and {library.Name} comes with its first values, which it would never be given. "
+                + "Make the library before any procedure that uses the block runs.");
+        }
+
+        _storeInitialValues = store;
+        _initialValuesFrom = library;
+    }
+
+    // Kept out of what calls it: it runs once for a block, and a
+    // procedure that names the block reads the address at every call.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private byte* Allocate()
+    {
+        _address = _heap.Allocate(FortranHeapUsage.CommonBlocks, Size, Alignment);
+        if (_storeInitialValues != null)
+        {
+            _storeInitialValues(_address);
+        }
+
+        return _address;
+    }
+
+    private string Describe() =>
+        $"{(Name.Length == 0 ? "Blank common" : $"The common block {Name}")} of {Assembly.GetName().Name}";
 }

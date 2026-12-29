@@ -379,9 +379,7 @@ public sealed class TranslatorScalarArgumentTests : IDisposable
         Translator.Run(Project("Example.Toolkit", output, "Core", "core/*.f", isAliasingAllowed), new TranslationRunOptions());
 
     private double[] Run(string output, string body) => TranslatedProgram
-        .FromSources(Directory.GetFiles(Path.Combine(_root, output), "*.cs", SearchOption.AllDirectories)
-            .Select(File.ReadAllText)
-            .Append(DriverShell.Replace("BODY", body, StringComparison.Ordinal)))
+        .FromFolder(Path.Combine(_root, output), DriverShell.Replace("BODY", body, StringComparison.Ordinal))
         .Run<double[]>("Run");
 
     private void Put(string path, string text)

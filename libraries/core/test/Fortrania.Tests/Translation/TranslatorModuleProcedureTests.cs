@@ -261,7 +261,7 @@ public sealed class TranslatorModuleProcedureTests : IDisposable
         // the library, 2400, 2400 and 3200 bytes. The library's TOTAL and
         // the module's are told apart, or the region would be smaller
         // and two of them would lie over each other.
-        library.ShouldContain(", 8000, 8000, ");
+        library.ShouldContain("(8000, 8000, ");
 
         // And a procedure of a module reaches the others by what does
         // their work, past the entry that looks for the arena.

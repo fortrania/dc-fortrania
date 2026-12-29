@@ -312,7 +312,7 @@ balanced, or with a layout only it knows.
   `StaticLayoutArena.Register`, `DynamicLayoutArena.Declare`,
   `FortranHeapContext.AllocateSavedState`,
   `FortranSharedMemoryContext.DeclareCommonBlock`,
-  `FortranCommonBlock.Allocate` and `SetInitialValues`; what takes and
+  and `FortranCommonBlock.GetOrAllocate`; what takes and
   lets go of a call's frames, `TryTakeFromStack`, `GetMark`, `Take`,
   `Release` and `Clear` of the `DynamicLayoutArena`; and the call
   scope's own, `EnterCallScope` and its like.

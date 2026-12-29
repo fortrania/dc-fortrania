@@ -214,10 +214,10 @@ internal sealed class CSharpEmitter
             // Every library of a project is given the same region, as large
             // as the most any of them made so far asked for, and the context
             // lays it out after those of the projects that call in.
-            var refersTo = string.Join(", ", region.RefersTo.Select(name => $"\"{name}\""));
+            var refersTo = string.Join(", ", region.RefersTo.Select(type => $"typeof({type})"));
             file.Line(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{LocalBuffersPass.RegionField} = context.StaticLayoutArena.Register(\"{region.Project}\", {region.OwnBytes}, {region.ReachBytes}, [{refersTo}], BufferPlacement.Balanced, hasLargeBuffers: {(region.HasLargeBuffers ? "true" : "false")});"));
+                $"{LocalBuffersPass.RegionField} = context.StaticLayoutArena.Register<{name}>({region.OwnBytes}, {region.ReachBytes}, [{refersTo}], BufferPlacement.Balanced, hasLargeBuffers: {(region.HasLargeBuffers ? "true" : "false")});"));
             if (region.Frames.Count > 0)
             {
                 // What its calls that take a frame need, for the context to
@@ -234,11 +234,7 @@ internal sealed class CSharpEmitter
         {
             file.Line(string.Create(
                 System.Globalization.CultureInfo.InvariantCulture,
-                $"{GetCommonField(block.Name)} = context.SharedMemory.DeclareCommonBlock(\"{_options.CommonScope ?? _options.Namespace}\", \"{block.Name}\", {block.Size}, nameof({name}));"));
-            if (block.Initializer is { } initializer)
-            {
-                file.Line($"{GetCommonField(block.Name)}.SetInitialValues(\"{name}.{initializer}\", {initializer});");
-            }
+                $"{GetCommonField(block.Name)} = context.SharedMemory.DeclareCommonBlock<{name}>(\"{block.Name}\", {block.Size}{(block.Initializer is { } initializer ? $", &{initializer}" : string.Empty)});"));
         }
 
         if (choices.Count > 0)

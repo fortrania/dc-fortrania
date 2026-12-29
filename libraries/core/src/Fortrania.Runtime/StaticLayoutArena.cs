@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace Fortrania.Runtime;
@@ -50,7 +51,7 @@ namespace Fortrania.Runtime;
 /// </para>
 /// <para>A context, and so its arena, is used by one thread at a time.</para>
 /// <para>
-/// <see cref="Register"/> is written into translated code by the
+/// <see cref="Register{TLibrary}"/> is written into translated code by the
 /// translator, where a library is made, and is public for that alone: it
 /// is not meant to be called from a host's code.
 /// </para>
@@ -135,10 +136,10 @@ sealed unsafe class StaticLayoutArena : IDisposable
     /// by code the translation does not see, is given a new copy, and the
     /// procedures running keep theirs.
     /// </remarks>
-    /// <param name="project">The project's name, which is what tells projects apart.</param>
+    /// <typeparam name="TLibrary">The library's class, whose assembly is its project: what tells projects apart.</typeparam>
     /// <param name="ownBytes">What the library needs of the project's own region: its procedures' and those of the libraries of the project they call.</param>
     /// <param name="reachBytes">What a call into the library can need: what it needs of its region and the deepest chain of the projects it calls into.</param>
-    /// <param name="refersTo">The names of the projects it calls into.</param>
+    /// <param name="refersTo">A class of each project it calls into, by whose assembly the project is known.</param>
     /// <param name="translatedFor">
     /// What the project was translated for: <see cref="BufferPlacement.Balanced"/>
     /// when its procedures choose on entry, and otherwise the one place they
@@ -148,7 +149,21 @@ sealed unsafe class StaticLayoutArena : IDisposable
     /// <returns>The region.</returns>
     /// <exception cref="InvalidOperationException">The context asks for one place and the project was translated for the other.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public StaticLayoutRegion Register(string project, long ownBytes, long reachBytes, ReadOnlySpan<string> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
+    public StaticLayoutRegion Register<TLibrary>(long ownBytes, long reachBytes, ReadOnlySpan<Type> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
+        where TLibrary : class, IFortranLibrary
+    {
+        var projects = new Assembly[refersTo.Length];
+        for (var index = 0; index < projects.Length; index++)
+        {
+            projects[index] = refersTo[index].Assembly;
+        }
+
+        return Register(typeof(TLibrary).Assembly, ownBytes, reachBytes, projects, translatedFor, hasLargeBuffers);
+    }
+
+    // The one way a region is asked for, by the assembly a library's
+    // class says.
+    internal StaticLayoutRegion Register(Assembly project, long ownBytes, long reachBytes, ReadOnlySpan<Assembly> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
     {
         ArgumentNullException.ThrowIfNull(project);
         ArgumentOutOfRangeException.ThrowIfNegative(ownBytes);
@@ -176,7 +191,7 @@ sealed unsafe class StaticLayoutArena : IDisposable
             if (_chosen != BufferPlacement.Balanced && translatedFor != BufferPlacement.Balanced && _chosen != translatedFor)
             {
                 throw new InvalidOperationException(
-                    $"The context keeps local buffers in the {Name(_chosen)}, and {project} was translated for the {Name(translatedFor)} alone.");
+                    $"The context keeps local buffers in the {Name(_chosen)}, and {project.GetName().Name} was translated for the {Name(translatedFor)} alone.");
             }
 
             // The context's choice where it made one, else the project's,

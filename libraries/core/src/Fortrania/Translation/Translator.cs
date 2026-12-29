@@ -1374,6 +1374,17 @@ public static partial class Translator
             ? [.. source.SummarizedUses.Select(use => _sources.FirstOrDefault(other => GetQualifiedName(other) == use)).OfType<Source>()]
             : Used(source);
 
+        // A class of a project, by its name with its namespace: what a
+        // library that calls into the project names it by to a context,
+        // which knows a project by the assembly of a class of it. The
+        // first by name, so that a translation writes the same each time.
+        private string GetClassOf(Project project)
+        {
+            var source = _sources.Where(source => source.Project == project).MinBy(source => source.ClassName, StringComparer.Ordinal)
+                ?? throw new InvalidOperationException($"The project {project.Name} has no source.");
+            return $"global::{source.Namespace}.{source.ClassName}";
+        }
+
         // What a library's class is told of the libraries it calls into.
         // It is given only those that none of the others reaches, and
         // reads the rest from them, each library showing those it was made
@@ -1598,7 +1609,6 @@ public static partial class Translator
                 var options = new EmitOptions(source.Namespace, source.ClassName)
                 {
                     References = ReferTo(source),
-                    CommonScope = source.Project.Name,
                     UseConstantNames = source.Part.Settings.Emit.NamedConstantInlining == TranslationOptions.NamedConstantInlining.Disabled,
                 };
 
@@ -1834,15 +1844,13 @@ public static partial class Translator
                 var options = new EmitOptions(source.Namespace, source.ClassName)
                 {
                     References = ReferTo(source),
-                    CommonScope = source.Project.Name,
                 };
                 var emitter = new CSharpEmitter(options, source.Catalogue.Find);
                 source.Files[FileName(source.ClassName)] = emitter.EmitClass(
                     new LibraryRegion(
-                        region.Project,
                         own,
                         reach,
-                        [.. _references.GetValueOrDefault(source.Project, []).Select(project => project.Name)],
+                        [.. _references.GetValueOrDefault(source.Project, []).Select(GetClassOf)],
                         region.HasLargeBuffers)
                     {
                         Frames = GetFrames(source),

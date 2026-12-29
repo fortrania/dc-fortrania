@@ -12,9 +12,9 @@ public unsafe class StaticLayoutArenaTests
         var sut = context.StaticLayoutArena;
 
         // Act
-        var both = sut.Register("Both", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
-        var stack = sut.Register("Stack", 100, 100, [], BufferPlacement.Stack, hasLargeBuffers: false);
-        var arena = sut.Register("Arena", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var both = sut.Register(TestProject.Get("Both"), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var stack = sut.Register(TestProject.Get("Stack"), 100, 100, [], BufferPlacement.Stack, hasLargeBuffers: false);
+        var arena = sut.Register(TestProject.Get("Arena"), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         var idle = arena.CurrentSource;
         sut.Push();
 
@@ -36,7 +36,7 @@ public unsafe class StaticLayoutArenaTests
         var sut = context.StaticLayoutArena;
 
         // Act
-        var region = sut.Register("Library", 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        var region = sut.Register(TestProject.Get("Library"), 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: true);
         var idle = (nint)region.Start;
         new Span<byte>(region.Start, 6000).Fill(7);
         sut.Push();
@@ -63,11 +63,11 @@ public unsafe class StaticLayoutArenaTests
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var first = sut.Register("Library", 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var first = sut.Register(TestProject.Get("Library"), 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         var before = (sut.Bytes, (nint)first.Start);
 
         // Act
-        var second = sut.Register("Library", 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        var second = sut.Register(TestProject.Get("Library"), 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: true);
 
         // Assert
         before.ShouldBe((0, 0));
@@ -84,7 +84,7 @@ public unsafe class StaticLayoutArenaTests
         var sut = context.StaticLayoutArena;
 
         // Act
-        var region = sut.Register("Library", 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        var region = sut.Register(TestProject.Get("Library"), 6000, 6000, [], BufferPlacement.Balanced, hasLargeBuffers: true);
         sut.Push();
 
         // Assert
@@ -99,7 +99,7 @@ public unsafe class StaticLayoutArenaTests
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var region = context.StaticLayoutArena.Register("Library", 4096, 4096, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var region = context.StaticLayoutArena.Register(TestProject.Get("Library"), 4096, 4096, [], BufferPlacement.Balanced, hasLargeBuffers: false);
 
         // Act
         context.StaticLayoutArena.Push();
@@ -116,10 +116,10 @@ public unsafe class StaticLayoutArenaTests
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var first = context.StaticLayoutArena.Register("Library", 64, 64, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var first = context.StaticLayoutArena.Register(TestProject.Get("Library"), 64, 64, [], BufferPlacement.Balanced, hasLargeBuffers: false);
 
         // Act
-        var second = context.StaticLayoutArena.Register("Library", 64, 64, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var second = context.StaticLayoutArena.Register(TestProject.Get("Library"), 64, 64, [], BufferPlacement.Balanced, hasLargeBuffers: false);
 
         // Assert
         second.ShouldBeSameAs(first);
@@ -138,7 +138,7 @@ public unsafe class StaticLayoutArenaTests
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = chosen }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
-        var thrown = Should.Throw<InvalidOperationException>(() => context.StaticLayoutArena.Register("Library", 64, 64, [], translatedFor, hasLargeBuffers: false));
+        var thrown = Should.Throw<InvalidOperationException>(() => context.StaticLayoutArena.Register(TestProject.Get("Library"), 64, 64, [], translatedFor, hasLargeBuffers: false));
 
         // Assert
         thrown.Message.ShouldBe($"The context keeps local buffers in the {chosenName}, and Library was translated for the {translatedName} alone.");
@@ -151,11 +151,11 @@ public unsafe class StaticLayoutArenaTests
         // calls it before the program that also calls it is made.
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var library = sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var library = sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Bytes.ShouldBe(300);
 
         // Act
-        var program = sut.Register("Program", 100, 400, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var program = sut.Register(TestProject.Get("Program"), 100, 400, [TestProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
 
         // Assert
@@ -169,13 +169,13 @@ public unsafe class StaticLayoutArenaTests
         // Arrange
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var program = sut.Register("Program", 100, 400, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var program = sut.Register(TestProject.Get("Program"), 100, 400, [TestProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
         var before = (nint)program.Start;
 
         // Act: the library is made on the first call into it, while the
         // program's own procedures hold addresses into the copy open.
-        var library = sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var library = sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
 
         // Assert: nothing moved, nothing was replaced.
         sut.Bytes.ShouldBe(400);
@@ -191,14 +191,14 @@ public unsafe class StaticLayoutArenaTests
         // its region, and the library the program calls into after it.
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var program = sut.Register("Program", 50, 350, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: false);
-        var library = sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var program = sut.Register(TestProject.Get("Program"), 50, 350, [TestProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var library = sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Bytes.ShouldBe(350);
 
         // Act: another library of the program, which needs more.
-        var again = sut.Register("Program", 120, 420, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var again = sut.Register(TestProject.Get("Program"), 120, 420, [TestProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: false);
         var grown = sut.Bytes;
-        var smaller = sut.Register("Program", 10, 310, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var smaller = sut.Register(TestProject.Get("Program"), 10, 310, [TestProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
 
         // Assert: one region, as large as the most asked for.
@@ -215,14 +215,14 @@ public unsafe class StaticLayoutArenaTests
         // Arrange: a procedure running in the open copy, holding its address.
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var region = sut.Register("Library", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var region = sut.Register(TestProject.Get("Library"), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
         var held = region.Start;
         new Span<byte>(held, 100).Fill(5);
 
         // Act: a library that needs more, made by code the translation did
         // not see while the procedure runs.
-        sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         var kept = sut.RetiredCount;
         var fresh = (nint)region.Start;
         new Span<byte>(region.Start, 300).Fill(9);
@@ -243,7 +243,7 @@ public unsafe class StaticLayoutArenaTests
         // Arrange: a call from outside, and a callback inside it.
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var region = sut.Register("Library", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var region = sut.Register(TestProject.Get("Library"), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
         var outer = (nint)region.Start;
         new Span<byte>(region.Start, 100).Fill(1);
@@ -251,7 +251,7 @@ public unsafe class StaticLayoutArenaTests
 
         // Act: the arena grows in the callback, which closes, and then the
         // call from outside goes on.
-        sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         var keptInCallback = sut.RetiredCount;
         new Span<byte>(region.Start, 300).Fill(2);
         sut.Pop();
@@ -276,14 +276,14 @@ public unsafe class StaticLayoutArenaTests
         // Arrange: copies made for two depths, and closed.
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var region = sut.Register("Library", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var region = sut.Register(TestProject.Get("Library"), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
         sut.Push();
         sut.Pop();
         sut.Pop();
 
         // Act
-        sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
 
         // Assert
@@ -298,8 +298,8 @@ public unsafe class StaticLayoutArenaTests
         // Arrange
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        var program = sut.Register("Program", 100, 400, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: false);
-        var library = sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var program = sut.Register(TestProject.Get("Program"), 100, 400, [TestProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var library = sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.Push();
         var outer = ((nint)program.Start, (nint)library.Start);
         new Span<byte>(library.Start, 300).Fill(1);
@@ -332,7 +332,7 @@ public unsafe class StaticLayoutArenaTests
         // Arrange
         using var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         var sut = context.StaticLayoutArena;
-        sut.Register("Library", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        sut.Register(TestProject.Get("Library"), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
 
         // Act: as the method that opens a copy for a call from outside does.
         Should.Throw<InvalidOperationException>(() =>
@@ -340,7 +340,7 @@ public unsafe class StaticLayoutArenaTests
             sut.Push();
             try
             {
-                sut.Register("Library", 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+                sut.Register(TestProject.Get("Library"), 300, 300, [], BufferPlacement.Balanced, hasLargeBuffers: false);
                 throw new InvalidOperationException("STOP");
             }
             finally

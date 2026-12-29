@@ -177,8 +177,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         // Arrange
         var result = Translate(Source);
         result.Messages.Where(message => message.IsError).ShouldBeEmpty();
-        var program = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var program = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
 
         // Act
         var runs = program.Run<string[]>("Run").Select(run => run.Split('|')).ToArray();
@@ -274,8 +273,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         // Act
         var result = Translate(string.Join((char)10, lines) + (char)10);
         result.Messages.Where(message => message.IsError).ShouldBeEmpty();
-        var program = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(LotsDriver));
+        var program = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), LotsDriver);
 
         // Assert: the sum of 1 to 600, in a context that keeps what is
         // small on the stack and in one that keeps nothing there.
@@ -396,8 +394,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         var result = Translate(Down);
         result.Messages.Where(message => message.IsError).ShouldBeEmpty();
         var down = File.ReadAllText(Path.Combine(_root, "out/Example.Toolkit/Generated/Core/DOWN.g.cs"));
-        var program = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(DownDriver));
+        var program = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), DownDriver);
 
         // Assert: frames are taken, which the blocks the arena holds
         // afterwards show, only where the context chose the arenas.
@@ -456,8 +453,7 @@ public sealed class TranslatorAutomaticArrayTests : IDisposable
         // Act
         var result = Translate(Apart);
         result.Messages.Where(message => message.IsError).ShouldBeEmpty();
-        var program = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(ApartDriver));
+        var program = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), ApartDriver);
 
         // Assert: a frame was taken, which a block the arena holds
         // afterwards shows, where the context chose the arenas for such

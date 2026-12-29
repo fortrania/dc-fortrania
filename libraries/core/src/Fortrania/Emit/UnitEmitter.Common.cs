@@ -99,7 +99,9 @@ internal sealed partial class UnitEmitter
     // A block data subprogram is no procedure: it is the first values of
     // named common blocks, and becomes one method for each block it has
     // values for, which the library hands the block when it is made and
-    // the block runs when its storage is taken. A value of zero is not
+    // the block runs when its storage is taken. The method is static and
+    // is given the block's address: it stores into that block and reads
+    // nothing of a library. A value of zero is not
     // stored, the storage being zero, so a block given zeros alone has no
     // method.
     private EmittedUnit EmitBlockData()
@@ -125,11 +127,10 @@ internal sealed partial class UnitEmitter
             var address = CommonLocal(block.Name);
             List<TreeStatement> body =
             [
-                new TreeStatement.Declare("byte*", address, new TreeExpression.Local($"{CSharpEmitter.GetCommonField(block.Name)}.Address")),
                 .. named.Select(symbol => PlacedDeclaration(symbol, address, _commonPlaces[symbol.Name].Offset)),
                 .. data,
             ];
-            members.Add(new TreeMethod([], "void", name, [], [], [], body) { IsPublic = false, IsNeverInlined = true });
+            members.Add(new TreeMethod([], "void", name, [$"byte* {address}"], [], [], body) { IsPublic = false, IsStatic = true, IsNeverInlined = true });
             _commonBlocks[index] = block with { Initializer = name };
         }
 
@@ -171,16 +172,9 @@ internal sealed partial class UnitEmitter
             // it was made with, whose class holds the blocks of the library
             // and its modules, and which the class of a module stands in.
             var field = (_options.Module is null ? string.Empty : CSharpEmitter.LibraryField + ".") + CSharpEmitter.GetCommonField(block.Name);
-            var address = new TreeExpression.Local(CommonLocal(block.Name));
-            file.Add(new TreeStatement.Declare("byte*", address.Name, new TreeExpression.Local($"{field}.Address")));
-            file.Add(new TreeStatement.If(
-            [
-                new TreeStatement.Branch(
-                    new TreeExpression.Binary(TreeExpression.Operation.Equal, address, new TreeExpression.Null()),
-                    [new TreeStatement.Assign(address, new TreeExpression.Call($"{field}.Allocate", []))]),
-            ]));
-
-            file.AddRange(named.Select(symbol => PlacedDeclaration(symbol, address.Name, _commonPlaces[symbol.Name].Offset)));
+            var address = CommonLocal(block.Name);
+            file.Add(new TreeStatement.Declare("byte*", address, new TreeExpression.Call($"{field}.GetOrAllocate", [])));
+            file.AddRange(named.Select(symbol => PlacedDeclaration(symbol, address, _commonPlaces[symbol.Name].Offset)));
         }
     }
 }

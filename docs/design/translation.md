@@ -126,9 +126,10 @@ elsewhere refuses such a file.
 - **The project is what compiles them, and says the rest.** A project,
   `TranslationProject`, is an assembly: its name, which is the assembly's,
   the settings files it is made of, and where its summary is kept. Its
-  name is what other projects know it by, the name of its summary and of
-  the region of local buffers its code registers at run time, and its
-  namespace where nothing else gives one; it is never taken from the
+  name is what other projects know it by when they are translated, the
+  name of its summary, and its namespace where nothing else gives one;
+  at run time a context knows it by the assembly itself, and translated
+  code writes no name of it; it is never taken from the
   settings, since every settings file of the project would have to say
   the same, and a build gives it as it gives the assembly its name. What
   the assembly is besides, its framework, how it refers to the runtime,

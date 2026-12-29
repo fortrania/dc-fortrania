@@ -99,8 +99,7 @@ internal sealed class LoggedTranslation : IDisposable
                 }
             }
             """;
-        var program = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(driver));
+        var program = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), driver);
         return program.Run<string>("Run").ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries);
     }
 }

@@ -125,8 +125,7 @@ public sealed partial class TranslatorTests : IDisposable
         Text("out/Example.Tool/Program.cs").ShouldContain("context.GetOrCreate<ToolMain>().TOOL();");
         Text("out/Example.Tool/Generated/ToolMain/TOOL.g.cs").ShouldContain("_Core.CPUT(Arg(&__i1, 5));");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"));
         compiled.RunMain("Example.Tool.Program").ShouldBe(7);
     }
 
@@ -947,10 +946,9 @@ public sealed partial class TranslatorTests : IDisposable
         runf.ShouldContain("double* w = (double*)__locals;");
         Text("out/Example.Toolkit/Generated/Core/SUMUP.g.cs").ShouldContain("byte* tag = __locals + 240;");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs")
-            .ShouldContain("_region = context.StaticLayoutArena.Register(\"Example.Toolkit\", 496, 496, [], BufferPlacement.Balanced, hasLargeBuffers: false);");
+            .ShouldContain("_region = context.StaticLayoutArena.Register<Core>(496, 496, [], BufferPlacement.Balanced, hasLargeBuffers: false);");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         const double Expected = (3 * 465) + 40 + 2 + 10;
         compiled.Run<double>("RunOnStack").ShouldBe(Expected);
         compiled.Run<double>("RunInArena").ShouldBe(Expected);
@@ -1071,10 +1069,9 @@ public sealed partial class TranslatorTests : IDisposable
         big.ShouldNotContain("__locals");
         big.ShouldNotContain("AllocateSavedState");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs")
-            .ShouldContain("_region = context.StaticLayoutArena.Register(\"Example.Toolkit\", 12840, 12840, [], BufferPlacement.Balanced, hasLargeBuffers: true);");
+            .ShouldContain("_region = context.StaticLayoutArena.Register<Core>(12840, 12840, [], BufferPlacement.Balanced, hasLargeBuffers: true);");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         const double Expected = (3 * 245350) + 1200 + 2 + 5 + 1000;
         compiled.Run<double>("RunBalanced").ShouldBe(Expected);
         compiled.Run<double>("RunOnStack").ShouldBe(Expected);
@@ -1145,8 +1142,7 @@ public sealed partial class TranslatorTests : IDisposable
         ping.ShouldNotContain("AllocateSavedState");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs").ShouldContain("context.DynamicLayoutArena.Declare([8000]);");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<double>("Run").ShouldBe(7);
     }
 
@@ -1209,8 +1205,7 @@ public sealed partial class TranslatorTests : IDisposable
         block.ShouldContain("set \"textConstantPooling\": \"disabled\" under \"emit\" in the translation's settings");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs").ShouldNotContain("_textBlock");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<int>("Check").ShouldBe(1);
     }
 
@@ -1301,8 +1296,7 @@ public sealed partial class TranslatorTests : IDisposable
         count.ShouldContain("if (*(name + i_value - 1) != *c)");
         count.ShouldContain("if (*name == 'J')");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<int>("Count").ShouldBe(1 + 2 + 4 + 8 + 16 + 32 + 256 + 512 + 1024);
     }
 
@@ -1361,8 +1355,7 @@ public sealed partial class TranslatorTests : IDisposable
         turn.ShouldContain("*(@out + n_value + 3 - 1) = *");
         turn.ShouldContain("Assign(@out + n_value + 4 - 1, n_value + 5 - (n_value + 4) + 1, @in, 1);");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<string>("Turn").ShouldBe("CBA*A'A   ");
     }
 
@@ -1484,8 +1477,7 @@ public sealed partial class TranslatorTests : IDisposable
         var others = Text("out/Example.Toolkit/Generated/Core/OTHERS.g.cs");
         others.ShouldNotContain("Elements(");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<string>("CopyApart").ShouldBe("19:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,1,2,3,4");
 
         // Three ahead, the loop repeats the first three elements to the end.
@@ -1567,8 +1559,7 @@ public sealed partial class TranslatorTests : IDisposable
             known.Split("for (i = 1;").Length.ShouldBe(3);
         }
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<double>("Known").ShouldBe(2.0 + 2.0 + 2.0 + 5.0 + 21);
     }
 
@@ -1603,8 +1594,7 @@ public sealed partial class TranslatorTests : IDisposable
         apart.LocalBufferRegions.ShouldBe(whole.LocalBufferRegions);
         apart.Written.ShouldNotContain(path => path.Contains("Example.Toolkit", StringComparison.Ordinal));
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"));
         compiled.RunMain("Example.Tool.Program").ShouldBe(9 + 2);
     }
 
@@ -1834,8 +1824,7 @@ public sealed partial class TranslatorTests : IDisposable
         Text("out/Example.Tool/Example.Tool.csproj").ShouldNotContain("Example.Toolkit");
         result.LocalBufferRegions.Select(region => region.Project).ShouldBe(["Example.Tool", "Example.Toolkit"], ignoreOrder: true);
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"));
         compiled.RunMain("Example.Tool.Program").ShouldBe(9 + 2);
     }
 
@@ -2208,7 +2197,7 @@ public sealed partial class TranslatorTests : IDisposable
         long Asked(string source)
         {
             var match = System.Text.RegularExpressions.Regex.Match(
-                Text($"out/Example.Kit/Generated/{source}/{source}.g.cs"), @"Arena.Register\(""Example\.Kit"", (\d+), (\d+),");
+                Text($"out/Example.Kit/Generated/{source}/{source}.g.cs"), $@"Arena\.Register<{source}>\((\d+), (\d+),");
             match.Success.ShouldBeTrue();
             return long.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -2218,8 +2207,7 @@ public sealed partial class TranslatorTests : IDisposable
         Asked("SmallLib").ShouldBeGreaterThan(0);
         Asked("CallerLib").ShouldBe(Asked("BigLib"));
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         var sizes = compiled.Run<long[]>("Sizes");
         sizes[0].ShouldBe(Asked("SmallLib"));
         sizes[1].ShouldBe(region.OwnBytes);
@@ -2295,8 +2283,7 @@ public sealed partial class TranslatorTests : IDisposable
         outer.ShouldContain("_region.CurrentSource == BufferSource.Stack");
         outer.ShouldNotContain("comes back to itself");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<int[]>("RunInArena").ShouldBe([3 + (3 * 9), 0]);
     }
 
@@ -2335,8 +2322,7 @@ public sealed partial class TranslatorTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<int[]>("RunInArena").ShouldBe([3, 0]);
     }
 
@@ -2389,8 +2375,7 @@ public sealed partial class TranslatorTests : IDisposable
         plain.ShouldNotContain("_OUTER_core(");
         Text("out/Example.Toolkit/Generated/FirstLib/OUTER.g.cs").ShouldContain("_SecondLib._INNER_core(");
 
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
         compiled.Run<int[]>("RunInArena").ShouldBe([10, 0]);
     }
 
