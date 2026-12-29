@@ -52,7 +52,7 @@ public sealed class BuildTargetsCleanTests : BuildTargetsTestBase
         cleaned.Code.ShouldBe(0, cleaned.Output);
         left.ShouldBeEmpty();
         code.ShouldBe(0, output);
-        output.ShouldContain("Translated: 2 program units, 3 files written");
+        output.ShouldContain("Translated: 2 program units, 4 files written");
         ran.Code.ShouldBe(9 + 2 + 2, "the program of the build after the clean");
 
         // Told never to translate.

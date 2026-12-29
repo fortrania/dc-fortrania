@@ -38,6 +38,21 @@ it belongs to*][], has what is built. Left open:
   forwarders over a translated library, with a context of its own. Not
   planned until something written against such a translation is to call
   ours.
+- **A project is to say which translation of it this is, and a caller
+  which one it was translated against.** A project translated against
+  another's summary takes from it how much of the arena a call into the
+  other can need and what its procedures do with their arguments. Where
+  the other is translated again and its summary changes, and the caller
+  is not, the caller runs on what no longer holds, and nothing says so.
+  - **The id is worked out from the summary**, a hash of what a caller
+    can see, as a property of `IFortranProject`: it is the same for the
+    same translation and changes only where a caller would have to be
+    translated again, so no file changes for its sake.
+  - **A caller's project records the id of each project it calls
+    into**, and a context refuses, where a library is made, one whose
+    project is not the one recorded, naming both.
+  - **What goes into the hash** is to be settled first: all of the
+    summary, or what a caller reads of it.
 
 ## One caller at a time, and a pool of contexts
 

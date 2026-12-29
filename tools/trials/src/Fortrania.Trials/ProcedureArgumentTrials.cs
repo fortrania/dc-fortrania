@@ -156,6 +156,8 @@ public unsafe class ProcedureArgumentTrials : IDisposable
     {
         public FortranContext Context { get; } = context;
 
+        public IFortranProject Project => TrialProject.Get("Library");
+
         public static Library Create(FortranContext context) => new(context);
 
         [MethodImpl(MethodImplOptions.NoInlining)]

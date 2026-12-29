@@ -25,7 +25,7 @@ public unsafe class IFortranHeapTests
         // Act
         var state = sut.Heap.AllocateSavedState(64);
         state[63] = 7;
-        sut.StaticLayoutArena.Register(TestProject.Get("Library"), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.StaticLayoutArena.Push();
         sut.StaticLayoutArena.Pop();
         var held = heap.Live;

@@ -102,8 +102,10 @@ public sealed class TranslatorCommonBlockTests : IDisposable
             .ShouldBe([2.5, 0.0, 1.0]);
     }
 
-    [Fact]
-    public void Run_WhenTwoProjectsNameABlockAndEachGivesItFirstValues_ShouldGiveEachAssemblyItsOwnBlock()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Run_WhenTwoProjectsNameABlockAndEachGivesItFirstValues_ShouldGiveEachProjectItsOwnBlock(bool isOneAssembly)
     {
         // Arrange: a library and a program that calls it, each with a
         // block SHARED of its own and a block data subprogram for it, and
@@ -171,16 +173,24 @@ public sealed class TranslatorCommonBlockTests : IDisposable
         // Act
         var result = Translator.Run([Project("Example.Toolkit", "Core", "core/*.f"), Project("Example.Tool", "ToolMain", "tool/*.f")], new TranslationRunOptions());
 
-        // Assert: the class says its own name where it declares the block
-        // and asks for its region, and names a class of the project it
-        // calls into; neither names an assembly.
+        // Assert: a library gives itself where it declares the block and
+        // asks for its region, and its project's class says what the
+        // project calls into; no name of a project is written. The two
+        // are two projects compiled each into its assembly, as a build
+        // does, and compiled into one as well.
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
         var tool = File.ReadAllText(Path.Combine(_root, "out/Example.Tool/Generated/ToolMain/ToolMain.g.cs"));
-        tool.ShouldContain("_common_SHARED = context.SharedMemory.DeclareCommonBlock<ToolMain>(\"SHARED\", 4, &_blockData_TOOLSET_SHARED);");
-        tool.ShouldContain("context.StaticLayoutArena.Register<ToolMain>(");
-        tool.ShouldContain(", [typeof(global::Example.Toolkit.Core)], ");
+        tool.ShouldContain("_common_SHARED = context.SharedMemory.DeclareCommonBlock(this, \"SHARED\", 4, &_blockData_TOOLSET_SHARED);");
+        tool.ShouldContain("context.StaticLayoutArena.Register(this, ");
+        tool.ShouldContain("public override IFortranProject Project => global::Example.Tool.FortranProject.Value;");
         tool.ShouldNotContain("\"Example.Tool");
-        TranslatedProgram.FromFolder(Path.Combine(_root, "out"), BothDriver).Run<int>("Run").ShouldBe(37);
+        var project = File.ReadAllText(Path.Combine(_root, "out/Example.Tool/Generated/ToolMain/FortranProject.g.cs"));
+        project.ShouldContain("public IReadOnlyList<IFortranProject> References { get; } = [global::Example.Toolkit.FortranProject.Value];");
+        project.ShouldNotContain("\"Example");
+        var program = isOneAssembly
+            ? TranslatedProgram.FromSources(Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(BothDriver))
+            : TranslatedProgram.FromFolder(Path.Combine(_root, "out"), BothDriver);
+        program.Run<int>("Run").ShouldBe(37);
     }
 
     [Fact]

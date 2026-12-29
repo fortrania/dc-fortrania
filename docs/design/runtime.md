@@ -298,6 +298,55 @@ they are, each decided and not overlooked:
   stands for is said, and renaming it would change every translation
   for the sake of its spelling.
 
+## A project is an object every library of it gives, and a context tells projects apart by it
+
+A project is what was translated as one: its libraries share the common
+block of a name and one region of local buffers. A context has to know
+which libraries are of one project, and knows it by an object,
+`IFortranProject`, that each library gives as its `Project`.
+
+- **The translator writes one class for a project**, `FortranProject`,
+  public, with one instance, `FortranProject.Value`, which every library
+  of the project gives. It is written with the project's first source
+  by the name of its class, in that source's folder and namespace, so
+  that a project translated against another's summary knows where the
+  class is. A source may not have a class of that name, nor one named
+  `Project` or `Context`, which every library has a property of.
+- **It says what is the project's and not one library's**: the projects
+  it calls into, `References`, as their own objects; where its
+  procedures were written to keep their local buffers,
+  `TranslatedLocalBufferPlacement`; and whether it has buffers too
+  large for the stack, `HasLargeBuffers`. A library says these once,
+  through its project, where every library of a project said them over.
+- **It has no name, and no string of a project is written into
+  translated code.** A library gives itself where it asks for its
+  region or declares a block, `Register(this, …)`, and the context
+  reads its project. The object is the identity: a name would be a
+  second one, weaker, and of use to a message alone.
+- **A message names the library.** Whatever a context refuses of a
+  project it refuses while a library of it is being made, so the
+  message has the class of that library, by its full name, and of the
+  one that came before it where there is one.
+- **Two projects compiled into one assembly are still two.** Each has
+  its class, in its own namespace, and so its own blocks and region. A
+  context does not ask which assembly a library is in.
+- **`TranslatedLocalBufferPlacement` is `Balanced` in every translation
+  today**; `docs/planned/memory.md`, [*Local buffers: what is not
+  built*][], has the translation fixed to one place that would say
+  otherwise.
+
+### Trade-offs taken
+
+- **A library written by hand says its project too**, one line that
+  gives an object of a class of its own. Nothing is assumed for one
+  that says none: a default would put the libraries of every such
+  author into one project.
+- **The class of a project is public**, where nothing but translated
+  code names it, so that a project that calls into another names the
+  other's by its class and needs no library of it.
+- **A class more in every project, and a file more**, which lies in
+  the folder of one source though it is the project's.
+
 ## What is public only for translated code is kept out of an editor's list
 
 Translated code is compiled into an assembly of its own, so what it
@@ -628,5 +677,6 @@ program runs is refused with an `ArgumentException`, as one too short is
 by every method of `Fortran`.
 
 [*One caller at a time, and a pool of contexts*]: ../planned/runtime.md#one-caller-at-a-time-and-a-pool-of-contexts
+[*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
 [*A call scope is to have the frames too, and a call that comes back in from a handler one of its own*]: ../planned/runtime.md#a-call-scope-is-to-have-the-frames-too-and-a-call-that-comes-back-in-from-a-handler-one-of-its-own
 [*A statement on a unit that has one not ended is refused, by a note that does not outlive the call scope it began in*]: input-output.md#a-statement-on-a-unit-that-has-one-not-ended-is-refused-by-a-note-that-does-not-outlive-the-call-scope-it-began-in

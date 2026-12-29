@@ -69,16 +69,11 @@ side by side.
   procedure of one name: in a collection of libraries by many hands,
   two that meet in a name by chance would otherwise write over each
   other, as they would in one FORTRAN program. A library declares a
-  block by its own class, and the context says which block that is,
-  which is where a wider or a narrower sharing can be said later.
-- **A context knows a project by its assembly**, the one a library's
-  class is in, and no name of a project is written into translated
-  code: `DeclareCommonBlock<Core>("BLK", 12)`. A translation takes its
-  project's name from the assembly it is built into, so the two were
-  one already, and code that is compiled under another name needs no
-  translating again. So a project is compiled into an assembly of its
-  own: two compiled into one are one project to a context, with one
-  block of a name and one region for two layouts.
+  block by giving itself, `DeclareCommonBlock(this, "BLK", 12)`, and
+  the context says which block that is by the library's project, which
+  is where a wider or a narrower sharing can be said later;
+  `runtime.md`, [*A project is an object every library of it gives, and
+  a context tells projects apart by it*][].
 - **Units that take different amounts of a named block are said when
   they are translated**, and the block is given the larger: the language
   has a named block the same size everywhere, and one of the units may
@@ -138,9 +133,10 @@ arena cannot.
   any program. The arena puts the regions one after another, a project's
   after those of every project that can call into it, and has room for
   all a call can reach before anything runs, since each project says what
-  it reaches. A library asks for its region by its own class, whose
-  assembly is the project, and names a class of each project it calls
-  into.
+  it reaches. A library asks for its region by giving itself,
+  `Register(this, 25136, 40532)`, and its project says the rest: what
+  the project calls into, what it was translated for and whether it
+  has buffers too large for the stack.
 - **A region is as large as the libraries made so far need.** Each library
   of a project asks, when it is made, for what its own procedures and
   those of the project's libraries it calls into need, however far down,
@@ -689,4 +685,5 @@ code over the two layouts:
 [*A kept scalar is in a local while its method runs*]: emitted-code.md#a-kept-scalar-is-in-a-local-while-its-method-runs
 [*Local buffers: what is not built*]: ../planned/memory.md#local-buffers-what-is-not-built
 [*The arena of frames: what is left*]: ../planned/memory.md#the-arena-of-frames-what-is-left
+[*A project is an object every library of it gives, and a context tells projects apart by it*]: runtime.md#a-project-is-an-object-every-library-of-it-gives-and-a-context-tells-projects-apart-by-it
 [*A call from outside runs in a call scope, which a context enters for a procedure in one way*]: runtime.md#a-call-from-outside-runs-in-a-call-scope-which-a-context-enters-for-a-procedure-in-one-way

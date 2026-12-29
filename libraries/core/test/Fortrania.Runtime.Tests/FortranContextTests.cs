@@ -377,11 +377,15 @@ public class FortranContextTests
 
     private sealed class FirstLibrary(FortranContext context) : FortranLibrary(context), IFortranLibrary<FirstLibrary>
     {
+        public override IFortranProject Project => TestProject.Value;
+
         public static FirstLibrary Create(FortranContext context) => new(context);
     }
 
     private sealed class SecondLibrary : FortranLibrary, IFortranLibrary<SecondLibrary>
     {
+        public override IFortranProject Project => TestProject.Value;
+
         private SecondLibrary(FortranContext context)
             : base(context)
         {
@@ -392,6 +396,8 @@ public class FortranContextTests
 
     private sealed class Wrapped<T> : FortranLibrary, IFortranLibrary<Wrapped<T>>
     {
+        public override IFortranProject Project => TestProject.Value;
+
         private Wrapped(FortranContext context)
             : base(context)
         {
@@ -461,6 +467,8 @@ public class FortranContextTests
     // is given the other, and its context is the other's.
     private sealed class Dependent(FirstLibrary first) : FortranLibrary(first), IFortranLibrary<Dependent>
     {
+        public override IFortranProject Project => TestProject.Value;
+
         public FirstLibrary First { get; } = first;
 
         public static Dependent Create(FortranContext context) => new(context.GetOrCreate<FirstLibrary>());

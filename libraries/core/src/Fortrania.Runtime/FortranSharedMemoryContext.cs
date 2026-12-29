@@ -6,7 +6,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Reflection;
 
 namespace Fortrania.Runtime;
 
@@ -18,15 +17,15 @@ namespace Fortrania.Runtime;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A block's name is known within a project, which is an assembly, the
-/// one a library's class is in: libraries of one assembly share the block
-/// of a name, and two assemblies that happen to use one name each have
-/// their own.
+/// A block's name is known within a project, the one a library gives as
+/// its <see cref="IFortranLibrary.Project"/>: libraries of one project
+/// share the block of a name, and two projects that happen to use one
+/// name each have their own.
 /// </para>
 /// <para>
-/// <see cref="DeclareCommonBlock{TLibrary}"/> is written into translated
-/// code by the translator, where a library is made, and is public for
-/// that alone: it is not meant to be called from a host's code.
+/// <c>DeclareCommonBlock</c> is written into translated code by the
+/// translator, where a library is made, and is public for that alone: it
+/// is not meant to be called from a host's code.
 /// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
@@ -37,7 +36,7 @@ public
 sealed unsafe class FortranSharedMemoryContext
 {
     private readonly FortranHeapContext _heap;
-    private readonly Dictionary<(Assembly Assembly, string Name), FortranCommonBlock> _commonBlocks = [];
+    private readonly Dictionary<(IFortranProject Project, string Name), FortranCommonBlock> _commonBlocks = new(ProjectAndNameComparer.Instance);
 
     internal FortranSharedMemoryContext(FortranHeapContext heap) => _heap = heap;
 
@@ -46,7 +45,7 @@ sealed unsafe class FortranSharedMemoryContext
     /// first asking, having noted the bytes the library takes of it and
     /// what stores its first values where the library has them.
     /// </summary>
-    /// <typeparam name="TLibrary">The library's class, whose assembly is what the name is known within.</typeparam>
+    /// <param name="library">The library, whose project is what the name is known within.</param>
     /// <param name="name">The block's name, in upper case; empty for blank common.</param>
     /// <param name="size">The bytes the library's units take of the block, the most any of them does.</param>
     /// <param name="storeInitialValues">
@@ -55,30 +54,32 @@ sealed unsafe class FortranSharedMemoryContext
     /// none. It is run once, when the block's storage is taken, on storage
     /// that is zero.
     /// </param>
-    /// <returns>The block, which every library of the assembly is given for the name.</returns>
+    /// <returns>The block, which every library of the project is given for the name.</returns>
     /// <exception cref="InvalidOperationException">
     /// The block has its storage already, and that is smaller than
     /// <paramref name="size"/> or would never be given the first values;
     /// or another block data subprogram gives the block its first values.
     /// </exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public FortranCommonBlock DeclareCommonBlock<TLibrary>(string name, long size, delegate*<byte*, void> storeInitialValues = null)
-        where TLibrary : class, IFortranLibrary =>
-        DeclareCommonBlock(typeof(TLibrary), name, size, storeInitialValues);
-
-    // The one way a block is declared, by the class of the library,
-    // which says its assembly too.
-    internal FortranCommonBlock DeclareCommonBlock(Type library, string name, long size, delegate*<byte*, void> storeInitialValues = null)
+    public FortranCommonBlock DeclareCommonBlock(IFortranLibrary library, string name, long size, delegate*<byte*, void> storeInitialValues = null)
     {
         ArgumentNullException.ThrowIfNull(library);
-        var assembly = library.Assembly;
+        return DeclareCommonBlock(library.Project, library.GetType(), name, size, storeInitialValues);
+    }
+
+    // The one way a block is declared, by a project and the class of a
+    // library of it, so that a test gives them without making a library.
+    internal FortranCommonBlock DeclareCommonBlock(IFortranProject project, Type library, string name, long size, delegate*<byte*, void> storeInitialValues = null)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(library);
         ArgumentNullException.ThrowIfNull(name);
         ArgumentOutOfRangeException.ThrowIfNegative(size);
 
-        if (!_commonBlocks.TryGetValue((assembly, name), out var block))
+        if (!_commonBlocks.TryGetValue((project, name), out var block))
         {
-            block = new FortranCommonBlock(_heap, assembly, name);
-            _commonBlocks.Add((assembly, name), block);
+            block = new FortranCommonBlock(_heap, project, name);
+            _commonBlocks.Add((project, name), block);
         }
 
         block.Declare(size, library);
@@ -88,5 +89,18 @@ sealed unsafe class FortranSharedMemoryContext
         }
 
         return block;
+    }
+
+    // A project is the object and nothing it may say of being equal to
+    // another: a class that is somebody's own may say anything.
+    private sealed class ProjectAndNameComparer : IEqualityComparer<(IFortranProject Project, string Name)>
+    {
+        public static ProjectAndNameComparer Instance { get; } = new();
+
+        public bool Equals((IFortranProject Project, string Name) x, (IFortranProject Project, string Name) y) =>
+            ReferenceEquals(x.Project, y.Project) && string.Equals(x.Name, y.Name, StringComparison.Ordinal);
+
+        public int GetHashCode((IFortranProject Project, string Name) obj) =>
+            HashCode.Combine(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(obj.Project), obj.Name);
     }
 }

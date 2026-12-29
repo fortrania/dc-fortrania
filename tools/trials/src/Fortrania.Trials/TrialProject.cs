@@ -1,21 +1,23 @@
 using System.Collections.Concurrent;
-using System.Reflection;
-using System.Reflection.Emit;
+using Fortrania.Runtime;
 
 namespace Fortrania.Trials;
 
 /// <summary>
-/// Projects for a trial to register regions by: an assembly made in
-/// memory for each name. A context knows a project by the assembly of a
-/// library's class, and a trial of several projects is one assembly.
+/// A project for a trial to register regions by, and for a library a
+/// trial writes to give as its own. A context tells projects apart by
+/// the object, so a trial of several asks for each by a name.
 /// </summary>
-internal static class TrialProject
+internal sealed class TrialProject : IFortranProject
 {
-    private static readonly ConcurrentDictionary<string, Lazy<Assembly>> Assemblies = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, TrialProject> Named = new(StringComparer.Ordinal);
 
-    /// <summary>Gives the assembly that stands for the project of a name, the same each time.</summary>
-    public static Assembly Get(string name) =>
-        Assemblies.GetOrAdd(
-            name,
-            static name => new Lazy<Assembly>(() => AssemblyBuilder.DefineDynamicAssembly(new AssemblyName(name), AssemblyBuilderAccess.Run))).Value;
+    public IReadOnlyList<IFortranProject> References => [];
+
+    public BufferPlacement TranslatedLocalBufferPlacement => BufferPlacement.Balanced;
+
+    public bool HasLargeBuffers => false;
+
+    /// <summary>Gives the project a trial calls by a name, the same each time.</summary>
+    public static TrialProject Get(string name) => Named.GetOrAdd(name, static _ => new TrialProject());
 }

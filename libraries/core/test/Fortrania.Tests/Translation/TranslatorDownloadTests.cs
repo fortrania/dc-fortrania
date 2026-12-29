@@ -180,7 +180,7 @@ public sealed class TranslatorDownloadTests : IDisposable
 
         // Assert
         unforced.Written.ShouldBeEmpty();
-        forced.Written.Select(Path.GetFileName).Order(StringComparer.Ordinal).ShouldBe(["CPUT.g.cs", "Core.g.cs"]);
+        forced.Written.Select(Path.GetFileName).Order(StringComparer.Ordinal).ShouldBe(["CPUT.g.cs", "Core.g.cs", "FortranProject.g.cs"]);
     }
 
     [Fact]

@@ -66,4 +66,7 @@ abstract class FortranLibrary : IFortranLibrary
 
     /// <inheritdoc/>
     public FortranContext Context { get; }
+
+    /// <inheritdoc/>
+    public abstract IFortranProject Project { get; }
 }

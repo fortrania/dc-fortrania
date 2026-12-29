@@ -75,7 +75,8 @@ internal sealed class TranslatedProgram
         var commonBlocks = new List<EmittedCommonBlock>();
         var units = Translate(fortran, options, commonBlocks);
         var whole = new CSharpEmitter(options ?? new EmitOptions(Namespace, ClassName), _ => null).EmitClass(null, [], commonBlocks);
-        var sources = units.Append(whole).Append(
+        var project = CSharpEmitter.EmitProject(options?.ProjectNamespace ?? options?.Namespace ?? Namespace, [], hasLargeBuffers: false);
+        var sources = units.Append(whole).Append(project).Append(
             $$"""
             using System;
             using Fortrania.Runtime;
@@ -177,6 +178,7 @@ internal sealed class TranslatedProgram
         Load(
         [
             .. TranslateLibraries(libraries),
+            CSharpEmitter.EmitProject(Namespace, [], hasLargeBuffers: false),
             $$"""
             using System;
             using Fortrania.Runtime;

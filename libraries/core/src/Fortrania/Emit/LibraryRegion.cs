@@ -7,8 +7,7 @@ namespace Fortrania.Emit;
 /// </summary>
 /// <param name="OwnBytes">What the library needs of its project's region: the buffers of its procedures and of those of the project they call.</param>
 /// <param name="ReachBytes">What a call into the library can need: what it needs of its region and the deepest chain of the projects it calls into.</param>
-/// <param name="RefersTo">A class of each project it calls into, by its name with its namespace: a context knows a project by the assembly of a class of it.</param>
-internal sealed record LibraryRegion(long OwnBytes, long ReachBytes, IReadOnlyList<string> RefersTo, bool HasLargeBuffers)
+internal sealed record LibraryRegion(long OwnBytes, long ReachBytes)
 {
     /// <summary>
     /// Gets the bytes of the frame of each procedure of the library that

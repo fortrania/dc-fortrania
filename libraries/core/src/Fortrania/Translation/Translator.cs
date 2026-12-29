@@ -303,6 +303,11 @@ public static partial class Translator
                 WriteWithPlaces();
             }
 
+            if (!HasErrors)
+            {
+                EmitProjects();
+            }
+
             if (!HasErrors && _plugins.Count > 0)
             {
                 _context.GeneratedFiles = [.. GatherGeneratedFiles()];
@@ -591,6 +596,15 @@ public static partial class Translator
                             // C# allows it, and every use of the name then
                             // trips over it. Renaming is the user's to do.
                             Error($"The class {className} of the project {name} has the name of a part of its namespace {space}; give the source a class of another name.");
+                        }
+                        else if (className is CSharpEmitter.ProjectClass or "Project" or "Context")
+                        {
+                            // The translator writes a class of the first
+                            // name with every project, and every class has
+                            // a property of each of the others, Project and
+                            // Context, which a library it is made on would
+                            // be given the name of.
+                            Error($"The class {className} of the project {name} has a name the translator needs for its own; give the source a class of another name.");
                         }
                         else if (!classes.Add(space + "." + className))
                         {
@@ -1374,15 +1388,27 @@ public static partial class Translator
             ? [.. source.SummarizedUses.Select(use => _sources.FirstOrDefault(other => GetQualifiedName(other) == use)).OfType<Source>()]
             : Used(source);
 
-        // A class of a project, by its name with its namespace: what a
-        // library that calls into the project names it by to a context,
-        // which knows a project by the assembly of a class of it. The
-        // first by name, so that a translation writes the same each time.
-        private string GetClassOf(Project project)
-        {
-            var source = _sources.Where(source => source.Project == project).MinBy(source => source.ClassName, StringComparer.Ordinal)
+        // The source a project's own class is written with, in its folder
+        // and its namespace: the first by the name of its class, so that
+        // a translation writes the same each time, and a project that
+        // calls into this one knows where the class is from the summary.
+        private Source GetProjectSource(Project project) =>
+            _sources.Where(source => source.Project == project).MinBy(source => source.ClassName, StringComparer.Ordinal)
                 ?? throw new InvalidOperationException($"The project {project.Name} has no source.");
-            return $"global::{source.Namespace}.{source.ClassName}";
+
+        // The class of each project translated, which every library of it
+        // gives as its project: what the project calls into, and whether
+        // it has buffers too large for the stack.
+        private void EmitProjects()
+        {
+            foreach (var project in _projects.Where(IsTranslated))
+            {
+                var source = GetProjectSource(project);
+                source.Files[FileName(CSharpEmitter.ProjectClass)] = CSharpEmitter.EmitProject(
+                    source.Namespace,
+                    [.. _references.GetValueOrDefault(project, []).Select(other => $"global::{GetProjectSource(other).Namespace}.{CSharpEmitter.ProjectClass}")],
+                    _localBufferRegions.Any(region => region.Project == project.Name && region.HasLargeBuffers));
+            }
         }
 
         // What a library's class is told of the libraries it calls into.
@@ -1608,6 +1634,7 @@ public static partial class Translator
             {
                 var options = new EmitOptions(source.Namespace, source.ClassName)
                 {
+                    ProjectNamespace = GetProjectSource(source.Project).Namespace,
                     References = ReferTo(source),
                     UseConstantNames = source.Part.Settings.Emit.NamedConstantInlining == TranslationOptions.NamedConstantInlining.Disabled,
                 };
@@ -1839,19 +1866,15 @@ public static partial class Translator
                         (caller, callee) => MayReenter(source, source.Qualify(name, caller), callee));
                 }
 
-                var region = _localBufferRegions.Single(region => region.Project == source.Project.Name);
                 var (own, reach) = WorkOutExtent(source);
                 var options = new EmitOptions(source.Namespace, source.ClassName)
                 {
+                    ProjectNamespace = GetProjectSource(source.Project).Namespace,
                     References = ReferTo(source),
                 };
                 var emitter = new CSharpEmitter(options, source.Catalogue.Find);
                 source.Files[FileName(source.ClassName)] = emitter.EmitClass(
-                    new LibraryRegion(
-                        own,
-                        reach,
-                        [.. _references.GetValueOrDefault(source.Project, []).Select(GetClassOf)],
-                        region.HasLargeBuffers)
+                    new LibraryRegion(own, reach)
                     {
                         Frames = GetFrames(source),
                     },

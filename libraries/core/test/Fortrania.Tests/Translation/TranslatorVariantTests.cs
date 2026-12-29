@@ -86,7 +86,7 @@ public sealed class TranslatorVariantTests : IDisposable
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
         Files().ShouldBe(
         [
-            "Core.g.cs", "PLAT.base.g.cs", "PLAT.g.cs", "PLAT.macos.g.cs", "PLAT.windows.g.cs", "PLAT.xyz.g.cs", "WHICH.g.cs",
+            "Core.g.cs", "FortranProject.g.cs", "PLAT.base.g.cs", "PLAT.g.cs", "PLAT.macos.g.cs", "PLAT.windows.g.cs", "PLAT.xyz.g.cs", "WHICH.g.cs",
         ],
         ignoreOrder: true);
 

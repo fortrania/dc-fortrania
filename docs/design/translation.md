@@ -128,8 +128,8 @@ elsewhere refuses such a file.
   the settings files it is made of, and where its summary is kept. Its
   name is what other projects know it by when they are translated, the
   name of its summary, and its namespace where nothing else gives one;
-  at run time a context knows it by the assembly itself, and translated
-  code writes no name of it; it is never taken from the
+  at run time a context knows it by the object its libraries give, and
+  translated code writes no name of it; it is never taken from the
   settings, since every settings file of the project would have to say
   the same, and a build gives it as it gives the assembly its name. What
   the assembly is besides, its framework, how it refers to the runtime,

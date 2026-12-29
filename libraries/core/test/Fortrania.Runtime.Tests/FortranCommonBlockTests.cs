@@ -20,8 +20,8 @@ public unsafe class FortranCommonBlockTests
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var first = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "First"), "BLK", 16);
-        var second = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "Second"), "BLK", 4096);
+        var first = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "BLK", 16);
+        var second = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(Second), "BLK", 4096);
 
         // Act
         (first.Address == null).ShouldBeTrue();
@@ -41,19 +41,19 @@ public unsafe class FortranCommonBlockTests
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var block = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "First"), "BLK", 64);
+        var block = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "BLK", 64);
         var address = block.GetOrAllocate();
 
         // Act
-        var joined = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "Smaller"), "BLK", 32);
-        var refused = Should.Throw<InvalidOperationException>(() => context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "Larger"), "BLK", 65));
+        var joined = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(Smaller), "BLK", 32);
+        var refused = Should.Throw<InvalidOperationException>(() => context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(Larger), "BLK", 65));
 
         // Assert
         joined.ShouldBeSameAs(block);
         ((nint)joined.Address).ShouldBe((nint)address);
         block.Size.ShouldBe(64);
         refused.Message.ShouldBe(
-            "The common block BLK of Contoso.Numerics has its storage, 64 bytes as First declares it, and the library Larger declares it with 65. "
+            $"The common block BLK has its storage, 64 bytes as {typeof(First).FullName} declares it, and the library {typeof(Larger).FullName} declares it with 65. "
             + "Storage that is in use cannot grow: make the library before any procedure that uses the block runs.");
     }
 
@@ -63,11 +63,10 @@ public unsafe class FortranCommonBlockTests
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
         (_runs, _wasZero) = (0, false);
-        var library = TestProject.GetLibrary(Numerics, "First");
-        var block = context.SharedMemory.DeclareCommonBlock(library, "BLK", 8, &StoreFortyOne);
+        var block = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "BLK", 8, &StoreFortyOne);
 
         // Act: a second library of the class brings its values again.
-        context.SharedMemory.DeclareCommonBlock(library, "BLK", 8, &AddTenRuns);
+        context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "BLK", 8, &AddTenRuns);
         var address = block.GetOrAllocate();
         block.GetOrAllocate();
 
@@ -82,56 +81,54 @@ public unsafe class FortranCommonBlockTests
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var first = TestProject.GetLibrary(Numerics, "First");
-        var second = TestProject.GetLibrary(Numerics, "Second");
-        context.SharedMemory.DeclareCommonBlock(first, "GIVEN", 8, &StoreNothing);
-        context.SharedMemory.DeclareCommonBlock(first, "TAKEN", 8).GetOrAllocate();
+        context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "GIVEN", 8, &StoreNothing);
+        context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "TAKEN", 8).GetOrAllocate();
 
         // Act
-        var twice = Should.Throw<InvalidOperationException>(() => context.SharedMemory.DeclareCommonBlock(second, "GIVEN", 8, &StoreNothing));
-        var late = Should.Throw<InvalidOperationException>(() => context.SharedMemory.DeclareCommonBlock(second, "TAKEN", 8, &StoreNothing));
+        var twice = Should.Throw<InvalidOperationException>(() => context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(Second), "GIVEN", 8, &StoreNothing));
+        var late = Should.Throw<InvalidOperationException>(() => context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(Second), "TAKEN", 8, &StoreNothing));
 
         // Assert
         twice.Message.ShouldBe(
-            "The common block GIVEN of Contoso.Numerics is given its first values by a block data subprogram of First, and one of Second would give them too. "
+            $"The common block GIVEN is given its first values by a block data subprogram of {typeof(First).FullName}, and one of {typeof(Second).FullName} would give them too. "
             + "A block has them from one block data subprogram.");
         late.Message.ShouldBe(
-            "The common block TAKEN of Contoso.Numerics has its storage, and Second comes with its first values, which it would never be given. "
+            $"The common block TAKEN has its storage, and {typeof(Second).FullName} comes with its first values, which it would never be given. "
             + "Make the library before any procedure that uses the block runs.");
     }
 
     [Fact]
-    public void DeclareCommonBlock_WhenTwoAssembliesUseOneName_ShouldGiveEachItsOwnBlock()
+    public void DeclareCommonBlock_WhenTwoProjectsUseOneName_ShouldGiveEachItsOwnBlock()
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
         // Act
-        var first = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "First"), "WORK", 8);
-        var other = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary("Contoso.Geometry", "Other"), "WORK", 8);
-        var blank = context.SharedMemory.DeclareCommonBlock(TestProject.GetLibrary(Numerics, "First"), string.Empty, 8);
+        var first = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), "WORK", 8);
+        var other = context.SharedMemory.DeclareCommonBlock(TestProject.Get("Contoso.Geometry"), typeof(Other), "WORK", 8);
+        var blank = context.SharedMemory.DeclareCommonBlock(TestProject.Get(Numerics), typeof(First), string.Empty, 8);
 
         // Assert
         other.ShouldNotBeSameAs(first);
         blank.ShouldNotBeSameAs(first);
         ((nint)other.GetOrAllocate()).ShouldNotBe((nint)first.GetOrAllocate());
-        other.Assembly.ShouldBeSameAs(TestProject.Get("Contoso.Geometry"));
+        other.Project.ShouldBeSameAs(TestProject.Get("Contoso.Geometry"));
         blank.Name.ShouldBeEmpty();
     }
 
     [Fact]
-    public void DeclareCommonBlock_WhenALibrarysOwnClassDeclares_ShouldKnowTheBlockByTheClasssAssembly()
+    public void DeclareCommonBlock_WhenALibraryDeclares_ShouldKnowTheBlockByTheLibrarysProject()
     {
         // Arrange
         using var context = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
-        var library = typeof(OwnLibrary);
+        var library = new OwnLibrary(context);
 
         // Act
-        var sut = context.SharedMemory.DeclareCommonBlock<OwnLibrary>("BLK", 8);
-        var again = context.SharedMemory.DeclareCommonBlock(library, "BLK", 8);
+        var sut = context.SharedMemory.DeclareCommonBlock(library, "BLK", 8);
+        var again = context.SharedMemory.DeclareCommonBlock(library.Project, typeof(Other), "BLK", 8);
 
         // Assert
-        sut.Assembly.ShouldBeSameAs(library.Assembly);
+        sut.Project.ShouldBeSameAs(TestProject.Value);
         again.ShouldBeSameAs(sut);
     }
 
@@ -148,8 +145,20 @@ public unsafe class FortranCommonBlockTests
     {
     }
 
+    private sealed class First;
+
+    private sealed class Second;
+
+    private sealed class Smaller;
+
+    private sealed class Larger;
+
+    private sealed class Other;
+
     private sealed class OwnLibrary(FortranContext context) : FortranLibrary(context), IFortranLibrary<OwnLibrary>
     {
+        public override IFortranProject Project => TestProject.Value;
+
         public static OwnLibrary Create(FortranContext context) => new(context);
     }
 }

@@ -34,6 +34,13 @@ internal sealed record EmitOptions(string Namespace, string ClassName)
     public IReadOnlyList<string> SuppressedWarnings { get; init; } = [];
 
     /// <summary>
+    /// Gets the namespace of the class the translator writes for the
+    /// project, which the library's class gives as its project. Left out,
+    /// it is the namespace of the library's class.
+    /// </summary>
+    public string? ProjectNamespace { get; init; }
+
+    /// <summary>
     /// Gets the other libraries whose procedures this one may call; none
     /// unless set. A name this library does not define is looked for in
     /// them, in order, and a call that reaches one of them is written as a

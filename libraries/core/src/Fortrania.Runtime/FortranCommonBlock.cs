@@ -5,7 +5,6 @@
 
 using System;
 using System.ComponentModel;
-using System.Reflection;
 using System.Runtime.CompilerServices;
 
 namespace Fortrania.Runtime;
@@ -44,7 +43,7 @@ sealed unsafe class FortranCommonBlock
 
     private readonly FortranHeapContext _heap;
     private byte* _address;
-    private string _largestDeclarer = string.Empty;
+    private Type? _largestDeclarer;
 
     // What stores the block's first values, run once when its storage is
     // taken, and the class of the library that brought it, by which a
@@ -53,15 +52,15 @@ sealed unsafe class FortranCommonBlock
     private delegate*<byte*, void> _storeInitialValues;
     private Type? _initialValuesFrom;
 
-    internal FortranCommonBlock(FortranHeapContext heap, Assembly assembly, string name)
+    internal FortranCommonBlock(FortranHeapContext heap, IFortranProject project, string name)
     {
         _heap = heap;
-        Assembly = assembly;
+        Project = project;
         Name = name;
     }
 
-    /// <summary>Gets what the block's name is known within: the assembly whose libraries share it, which is their project.</summary>
-    public Assembly Assembly { get; }
+    /// <summary>Gets what the block's name is known within: the project whose libraries share it.</summary>
+    public IFortranProject Project { get; }
 
     /// <summary>Gets the block's name, in upper case; empty for blank common.</summary>
     public string Name { get; }
@@ -96,12 +95,12 @@ sealed unsafe class FortranCommonBlock
         if (_address != null)
         {
             throw new InvalidOperationException(
-                $"{Describe()} has its storage, {Size} bytes as {_largestDeclarer} declares it, and the library {library.Name} declares it with {size}. "
+                $"{Describe()} has its storage, {Size} bytes as {_largestDeclarer?.FullName} declares it, and the library {library.FullName} declares it with {size}. "
                 + "Storage that is in use cannot grow: make the library before any procedure that uses the block runs.");
         }
 
         Size = size;
-        _largestDeclarer = library.Name;
+        _largestDeclarer = library;
     }
 
     // A library brings what stores the block's first values, those a
@@ -117,14 +116,14 @@ sealed unsafe class FortranCommonBlock
         if (_initialValuesFrom is not null)
         {
             throw new InvalidOperationException(
-                $"{Describe()} is given its first values by a block data subprogram of {_initialValuesFrom.Name}, and one of {library.Name} would give them too. "
+                $"{Describe()} is given its first values by a block data subprogram of {_initialValuesFrom.FullName}, and one of {library.FullName} would give them too. "
                 + "A block has them from one block data subprogram.");
         }
 
         if (_address != null)
         {
             throw new InvalidOperationException(
-                $"{Describe()} has its storage, and {library.Name} comes with its first values, which it would never be given. "
+                $"{Describe()} has its storage, and {library.FullName} comes with its first values, which it would never be given. "
                 + "Make the library before any procedure that uses the block runs.");
         }
 
@@ -146,6 +145,5 @@ sealed unsafe class FortranCommonBlock
         return _address;
     }
 
-    private string Describe() =>
-        $"{(Name.Length == 0 ? "Blank common" : $"The common block {Name}")} of {Assembly.GetName().Name}";
+    private string Describe() => Name.Length == 0 ? "Blank common" : $"The common block {Name}";
 }

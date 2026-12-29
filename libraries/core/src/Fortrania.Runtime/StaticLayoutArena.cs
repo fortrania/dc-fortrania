@@ -6,7 +6,6 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace Fortrania.Runtime;
@@ -51,7 +50,7 @@ namespace Fortrania.Runtime;
 /// </para>
 /// <para>A context, and so its arena, is used by one thread at a time.</para>
 /// <para>
-/// <see cref="Register{TLibrary}"/> is written into translated code by the
+/// <see cref="Register(IFortranLibrary, long, long)"/> is written into translated code by the
 /// translator, where a library is made, and is public for that alone: it
 /// is not meant to be called from a host's code.
 /// </para>
@@ -136,36 +135,26 @@ sealed unsafe class StaticLayoutArena : IDisposable
     /// by code the translation does not see, is given a new copy, and the
     /// procedures running keep theirs.
     /// </remarks>
-    /// <typeparam name="TLibrary">The library's class, whose assembly is its project: what tells projects apart.</typeparam>
+    /// <param name="library">The library, whose <see cref="IFortranLibrary.Project"/> is what tells projects apart and says what the project calls into, what it was translated for and whether it has buffers too large for the stack.</param>
     /// <param name="ownBytes">What the library needs of the project's own region: its procedures' and those of the libraries of the project they call.</param>
     /// <param name="reachBytes">What a call into the library can need: what it needs of its region and the deepest chain of the projects it calls into.</param>
-    /// <param name="refersTo">A class of each project it calls into, by whose assembly the project is known.</param>
-    /// <param name="translatedFor">
-    /// What the project was translated for: <see cref="BufferPlacement.Balanced"/>
-    /// when its procedures choose on entry, and otherwise the one place they
-    /// know.
-    /// </param>
-    /// <param name="hasLargeBuffers">Whether a procedure of the project has a buffer too large for the stack, which lies in the region whatever is chosen for the others.</param>
     /// <returns>The region.</returns>
     /// <exception cref="InvalidOperationException">The context asks for one place and the project was translated for the other.</exception>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public StaticLayoutRegion Register<TLibrary>(long ownBytes, long reachBytes, ReadOnlySpan<Type> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
-        where TLibrary : class, IFortranLibrary
+    public StaticLayoutRegion Register(IFortranLibrary library, long ownBytes, long reachBytes)
     {
-        var projects = new Assembly[refersTo.Length];
-        for (var index = 0; index < projects.Length; index++)
-        {
-            projects[index] = refersTo[index].Assembly;
-        }
-
-        return Register(typeof(TLibrary).Assembly, ownBytes, reachBytes, projects, translatedFor, hasLargeBuffers);
+        ArgumentNullException.ThrowIfNull(library);
+        var project = library.Project;
+        return Register(project, library.GetType(), ownBytes, reachBytes, project.References, project.TranslatedLocalBufferPlacement, project.HasLargeBuffers);
     }
 
-    // The one way a region is asked for, by the assembly a library's
-    // class says.
-    internal StaticLayoutRegion Register(Assembly project, long ownBytes, long reachBytes, ReadOnlySpan<Assembly> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
+    // The one way a region is asked for, with what a library's project
+    // says set out, so that a test gives them without a class for each.
+    internal StaticLayoutRegion Register(IFortranProject project, Type library, long ownBytes, long reachBytes, IReadOnlyList<IFortranProject> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
     {
         ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(refersTo);
         ArgumentOutOfRangeException.ThrowIfNegative(ownBytes);
         ArgumentOutOfRangeException.ThrowIfLessThan(reachBytes, ownBytes);
         ObjectDisposedException.ThrowIf(_isDisposed, this);
@@ -173,7 +162,7 @@ sealed unsafe class StaticLayoutArena : IDisposable
         StaticLayoutRegion? region = null;
         foreach (var known in _regions)
         {
-            if (known.Project == project)
+            if (ReferenceEquals(known.Project, project))
             {
                 region = known;
                 break;
@@ -191,13 +180,13 @@ sealed unsafe class StaticLayoutArena : IDisposable
             if (_chosen != BufferPlacement.Balanced && translatedFor != BufferPlacement.Balanced && _chosen != translatedFor)
             {
                 throw new InvalidOperationException(
-                    $"The context keeps local buffers in the {Name(_chosen)}, and {project.GetName().Name} was translated for the {Name(translatedFor)} alone.");
+                    $"The context keeps local buffers in the {Name(_chosen)}, and {library.FullName} was translated for the {Name(translatedFor)} alone.");
             }
 
             // The context's choice where it made one, else the project's,
             // and the stack where neither did.
             var place = _chosen != BufferPlacement.Balanced ? _chosen : translatedFor;
-            region = new StaticLayoutRegion(project, ownBytes, reachBytes, refersTo.ToArray(), place, hasLargeBuffers);
+            region = new StaticLayoutRegion(project, ownBytes, reachBytes, refersTo, place, hasLargeBuffers);
             _regions.Add(region);
         }
 
@@ -378,6 +367,19 @@ sealed unsafe class StaticLayoutArena : IDisposable
         Point();
     }
 
+    private static bool RefersTo(StaticLayoutRegion region, IFortranProject project)
+    {
+        foreach (var other in region.RefersTo)
+        {
+            if (ReferenceEquals(other, project))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     // Projects do not call each other both ways, so this ends.
     private long GetBase(int index, long[] bases)
     {
@@ -390,7 +392,7 @@ sealed unsafe class StaticLayoutArena : IDisposable
         long start = 0;
         for (var caller = 0; caller < _regions.Count; caller++)
         {
-            if (_regions[caller].IsInArena && Array.IndexOf(_regions[caller].RefersTo, project) >= 0)
+            if (_regions[caller].IsInArena && RefersTo(_regions[caller], project))
             {
                 start = Math.Max(start, GetBase(caller, bases) + _regions[caller].OwnBytes);
             }

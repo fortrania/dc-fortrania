@@ -29,7 +29,7 @@ public sealed class TranslatorPathTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        Generated().ShouldBe(["A.g.cs", "B.g.cs", "C.g.cs", "Core.g.cs"], ignoreOrder: true);
+        Generated().ShouldBe(["A.g.cs", "B.g.cs", "C.g.cs", "Core.g.cs", "FortranProject.g.cs"], ignoreOrder: true);
         result.Patterns.ShouldBe([Full("lib/**/*.f")]);
     }
 
@@ -47,7 +47,7 @@ public sealed class TranslatorPathTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        Generated().ShouldBe(["A.g.cs", "B.g.cs", "Core.g.cs"], ignoreOrder: true);
+        Generated().ShouldBe(["A.g.cs", "B.g.cs", "Core.g.cs", "FortranProject.g.cs"], ignoreOrder: true);
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class TranslatorPathTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        Generated().ShouldBe(["A.g.cs", "B.g.cs", "Core.g.cs"], ignoreOrder: true);
+        Generated().ShouldBe(["A.g.cs", "B.g.cs", "Core.g.cs", "FortranProject.g.cs"], ignoreOrder: true);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class TranslatorPathTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        Generated().ShouldBe(["A.g.cs", "C.g.cs", "Core.g.cs"], ignoreOrder: true);
+        Generated().ShouldBe(["A.g.cs", "C.g.cs", "Core.g.cs", "FortranProject.g.cs"], ignoreOrder: true);
         result.Ignored.ShouldBe([Full("lib/draft.f"), Full("lib/x/TEST_one.f"), Full("lib/x/y/b.f")], ignoreOrder: true);
         result.Read.ShouldNotContain(Full("lib/draft.f"));
     }
@@ -102,7 +102,7 @@ public sealed class TranslatorPathTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        Generated().ShouldBe(["B.g.cs", "Core.g.cs"], ignoreOrder: true);
+        Generated().ShouldBe(["B.g.cs", "Core.g.cs", "FortranProject.g.cs"], ignoreOrder: true);
     }
 
     [Fact]
