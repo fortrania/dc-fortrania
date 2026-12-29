@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace Fortrania.Runtime;
@@ -48,6 +49,11 @@ namespace Fortrania.Runtime;
 /// it has returned.
 /// </para>
 /// <para>A context, and so its arena, is used by one thread at a time.</para>
+/// <para>
+/// <see cref="Register"/> is written into translated code by the
+/// translator, where a library is made, and is public for that alone: it
+/// is not meant to be called from a host's code.
+/// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
@@ -141,6 +147,7 @@ sealed unsafe class StaticLayoutArena : IDisposable
     /// <param name="hasLargeBuffers">Whether a procedure of the project has a buffer too large for the stack, which lies in the region whatever is chosen for the others.</param>
     /// <returns>The region.</returns>
     /// <exception cref="InvalidOperationException">The context asks for one place and the project was translated for the other.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public StaticLayoutRegion Register(string project, long ownBytes, long reachBytes, ReadOnlySpan<string> refersTo, BufferPlacement translatedFor, bool hasLargeBuffers)
     {
         ArgumentNullException.ThrowIfNull(project);
@@ -217,7 +224,7 @@ sealed unsafe class StaticLayoutArena : IDisposable
     /// memory for one more that cannot be had fails as an allocation does,
     /// and a stack that runs out ends the process, as the platform has it.
     /// </summary>
-    public void Push()
+    internal void Push()
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
 
@@ -231,7 +238,7 @@ sealed unsafe class StaticLayoutArena : IDisposable
 
     /// <summary>Closes the copy of the arena <see cref="Push"/> opened last, and goes back to the one below.</summary>
     /// <exception cref="InvalidOperationException">No copy is open.</exception>
-    public void Pop()
+    internal void Pop()
     {
         if (_depth == 0)
         {

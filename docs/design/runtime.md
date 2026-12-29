@@ -298,6 +298,34 @@ they are, each decided and not overlooked:
   stands for is said, and renaming it would change every translation
   for the sake of its spelling.
 
+## What is public only for translated code is kept out of an editor's list
+
+Translated code is compiled into an assembly of its own, so what it
+calls of the runtime is public. Part of that is no use to a host and
+would do harm from one: a call the translator writes in pairs it keeps
+balanced, or with a layout only it knows.
+
+- **Such a member carries
+  `[EditorBrowsable(EditorBrowsableState.Never)]`, and the remarks of
+  its type say that it is not meant to be called from a host's code.**
+  They are what sets up the memory of a library and its common blocks,
+  `StaticLayoutArena.Register`, `DynamicLayoutArena.Declare`,
+  `StateMemory.Allocate`, `FortranSharedMemoryContext.DeclareCommonBlock`,
+  `FortranCommonBlock.Allocate` and `SetInitialValues`; what takes and
+  lets go of a call's frames, `TryTakeFromStack`, `GetMark`, `Take`,
+  `Release` and `Clear` of the `DynamicLayoutArena`; and the call
+  scope's own, `EnterCallScope` and its like.
+- **What does no harm from anywhere is not marked**: a function of the
+  language, a statement of input and output.
+- **What the runtime alone calls is internal**, `Push` and `Pop` of the
+  `StaticLayoutArena`, which the call scope calls.
+- **The attribute states an intent and stops nothing.** An editor
+  leaves the member out of what it offers where the runtime is a
+  package referenced; a call written out still compiles. What follows
+  from a host's call to one of them is outside what the runtime
+  answers for.
+- **A test holds the list**, `TranslatedCodeOnlyMemberTests`.
+
 ## What a running program hands its host is one kind of exception, and what a host does wrong is the platform's
 
 The test is whether a host that calls the runtime as it is meant to be

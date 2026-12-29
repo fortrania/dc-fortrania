@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 
 namespace Fortrania.Runtime;
 
@@ -15,9 +16,16 @@ namespace Fortrania.Runtime;
 /// blocks to it when they are made.
 /// </summary>
 /// <remarks>
+/// <para>
 /// A block's name is known within a scope, the project that declares it:
 /// libraries of one project share the block of a name, and two projects
 /// that happen to use one name each have their own.
+/// </para>
+/// <para>
+/// <see cref="DeclareCommonBlock"/> is written into translated code by the
+/// translator, where a library is made, and is public for that alone: it
+/// is not meant to be called from a host's code.
+/// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
@@ -38,6 +46,7 @@ sealed class FortranSharedMemoryContext
     /// <param name="library">The library's name, for a message.</param>
     /// <returns>The block, which every library of the scope is given for the name.</returns>
     /// <exception cref="InvalidOperationException">The block has its storage already, and that is smaller than <paramref name="size"/>.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public FortranCommonBlock DeclareCommonBlock(string scope, string name, long size, string library)
     {
         ArgumentNullException.ThrowIfNull(scope);

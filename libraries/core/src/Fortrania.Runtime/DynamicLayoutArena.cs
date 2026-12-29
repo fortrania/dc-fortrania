@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
@@ -44,6 +45,14 @@ namespace Fortrania.Runtime;
 /// A frame is not cleared: what a procedure finds in a buffer it has not
 /// stored to is what the language calls undefined. A context, and so its
 /// arena, is used by one thread at a time.
+/// </para>
+/// <para>
+/// <see cref="Declare"/>, <see cref="TryTakeFromStack"/>,
+/// <see cref="GetMark"/>, <see cref="Take"/>, <see cref="Release"/> and
+/// <see cref="Clear"/> are written into translated code by the translator,
+/// the first where a library is made and the others so that every frame
+/// taken is let go of, and are public for that alone: none is meant to be
+/// called from a host's code.
 /// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
@@ -103,6 +112,7 @@ sealed unsafe class DynamicLayoutArena : IDisposable
     /// <param name="bytes">The bytes of the buffer.</param>
     /// <param name="stackLeft">The bytes of the stack the call may still take for such buffers, which is less by the buffer's afterwards where it was counted.</param>
     /// <returns>Whether it is to be taken from the stack.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool TryTakeFromStack(long bytes, ref long stackLeft)
     {
@@ -154,6 +164,7 @@ sealed unsafe class DynamicLayoutArena : IDisposable
     /// when it is called.
     /// </summary>
     /// <param name="frameBytes">The bytes of the frame of each procedure of the library that takes one.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public void Declare(ReadOnlySpan<long> frameBytes)
     {
         foreach (var bytes in frameBytes)
@@ -200,6 +211,7 @@ sealed unsafe class DynamicLayoutArena : IDisposable
 
     /// <summary>Says where the arena stands, for <see cref="Release"/> to set it back to.</summary>
     /// <returns>The mark.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public FrameMark GetMark() => new(_current, _top);
 
@@ -207,6 +219,7 @@ sealed unsafe class DynamicLayoutArena : IDisposable
     /// <param name="bytes">How many bytes the call needs.</param>
     /// <returns>The address of the frame, a multiple of 64, which is good until the arena is set back past it.</returns>
     /// <exception cref="ObjectDisposedException">The context has been disposed.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public byte* Take(long bytes)
     {
@@ -225,6 +238,7 @@ sealed unsafe class DynamicLayoutArena : IDisposable
 
     /// <summary>Lets go of every frame taken since a mark, and gives back to the heap the blocks nothing is in any more, but for one.</summary>
     /// <param name="mark">Where the arena stood, as <see cref="GetMark"/> said.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Release(FrameMark mark)
     {
@@ -240,6 +254,7 @@ sealed unsafe class DynamicLayoutArena : IDisposable
     }
 
     /// <summary>Lets go of every frame, as a call that found the arena empty does however it ends.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public void Clear() => Release(default);
 
     /// <summary>Gives every block back. No address into the arena may be used afterwards.</summary>

@@ -4,6 +4,7 @@
 #nullable enable
 
 using System;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Fortrania.Runtime;
@@ -17,8 +18,16 @@ namespace Fortrania.Runtime;
 /// it is zero. From then on it never moves and never grows.
 /// </summary>
 /// <remarks>
+/// <para>
 /// Like the rest of what a context holds for its program, a block serves
 /// one caller at a time and takes no lock.
+/// </para>
+/// <para>
+/// <see cref="Allocate"/> and <see cref="SetInitialValues"/> are written
+/// into translated code by the translator, which calls each where the
+/// block's layout is known to it, and are public for that alone: neither
+/// is meant to be called from a host's code.
+/// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
@@ -61,6 +70,7 @@ sealed unsafe class FortranCommonBlock
 
     /// <summary>Takes the block's storage where it has none yet. Its bytes are zero.</summary>
     /// <returns>The address of the block's first byte, which never changes.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     [MethodImpl(MethodImplOptions.NoInlining)]
     public byte* Allocate()
     {
@@ -89,6 +99,7 @@ sealed unsafe class FortranCommonBlock
     /// the block has its storage already and so will not be given these.
     /// </exception>
     /// <remarks>A second library of a class brings the values the first brought, and is given no say.</remarks>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public void SetInitialValues(string source, Action store)
     {
         ArgumentNullException.ThrowIfNull(source);

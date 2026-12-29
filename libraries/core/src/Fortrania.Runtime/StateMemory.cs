@@ -4,6 +4,7 @@
 #nullable enable
 
 using System;
+using System.ComponentModel;
 
 namespace Fortrania.Runtime;
 
@@ -16,10 +17,17 @@ namespace Fortrania.Runtime;
 /// context is disposed, and it is zero when handed out.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The memory is the context's <see cref="FortranHeapContext"/>'s, which
 /// counts it with the rest of what the context holds and gives it back.
 /// It is not freed by the garbage collector: one that is dropped without
 /// its context being disposed keeps its memory until the process ends.
+/// </para>
+/// <para>
+/// <see cref="Allocate"/> is written into translated code by the
+/// translator, where a program unit's instance is made, and is public for
+/// that alone: it is not meant to be called from a host's code.
+/// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal
@@ -52,6 +60,7 @@ sealed unsafe class StateMemory : IDisposable
     /// <param name="size">The number of bytes; at least one is given.</param>
     /// <returns>The address of the block, aligned for any numeric type.</returns>
     /// <exception cref="ObjectDisposedException">The memory has been disposed.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public byte* Allocate(int size)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
