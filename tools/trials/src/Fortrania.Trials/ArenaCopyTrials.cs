@@ -34,17 +34,17 @@ public unsafe class ArenaCopyTrials : IDisposable
     {
         _io = new FortranIO(new FortranIOOptions(), FortranHeap.Native, []);
         _none = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, _io);
-        _none.StaticLayoutArena.Register("Library", 73128, 73128, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        _none.StaticLayoutArena.Register(TrialProject.Get("Library"), typeof(TrialProject), 73128, 73128, [], BufferPlacement.Balanced, hasLargeBuffers: false);
 
         _one = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, _io);
-        _one.StaticLayoutArena.Register("Library", 380184, 380184, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        _one.StaticLayoutArena.Register(TrialProject.Get("Library"), typeof(TrialProject), 380184, 380184, [], BufferPlacement.Balanced, hasLargeBuffers: true);
 
         // As a program made of three projects has them, each calling into
         // the next.
         _three = new FortranContext(new FortranContextOptions(), FortranClock.System, FortranHeap.Native, _io);
-        _three.StaticLayoutArena.Register("Library", 380184, 380184, [], BufferPlacement.Balanced, hasLargeBuffers: true);
-        _three.StaticLayoutArena.Register("Utilities", 1547344, 1927528, ["Library"], BufferPlacement.Balanced, hasLargeBuffers: true);
-        _three.StaticLayoutArena.Register("Program", 8192, 1935720, ["Utilities"], BufferPlacement.Balanced, hasLargeBuffers: true);
+        _three.StaticLayoutArena.Register(TrialProject.Get("Library"), typeof(TrialProject), 380184, 380184, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        _three.StaticLayoutArena.Register(TrialProject.Get("Utilities"), typeof(TrialProject), 1547344, 1927528, [TrialProject.Get("Library")], BufferPlacement.Balanced, hasLargeBuffers: true);
+        _three.StaticLayoutArena.Register(TrialProject.Get("Program"), typeof(TrialProject), 8192, 1935720, [TrialProject.Get("Utilities")], BufferPlacement.Balanced, hasLargeBuffers: true);
     }
 
     [GlobalCleanup]

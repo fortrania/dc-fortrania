@@ -114,11 +114,10 @@ public class CSharpEmitterCommonTests
         var translated = TranslatedProgram.Translate(Unit("      INTEGER N|      DOUBLE PRECISION X, UNUSED|      COMMON /BLK/ N, X, UNUSED|      COMMON // N2|      X = N + N2"))[0];
 
         // Assert
-        translated.ShouldContain("byte* __c_blk = _common_BLK.Address;");
-        translated.ShouldContain("__c_blk = _common_BLK.Allocate();");
+        translated.ShouldContain("byte* __c_blk = _common_BLK.GetOrAllocate();");
         translated.ShouldContain("int* n = (int*)(__c_blk + 0);");
         translated.ShouldContain("double* x = (double*)(__c_blk + 4);");
-        translated.ShouldContain("byte* __cBlank = _commonBlank.Address;");
+        translated.ShouldContain("byte* __cBlank = _commonBlank.GetOrAllocate();");
         translated.ShouldNotContain("unused");
     }
 

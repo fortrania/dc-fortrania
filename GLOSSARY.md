@@ -76,7 +76,7 @@ where the code leans on it. Why something is as it is belongs in
 | Translated layer | The emitted classes as they are, every argument a pointer. Fast, faithful and not meant to be pleasant. |
 | Managed layer | The hand-written API over the translated layer, with .NET types, exceptions and safety. |
 | Source | In a translation's settings, one FORTRAN library: its files and the name of the class they become. |
-| Project | In a translation's settings, one assembly, made of one or more sources. |
+| Project | In a translation's settings, one assembly, made of one or more sources. At run time, the object every library of it gives as its `Project`, by which a context tells projects apart. |
 | Forwarder | A static method that finds a library in a context and calls one of its routines; its address is what stands for the routine where a procedure is passed as an argument. |
 | Variance | A place where translated code or the runtime knowingly behaves otherwise than the reference; each is listed in [`VARIANCES.md`](VARIANCES.md). |
 

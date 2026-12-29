@@ -226,10 +226,46 @@ public class CSharpEmitterTests
                 }
 
                 /// <inheritdoc/>
+                public override IFortranProject Project => global::N.FortranProject.Value;
+
+                /// <inheritdoc/>
                 static C IFortranLibrary<C>.Create(FortranContext context) => new(context);
             }
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
+    }
+
+    [Fact]
+    public void EmitProject_WhenWritten_ShouldGiveOneObjectThatSaysWhatTheProjectCallsIntoAndNoName()
+    {
+        // Act
+        var file = CSharpEmitter.EmitProject("N", ["global::A.FortranProject", "global::B.FortranProject"], hasLargeBuffers: true);
+
+        // Assert
+        file.ShouldContain(
+            """
+            public sealed class FortranProject : IFortranProject
+            {
+                private FortranProject()
+                {
+                }
+
+                /// <summary>Gets the project, of which there is one.</summary>
+                public static FortranProject Value { get; } = new();
+
+                /// <inheritdoc/>
+                public IReadOnlyList<IFortranProject> References { get; } = [global::A.FortranProject.Value, global::B.FortranProject.Value];
+
+                /// <inheritdoc/>
+                public BufferPlacement TranslatedLocalBufferPlacement => BufferPlacement.Balanced;
+
+                /// <inheritdoc/>
+                public bool HasLargeBuffers => true;
+            }
+            """.ReplaceLineEndings("\n"),
+            Case.Sensitive);
+        file.ShouldContain("namespace N;");
+        file.ShouldNotContain("\"N");
     }
 
     [Fact]

@@ -163,7 +163,7 @@ public unsafe class FortranHeapContextTests
         // Act
         context.Heap.AllocateSavedState(40);
         context.Heap.AllocateSavedState(24);
-        context.StaticLayoutArena.Register("Library", 4096, 4096, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        context.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 4096, 4096, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         context.StaticLayoutArena.Push();
         var state = context.Heap.GetBytes(FortranHeapUsage.SavedState);
         var buffers = context.Heap.GetBytes(FortranHeapUsage.LocalBuffers);

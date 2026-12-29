@@ -12,13 +12,6 @@ internal sealed record EmitOptions(string Namespace, string ClassName)
     public EmitConvention Convention { get; init; } = EmitConvention.Fortrania;
 
     /// <summary>
-    /// Gets what the name of a common block is known within: the project
-    /// of the class, whose libraries share the block of a name. Left out,
-    /// it is the namespace.
-    /// </summary>
-    public string? CommonScope { get; init; }
-
-    /// <summary>
     /// Gets a short name for every emitted file to call the runtime's
     /// class by, such as <c>F</c>, which gives <c>F.Assign(...)</c>. It is
     /// <see langword="null"/> unless set, and the runtime's methods are
@@ -39,6 +32,13 @@ internal sealed record EmitOptions(string Namespace, string ClassName)
     /// itself, all of which the source has.
     /// </summary>
     public IReadOnlyList<string> SuppressedWarnings { get; init; } = [];
+
+    /// <summary>
+    /// Gets the namespace of the class the translator writes for the
+    /// project, which the library's class gives as its project. Left out,
+    /// it is the namespace of the library's class.
+    /// </summary>
+    public string? ProjectNamespace { get; init; }
 
     /// <summary>
     /// Gets the other libraries whose procedures this one may call; none

@@ -21,4 +21,11 @@ interface IFortranLibrary
 {
     /// <summary>Gets the context of the program the library is part of.</summary>
     FortranContext Context { get; }
+
+    /// <summary>
+    /// Gets the project the library is of: what was translated with it,
+    /// whose libraries share the common block of a name and one region of
+    /// local buffers. Every library of a project gives the same object.
+    /// </summary>
+    IFortranProject Project { get; }
 }

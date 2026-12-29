@@ -116,5 +116,8 @@ public unsafe class FortranContextPauseTests
 
     private static FortranContext Create(FortranContextOptions options) => new(options, FortranClock.System, FortranHeap.Native, TestFortran.CreateIO());
 
-    private sealed class PausingLibrary(FortranContext context) : FortranLibrary(context);
+    private sealed class PausingLibrary(FortranContext context) : FortranLibrary(context)
+    {
+        public override IFortranProject Project => TestProject.Value;
+    }
 }

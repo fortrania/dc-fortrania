@@ -54,9 +54,18 @@ public class FortranLibraryTests
         Should.Throw<ArgumentNullException>(() => new Top(new Leaf(context), null!));
     }
 
-    private sealed class Leaf(FortranContext context) : FortranLibrary(context);
+    private sealed class Leaf(FortranContext context) : FortranLibrary(context)
+    {
+        public override IFortranProject Project => TestProject.Value;
+    }
 
-    private sealed class Other(FortranContext context) : FortranLibrary(context);
+    private sealed class Other(FortranContext context) : FortranLibrary(context)
+    {
+        public override IFortranProject Project => TestProject.Value;
+    }
 
-    private sealed class Top(Leaf leaf, Other other) : FortranLibrary(leaf, other);
+    private sealed class Top(Leaf leaf, Other other) : FortranLibrary(leaf, other)
+    {
+        public override IFortranProject Project => TestProject.Value;
+    }
 }

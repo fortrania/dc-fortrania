@@ -83,8 +83,7 @@ public sealed partial class TranslatorTests
         // Assert
         apart.Succeeded.ShouldBeTrue(string.Join('\n', apart.Messages));
         Contents("out/Example.Tool").ShouldBe(files);
-        var compiled = TranslatedProgram.FromSources(
-            Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText));
+        var compiled = TranslatedProgram.FromFolder(Path.Combine(_root, "out"));
         compiled.RunMain("Example.Tool.Program").ShouldBe(15);
     }
 
@@ -210,6 +209,6 @@ public sealed partial class TranslatorTests
 
     // Compiles all that the run wrote and calls the Main of a program.
     private int RunAll(string program) =>
-        TranslatedProgram.FromSources(Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText))
+        TranslatedProgram.FromFolder(Path.Combine(_root, "out"))
             .RunMain(program);
 }

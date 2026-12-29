@@ -107,9 +107,7 @@ public sealed class TranslatorComplexLocalArrayTests : IDisposable
         Translator.Run(Project("Example.Toolkit", "out", "Core", "core/*.f"), new TranslationRunOptions());
 
     private double[] Run(string body) => TranslatedProgram
-        .FromSources(Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories)
-            .Select(File.ReadAllText)
-            .Append(DriverShell.Replace("BODY", body, StringComparison.Ordinal)))
+        .FromFolder(Path.Combine(_root, "out"), DriverShell.Replace("BODY", body, StringComparison.Ordinal))
         .Run<double[]>("Run");
 
     private void Put(string path, string text)

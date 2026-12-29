@@ -3,6 +3,8 @@
 
 #nullable enable
 
+using System.Collections.Generic;
+
 namespace Fortrania.Runtime;
 
 /// <summary>
@@ -24,7 +26,7 @@ public
 #endif
 sealed unsafe class StaticLayoutRegion
 {
-    internal StaticLayoutRegion(string project, long ownBytes, long reachBytes, string[] refersTo, BufferPlacement placement, bool hasLargeBuffers)
+    internal StaticLayoutRegion(IFortranProject project, long ownBytes, long reachBytes, IReadOnlyList<IFortranProject> refersTo, BufferPlacement placement, bool hasLargeBuffers)
     {
         Project = project;
         OwnBytes = ownBytes;
@@ -67,7 +69,7 @@ sealed unsafe class StaticLayoutRegion
     /// </summary>
     public byte* Start { get; internal set; }
 
-    internal string Project { get; }
+    internal IFortranProject Project { get; }
 
     // The most the libraries of the project made so far have asked for:
     // each asks for what its own procedures and those it calls into need.
@@ -75,7 +77,7 @@ sealed unsafe class StaticLayoutRegion
 
     internal long ReachBytes { get; set; }
 
-    internal string[] RefersTo { get; }
+    internal IReadOnlyList<IFortranProject> RefersTo { get; }
 
     // Whether the project's buffers are on the stack for good, as the
     // context or its translation chose; it then takes no part in the arena

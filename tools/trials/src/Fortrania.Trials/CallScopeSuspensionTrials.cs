@@ -155,10 +155,12 @@ public unsafe class CallScopeSuspensionTrials : IDisposable
         private Library(FortranContext context)
         {
             Context = context;
-            Region = context.StaticLayoutArena.Register("Library", 380184, 380184, [], BufferPlacement.Arena, hasLargeBuffers: false);
+            Region = context.StaticLayoutArena.Register(TrialProject.Get("Library"), typeof(TrialProject), 380184, 380184, [], BufferPlacement.Arena, hasLargeBuffers: false);
         }
 
         public FortranContext Context { get; }
+
+        public IFortranProject Project => TrialProject.Get("Library");
 
         public StaticLayoutRegion Region { get; }
 

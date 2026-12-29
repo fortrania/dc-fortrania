@@ -86,7 +86,7 @@ public sealed class TranslatorVariantTests : IDisposable
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
         Files().ShouldBe(
         [
-            "Core.g.cs", "PLAT.base.g.cs", "PLAT.g.cs", "PLAT.macos.g.cs", "PLAT.windows.g.cs", "PLAT.xyz.g.cs", "WHICH.g.cs",
+            "Core.g.cs", "FortranProject.g.cs", "PLAT.base.g.cs", "PLAT.g.cs", "PLAT.macos.g.cs", "PLAT.windows.g.cs", "PLAT.xyz.g.cs", "WHICH.g.cs",
         ],
         ignoreOrder: true);
 
@@ -227,7 +227,7 @@ public sealed class TranslatorVariantTests : IDisposable
         File.ReadAllText(Path.Combine(_root, "out", ProjectSummary.GetFileName("Example.Toolkit")))
             .ShouldContain("{\"name\":\"TAKE\",\"line\":9,\"arguments\":[{\"name\":\"N\",\"kind\":\"variable\",\"type\":\"integer\",\"rank\":0,\"uses\":\"read, written\"}]");
 
-        TranslatedProgram.FromSources(Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Runner))
+        TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Runner)
             .Run<int[]>("Run")
             .ShouldBe([0, 0, 111, 111]);
     }
@@ -379,7 +379,7 @@ public sealed class TranslatorVariantTests : IDisposable
         new TranslationRunOptions());
 
     private TranslatedProgram Compile() =>
-        TranslatedProgram.FromSources(Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver));
+        TranslatedProgram.FromFolder(Path.Combine(_root, "out"), Driver);
 
     private void Put(string path, string text)
     {

@@ -104,7 +104,7 @@ public sealed class TranslatorSearchLoopTests : IDisposable
         // and twice not found; a short run with and without a find; no run at all; and a run of the length at
         // which the runtime is asked, with a find at its end and none.
         TranslatedProgram
-            .FromSources(Directory.GetFiles(Path.Combine(_root, "out"), "*.cs", SearchOption.AllDirectories).Select(File.ReadAllText).Append(Driver))
+            .FromFolder(Path.Combine(_root, "out"), Driver)
             .Run<int[]>("Run")
             .ShouldBe([1, 1, 30, 30, 6, 6, 4100, 4100, 4100, 4100, 4, 4, 500, 5, 100, 1, 100, 1, 16, 16, 1700, 17]);
     }

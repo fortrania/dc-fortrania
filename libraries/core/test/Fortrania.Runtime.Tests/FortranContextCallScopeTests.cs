@@ -17,7 +17,7 @@ public unsafe class FortranContextCallScopeTests
     {
         // Arrange
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         sut.NeedsCallScope(Both, region).ShouldBeTrue();
 
         // Act
@@ -38,7 +38,7 @@ public unsafe class FortranContextCallScopeTests
     {
         // Arrange: data transfer followed for a call further out.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         sut.IO.EnterCallScope();
 
         // Act
@@ -64,7 +64,7 @@ public unsafe class FortranContextCallScopeTests
     {
         // Arrange
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], placement, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], placement, hasLargeBuffers: false);
 
         // Act
         var needsArena = sut.NeedsCallScope(CallScopeFeatures.Arena, region);
@@ -85,7 +85,7 @@ public unsafe class FortranContextCallScopeTests
         // Arrange: a region placed in the arena, of which the procedure
         // asks nothing.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
 
         // Act
         var nothing = sut.EnterCallScope(CallScopeFeatures.None, region);
@@ -109,7 +109,7 @@ public unsafe class FortranContextCallScopeTests
         // Arrange: the input and output's context is gone, so the second
         // feature refuses after the first was opened.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         sut.IO.Dispose();
 
         // Act & Assert
@@ -124,7 +124,7 @@ public unsafe class FortranContextCallScopeTests
         // Arrange: a call with both features open, which calls out through a
         // procedure argument.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         var outer = sut.EnterCallScope(Both, region);
         var first = region.Start;
         var before = sut.NeedsCallScope(Both, region);
@@ -160,7 +160,7 @@ public unsafe class FortranContextCallScopeTests
         // Arrange: a call out, a call back in with a scope of its own, and
         // a call out of that one which never comes back to resume it.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         var outer = sut.EnterCallScope(Both, region);
         sut.SuspendCallScope(sut);
         var inner = sut.EnterCallScope(Both, region);
@@ -190,7 +190,7 @@ public unsafe class FortranContextCallScopeTests
         // Arrange: the large buffers of a region that keeps the rest on
         // the stack lie in the copies, and are another call's too.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], placement, hasLargeBuffers);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], placement, hasLargeBuffers);
         var outer = sut.EnterCallScope(Both, region);
 
         // Act
@@ -216,14 +216,14 @@ public unsafe class FortranContextCallScopeTests
         // makes a library of a project the context has not seen, and one
         // that gives a project on the stack its first large buffer.
         using var sut = CreateContext();
-        var first = sut.StaticLayoutArena.Register("First", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
-        var grown = sut.StaticLayoutArena.Register("Grown", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
+        var first = sut.StaticLayoutArena.Register(TestProject.Get("First"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var grown = sut.StaticLayoutArena.Register(TestProject.Get("Grown"), typeof(TestProject), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         var outer = sut.EnterCallScope(Both, first);
         sut.SuspendCallScope(sut);
 
         // Act
-        var made = sut.StaticLayoutArena.Register("Made", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
-        sut.StaticLayoutArena.Register("Grown", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: true);
+        var made = sut.StaticLayoutArena.Register(TestProject.Get("Made"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        sut.StaticLayoutArena.Register(TestProject.Get("Grown"), typeof(TestProject), 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: true);
         var suspended = (sut.NeedsCallScope(CallScopeFeatures.Arena, made), sut.NeedsCallScope(CallScopeFeatures.Arena, grown));
         sut.ResumeCallScope();
         var resumed = (sut.NeedsCallScope(CallScopeFeatures.Arena, made), sut.NeedsCallScope(CallScopeFeatures.Arena, grown));
@@ -241,7 +241,7 @@ public unsafe class FortranContextCallScopeTests
         // outside and calls out, and the throw passes no call scope that
         // would set the count back.
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         sut.SuspendCallScope(sut);
 
         // Act: two calls from outside afterwards.
@@ -269,7 +269,7 @@ public unsafe class FortranContextCallScopeTests
     {
         // Arrange
         using var sut = CreateContext();
-        var region = sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
+        var region = sut.StaticLayoutArena.Register(TestProject.Get("Library"), typeof(TestProject), 100, 100, [], BufferPlacement.Arena, hasLargeBuffers: false);
         var outer = sut.EnterCallScope(Both, region);
         byte text = 65;
 
