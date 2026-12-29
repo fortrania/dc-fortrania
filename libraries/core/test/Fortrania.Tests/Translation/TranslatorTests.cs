@@ -1069,7 +1069,7 @@ public sealed partial class TranslatorTests : IDisposable
         var big = Text("out/Example.Toolkit/Generated/Core/BIG.g.cs");
         big.ShouldContain("byte* __large = _region.Start;");
         big.ShouldNotContain("__locals");
-        big.ShouldNotContain("_stateMemory");
+        big.ShouldNotContain("AllocateSavedState");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs")
             .ShouldContain("_region = context.StaticLayoutArena.Register(\"Example.Toolkit\", 12840, 12840, [], BufferPlacement.Balanced, hasLargeBuffers: true);");
 
@@ -1142,7 +1142,7 @@ public sealed partial class TranslatorTests : IDisposable
         ping.ShouldContain("double* a = (double*)__large;");
         ping.ShouldContain("a frame each call takes");
         ping.ShouldContain("_context.DynamicLayoutArena.Release(__mark);");
-        ping.ShouldNotContain("_stateMemory");
+        ping.ShouldNotContain("AllocateSavedState");
         Text("out/Example.Toolkit/Generated/Core/Core.g.cs").ShouldContain("context.DynamicLayoutArena.Declare([8000]);");
 
         var compiled = TranslatedProgram.FromSources(

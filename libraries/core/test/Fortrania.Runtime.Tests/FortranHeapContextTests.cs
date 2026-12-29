@@ -122,6 +122,38 @@ public unsafe class FortranHeapContextTests
     }
 
     [Fact]
+    public void AllocateSavedState_WhenAskedForABlock_ShouldHandOutZeroedMemoryAlignedForAnyNumberAndCountItAsSavedState()
+    {
+        // Arrange
+        using var sut = new FortranHeapContext(FortranHeap.Native);
+        sut.Allocate(FortranHeapUsage.SavedState, 3, 1);
+
+        // Act
+        var block = sut.AllocateSavedState(4096);
+
+        // Assert
+        new ReadOnlySpan<byte>(block, 4096).IndexOfAnyExcept((byte)0).ShouldBe(-1);
+        block[4095] = 7;
+        block[4095].ShouldBe((byte)7);
+        ((nint)block % 16).ShouldBe(0);
+        sut.GetBytes(FortranHeapUsage.SavedState).ShouldBe(4099);
+    }
+
+    [Fact]
+    public void AllocateSavedState_WhenAskedForNothing_ShouldStillHandOutAnAddressAndCountOneByte()
+    {
+        // Arrange
+        using var sut = new FortranHeapContext(FortranHeap.Native);
+
+        // Act
+        var block = sut.AllocateSavedState(0);
+
+        // Assert
+        (block == null).ShouldBeFalse();
+        sut.GetBytes(FortranHeapUsage.SavedState).ShouldBe(1);
+    }
+
+    [Fact]
     public void Heap_WhenAContextIsUsed_ShouldCountWhatItsStateAndItsArenaHoldAndGiveItBack()
     {
         // Arrange
@@ -129,8 +161,8 @@ public unsafe class FortranHeapContextTests
         var context = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, heap, TestFortran.CreateIO());
 
         // Act
-        context.StateMemory.Allocate(40);
-        context.StateMemory.Allocate(24);
+        context.Heap.AllocateSavedState(40);
+        context.Heap.AllocateSavedState(24);
         context.StaticLayoutArena.Register("Library", 4096, 4096, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         context.StaticLayoutArena.Push();
         var state = context.Heap.GetBytes(FortranHeapUsage.SavedState);
@@ -141,7 +173,6 @@ public unsafe class FortranHeapContextTests
 
         // Assert
         state.ShouldBe(64);
-        state.ShouldBe(context.StateMemory.Allocated);
         buffers.ShouldBe(4096);
         reserved.ShouldBe(FortranHeapContext.CarvedBlockBytes + 4096);
         heap.Allocated.ShouldBe(2);
@@ -157,8 +188,8 @@ public unsafe class FortranHeapContextTests
         using var second = new FortranContext(new FortranContextOptions(), FortranClock.System, heap, TestFortran.CreateIO());
 
         // Act
-        var one = first.StateMemory.Allocate(8);
-        var other = second.StateMemory.Allocate(8);
+        var one = first.Heap.AllocateSavedState(8);
+        var other = second.Heap.AllocateSavedState(8);
 
         // Assert
         heap.Allocated.ShouldBe(2);

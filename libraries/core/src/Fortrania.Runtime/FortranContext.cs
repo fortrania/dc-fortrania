@@ -85,7 +85,6 @@ sealed partial class FortranContext : IDisposable
         _kernel = new Kernel(options.Kernel.ToKernelOptions());
         IO = new FortranIOContext(io) { Context = this, Tag = options.Tag };
         Heap = new FortranHeapContext(heap);
-        StateMemory = new StateMemory(Heap);
         SharedMemory = new FortranSharedMemoryContext(Heap);
         DynamicLayoutArena = new DynamicLayoutArena(Heap) { Chosen = options.AutomaticBufferPlacement };
         StaticLayoutArena = new StaticLayoutArena(Heap, DynamicLayoutArena, options.LocalBufferPlacement);
@@ -146,14 +145,11 @@ sealed partial class FortranContext : IDisposable
     public FortranIOContext IO { get; }
 
     /// <summary>
-    /// Gets the memory the context holds: what <see cref="StateMemory"/>
-    /// and <see cref="StaticLayoutArena"/> hand out is taken from it, and it says how
-    /// much that is and of what.
+    /// Gets the memory the context holds: what its program units keep
+    /// between calls and what <see cref="StaticLayoutArena"/> hands out is
+    /// taken from it, and it says how much that is and of what.
     /// </summary>
     public FortranHeapContext Heap { get; }
-
-    /// <summary>Gets the memory the program's libraries keep their variables in between calls.</summary>
-    public StateMemory StateMemory { get; }
 
     /// <summary>Gets the storage the program's libraries share by name: its common blocks.</summary>
     public FortranSharedMemoryContext SharedMemory { get; }
@@ -358,7 +354,6 @@ sealed partial class FortranContext : IDisposable
         }
         finally
         {
-            StateMemory.Dispose();
             StaticLayoutArena.Dispose();
             DynamicLayoutArena.Dispose();
             Heap.Dispose();

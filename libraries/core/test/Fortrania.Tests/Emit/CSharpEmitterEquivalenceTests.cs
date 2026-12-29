@@ -84,7 +84,7 @@ public class CSharpEmitterEquivalenceTests
         var file = TranslatedProgram.Translate(EquivalenceSample.Source)[2];
 
         // Assert
-        file.ShouldContain("byte* __state = _stateMemory.Allocate(16);");
+        file.ShouldContain("byte* __state = _context.Heap.AllocateSavedState(16);");
         file.ShouldContain(
             """
                     int* a = (int*)(__state + 0);

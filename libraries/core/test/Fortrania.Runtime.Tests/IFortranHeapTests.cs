@@ -23,7 +23,7 @@ public unsafe class IFortranHeapTests
         var sut = new FortranContext(new FortranContextOptions { LocalBufferPlacement = BufferPlacement.Arena }, FortranClock.System, heap, io);
 
         // Act
-        var state = sut.StateMemory.Allocate(64);
+        var state = sut.Heap.AllocateSavedState(64);
         state[63] = 7;
         sut.StaticLayoutArena.Register("Library", 100, 100, [], BufferPlacement.Balanced, hasLargeBuffers: false);
         sut.StaticLayoutArena.Push();

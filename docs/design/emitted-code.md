@@ -180,7 +180,7 @@ Code written by hand is named by someone who can see what is around it; the
 emitter names things for every source it will ever be given, and its reader
 is usually setting the output beside the FORTRAN. So a derived name, a
 method beside a procedure's own (`_VADD_core`, `_VADD_with_arena`), a field
-the emitter adds (`_region`, `_stateMemory`) or a local (`__locals`, `__s1`),
+the emitter adds (`_region`, `_io`) or a local (`__locals`, `__s1`),
 has four properties, where C#'s own style would give `VADDCore`:
 
 - **The source name is kept whole**, so the output maps back to the source

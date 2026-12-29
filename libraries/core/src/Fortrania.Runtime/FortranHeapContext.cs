@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Numerics;
 
 namespace Fortrania.Runtime;
@@ -54,6 +55,10 @@ sealed unsafe class FortranHeapContext : IDisposable
 
     // A block that is carved begins on a line of cache, which is the most any piece asks.
     private const nuint CarvedBlockAlignment = 64;
+
+    // What a state block's address is a multiple of, which serves any
+    // numeric type and is what the system's own allocator gives.
+    private const int SavedStateAlignment = 16;
 
     private static readonly int Usages = Enum.GetValues<FortranHeapUsage>().Length;
 
@@ -133,6 +138,26 @@ sealed unsafe class FortranHeapContext : IDisposable
         _bytesByUsage[(int)usage] += bytes;
         return (byte*)carved + start;
     }
+
+    /// <summary>
+    /// Hands out the state block of a program unit: where what it keeps
+    /// between calls lies, what the FORTRAN declares <c>SAVE</c> or
+    /// initializes with <c>DATA</c>, and local arrays too large for the
+    /// stack. It is zero, it never moves, and it is the context's until
+    /// the context is disposed.
+    /// </summary>
+    /// <remarks>
+    /// It is <see cref="Allocate"/> for <see cref="FortranHeapUsage.SavedState"/>,
+    /// at an address good for any numeric type. It is written into
+    /// translated code by the translator, where a program unit first
+    /// needs what it keeps, and is public for that alone: it is not meant
+    /// to be called from a host's code.
+    /// </remarks>
+    /// <param name="bytes">The bytes of the block; at least one is given.</param>
+    /// <returns>The address of the block.</returns>
+    /// <exception cref="ObjectDisposedException">The context's memory has been disposed.</exception>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public byte* AllocateSavedState(int bytes) => Allocate(FortranHeapUsage.SavedState, bytes, SavedStateAlignment);
 
     /// <summary>Takes a block of the heap by itself, which <see cref="FreeBlock"/> gives back, or disposing the context.</summary>
     /// <param name="usage">What the memory is for.</param>

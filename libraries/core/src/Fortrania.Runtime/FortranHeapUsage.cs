@@ -17,7 +17,7 @@ public
 #endif
 enum FortranHeapUsage
 {
-    /// <summary>What program units keep between calls: <see cref="StateMemory"/>.</summary>
+    /// <summary>What program units keep between calls: the state block of each, which <see cref="FortranHeapContext.AllocateSavedState"/> hands out.</summary>
     SavedState,
 
     /// <summary>The local buffers of procedures that do not keep them on the stack: the copies of a <see cref="StaticLayoutArena"/>.</summary>
