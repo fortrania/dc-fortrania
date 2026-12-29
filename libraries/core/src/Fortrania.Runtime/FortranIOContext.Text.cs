@@ -329,7 +329,16 @@ sealed unsafe partial class FortranIOContext
                     break;
                 default:
                     var request = new FortranFileRequest { IO = this, ProgramUnit = programUnit, Unit = unit, StandardIO = which };
-                    file = _io.TryResolve(in request, out connection) ? connection.Open() : FortranFile.NullConsole;
+                    Context?.SuspendCallScope();
+                    try
+                    {
+                        file = _io.TryResolve(in request, out connection) ? connection.Open() : FortranFile.NullConsole;
+                    }
+                    finally
+                    {
+                        Context?.ResumeCallScope();
+                    }
+
                     break;
             }
         }
@@ -346,7 +355,7 @@ sealed unsafe partial class FortranIOContext
             FortranStandardIO.Output => "stdout",
             _ => "stderr",
         };
-        var made = new Unit(unit, file, connection, name, isDirect: false, isFormatted: true, isScratch: false, recordLength: 0) { StandardIO = which };
+        var made = new Unit(unit, GuardFile(file), connection, name, isDirect: false, isFormatted: true, isScratch: false, recordLength: 0) { StandardIO = which };
         _standardUnits[index] = made;
         _standardSources[index] = source;
         return made;

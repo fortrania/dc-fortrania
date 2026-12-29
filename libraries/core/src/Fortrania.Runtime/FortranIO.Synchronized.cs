@@ -107,6 +107,8 @@ sealed partial class FortranIO
     {
         public override bool IsSynchronized => true;
 
+        internal override bool CanCallBack => Inner.CanCallBack;
+
         public override int Read(long offset, Span<byte> buffer)
         {
             while (true)

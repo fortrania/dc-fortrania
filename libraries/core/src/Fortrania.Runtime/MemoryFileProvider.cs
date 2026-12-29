@@ -588,6 +588,9 @@ sealed partial class MemoryFileProvider : IFortranFileProvider, IDisposable
 
         public override bool CanWrite => true;
 
+        // Nothing of a host's is behind it.
+        internal override bool CanCallBack => false;
+
         public override bool HasOtherConnections => contents.Users > 1;
 
         protected override void Dispose(bool disposing)

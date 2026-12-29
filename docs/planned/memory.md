@@ -390,9 +390,6 @@ say*][], has what is built. Left to do:
   measured.
 - **What a statement function takes** stays on the stack in both modes, a
   few bytes for a value on its way.
-- **A procedure the host passes** reaches translated code through no
-  forwarder, so the managed layer is to open and close a copy of the
-  arena for it, `Push` and `Pop`, as a forwarder does.
 - **The page that cannot be touched at each end of a copy of the arena**, and under
   the setting that clears or fills every local a known value after each
   method's buffers, checked when the method returns; `TODO.md` has both.

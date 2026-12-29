@@ -72,6 +72,9 @@ sealed unsafe class MemoryRegionFile : FortranFile
     /// <inheritdoc/>
     public override bool CanWrite => _canWrite;
 
+    // Nothing of a host's is behind it.
+    internal override bool CanCallBack => false;
+
     /// <inheritdoc/>
     public override int Read(long offset, Span<byte> buffer)
     {

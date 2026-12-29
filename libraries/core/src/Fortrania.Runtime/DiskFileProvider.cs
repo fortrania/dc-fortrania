@@ -128,6 +128,9 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
 
         public override bool CanWrite => canWrite;
 
+        // Nothing of a host's is behind it.
+        internal override bool CanCallBack => false;
+
         public override int Read(long offset, Span<byte> buffer)
         {
             // The system may hand over fewer bytes than asked for while

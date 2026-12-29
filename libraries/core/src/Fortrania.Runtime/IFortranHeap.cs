@@ -31,6 +31,14 @@ namespace Fortrania.Runtime;
 /// file held in memory is made or made longer. One implementing this is
 /// safe to call so.
 /// </para>
+/// <para>
+/// It does not call back into a library. A call to it is made in the
+/// middle of what a context is doing, with the call scope of the call
+/// that is running as it stands, and what a procedure reached from
+/// here would do to that call is not answered for. What may call back
+/// is what the input and output calls, a file and its provider, and
+/// whoever listens to an event.
+/// </para>
 /// </remarks>
 #if FORTRANIA_RUNTIME_INTERNAL
 internal

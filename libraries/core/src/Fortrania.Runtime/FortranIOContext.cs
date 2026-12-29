@@ -437,7 +437,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
 
             if (wanted is FortranFileStatus.Old or FortranFileStatus.New)
             {
-                var exists = connection.Exists();
+                var exists = Exists(connection);
                 if (wanted == FortranFileStatus.Old && !exists)
                 {
                     return Fail(NoSuchFile, $"The file {name} does not exist.");
@@ -449,7 +449,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
                 }
             }
 
-            opened = connection.Open();
+            opened = GuardFile(OpenFile(connection));
             if (!opened.CanSeek && (isDirect.Value || !isFormatted.Value))
             {
                 return Fail(OptionConflict, $"The file {name} takes bytes only in the order they come, and cannot be opened for direct access or unformatted.");
@@ -603,7 +603,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
                     try
                     {
                         connected = FindByConnection(connection);
-                        exists = connected is not null || connection.Exists();
+                        exists = connected is not null || Exists(connection);
                     }
                     finally
                     {
@@ -985,8 +985,19 @@ sealed unsafe partial class FortranIOContext : IDisposable
             return;
         }
 
-        var closing = new FortranFileClosing(this, programUnit, unit.Number, unit.IsScratch ? string.Empty : unit.Name, unit.IsScratch, isDeleting, unit.File);
-        handlers(in closing);
+        // Whoever listens is given the file that was opened, and not what
+        // stands before it here; and may call back into a library.
+        var file = unit.File is SuspendingFile suspending ? suspending.Inner : unit.File;
+        var closing = new FortranFileClosing(this, programUnit, unit.Number, unit.IsScratch ? string.Empty : unit.Name, unit.IsScratch, isDeleting, file);
+        Context?.SuspendCallScope();
+        try
+        {
+            handlers(in closing);
+        }
+        finally
+        {
+            Context?.ResumeCallScope();
+        }
     }
 
     private static string ToAnswer(bool? answer) => answer switch
@@ -1042,14 +1053,6 @@ sealed unsafe partial class FortranIOContext : IDisposable
     };
 
     private Unit? Find(int unit) => (uint)unit < FastUnits ? _fast[unit] : _others.GetValueOrDefault(unit);
-
-    // What a request's name stands for: to this context's own FortranIO
-    // where one is set and takes the file, and to the shared one
-    // otherwise. A context with none of its own asks the shared one and
-    // nothing more, as it did before there were any.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private bool TryResolve(in FortranFileRequest request, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out IFortranFileConnection? connection) =>
-        (Local is { } local && local.TryResolve(in request, out connection)) || _io.TryResolve(in request, out connection);
 
     // The unit a file is connected to: a file is the same one where what
     // two names stand for is.
@@ -1118,7 +1121,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
         // stand for by now: through its connection, which that ends.
         if (delete && !unit.IsScratch && unit.Connection is { } connection)
         {
-            connection.Delete(programUnit);
+            DeleteFile(connection, programUnit);
         }
         else
         {
