@@ -197,8 +197,17 @@ the corpus work; nothing of it is built.
   project may want the plainer form.
 - **A format put together as the program runs stays as it is**, found by
   what it says among those kept.
-- **It is to be measured first**: what a statement costs with its format
-  found among eight against one given outright, on hosted machines.
+- **Measured first, `FormatLookupTrials`**: a line of three short texts
+  written by the format found first among the eight kept, the nearest
+  there is to one given outright, in three rounds of 300 pairs on a
+  hosted machine, an Intel Xeon Platinum 8370C. By the format found
+  last it took 1.18 to 1.21 of that, some 24 ns of 122; by a format
+  read at every statement, as each is where a procedure uses more than
+  eight in turn, 3.29 to 3.35. The eight were of one length, so that
+  each had to be looked at, and the line is a short one: before a line
+  of numbers the share is less. What there is to gain is under a fifth
+  of a short statement where its format is kept, and over two thirds
+  where it is not.
 - **The read form becomes a type of the runtime that others see**, where
   it is the runtime's alone today.
 

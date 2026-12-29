@@ -292,10 +292,6 @@ call of its own is no part of it. Left, in order:
   timed alone on hosted machines**, and a call by name, against what
   was written before it. The reference sources' tests have the cost of
   all of it together, in `docs/design/runtime.md`.
-- **What suspending the scope around a file costs a statement is to be
-  timed on hosted machines**, with the timing of input and output: two
-  additions to a number at each call to a file that may be a host's,
-  and none for a file of the disk or of memory.
 - **What a procedure with no buffers costs where it calls ones that
   have, while the scope is suspended**, is to be measured on the reference
   sources' tests: each such call opens a copy of its own, where one
