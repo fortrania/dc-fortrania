@@ -1,0 +1,112 @@
+# Runs trials on a machine nobody working here has, started by hand and
+# never by a change: a check on demand of this repository's own kind,
+# `trials`, which docs/rules/checks.md names. Each trial sets a candidate
+# against its baseline in pairs in one process, and what it gives is the
+# ratio of the two, which a shared runner can answer where it cannot say
+# how long anything takes. tools/trials has the tool, whose README says
+# how its figures are read.
+name: Trials
+
+on:
+  # TEMPORARY, until this file is on the default branch: a run of the
+  # branch that adds it.
+  push:
+    branches: [406-io-trials-on-runners]
+  workflow_dispatch:
+    inputs:
+      # Patterns over Class.Method, as the tool takes them, parted by
+      # blanks: `HostFile*`, or `FormatLookup* NumberText*`.
+      only:
+        description: Which trials, as patterns over Class.Method; all of them where it is empty.
+        required: false
+        type: string
+        default: ''
+      # Where the compiled code lies moves a figure, and it lies otherwise
+      # in each process: a figure that holds over the rounds is one to
+      # take.
+      rounds:
+        description: How many times the tool is run, each in a process of its own.
+        required: false
+        type: string
+        default: '3'
+      runner:
+        description: The machine.
+        required: true
+        type: choice
+        options:
+          - ubuntu-24.04
+          - ubuntu-24.04-arm
+          - windows-latest
+          - windows-11-arm
+          - macos-latest
+
+# Two runs for the same branch, machine and part are one too many.
+concurrency:
+  group: trials-${{ github.ref }}-${{ inputs.runner }}-${{ inputs.only }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  run:
+    name: Trials
+    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+      # TEMPORARY: the kernel's library is read from another owner's
+      # registry, as in build.yml; TODO.md has the entry.
+      - uses: ./.github/actions/read-registry
+      # The solution and not the project alone: it holds the runtime's
+      # project, which is otherwise built for debugging whatever was
+      # asked for, and the tool refuses to measure that.
+      - name: Build the tool
+        env:
+          GITHUB_PACKAGES_TOKEN: ${{ secrets.PACKAGES_READ_TOKEN }}
+        run: dotnet build tools/trials/Fortrania.Trials.slnx -c Release -v:q
+      # The patterns reach the tool as they were typed: nothing here
+      # takes a `*` for the names of files.
+      - name: Run the trials
+        env:
+          ONLY: ${{ inputs.only || 'FormatLookup* HostFile*' }}
+          ROUNDS: ${{ inputs.rounds || '3' }}
+        run: |
+          set -o pipefail
+          set -f
+          case "$(uname -s)" in
+            Linux) processor=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | head -n 1) ;;
+            Darwin) processor=$(sysctl -n machdep.cpu.brand_string) ;;
+            *) processor=${PROCESSOR_IDENTIFIER:-unknown} ;;
+          esac
+          {
+            echo "## Trials"
+            echo
+            echo "- Commit: \`$GITHUB_SHA\`"
+            echo "- Processor: ${processor:-unknown}"
+            echo "- System: $RUNNER_OS, $RUNNER_ARCH"
+            echo "- Trials: \`${ONLY:-*}\`"
+          } | tee trials.md
+          for round in $(seq 1 "$ROUNDS"); do
+            { echo; echo "### Round $round"; echo; } | tee -a trials.md
+            # shellcheck disable=SC2086
+            dotnet run -c Release --no-build --project tools/trials/src/Fortrania.Trials -- ${ONLY:-*} | tr -d '\r' | tee -a trials.md
+          done
+      - name: Put what they found on the run's page
+        if: always()
+        run: test ! -f trials.md || cat trials.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trials
+          path: trials.md
