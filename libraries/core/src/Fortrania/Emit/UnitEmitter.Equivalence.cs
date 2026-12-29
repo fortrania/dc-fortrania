@@ -80,7 +80,7 @@ internal sealed partial class UnitEmitter
             }
 
             overlay.Size = overlay.Starts.Max(member => member.Value + (ElementCount(member.Key) * ElementSize(member.Key)));
-            overlay.Block = string.Create(CultureInfo.InvariantCulture, $"_e{index + 1}");
+            overlay.Block = string.Create(CultureInfo.InvariantCulture, $"__e{index + 1}");
 
             // The block puts a set on a multiple of 8, and the stack on at
             // least a multiple of the pointer's size, which is all that a

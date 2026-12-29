@@ -84,7 +84,7 @@ public sealed class TranslatorComplexLocalArrayTests : IDisposable
 
         // Assert
         result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
-        Text("LOCALS.g.cs").ShouldContain("FortranDoubleComplex* b = (FortranDoubleComplex*)(_locals + 64);");
+        Text("LOCALS.g.cs").ShouldContain("FortranDoubleComplex* b = (FortranDoubleComplex*)(__locals + 64);");
         Run(Body).ShouldBe([10.0, -10.0, 100.0, 1000.0, 10.0, -10.0, 100.0, 1000.0]);
     }
 

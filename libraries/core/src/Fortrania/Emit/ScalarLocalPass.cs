@@ -125,13 +125,13 @@ internal static class ScalarLocalPass
             return method;
         }
 
-        // The locals' names: the scalar's with a suffix no FORTRAN name
-        // can have, and an underscore in front where the method has that
-        // name already.
-        var taken = CollectNames(method);
+        // The locals' names: the scalar's with a suffix, and a number
+        // after that where the method has that name already.
+        var taken = method.CollectDeclaredNames();
         foreach (var use in kept.Values)
         {
-            use.Local = taken.Contains(use.Name + Suffix) ? "_" + use.Name + Suffix : use.Name + Suffix;
+            use.Local = (use.Name + Suffix).ToFreeName(taken.Contains);
+            taken.Add(use.Local);
         }
 
         var body = Rewrite(method.Body, kept, Reenters);
@@ -428,42 +428,6 @@ internal static class ScalarLocalPass
 
     private static IEnumerable<TreeStatement> Functions(TreeStatement statement) =>
         statement is TreeStatement.LocalFunction ? [statement] : Inner(statement);
-
-    // Every name the method declares or is given, for a local's name to
-    // differ from.
-    private static HashSet<string> CollectNames(TreeMethod method)
-    {
-        var names = new HashSet<string>(method.Parameters.Select(parameter => parameter[(parameter.LastIndexOf(' ') + 1)..]), StringComparer.Ordinal);
-
-        void Add(IEnumerable<TreeStatement> statements)
-        {
-            foreach (var statement in statements)
-            {
-                switch (statement)
-                {
-                    case TreeStatement.Declare declared:
-                        names.Add(declared.Name);
-                        break;
-                    case TreeStatement.If branches:
-                        Add(branches.Branches.SelectMany(branch => branch.Body));
-                        break;
-                    case TreeStatement.While loop:
-                        Add(loop.Body);
-                        break;
-                    case TreeStatement.For loop:
-                        Add([loop.Start, .. loop.Body]);
-                        break;
-                    case TreeStatement.TryFinally guarded:
-                        Add([.. guarded.Body, .. guarded.After]);
-                        break;
-                }
-            }
-        }
-
-        Add(method.Declarations);
-        Add(method.Body);
-        return names;
-    }
 
     // How a method uses one scalar it reaches by an address.
     private sealed class Use(string name, string type, int order, bool isSaved)

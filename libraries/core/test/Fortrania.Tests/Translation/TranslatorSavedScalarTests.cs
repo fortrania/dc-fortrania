@@ -89,7 +89,7 @@ public sealed class TranslatorSavedScalarTests : IDisposable
         var text = Text("ACC.g.cs");
         text.ShouldContain("/* Kept scalars, in locals while the method runs: stored where it ends, and around a call that may come back to this unit. */");
         text.ShouldContain("double sum_value = *sum;");
-        text.ShouldContain("for (i_value = 1; i_value <= _last1; i_value += 1)");
+        text.ShouldContain("for (i_value = 1; i_value <= __last1; i_value += 1)");
         text.ShouldContain("sum_value = sum_value + scale_value * x[i_value - 1];");
 
         // A call that reaches nothing of the unit: only what it is passed.

@@ -36,7 +36,7 @@ internal sealed partial class UnitEmitter
 
         _buffers[_buffersInUse] = Math.Max(_buffers[_buffersInUse], Math.Max(length, 1));
         _buffersInUse++;
-        return string.Create(CultureInfo.InvariantCulture, $"_s{_buffersInUse}");
+        return string.Create(CultureInfo.InvariantCulture, $"__s{_buffersInUse}");
     }
 
     // The values a concatenation joins, in order, however it is grouped.

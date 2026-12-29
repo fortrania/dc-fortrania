@@ -25,7 +25,7 @@ internal sealed partial class UnitEmitter
     // The local a method has a block's address in. An underscore begins no
     // FORTRAN name, and a block's name has no small letter, so neither
     // meets a variable, another block or blank common.
-    private static string CommonLocal(string block) => block.Length == 0 ? "_cBlank" : "_c_" + block.ToLowerInvariant();
+    private static string CommonLocal(string block) => block.Length == 0 ? "__cBlank" : "__c_" + block.ToLowerInvariant();
 
     // Places the variables of each block one after another, and with them
     // those EQUIVALENCE lays over one of them, which may make the block

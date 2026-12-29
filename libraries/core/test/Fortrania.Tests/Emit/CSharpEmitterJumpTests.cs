@@ -381,8 +381,8 @@ public class CSharpEmitterJumpTests
         var translated = TranslatedProgram.Translate(InputOutput)[0];
 
         // Assert
-        translated.ShouldContain("_io.Require(_status");
-        translated.ShouldContain("if (_status");
+        translated.ShouldContain("_io.Require(__status");
+        translated.ShouldContain("if (__status");
     }
 
     [Fact]
@@ -453,10 +453,10 @@ public class CSharpEmitterJumpTests
         var translated = TranslatedProgram.Translate(Forms)[0];
 
         // Assert
-        translated.ShouldContain("else if (_sign3 == 0)");
-        translated.ShouldContain("if (_sign4 == 0)");
-        translated.ShouldContain("if (_sign5 <= 0)");
-        translated.ShouldContain("if (_sign6 < 0)");
+        translated.ShouldContain("else if (__sign3 == 0)");
+        translated.ShouldContain("if (__sign4 == 0)");
+        translated.ShouldContain("if (__sign5 <= 0)");
+        translated.ShouldContain("if (__sign6 < 0)");
     }
 
     [Fact]

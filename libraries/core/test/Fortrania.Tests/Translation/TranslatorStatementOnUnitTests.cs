@@ -156,14 +156,14 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
                 private void _NESTED_scoped()
                 {
                     // NESTED called with a feature of a call scope it needs not open: a scope is entered, and left however the call ends.
-                    var _scope = _context.EnterCallScope(CallScopeFeatures.UnitDataTransfer, _region);
+                    var __scope = _context.EnterCallScope(CallScopeFeatures.UnitDataTransfer, _region);
                     try
                     {
                         _NESTED_core();
                     }
                     finally
                     {
-                        _context.LeaveCallScope(_scope);
+                        _context.LeaveCallScope(__scope);
                     }
                 }
             """.ReplaceLineEndings("\n"));
@@ -171,7 +171,7 @@ public sealed class TranslatorStatementOnUnitTests : IDisposable
         // BUFFERED has buffers in the arena and a statement, and one
         // wrapper for both.
         text.ShouldContain("if (_context.NeedsCallScope(CallScopeFeatures.Arena | CallScopeFeatures.UnitDataTransfer, _region))");
-        text.ShouldContain("var _scope = _context.EnterCallScope(CallScopeFeatures.Arena | CallScopeFeatures.UnitDataTransfer, _region);");
+        text.ShouldContain("var __scope = _context.EnterCallScope(CallScopeFeatures.Arena | CallScopeFeatures.UnitDataTransfer, _region);");
         text.Split("private void _BUFFERED_").Length.ShouldBe(2);
 
         // G holds no statement, its STOP having nothing to write: it is

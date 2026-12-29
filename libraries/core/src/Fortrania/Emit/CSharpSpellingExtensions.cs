@@ -31,6 +31,30 @@ internal static class CSharpSpellingExtensions
     }
 
     /// <summary>
+    /// Gives a name the translator derives from one of the program's,
+    /// <c>n_value</c>, <c>name_len</c>, or the name with the first number
+    /// after it that leaves it free, where the program has a name spelled
+    /// the same.
+    /// </summary>
+    /// <param name="isTaken">Says whether a name is one the program has, or one made already.</param>
+    public static string ToFreeName(this string name, Func<string, bool> isTaken)
+    {
+        if (!isTaken(name))
+        {
+            return name;
+        }
+
+        for (var number = 2; ; number++)
+        {
+            var numbered = string.Create(CultureInfo.InvariantCulture, $"{name}{number}");
+            if (!isTaken(numbered))
+            {
+                return numbered;
+            }
+        }
+    }
+
+    /// <summary>
     /// Names the C# type a value of <paramref name="type"/> is stored as.
     /// A logical value takes the room of an integer, as the language
     /// requires, so that the two can share storage.

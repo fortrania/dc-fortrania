@@ -733,7 +733,7 @@ instance.
 - **Text is one constant of the library's block**, its elements end to
   end: `emitted-code.md`, [*A library keeps its character constants in
   one block*][]. The method reaches it by a name of the class for where
-  it begins, and not by a number, `_text + _MONTH_of_TIMESTAMP`, and the
+  it begins, and not by a number, `__text + _MONTH_of_TIMESTAMP`, and the
   block's file writes every element, with its subscripts, above that
   name, where an editor finds them from any use; a unit that names it
   is written the same when a constant added elsewhere moves it. With
@@ -794,7 +794,7 @@ rest.
 - **A complex value and text are written where they are used**, as any
   constant of those types is, with the constant's name beside them as a
   note: `new FortranDoubleComplex(0.0, 1.0) /* LIMITS.ZUNIT */`, and
-  `_text + 8 /* LIMITS.PREFIX = "D   " */` in the block of text. A
+  `__text + 8 /* LIMITS.PREFIX = "D   " */` in the block of text. A
   constant of the unit's own is noted by its name alone. A method that
   names hundreds of them costs no more than one that names a few.
 - **Where the settings ask, one of a module is reached by its name**:

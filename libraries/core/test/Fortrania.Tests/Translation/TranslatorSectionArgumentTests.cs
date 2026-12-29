@@ -204,10 +204,10 @@ public sealed class TranslatorSectionArgumentTests : IDisposable
 
         // Assert
         var unit = ReadUnit();
-        unit.ShouldContain("&a[2], Arg(&_i1, 5));");
-        unit.ShouldContain("&m[4], Arg(&_i1, 8));");
-        unit.ShouldContain("&c[12], Arg(&_i1, 12));");
-        unit.ShouldContain("&c[0], Arg(&_i1, 12));");
+        unit.ShouldContain("&a[2], Arg(&__i1, 5));");
+        unit.ShouldContain("&m[4], Arg(&__i1, 8));");
+        unit.ShouldContain("&c[12], Arg(&__i1, 12));");
+        unit.ShouldContain("&c[0], Arg(&__i1, 12));");
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class TranslatorSectionArgumentTests : IDisposable
                         i_22 = i_22 + 1;
                         t_21[i_22 - 1] = a[2 + i_20 * 2 - 1];
                     }
-                    BUMP(t_21, Arg(&_i1, 5));
+                    BUMP(t_21, Arg(&__i1, 5));
                     i_22 = 0;
                     for (i_20 = 0; i_20 <= (10 - 2 + 2) / 2 - 1; i_20 += 1)
                     {

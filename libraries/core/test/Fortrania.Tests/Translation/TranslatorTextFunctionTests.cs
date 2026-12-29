@@ -100,10 +100,10 @@ public sealed class TranslatorTextFunctionTests : IDisposable
 
         // Assert
         var unit = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "TEXTS.g.cs"));
-        unit.ShouldContain("Assign(u, 12, SkipLeadingBlanks(u, 12, &_i1), _i1);");
-        unit.ShouldContain("Trim(SkipLeadingBlanks(s, 12, &_i1), _i1, &_i2), _i2)");
-        unit.ShouldContain("IsEqual(SkipLeadingBlanks(s, 12, &_i1), _i1, ");
-        unit.ShouldContain("AdjustRight(_s1, s, 12)");
+        unit.ShouldContain("Assign(u, 12, SkipLeadingBlanks(u, 12, &__i1), __i1);");
+        unit.ShouldContain("Trim(SkipLeadingBlanks(s, 12, &__i1), __i1, &__i2), __i2)");
+        unit.ShouldContain("IsEqual(SkipLeadingBlanks(s, 12, &__i1), __i1, ");
+        unit.ShouldContain("AdjustRight(__s1, s, 12)");
         unit.ShouldContain("ToCharacter(72)");
     }
 

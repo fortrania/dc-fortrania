@@ -89,29 +89,29 @@ public class CSharpEmitterFormattedTests
         // Assert
         file.ShouldContain(
             """
-                    var _writer1 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, *unit, "(A,I4)"u8);
-                    _writer1.Write(Concat(_s1, 5).Add(tag, 4).Add(AddrOf(":"u8), 1).End(&_i1), _i1);
-                    _writer1.Write(*n + 1);
-                    ios = _writer1.End();
-                    var _writer2 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, new(f, f_len));
-                    _writer2.Write(*x);
-                    _writer2.Write(*flag != 0);
-                    _writer2.Write(table, 3);
-                    _writer2.Write(words, words_len, 2);
-                    _io.Require(_writer2.End());
-                    var _writer3 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, "(A)"u8);
-                    _writer3.Write(name, name_len);
-                    _io.Require(_writer3.End());
-                    var _reader4 = _io.BeginFormattedRead(ProgramUnits.SHOW.Value, *unit, "(A,I4,F8.2,L2)"u8);
-                    _reader4.Read(name + 1, 2);
-                    _reader4.Read(n);
-                    _reader4.Read(x);
-                    _reader4.ReadLogical(flag);
-                    _io.Require(_reader4.End());
-                    var _reader5 = _io.BeginFormattedRead(ProgramUnits.SHOW.Value, 5, "(3I4,2A)"u8);
-                    _reader5.Read(table, 3);
-                    _reader5.Read(words, words_len, 2);
-                    _io.Require(_reader5.End());
+                    var __writer1 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, *unit, "(A,I4)"u8);
+                    __writer1.Write(Concat(__s1, 5).Add(tag, 4).Add(AddrOf(":"u8), 1).End(&__i1), __i1);
+                    __writer1.Write(*n + 1);
+                    ios = __writer1.End();
+                    var __writer2 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, new(f, f_len));
+                    __writer2.Write(*x);
+                    __writer2.Write(*flag != 0);
+                    __writer2.Write(table, 3);
+                    __writer2.Write(words, words_len, 2);
+                    _io.Require(__writer2.End());
+                    var __writer3 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 6, "(A)"u8);
+                    __writer3.Write(name, name_len);
+                    _io.Require(__writer3.End());
+                    var __reader4 = _io.BeginFormattedRead(ProgramUnits.SHOW.Value, *unit, "(A,I4,F8.2,L2)"u8);
+                    __reader4.Read(name + 1, 2);
+                    __reader4.Read(n);
+                    __reader4.Read(x);
+                    __reader4.ReadLogical(flag);
+                    _io.Require(__reader4.End());
+                    var __reader5 = _io.BeginFormattedRead(ProgramUnits.SHOW.Value, 5, "(3I4,2A)"u8);
+                    __reader5.Read(table, 3);
+                    __reader5.Read(words, words_len, 2);
+                    _io.Require(__reader5.End());
             """.ReplaceLineEndings("\n"),
             Case.Sensitive);
     }

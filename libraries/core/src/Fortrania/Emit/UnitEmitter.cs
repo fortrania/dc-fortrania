@@ -120,6 +120,9 @@ internal sealed partial class UnitEmitter
     // local numbered by this.
     private int _heldStatements;
 
+    // The unit's names as its locals are spelled, made when first asked for.
+    private HashSet<string>? _spelledNames;
+
     // Whether one of them is on a unit, and none on a character variable
     // alone: the method is then to run in a call scope that follows data transfer.
     private bool _hasUnitDataTransfer;
@@ -597,7 +600,7 @@ internal sealed partial class UnitEmitter
     {
         for (var number = 1; number <= _buffers.Count; number++)
         {
-            var name = string.Create(CultureInfo.InvariantCulture, $"_s{number}");
+            var name = string.Create(CultureInfo.InvariantCulture, $"__s{number}");
             file.Add(new TreeStatement.Declare("byte*", name, TakeFromStack("byte", _buffers[number - 1], _buffers[number - 1])));
         }
 
@@ -719,13 +722,13 @@ internal sealed partial class UnitEmitter
 
     private static string Slot(DataType type, int number) => type switch
     {
-        DataType.Integer => string.Create(CultureInfo.InvariantCulture, $"_i{number}"),
-        DataType.Integer8 => string.Create(CultureInfo.InvariantCulture, $"_l{number}"),
-        DataType.Real => string.Create(CultureInfo.InvariantCulture, $"_r{number}"),
-        DataType.Character => string.Create(CultureInfo.InvariantCulture, $"_c{number}"),
-        DataType.Complex => string.Create(CultureInfo.InvariantCulture, $"_x{number}"),
-        DataType.DoubleComplex => string.Create(CultureInfo.InvariantCulture, $"_z{number}"),
-        _ => string.Create(CultureInfo.InvariantCulture, $"_d{number}"),
+        DataType.Integer => string.Create(CultureInfo.InvariantCulture, $"__i{number}"),
+        DataType.Integer8 => string.Create(CultureInfo.InvariantCulture, $"__l{number}"),
+        DataType.Real => string.Create(CultureInfo.InvariantCulture, $"__r{number}"),
+        DataType.Character => string.Create(CultureInfo.InvariantCulture, $"__c{number}"),
+        DataType.Complex => string.Create(CultureInfo.InvariantCulture, $"__x{number}"),
+        DataType.DoubleComplex => string.Create(CultureInfo.InvariantCulture, $"__z{number}"),
+        _ => string.Create(CultureInfo.InvariantCulture, $"__d{number}"),
     };
 
     // Names a local set aside for passing one value in the statement being

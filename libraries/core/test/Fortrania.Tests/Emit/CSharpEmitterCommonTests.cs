@@ -114,11 +114,11 @@ public class CSharpEmitterCommonTests
         var translated = TranslatedProgram.Translate(Unit("      INTEGER N|      DOUBLE PRECISION X, UNUSED|      COMMON /BLK/ N, X, UNUSED|      COMMON // N2|      X = N + N2"))[0];
 
         // Assert
-        translated.ShouldContain("byte* _c_blk = _common_BLK.Address;");
-        translated.ShouldContain("_c_blk = _common_BLK.Allocate();");
-        translated.ShouldContain("int* n = (int*)(_c_blk + 0);");
-        translated.ShouldContain("double* x = (double*)(_c_blk + 4);");
-        translated.ShouldContain("byte* _cBlank = _commonBlank.Address;");
+        translated.ShouldContain("byte* __c_blk = _common_BLK.Address;");
+        translated.ShouldContain("__c_blk = _common_BLK.Allocate();");
+        translated.ShouldContain("int* n = (int*)(__c_blk + 0);");
+        translated.ShouldContain("double* x = (double*)(__c_blk + 4);");
+        translated.ShouldContain("byte* __cBlank = _commonBlank.Address;");
         translated.ShouldNotContain("unused");
     }
 
@@ -129,8 +129,8 @@ public class CSharpEmitterCommonTests
         var translated = TranslatedProgram.Translate(Unit("      INTEGER N, M|      COMMON /BLK/ N|      SAVE|      N = 1|      M = 2"))[0];
 
         // Assert
-        translated.ShouldContain("int* n = (int*)(_c_blk + 0);");
-        translated.ShouldContain("int* m = (int*)(_state + 0);");
+        translated.ShouldContain("int* n = (int*)(__c_blk + 0);");
+        translated.ShouldContain("int* m = (int*)(__state + 0);");
     }
 
     [Theory]

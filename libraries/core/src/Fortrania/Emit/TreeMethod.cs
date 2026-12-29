@@ -93,6 +93,41 @@ internal sealed record TreeMethod(
     /// <returns>The call.</returns>
     public TreeExpression.Call MakeCallOf(string name) => new(name, [.. Parameters.Select(ToArgument)]);
 
+    /// <summary>Collects every name the method declares or is given, for a name a pass derives to be kept apart from.</summary>
+    public HashSet<string> CollectDeclaredNames()
+    {
+        var names = new HashSet<string>(Parameters.Select(parameter => parameter[(parameter.LastIndexOf(' ') + 1)..]), StringComparer.Ordinal);
+
+        void Add(IEnumerable<TreeStatement> statements)
+        {
+            foreach (var statement in statements)
+            {
+                switch (statement)
+                {
+                    case TreeStatement.Declare declared:
+                        names.Add(declared.Name);
+                        break;
+                    case TreeStatement.If branches:
+                        Add(branches.Branches.SelectMany(branch => branch.Body));
+                        break;
+                    case TreeStatement.While loop:
+                        Add(loop.Body);
+                        break;
+                    case TreeStatement.For loop:
+                        Add([loop.Start, .. loop.Body]);
+                        break;
+                    case TreeStatement.TryFinally guarded:
+                        Add([.. guarded.Body, .. guarded.After]);
+                        break;
+                }
+            }
+        }
+
+        Add(Declarations);
+        Add(Body);
+        return names;
+    }
+
     // What passes a parameter on: its name, after the word that says how it
     // is passed where there is one.
     private static TreeExpression.Local ToArgument(string parameter)

@@ -120,6 +120,6 @@ public sealed class TranslatorRepeatedConditionTests : IDisposable
         // Assert: the loop has no condition of its own, and the first
         // thing a turn does is leave where the condition does not hold.
         var unit = File.ReadAllText(Path.Combine(_translation.Output, "Example.Toolkit", "Generated", "Core", "COND.g.cs")).ReplaceLineEndings("\n");
-        unit.ShouldMatch(@"while \(true\)\s*\{\s*(t_\d+) = 0;\s*for \([^)]*\)\s*\{[^{}]*\}\s*if \(!\(\1 > 4F\)\)\s*\{\s*goto _exit\d+;");
+        unit.ShouldMatch(@"while \(true\)\s*\{\s*(t_\d+) = 0;\s*for \([^)]*\)\s*\{[^{}]*\}\s*if \(!\(\1 > 4F\)\)\s*\{\s*goto __exit\d+;");
     }
 }
