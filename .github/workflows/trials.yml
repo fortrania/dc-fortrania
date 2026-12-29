@@ -8,10 +8,6 @@
 name: Trials
 
 on:
-  # TEMPORARY, until this file is on the default branch: a run of the
-  # branch that adds it.
-  push:
-    branches: [406-io-trials-on-runners]
   workflow_dispatch:
     inputs:
       # Patterns over Class.Method, as the tool takes them, parted by
@@ -55,7 +51,7 @@ env:
 jobs:
   run:
     name: Trials
-    runs-on: ${{ inputs.runner || 'ubuntu-24.04' }}
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 30
     defaults:
       run:
@@ -79,8 +75,8 @@ jobs:
       # takes a `*` for the names of files.
       - name: Run the trials
         env:
-          ONLY: ${{ inputs.only || 'FormatLookup* HostFile*' }}
-          ROUNDS: ${{ inputs.rounds || '3' }}
+          ONLY: ${{ inputs.only }}
+          ROUNDS: ${{ inputs.rounds }}
         run: |
           set -o pipefail
           set -f

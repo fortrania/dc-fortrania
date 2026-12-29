@@ -526,6 +526,18 @@ constant, and the context does the rest:
     - **Here the scope is resumed in a `finally`**, where a call
       through an argument has none: the input and output turns some of
       what a file throws into a status and goes on.
+    - **Measured, `HostFileTrials`**, on a file of a host's that keeps
+      its bytes in an array: the file with the scope suspended around
+      its calls against the same file called with nothing around them,
+      in three rounds of 300 pairs on a hosted machine, an Intel Xeon
+      Platinum 8370C. A line written took 1.01 to 1.04 of what it took,
+      some 3 ns of 80; a record written by its number 1.07 to 1.19,
+      some 3 to 9 ns of 47; a record read 0.98 to 1.14, of 31 ns. The
+      rounds agree no nearer than that, which is what where the
+      compiled code lies is worth. A file that does any work of its
+      own takes more than this at every call, so whether a file may
+      call back stays the runtime's to say, and a host's file is
+      always taken to.
   - **The heap and the clock do not suspend it, and say that they do
     not call back.** Neither has a reason to run a program's
     procedures, and what one that did would do to the call that is

@@ -56,8 +56,25 @@ match, each against its baseline; a comparison takes about half a second.
 `--absolute` hands what follows it to BenchmarkDotNet, some twenty-five
 seconds a benchmark.
 
-It is no part of `dotnet test` and of no pipeline: a shared runner's
-timings mean nothing.
+It is no part of `dotnet test`, and no change starts it.
+
+### On a hosted machine
+
+The pipeline `Trials`, `.github/workflows/trials.yml`, runs the tool on a
+runner of the host, started by hand:
+
+    gh workflow run trials.yml --ref <branch> -f only='HostFile*' -f runner=ubuntu-24.04
+
+| Input | Says | Left empty |
+|---|---|---|
+| `only` | patterns over `Class.Method`, parted by blanks | every trial |
+| `rounds` | how many times the tool is run, each in a process of its own | 3 |
+| `runner` | the machine | never empty |
+
+The run's page has the processor, the commit and a table for each round.
+A shared runner's times mean nothing, and its ratios do: a pair meets the
+same machine. A figure is taken where the rounds agree on it.
+[`docs/rules/checks.md`](../../docs/rules/checks.md) has the rule.
 
 ## Reading the figures
 
