@@ -29,7 +29,7 @@ public unsafe class FortranIOContextByteOrderTests
     ];
 
     [Fact]
-    public void WriteUnformatted_WhenTheFileIsOfTheOtherOrder_ShouldTurnEachNumberAndTheCountsRoundAndLeaveText()
+    public void BeginUnformattedWrite_WhenTheFileIsOfTheOtherOrder_ShouldTurnEachNumberAndTheCountsRoundAndLeaveText()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -63,7 +63,7 @@ public unsafe class FortranIOContextByteOrderTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenTheFileIsOfTheOtherOrder_ShouldGiveItsNumbersAndStepBackByItsCounts()
+    public void BeginUnformattedRead_WhenTheFileIsOfTheOtherOrder_ShouldGiveItsNumbersAndStepBackByItsCounts()
     {
         // Arrange
         using var io = Open(new MemoryStream(Reference.ToArray()), convert: "big_endian");
@@ -98,7 +98,7 @@ public unsafe class FortranIOContextByteOrderTests
     }
 
     [Fact]
-    public void ReadUnformatted_WhenARecordByNumberIsOneItemOrSeveral_ShouldTurnEachRoundOnce()
+    public void BeginUnformattedRead_WhenARecordByNumberIsOneItemOrSeveral_ShouldTurnEachRoundOnce()
     {
         // Arrange: what the reference compiler writes for a record of 16
         // bytes, 42, 1.5 and 'ABC', with CONVERT='SWAP', on a machine that
@@ -222,7 +222,7 @@ public unsafe class FortranIOContextByteOrderTests
     /// whole and so fails the first item, with the same number.
     /// </summary>
     [Fact]
-    public void ReadUnformatted_WhenAFileOfTheOtherOrderIsReadAsTheMachines_ShouldSayTheFileIsCutShortAndFetchNothing()
+    public void BeginUnformattedRead_WhenAFileOfTheOtherOrderIsReadAsTheMachines_ShouldSayTheFileIsCutShortAndFetchNothing()
     {
         // Arrange: the reference compiler's file in the order the machine
         // does not put numbers in, whose first count reads as 587,202,560.

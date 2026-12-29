@@ -12,7 +12,7 @@ namespace Fortrania.Runtime.Tests;
 public unsafe class FortranIOContextDirectTextTests
 {
     [Fact]
-    public void WriteFormatted_WhenRecordsAreWrittenByNumber_ShouldFillEachWithBlanksAndEndNoLine()
+    public void BeginFormattedWrite_WhenRecordsAreWrittenByNumber_ShouldFillEachWithBlanksAndEndNoLine()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -37,7 +37,7 @@ public unsafe class FortranIOContextDirectTextTests
     }
 
     [Fact]
-    public void ReadFormatted_WhenARecordIsReadByNumber_ShouldTakeBlanksPastItsEndAndTheNextRecordAfterASlash()
+    public void BeginFormattedRead_WhenARecordIsReadByNumber_ShouldTakeBlanksPastItsEndAndTheNextRecordAfterASlash()
     {
         // Arrange
         using var io = Open(new MemoryStream(Encoding.ASCII.GetBytes(" 42     " + "11      " + "22      " + "ABCDEFGH" + "12")));
@@ -69,7 +69,7 @@ public unsafe class FortranIOContextDirectTextTests
     /// says they are no number, as it does of any other bytes that are none.
     /// </summary>
     [Fact]
-    public void ReadFormatted_WhenARecordWasNeverWritten_ShouldGiveItsZerosAsTextAndRefuseThemAsANumber()
+    public void BeginFormattedRead_WhenARecordWasNeverWritten_ShouldGiveItsZerosAsTextAndRefuseThemAsANumber()
     {
         // Arrange
         using var io = Open(new MemoryStream(new byte[16]));
@@ -94,7 +94,7 @@ public unsafe class FortranIOContextDirectTextTests
     [InlineData(-3, 5002)]
     [InlineData(4, 5002)]
     [InlineData(40, 5002)]
-    public void ReadFormatted_WhenThereIsNoSuchRecord_ShouldSaySo(int record, int expected)
+    public void BeginFormattedRead_WhenThereIsNoSuchRecord_ShouldSaySo(int record, int expected)
     {
         // Arrange
         using var io = Open(new MemoryStream(Encoding.ASCII.GetBytes("one     two     three   ")));
@@ -116,7 +116,7 @@ public unsafe class FortranIOContextDirectTextTests
     /// says there is no such record, as it does for one named by number.
     /// </summary>
     [Fact]
-    public void ReadFormatted_WhenASlashMovesPastTheLastRecord_ShouldSayThereIsNoSuchRecord()
+    public void BeginFormattedRead_WhenASlashMovesPastTheLastRecord_ShouldSayThereIsNoSuchRecord()
     {
         // Arrange
         using var io = Open(new MemoryStream(Encoding.ASCII.GetBytes("11      ")));
@@ -133,7 +133,7 @@ public unsafe class FortranIOContextDirectTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenARecordIsLongerThanTheUnits_ShouldGiveTheEndOfTheRecordAndWriteNothingOfIt()
+    public void BeginFormattedWrite_WhenARecordIsLongerThanTheUnits_ShouldGiveTheEndOfTheRecordAndWriteNothingOfIt()
     {
         // Arrange
         using var stream = new MemoryStream();
@@ -159,7 +159,7 @@ public unsafe class FortranIOContextDirectTextTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenTheUnitIsNotOneForTextByRecord_ShouldRefuse()
+    public void BeginFormattedWrite_WhenTheUnitIsNotOneForTextByRecord_ShouldRefuse()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());

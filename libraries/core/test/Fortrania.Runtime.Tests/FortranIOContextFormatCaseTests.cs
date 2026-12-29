@@ -21,7 +21,7 @@ public unsafe class FortranIOContextFormatCaseTests
     [InlineData("general-limits.txt")]
     [InlineData("signs-tabs-engineering.txt")]
     [InlineData("bits-and-shortest.txt")]
-    public void WriteFormatted_WhenAValueIsWrittenWithAFormat_ShouldWriteWhatTheReferenceCompilerWrites(string file)
+    public void BeginFormattedWrite_WhenAValueIsWrittenWithAFormat_ShouldWriteWhatTheReferenceCompilerWrites(string file)
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -53,7 +53,7 @@ public unsafe class FortranIOContextFormatCaseTests
     [Theory]
     [InlineData("exact-where-the-reference-departs.txt")]
     [InlineData("bits-and-shortest-where-the-reference-departs.txt")]
-    public void WriteFormatted_WhenTheReferenceCompilerDepartsFromTheRule_ShouldWriteWhatTheRuleGivesForTheExactValue(string file)
+    public void BeginFormattedWrite_WhenTheReferenceCompilerDepartsFromTheRule_ShouldWriteWhatTheRuleGivesForTheExactValue(string file)
     {
         // Arrange: G and EN for numbers within a bit of a limit, where the
         // reference compiler's library works the limit out in floating
@@ -93,7 +93,7 @@ public unsafe class FortranIOContextFormatCaseTests
     [Theory]
     [InlineData("blank-reads.txt")]
     [InlineData("tab-reads.txt")]
-    public void ReadFormatted_WhenAFieldIsReadWithAFormat_ShouldReadWhatTheReferenceCompilerReads(string file)
+    public void BeginFormattedRead_WhenAFieldIsReadWithAFormat_ShouldReadWhatTheReferenceCompilerReads(string file)
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -128,7 +128,7 @@ public unsafe class FortranIOContextFormatCaseTests
     [InlineData("  12345", "(2PG7.2)", 1.2344999999999999)]
     [InlineData("   2.25", "(ES7.1)", 2.25)]
     [InlineData("  12345", "(1PF7.2)", 12.345000000000001)]
-    public void ReadFormatted_WhenANumberIsReadWithGOrES_ShouldReadItAsFDoes(string record, string format, double expected)
+    public void BeginFormattedRead_WhenANumberIsReadWithGOrES_ShouldReadItAsFDoes(string record, string format, double expected)
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -149,7 +149,7 @@ public unsafe class FortranIOContextFormatCaseTests
     }
 
     [Fact]
-    public void ReadFormatted_WhenAValueThatIsNoNumberIsReadWithG_ShouldReadItAsItsOwnLetterDoes()
+    public void BeginFormattedRead_WhenAValueThatIsNoNumberIsReadWithG_ShouldReadItAsItsOwnLetterDoes()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());
@@ -176,7 +176,7 @@ public unsafe class FortranIOContextFormatCaseTests
     }
 
     [Fact]
-    public void WriteFormatted_WhenAValueThatIsNoNumberIsWrittenWithG_ShouldWriteItAsItsOwnLetterDoes()
+    public void BeginFormattedWrite_WhenAValueThatIsNoNumberIsWrittenWithG_ShouldWriteItAsItsOwnLetterDoes()
     {
         // Arrange
         using var io = new FortranIOContext(TestFortran.CreateIO());

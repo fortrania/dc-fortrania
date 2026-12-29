@@ -38,7 +38,7 @@ public class ExpressionTyperTests
     [InlineData("-I", DataType.Integer)]
     [InlineData("+D", DataType.DoublePrecision)]
     [InlineData(".NOT. L", DataType.Logical)]
-    internal void TypeOf_WhenExpressionIsAPrimaryOrHasASign_ShouldReturnItsType(string expression, DataType expected) =>
+    internal void ResolveType_WhenExpressionIsAPrimaryOrHasASign_ShouldReturnItsType(string expression, DataType expected) =>
         ResolveType(expression).ShouldBe(expected);
 
     [Theory]
@@ -67,7 +67,7 @@ public class ExpressionTyperTests
     [InlineData("L .OR. I .GT. J", DataType.Logical)]
     [InlineData("L .EQV. M", DataType.Logical)]
     [InlineData("L .NEQV. .NOT. M", DataType.Logical)]
-    internal void TypeOf_WhenOperatorCombinesTwoOperands_ShouldReturnTheResultType(string expression, DataType expected) =>
+    internal void ResolveType_WhenOperatorCombinesTwoOperands_ShouldReturnTheResultType(string expression, DataType expected) =>
         ResolveType(expression).ShouldBe(expected);
 
     [Theory]
@@ -81,7 +81,7 @@ public class ExpressionTyperTests
     [InlineData("DFUN ( )", DataType.DoublePrecision)]
     [InlineData("CFUN ( IFUN, DA )", DataType.Character)]
     [InlineData("SF ( E, 2 )", DataType.DoublePrecision)]
-    internal void TypeOf_WhenNameIsGivenSubscriptsOrArguments_ShouldReturnTheTypeOfTheName(string expression, DataType expected) =>
+    internal void ResolveType_WhenNameIsGivenSubscriptsOrArguments_ShouldReturnTheTypeOfTheName(string expression, DataType expected) =>
         ResolveType(expression).ShouldBe(expected);
 
     [Theory]
@@ -113,7 +113,7 @@ public class ExpressionTyperTests
     [InlineData("AIMAG ( Z )", DataType.Real)]
     [InlineData("ISHFT ( I, 8 )", DataType.Integer)]
     [InlineData("BTEST ( I, 3 )", DataType.Logical)]
-    internal void TypeOf_WhenFunctionIsIntrinsic_ShouldReturnWhatItGivesForThoseArguments(string expression, DataType expected) =>
+    internal void ResolveType_WhenFunctionIsIntrinsic_ShouldReturnWhatItGivesForThoseArguments(string expression, DataType expected) =>
         ResolveType(expression).ShouldBe(expected);
 
     [Theory]
@@ -148,7 +148,7 @@ public class ExpressionTyperTests
     [InlineData("LEN ( I )")]
     [InlineData("ICHAR ( I )")]
     [InlineData("ISHFT ( D, 1 )")]
-    public void TypeOf_WhenOperandsDoNotFit_ShouldThrowWithTheLineGiven(string expression)
+    public void ResolveType_WhenOperandsDoNotFit_ShouldThrowWithTheLineGiven(string expression)
     {
         // Act & Assert
         var exception = Should.Throw<FortranAnalysisException>(() => ResolveType(expression));
@@ -156,7 +156,7 @@ public class ExpressionTyperTests
     }
 
     [Fact]
-    public void TypeOf_WhenNameIsNotOfTheUnit_ShouldThrow()
+    public void ResolveType_WhenNameIsNotOfTheUnit_ShouldThrow()
     {
         // Arrange
         var typer = new ExpressionTyper(Build([.. Declarations, "      END"]));
