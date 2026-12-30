@@ -126,7 +126,7 @@ public class CSharpEmitterProgramTests
         file.ShouldContain("CpuTime(_context, d);");
         file.ShouldContain("_context.Flush(status);");
         file.ShouldContain("_context.Flush();");
-        file.ShouldContain("_context.Exit(this, ProgramUnits.calls_.Value);");
+        file.ShouldContain("throw Exit(_context, this, ProgramUnits.calls_.Value);");
     }
 
     [Fact]
@@ -151,6 +151,6 @@ public class CSharpEmitterProgramTests
 
         // Assert
         file.ShouldContain("        EXIT(code);\n");
-        file.ShouldNotContain("_context.Exit");
+        file.ShouldNotContain("throw Exit");
     }
 }

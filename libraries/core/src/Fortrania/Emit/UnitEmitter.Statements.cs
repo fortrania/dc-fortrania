@@ -166,6 +166,15 @@ internal sealed partial class UnitEmitter
 
             case Statement.Call call:
                 var called = InvocationNode(call.Name, call.Arguments);
+                if (called is TreeExpression.Call { Procedure: null } ending && ending.Method == Runtime("Exit"))
+                {
+                    // The runtime's EXIT, and not a procedure of the
+                    // program's of that name: thrown, so that whoever
+                    // reads the code sees the program end here.
+                    _body.Add(new TreeStatement.Throw(called));
+                    break;
+                }
+
                 _body.Add(new TreeStatement.Evaluate(called));
                 if (called is TreeExpression.Invoke)
                 {

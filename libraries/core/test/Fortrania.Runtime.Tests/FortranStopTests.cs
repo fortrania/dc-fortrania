@@ -40,7 +40,7 @@ public sealed unsafe class FortranStopTests : IDisposable
     }
 
     [Fact]
-    public void Exit_WhenAUnitHoldsWhatItsFileHasNot_ShouldWriteItBeforeItEndsTheProgram()
+    public void Exit_WhenAUnitHoldsWhatItsFileHasNot_ShouldWriteItAndGiveTheExceptionToThrow()
     {
         // Arrange
         using var sut = CreateContext();
@@ -48,10 +48,11 @@ public sealed unsafe class FortranStopTests : IDisposable
         WriteARecord(sut);
 
         // Act
-        Should.Throw<FortranStopException>(() => sut.Exit(library, Caller));
+        var stop = Fortran.Exit(sut, library, Caller);
 
         // Assert
         new FileInfo(_path).Length.ShouldBe(8);
+        stop.Reason.ShouldBe(FortranStopReason.Exit);
     }
 
     private static FortranContext CreateContext() =>
