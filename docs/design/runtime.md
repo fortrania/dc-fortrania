@@ -644,6 +644,14 @@ ends the program: with the number where it has one, which a program run
 on its own gives its system, and with zero otherwise. A `STOP` by itself
 writes nothing. The exception has the characters as its `Text`.
 
+A program that ends itself leaves its files as it wrote them: before the
+exception is thrown, by `STOP`, by `EXIT` and at a `PAUSE` nobody has go
+on, what the context's units hold of their files is written, as
+`FortranIOContext.Flush()` writes it. The units stay connected, for a host
+to see what the program had open, and are closed with the context. A file
+that cannot be written does not keep the program from ending: whoever
+closes the unit or disposes the context is told.
+
 ## What a program takes from its compiler's library, the context supplies
 
 Procedures that the standard of 1977 does not define are called by the

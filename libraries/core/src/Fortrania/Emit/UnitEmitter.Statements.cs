@@ -316,11 +316,15 @@ internal sealed partial class UnitEmitter
                         : throw Unsupported("STOP with anything but digits or a character constant")));
                 }
 
-                _body.Add(new TreeStatement.Throw(new TreeExpression.New("FortranStopException", stop.Code switch
+                // The runtime gives the exception, having written the
+                // files first: the statement throws it, so that what
+                // follows is known not to be reached.
+                var stopping = new TreeExpression.Local("_context");
+                _body.Add(new TreeStatement.Throw(new TreeExpression.Call(Runtime("Stop"), stop.Code switch
                 {
-                    null => [.. FromHere(), Zero],
-                    Expression.Literal { Type: DataType.Integer } code => [.. FromHere(), Value(code).Node],
-                    var characters => [.. FromHere(), Zero, new TreeExpression.Utf8(((Constant.Character)_evaluator.TryEvaluate(characters, _line)!).Value)],
+                    null => [stopping, .. FromHere(), Zero],
+                    Expression.Literal { Type: DataType.Integer } code => [stopping, .. FromHere(), Value(code).Node],
+                    var characters => [stopping, .. FromHere(), Zero, new TreeExpression.Utf8(((Constant.Character)_evaluator.TryEvaluate(characters, _line)!).Value)],
                 })));
                 break;
 

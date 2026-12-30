@@ -28,6 +28,7 @@ public class TranslatedCodeOnlyMemberTests
     [InlineData(typeof(FortranContext), nameof(FortranContext.EnterCallScope))]
     [InlineData(typeof(FortranContext), nameof(FortranContext.LeaveCallScope))]
     [InlineData(typeof(Fortran), nameof(Fortran.SpecOf))]
+    [InlineData(typeof(Fortran), nameof(Fortran.Stop))]
     public void Member_WhenOnlyTranslatedCodeCallsIt_ShouldBeHiddenFromAnEditor(Type type, string name)
     {
         // Arrange

@@ -32,7 +32,10 @@ it the console and the command line, lets it run commands, calls that
 method and returns the exit code. A library has none.
 
 `STOP` throws an exception of the runtime's, from any depth, and so does the
-`EXIT` the runtime supplies. The `Main` catches it and returns its
+`EXIT` the runtime supplies. The statement is `throw Stop(_context, ...)`:
+the runtime gives the exception, having written what the context's units
+hold of their files, and the statement throws it, so that what follows is
+known not to be reached. The `Main` catches it and returns its
 code; a program that hosts the library catches it like any other, and is not
 ended by a routine it called. The reference sources do end the program from
 library code: their default action on an error calls `EXIT`, and two files
