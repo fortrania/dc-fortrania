@@ -41,8 +41,6 @@ public sealed class TranslatorFormatPoolTests : IDisposable
         end subroutine more
         """;
 
-    private const string Parsed = "FortranFormatSpecification.Parse";
-
     private static readonly string[] Expected = ["   7", "   8", "   9", "  10", "  42"];
 
     private readonly LoggedTranslation _translation = new();
@@ -75,9 +73,9 @@ public sealed class TranslatorFormatPoolTests : IDisposable
         // the first format of MORE has the first field.
         var show = Read("SHOW.g.cs");
         var more = Read("MORE.g.cs");
-        more.ShouldContain($"_io.BeginFormattedWrite(ProgramUnits.MORE.Value, unit_value, _format1 ??= {Parsed}(\"(1X,I3)\"u8));");
-        more.ShouldContain($"_format2 ??= {Parsed}(\"(I4)\"u8));");
-        show.ShouldContain($"_io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 11, _format1 ??= {Parsed}(\"(1X,I3)\"u8));");
+        more.ShouldContain("_io.BeginFormattedWrite(ProgramUnits.MORE.Value, unit_value, SpecOf(\"(1X,I3)\"u8, ref _format1));");
+        more.ShouldContain("SpecOf(\"(I4)\"u8, ref _format2));");
+        show.ShouldContain("_io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 11, SpecOf(\"(1X,I3)\"u8, ref _format1));");
         show.ShouldNotContain("_format3");
         Read("Core.Formats.g.cs").ShouldContain(
             """

@@ -3,8 +3,9 @@ namespace Fortrania.Emit;
 /// <summary>
 /// The pass that has a formatted statement take its format read already:
 /// a format written in the source, which the statement gave the runtime
-/// as text, becomes a field of the library's class that is given the
-/// format read the first time a statement reaches it.
+/// as text, is given with a field of the library's class beside it,
+/// which the runtime fills with the format read the first time a
+/// statement reaches it.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -27,6 +28,10 @@ internal static class FormatPoolPass
     /// <summary>The runtime's type for a format read, as a file that names the runtime's namespace writes it.</summary>
     public const string SpecificationType = "FortranFormatSpecification";
 
+    // The runtime's method that gives the format read, from the field
+    // where it holds one and from the text where it does not yet.
+    private const string SpecificationOf = "SpecOf";
+
     private static readonly string[] Statements = ["BeginFormattedWrite", "BeginFormattedRead"];
 
     /// <summary>Rewrites the formatted statements of a file whose format is a constant.</summary>
@@ -34,6 +39,8 @@ internal static class FormatPoolPass
     /// <param name="pool">The pool of the file's library, which is given the formats the file has.</param>
     public static TreeFile Apply(TreeFile file, FormatPool pool)
     {
+        var runtime = file.RuntimeAlias is { } alias ? alias + "." : string.Empty;
+
         TreeExpression Place(TreeExpression node) => node switch
         {
             TreeExpression.Call call when IsFormatted(call.Method) => call with { Arguments = [.. call.Arguments.Select(Keep)] },
@@ -43,9 +50,10 @@ internal static class FormatPoolPass
 
         // The format is the one argument of such a statement that is a
         // constant of text given as it is: a unit is a number, and a
-        // character variable written to or read from is an address.
+        // character variable written to or read from is an address. The
+        // text stays in the statement, where it says what the field is of.
         TreeExpression Keep(TreeExpression argument) => argument is TreeExpression.Utf8 format
-            ? new TreeExpression.MadeOnce(pool.Add(format.Text), new TreeExpression.Call(SpecificationType + ".Parse", [format]))
+            ? new TreeExpression.Call(runtime + SpecificationOf, [format, new TreeExpression.ByReference(pool.Add(format.Text))])
             : argument;
 
         return file with

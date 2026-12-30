@@ -27,10 +27,11 @@ public class TranslatedCodeOnlyMemberTests
     [InlineData(typeof(FortranContext), nameof(FortranContext.NeedsCallScope))]
     [InlineData(typeof(FortranContext), nameof(FortranContext.EnterCallScope))]
     [InlineData(typeof(FortranContext), nameof(FortranContext.LeaveCallScope))]
+    [InlineData(typeof(Fortran), nameof(Fortran.SpecOf))]
     public void Member_WhenOnlyTranslatedCodeCallsIt_ShouldBeHiddenFromAnEditor(Type type, string name)
     {
         // Arrange
-        var sut = type.GetMember(name, BindingFlags.Public | BindingFlags.Instance);
+        var sut = type.GetMember(name, BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
 
         // Act
         var states = sut.Select(member => member.GetCustomAttribute<EditorBrowsableAttribute>()?.State).ToList();

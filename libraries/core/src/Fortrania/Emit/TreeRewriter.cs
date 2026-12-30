@@ -91,7 +91,6 @@ internal static class TreeRewriter
             TreeExpression.Invoke invoke => new TreeExpression.Invoke(Rewrite(invoke.Target, change), RewriteAll(invoke.Arguments)),
             TreeExpression.Grouped grouped => new TreeExpression.Grouped(Rewrite(grouped.Inner, change)),
             TreeExpression.Noted noted => noted with { Inner = Rewrite(noted.Inner, change) },
-            TreeExpression.MadeOnce made => made with { Value = Rewrite(made.Value, change) },
 
             // What has no parts.
             _ => node,
