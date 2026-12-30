@@ -361,6 +361,20 @@ internal sealed class BlockBufferedFile : FortranFile
     {
         Span<byte> read = stackalloc byte[PageSize];
         var ahead = slot < 0 && block == _nextInSequence ? Math.Min(BlocksPerPage, _blocks.Length / 2) : 1;
+
+        // Which of those after it are not held, said before the file is
+        // read: one that is held may be newer than the file, and taking a
+        // slot for another may write it out and let it go, after which
+        // what was read of it here would be the older.
+        var absent = 0;
+        for (var next = 1; next < ahead; next++)
+        {
+            if (FindQuietly(block + next) < 0)
+            {
+                absent |= 1 << next;
+            }
+        }
+
         var got = ReadBehind((long)block << BlockShift, read[..(ahead * BlockSize)]);
 
         // Those after it first, so that the one asked for is the last
@@ -368,7 +382,7 @@ internal sealed class BlockBufferedFile : FortranFile
         for (var next = ahead - 1; next >= 1; next--)
         {
             var bytes = Math.Min(BlockSize, got - (next * BlockSize));
-            if (bytes <= 0 || FindQuietly(block + next) >= 0)
+            if (bytes <= 0 || (absent & (1 << next)) == 0)
             {
                 continue;
             }
