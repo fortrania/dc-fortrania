@@ -219,6 +219,14 @@ undecided adds it here rather than mentioning it once in a conversation.
       where both are written and written back the last to do so wins.
       Nothing is read that is not the file's. Close by: [*A file on a
       disk is to be known by what the system knows it by*][], built.
+- [ ] **A test of a value that is no number written with `G` failed once.**
+      `BeginFormattedWrite_WhenAValueThatIsNoNumberIsWrittenWithG_ShouldWriteItAsItsOwnLetterDoes`,
+      of `FortranIOContextFormatCaseTests`, failed in one run of every
+      test of the core and passed alone and in the run after, with
+      nothing of formats changed. What it wrote was not kept. Close by:
+      what the test shares with one that runs beside it found, a
+      culture or a table made once, or the test run alone some hundreds
+      of times with none failing.
 - [ ] **A heap cannot be put around a host's own.**
       `DelegatingFortranHeap` is put around a `FortranHeap` and hands on
       its two calls for a bare block, which a heap that is only an
