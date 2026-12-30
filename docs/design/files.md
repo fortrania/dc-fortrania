@@ -124,7 +124,7 @@ when the statement runs.
   when the context is made**, read once and made full then. It is the
   same for as long as the context lives.
 - **A request carries the name made full beside the name as given**,
-  `FullPath`. The provider of the disk opens, looks for and deletes by
+  `FullName`. The provider of the disk opens, looks for and deletes by
   the full one, and gives it as what the file is known by; a rule of a
   folder from the root is asked by it. The name as given is what a
   message says, what a rule of no root is asked by, and what a

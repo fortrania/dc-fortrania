@@ -40,9 +40,9 @@ internal sealed class FortranFilePathPattern
     }
 
     public bool IsMatch(in FortranFileRequest request) =>
-        request.Name.Length > 0 && IsMatch(request.Name, _isRooted ? request.FullPath : request.Name);
+        request.Name.Length > 0 && IsMatch(request.Name, _isRooted ? request.FullName : request.Name);
 
-    public bool IsMatch(string name, string fullPath)
+    public bool IsMatch(string name, string fullName)
     {
         if (name.Length == 0)
         {
@@ -52,7 +52,7 @@ internal sealed class FortranFilePathPattern
         // A pattern from the root says where a file is, which a name the
         // program gave from its context's folder says too once it is made
         // full. Nothing is read from the disk for it.
-        var segments = Split(_isRooted ? fullPath : name);
+        var segments = Split(_isRooted ? fullName : name);
         return IsMatch(_segments, 0, segments, 0);
     }
 

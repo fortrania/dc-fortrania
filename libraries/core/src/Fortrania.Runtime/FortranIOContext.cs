@@ -81,7 +81,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
     private bool _isDisposed;
     private string? _workingDirectory;
     private string? _lastName;
-    private string _lastFullPath = string.Empty;
+    private string _lastFullName = string.Empty;
 
     /// <summary>Initializes a new instance of the <see cref="FortranIOContext"/> class.</summary>
     /// <param name="io">What decides what a file name stands for, which other contexts may have been given too; its maker's to dispose.</param>
@@ -149,7 +149,7 @@ sealed unsafe partial class FortranIOContext : IDisposable
     // where the process is. The last one is kept, since a statement asks
     // for its file's more than once and a program often asks about the
     // same file again.
-    internal string GetFullPath(string name)
+    internal string GetFullName(string name)
     {
         if (name.Length == 0)
         {
@@ -158,11 +158,11 @@ sealed unsafe partial class FortranIOContext : IDisposable
 
         if (name != _lastName)
         {
-            _lastFullPath = Path.GetFullPath(name, WorkingDirectory);
+            _lastFullName = Path.GetFullPath(name, WorkingDirectory);
             _lastName = name;
         }
 
-        return _lastFullPath;
+        return _lastFullName;
     }
 
     /// <summary>

@@ -74,7 +74,7 @@ readonly struct FortranFileRequest
     /// the folder the process is in. Empty for a scratch file. No link is
     /// followed and nothing is read from the disk for it.
     /// </summary>
-    public string FullPath => IO.GetFullPath(Name);
+    public string FullName => IO.GetFullName(Name);
 
     /// <summary>
     /// Gets a value indicating whether no <c>OPEN</c> asked for the file:

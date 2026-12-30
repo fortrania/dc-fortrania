@@ -21,7 +21,7 @@ namespace Fortrania.Runtime;
 /// what is held is kept are the <see cref="FortranIO"/>'s, which reads
 /// and writes a disk's file through this provider, and maps one through
 /// its handle. A name is taken from the folder of the context that asks,
-/// <see cref="FortranFileRequest.FullPath"/>, and never from the one the
+/// <see cref="FortranFileRequest.FullName"/>, and never from the one the
 /// process is in. Two names are one file where their full paths are one,
 /// without regard to case where the file system has none.
 /// <para>
@@ -46,12 +46,12 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
     private static readonly bool IgnoresCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
     /// <inheritdoc/>
-    public bool Exists(in FortranFileRequest request) => request.Name.Length > 0 && File.Exists(request.FullPath);
+    public bool Exists(in FortranFileRequest request) => request.Name.Length > 0 && File.Exists(request.FullName);
 
     /// <inheritdoc/>
     public string Identify(in FortranFileRequest request)
     {
-        var path = request.FullPath;
+        var path = request.FullName;
         return IgnoresCase ? path.ToUpperInvariant() : path;
     }
 
@@ -73,7 +73,7 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
         };
         if (treatment.Access != FortranFileAccess.ReadWrite)
         {
-            return OpenFile(request.FullPath, FileMode.Open, FileAccess.Read, share, FileOptions.None, in treatment);
+            return OpenFile(request.FullName, FileMode.Open, FileAccess.Read, share, FileOptions.None, in treatment);
         }
 
         if (request.Status == FortranFileStatus.Scratch)
@@ -92,12 +92,12 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
 
         try
         {
-            return OpenFile(request.FullPath, mode, FileAccess.ReadWrite, share, FileOptions.None, in treatment);
+            return OpenFile(request.FullName, mode, FileAccess.ReadWrite, share, FileOptions.None, in treatment);
         }
         catch (UnauthorizedAccessException) when (mode == FileMode.Open)
         {
             // A file that may only be read is still a file to read from.
-            return OpenFile(request.FullPath, mode, FileAccess.Read, share, FileOptions.None, in treatment);
+            return OpenFile(request.FullName, mode, FileAccess.Read, share, FileOptions.None, in treatment);
         }
     }
 
@@ -110,12 +110,12 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
             throw new UnauthorizedAccessException($"The file {request.Name} is not deleted: it is not one to be written.");
         }
 
-        File.Delete(request.FullPath);
+        File.Delete(request.FullName);
     }
 
     /// <inheritdoc/>
     public SafeFileHandle OpenHandle(in FortranFileRequest request, FileAccess access) =>
-        File.OpenHandle(request.FullPath, FileMode.Open, access, FileShare.ReadWrite);
+        File.OpenHandle(request.FullName, FileMode.Open, access, FileShare.ReadWrite);
 
     // The bare handle where there is no buffer, and a buffered stream over
     // it where there is one.
