@@ -49,4 +49,14 @@ interface IFortranIO
     /// file to the one the context shares, and that one has no such file.
     /// </returns>
     bool TryResolve(in FortranFileRequest request, [NotNullWhen(true)] out IFortranFileConnection? connection);
+
+    /// <summary>
+    /// Writes to where each file is what is held of it that has not
+    /// reached it, of every context that has a file through this one. One
+    /// that holds nothing does nothing, which is what it does unless it
+    /// says otherwise.
+    /// </summary>
+    void Flush()
+    {
+    }
 }
