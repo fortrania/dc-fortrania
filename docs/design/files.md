@@ -341,11 +341,11 @@ when a unit on the file is closed.
 Measured on hosted machines, three rounds of 300 pairs, each against
 the same with no buffer:
 
-| | AMD EPYC 9V74 | Neoverse-N2 |
+| | Intel Xeon Platinum 8370C | Neoverse-N2 |
 |---|---|---|
-| `RecordRewriteTrials`: a record read, changed and written back thirteen times before the next, a record at the start of the file looked at between | 0.07 to 0.08 | 0.13 |
-| `DiskBufferTrials`: a line of 40 characters written in sequence | 0.07 | 0.14 |
-| `DiskBufferTrials`: a record of 1,024 bytes read by number, the file within the buffer | 0.06 | 0.12 |
+| `RecordRewriteTrials`: a record read, changed and written back thirteen times before the next, a record at the start of the file looked at between | 0.18 | 0.16 |
+| `DiskBufferTrials`: a line of 40 characters written in sequence | 0.17, and 0.25 in one round | 0.12 to 0.16 |
+| `DiskBufferTrials`: a record of 1,024 bytes read by number, the file within the buffer | 0.17 | 0.15 |
 
 `BlockLookupTrials` says where the looking through gives way to the
 table, by a read of a block that is held and is not the last one, against
@@ -381,8 +381,11 @@ is read for the first time.
   whatever else a `FortranIO` holds of a file: `TODO.md` has what
   would mend it.
 - **Every read and write takes the file's lock**, a unit alone on its
-  file too. It is some tens of nanoseconds where a call to the system
-  is a thousand.
+  file too. Measured on the Neoverse-N2, against the same buffer as
+  one unit's own with no lock: a line written 120 ns where it was
+  106, a record read 76 where it was 61 to 63, some fifteen
+  nanoseconds a read or a write, where the call to the system it
+  saves is five hundred and more.
 - **The file's length is not asked again.** A file another program
   makes longer while a unit has it with a buffer is as long as it was
   to that unit.
