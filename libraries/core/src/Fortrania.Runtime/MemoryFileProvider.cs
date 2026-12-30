@@ -229,7 +229,7 @@ sealed partial class MemoryFileProvider : IFortranFileProvider, IDisposable
     }
 
     /// <inheritdoc/>
-    public string Identify(in FortranFileRequest request) => request.Name;
+    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.Name);
 
     /// <inheritdoc/>
     public FortranFile Open(in FortranFileRequest request)

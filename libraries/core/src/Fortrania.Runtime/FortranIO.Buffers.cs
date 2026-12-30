@@ -87,9 +87,11 @@ sealed unsafe partial class FortranIO
     // has. The first to open the file opens it as its OPEN says; one that
     // comes to a file already held finds it there, and does to what is
     // held what its OPEN says of a file that is there.
-    private BufferedUnit OpenBuffered(IFortranFileProvider provider, in FortranFileRequest request, bool writes)
+    private BufferedUnit OpenBuffered(Connection connection, bool writes)
     {
-        var key = new FileKey(provider, provider.Identify(in request));
+        var provider = connection.Provider;
+        ref readonly var request = ref connection.Request;
+        var key = new FileKey(provider, connection.Identity);
         var plain = request with { Treatment = request.Treatment with { BufferSize = 0 } };
         lock (_buffersLock)
         {
@@ -143,14 +145,14 @@ sealed unsafe partial class FortranIO
     // A file that is deleted is no longer the one its name stands for: a
     // unit that still has it keeps what it has, and the next to open the
     // name finds no buffer.
-    private void ForgetBuffer(IFortranFileProvider provider, in FortranFileRequest request)
+    private void ForgetBuffer(Connection connection, in FortranFileRequest request)
     {
-        if (!HasSharedBuffer(provider, in request))
+        if (!HasSharedBuffer(connection.Provider, in request))
         {
             return;
         }
 
-        var key = new FileKey(provider, provider.Identify(in request));
+        var key = new FileKey(connection.Provider, connection.Identity);
         lock (_buffersLock)
         {
             _buffers.Remove(key);

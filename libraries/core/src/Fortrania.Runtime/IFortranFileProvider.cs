@@ -44,13 +44,14 @@ interface IFortranFileProvider
     bool Exists(in FortranFileRequest request);
 
     /// <summary>
-    /// Gives the name under which two names for one file are equal, so
-    /// that a file already connected to a unit is found under any of them.
-    /// Names are compared only between files of the same provider.
+    /// Gives what the file is known by, under which two names for one
+    /// file are equal, so that a file already connected to a unit is found
+    /// under any of them. It is asked once for a statement, and compared
+    /// only between files of the same provider.
     /// </summary>
     /// <param name="request">Which file, and which statement of which program asks.</param>
-    /// <returns>The name to compare by, with <see cref="string.Equals(string, string)"/>.</returns>
-    string Identify(in FortranFileRequest request);
+    /// <returns>What to compare by: equal to another's where the two are one file.</returns>
+    FortranFileIdentity Identify(in FortranFileRequest request);
 
     /// <summary>
     /// Opens the file, or makes it, as the request's

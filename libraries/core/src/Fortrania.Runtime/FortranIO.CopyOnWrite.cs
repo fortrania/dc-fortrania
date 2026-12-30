@@ -74,8 +74,10 @@ sealed unsafe partial class FortranIO
         }
     }
 
-    private SharedUnit OpenPrivately(IFortranFileProvider provider, in FortranFileRequest request)
+    private SharedUnit OpenPrivately(Connection connection)
     {
+        var provider = connection.Provider;
+        ref readonly var request = ref connection.Request;
         if (request.Status == FortranFileStatus.Scratch)
         {
             // It has no name, and goes when its one unit is closed.
@@ -89,7 +91,7 @@ sealed unsafe partial class FortranIO
             return new SharedUnit(this, scratch) { ByteOrder = scratch.ByteOrder };
         }
 
-        var key = new FileKey(provider, provider.Identify(in request), request.Treatment.RuleIndex);
+        var key = new FileKey(provider, connection.Identity, request.Treatment.RuleIndex);
         lock (_sharedLock)
         {
             if (_names.TryAdd(key, request.Name))
@@ -135,9 +137,10 @@ sealed unsafe partial class FortranIO
         }
     }
 
-    private void DeletePrivately(IFortranFileProvider provider, in FortranFileRequest request)
+    private void DeletePrivately(Connection connection, in FortranFileRequest request)
     {
-        var key = new FileKey(provider, provider.Identify(in request), request.Treatment.RuleIndex);
+        var provider = connection.Provider;
+        var key = new FileKey(provider, connection.Identity, request.Treatment.RuleIndex);
         lock (_sharedLock)
         {
             // The file where it is stays, and is not found again where

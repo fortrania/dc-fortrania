@@ -123,7 +123,7 @@ sealed class StreamFileProvider : IFortranFileProvider, IDisposable
     public bool Exists(in FortranFileRequest request) => _mounts.ContainsKey(request.Name);
 
     /// <inheritdoc/>
-    public string Identify(in FortranFileRequest request) => request.Name;
+    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.Name);
 
     /// <inheritdoc/>
     /// <remarks>

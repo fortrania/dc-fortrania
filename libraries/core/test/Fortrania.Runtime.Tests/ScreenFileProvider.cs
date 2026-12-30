@@ -18,7 +18,7 @@ internal sealed class ScreenFileProvider(TextWriter output, TextReader? input = 
 
     public bool Exists(in FortranFileRequest request) => true;
 
-    public string Identify(in FortranFileRequest request) => request.StandardIO.ToString();
+    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.StandardIO.ToString());
 
     public FortranFile Open(in FortranFileRequest request)
     {

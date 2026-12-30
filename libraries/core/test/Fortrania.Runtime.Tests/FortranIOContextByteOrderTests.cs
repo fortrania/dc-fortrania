@@ -293,7 +293,7 @@ public unsafe class FortranIOContextByteOrderTests
 
         public bool Exists(in FortranFileRequest request) => true;
 
-        public string Identify(in FortranFileRequest request) => request.Name;
+        public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.Name);
 
         public FortranFile Open(in FortranFileRequest request)
         {
