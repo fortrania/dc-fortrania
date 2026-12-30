@@ -117,12 +117,12 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
     public SafeFileHandle OpenHandle(in FortranFileRequest request, FileAccess access) =>
         File.OpenHandle(request.FullName, FileMode.Open, access, FileShare.ReadWrite);
 
-    // The bare handle where there is no buffer, and a buffered stream over
-    // it where there is one.
+    // The bare handle where there is no buffer, and blocks held in front
+    // of it where there is one.
     private static FortranFile OpenFile(string path, FileMode mode, FileAccess access, FileShare share, FileOptions options, in FortranFileTreatment treatment) =>
         treatment.BufferSize == 0
             ? new DiskFile(File.OpenHandle(path, mode, access, share, options), canWrite: access != FileAccess.Read) { ByteOrder = treatment.ByteOrder }
-            : new StreamFile(new FileStream(path, mode, access, share, treatment.BufferSize, options)) { ByteOrder = treatment.ByteOrder };
+            : new BlockBufferedFile(new DiskFile(File.OpenHandle(path, mode, access, share, options), canWrite: access != FileAccess.Read) { ByteOrder = treatment.ByteOrder }, treatment.BufferSize);
 
     private sealed class DiskFile(SafeFileHandle handle, bool canWrite) : FortranFile
     {
