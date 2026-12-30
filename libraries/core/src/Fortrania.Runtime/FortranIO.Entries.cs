@@ -93,7 +93,7 @@ sealed unsafe partial class FortranIO
 
             foreach (var key in _hidden)
             {
-                entries.Add(new DeletedEntry(this, key, _names.GetValueOrDefault(key, key.Identity)));
+                entries.Add(new DeletedEntry(this, key, _names.GetValueOrDefault(key, key.Identity.Name)));
             }
         }
 

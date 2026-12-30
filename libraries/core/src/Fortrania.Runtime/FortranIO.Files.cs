@@ -41,8 +41,11 @@ sealed unsafe partial class FortranIO
     // though its provider has none; one a program deleted under
     // CopyOnWrite is not, though its provider has it; and any other is as
     // its provider says.
-    private bool Exists(IFortranFileProvider provider, in FortranFileRequest request)
+    private bool Exists(Connection connection)
     {
+        var provider = connection.Provider;
+        ref readonly var request = ref connection.Request;
+
         // A file's identity is worked out only where something is held
         // that it could be.
         bool isAnyHeld;
@@ -53,7 +56,7 @@ sealed unsafe partial class FortranIO
 
         if (isAnyHeld && request.Name.Length > 0)
         {
-            var key = new FileKey(provider, provider.Identify(in request), request.Treatment.RuleIndex);
+            var key = new FileKey(provider, connection.Identity, request.Treatment.RuleIndex);
             lock (_sharedLock)
             {
                 if (_shared.ContainsKey(key))
@@ -73,16 +76,20 @@ sealed unsafe partial class FortranIO
 
     // Opens a file as the request's treatment says. With nothing held in
     // memory and nothing kept from where it is, the file is the
-    // provider's own, handed to the unit with nothing put around it.
-    private FortranFile Open(IFortranFileProvider provider, in FortranFileRequest request, out Holding holding)
+    // provider's own, handed to the unit with nothing put around it. What
+    // is held is held by the connection's identity of the file, which is
+    // asked of the provider once for the statement.
+    private FortranFile Open(Connection connection, out Holding holding)
     {
         ObjectDisposedException.ThrowIf(_isDisposed, this);
+        var provider = connection.Provider;
+        ref readonly var request = ref connection.Request;
         var treatment = request.Treatment;
         holding = Holding.Plain;
         if (treatment.Access == FortranFileAccess.CopyOnWrite)
         {
             holding = Holding.Shared;
-            return OpenPrivately(provider, in request);
+            return OpenPrivately(connection);
         }
 
         var isThere = request.Status is FortranFileStatus.Old or FortranFileStatus.Unknown && provider.Exists(in request);
@@ -107,9 +114,9 @@ sealed unsafe partial class FortranIO
 
             return holding switch
             {
-                Holding.Snapshot => OpenSnapshot(provider, in request),
+                Holding.Snapshot => OpenSnapshot(connection),
                 Holding.Mapped => OpenMapped(provider, in request),
-                _ when HasSharedBuffer(provider, in request) => OpenBuffered(provider, in request, writes: false),
+                _ when HasSharedBuffer(provider, in request) => OpenBuffered(connection, writes: false),
                 _ => OnlyToRead(provider.Open(in request)),
             };
         }
@@ -117,20 +124,22 @@ sealed unsafe partial class FortranIO
         if (request.Status != FortranFileStatus.Scratch && treatment.MemoryMode != FortranFileMemoryMode.None && isThere)
         {
             holding = Holding.Shared;
-            return OpenShared(provider, in request);
+            return OpenShared(connection);
         }
 
         if (HasSharedBuffer(provider, in request))
         {
-            return OpenBuffered(provider, in request, writes: true);
+            return OpenBuffered(connection, writes: true);
         }
 
         return provider.Open(in request);
     }
 
-    // Deletes a file as the treatment it was opened with says.
-    private void Delete(IFortranFileProvider provider, in FortranFileRequest request)
+    // Deletes a connection's file as the treatment it was opened with
+    // says, by the request its CLOSE makes of it.
+    private void Delete(Connection connection, in FortranFileRequest request)
     {
+        var provider = connection.Provider;
         var treatment = request.Treatment;
         if (treatment.Access == FortranFileAccess.Read)
         {
@@ -139,11 +148,11 @@ sealed unsafe partial class FortranIO
 
         if (treatment.Access == FortranFileAccess.CopyOnWrite)
         {
-            DeletePrivately(provider, in request);
+            DeletePrivately(connection, in request);
             return;
         }
 
-        ForgetBuffer(provider, in request);
+        ForgetBuffer(connection, in request);
         provider.Delete(in request);
     }
 
@@ -180,9 +189,11 @@ sealed unsafe partial class FortranIO
     // A unit of the one copy in memory of the file, which every unit on
     // that file has, so that each reads what another wrote and it is
     // written back once.
-    private SharedUnit OpenShared(IFortranFileProvider provider, in FortranFileRequest request)
+    private SharedUnit OpenShared(Connection connection)
     {
-        var key = new FileKey(provider, provider.Identify(in request), request.Treatment.RuleIndex);
+        var provider = connection.Provider;
+        ref readonly var request = ref connection.Request;
+        var key = new FileKey(provider, connection.Identity, request.Treatment.RuleIndex);
         lock (_sharedLock)
         {
             if (!_shared.TryGetValue(key, out var file))
@@ -243,7 +254,7 @@ sealed unsafe partial class FortranIO
     // rules take is held twice, and one rule holds it once for every
     // context it takes. Who has a file, of any rule, is counted under the
     // key with no rule.
-    internal readonly record struct FileKey(IFortranFileProvider Provider, string Identity, int RuleIndex = -1);
+    internal readonly record struct FileKey(IFortranFileProvider Provider, FortranFileIdentity Identity, int RuleIndex = -1);
 
     // A file's memory of a fixed length: where it is, how long, and what
     // keeps it there. One that is never changed, so that a reader that has

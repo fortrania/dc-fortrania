@@ -43,17 +43,14 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
     // Two spellings of a path that differ in case are one file where the
     // file system does not tell them apart, which is the rule on Windows
     // and macOS and the exception elsewhere.
-    private static readonly bool IgnoresCase = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+    private static readonly StringComparison NameComparison =
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <inheritdoc/>
     public bool Exists(in FortranFileRequest request) => request.Name.Length > 0 && File.Exists(request.FullName);
 
     /// <inheritdoc/>
-    public string Identify(in FortranFileRequest request)
-    {
-        var path = request.FullName;
-        return IgnoresCase ? path.ToUpperInvariant() : path;
-    }
+    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.FullName, NameComparison);
 
     /// <inheritdoc/>
     /// <remarks>

@@ -29,7 +29,7 @@ internal sealed class RecordingFileProvider : IFortranFileProvider, IDisposable
         return _files.Exists(in request);
     }
 
-    public string Identify(in FortranFileRequest request)
+    public FortranFileIdentity Identify(in FortranFileRequest request)
     {
         Asked++;
         return _files.Identify(in request);

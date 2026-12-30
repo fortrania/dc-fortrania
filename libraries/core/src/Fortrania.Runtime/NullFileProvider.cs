@@ -45,7 +45,7 @@ sealed class NullFileProvider : IFortranFileProvider
     public bool Exists(in FortranFileRequest request) => false;
 
     /// <inheritdoc/>
-    public string Identify(in FortranFileRequest request) => request.Name;
+    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.Name);
 
     /// <inheritdoc/>
     public FortranFile Open(in FortranFileRequest request)

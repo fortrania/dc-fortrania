@@ -372,7 +372,7 @@ public unsafe class FortranIOContextConsoleTests
     {
         public bool Exists(in FortranFileRequest request) => true;
 
-        public string Identify(in FortranFileRequest request) => request.StandardIO.ToString();
+        public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.StandardIO.ToString());
 
         public FortranFile Open(in FortranFileRequest request) => throw new IOException("No screen here.");
 
@@ -386,7 +386,7 @@ public unsafe class FortranIOContextConsoleTests
     {
         public bool Exists(in FortranFileRequest request) => true;
 
-        public string Identify(in FortranFileRequest request) => request.Name;
+        public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.Name);
 
         public FortranFile Open(in FortranFileRequest request) => file;
 

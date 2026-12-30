@@ -38,7 +38,7 @@ sealed class ConsoleFileProvider : IFortranFileProvider
     public bool Exists(in FortranFileRequest request) => true;
 
     /// <inheritdoc/>
-    public string Identify(in FortranFileRequest request) => request.StandardIO.ToString();
+    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.StandardIO.ToString());
 
     /// <inheritdoc/>
     public FortranFile Open(in FortranFileRequest request) => request.StandardIO switch

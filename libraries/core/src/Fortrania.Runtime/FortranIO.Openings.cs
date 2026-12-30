@@ -130,7 +130,7 @@ sealed partial class FortranIO
         Reserve(connection);
         try
         {
-            var file = Open(connection.Provider, in request, out var holding);
+            var file = Open(connection, out var holding);
             connection.Holding = holding;
 
             // Synchronized, a file that may be written is read and written
@@ -322,7 +322,8 @@ sealed partial class FortranIO
     internal sealed class Connection : IFortranFileConnection
     {
         private readonly FortranFileRequest _request;
-        private string? _identity;
+        private FortranFileIdentity _identity;
+        private bool _isIdentified;
         private FortranFile? _file;
         private bool _isDisposed;
 
@@ -367,9 +368,23 @@ sealed partial class FortranIO
         // it says how it has its file, and takes it then for plain.
         public Holding Holding { get; set; }
 
-        // What its provider calls the file, by which two names are one
-        // file; a scratch file's is its own and no other's.
-        public string Identity => _identity ??= _request.Status == FortranFileStatus.Scratch ? _request.Name : Provider.Identify(in _request);
+        // What its provider knows the file by, by which two names are one
+        // file; a scratch file's is its own and no other's. The provider
+        // is asked once, and everything the statement does with the file
+        // goes by what it said then.
+        public FortranFileIdentity Identity
+        {
+            get
+            {
+                if (!_isIdentified)
+                {
+                    _identity = _request.Status == FortranFileStatus.Scratch ? new FortranFileIdentity(_request.Name) : Provider.Identify(in _request);
+                    _isIdentified = true;
+                }
+
+                return _identity;
+            }
+        }
 
         // Whether another is of the same file as its provider tells one
         // from another: the same provider, and the same identity of its
@@ -385,7 +400,7 @@ sealed partial class FortranIO
             && other._request.Status != FortranFileStatus.Scratch
             && Identity == other.Identity;
 
-        public bool Exists() => IO.Exists(Provider, in _request);
+        public bool Exists() => IO.Exists(this);
 
         // The file, which is this connection's: read and written by the
         // caller with nothing between, and disposed with the connection.
@@ -440,7 +455,7 @@ sealed partial class FortranIO
         {
             Dispose();
             var request = _request with { ProgramUnit = programUnit, Status = default, ByteOrder = default };
-            IO.Delete(Provider, in request);
+            IO.Delete(this, in request);
         }
     }
 

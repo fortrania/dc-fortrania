@@ -72,7 +72,7 @@ public class FortranIOConnectionTests
         // like no other, itself among them.
         same.ShouldNotBeSameAs(first);
         (first!.IsEquivalentTo(same!), first.IsEquivalentTo(second!), scratch!.IsEquivalentTo(scratch)).ShouldBe((true, false, false));
-        second!.Identity.ShouldBe("second.bin");
+        second!.Identity.Name.ShouldBe("second.bin");
     }
 
     [Fact]
@@ -93,8 +93,49 @@ public class FortranIOConnectionTests
         (files.Count, CountUnits(sut)).ShouldBe((0, 0));
     }
 
+    [Fact]
+    public void Open_WhenAStatementAsksOfItsFileAndOpensItHeldInMemory_ShouldAskTheProviderWhatTheFileIsOnce()
+    {
+        // Arrange: a file held in memory for every unit, which is counted
+        // and held by what the provider knows it by.
+        var files = new MemoryFileProvider(FortranHeap.Native);
+        MakeFile(files, "table.bin", [1, 2, 3]);
+        var provider = new CountingProvider(files);
+        var options = new FortranIOOptions { DefaultProvider = nameof(CountingProvider), MemoryMode = FortranFileMemoryMode.Snapshot, IsSynchronized = true };
+        using var sut = new FortranIO(options, FortranHeap.Native, [provider]);
+        using var io = new FortranIOContext(sut);
+        sut.TryResolve(Request(io, "table.bin"), out var connection).ShouldBeTrue();
+        sut.TryResolve(Request(io, "table.bin"), out var again).ShouldBeTrue();
+
+        // Act
+        using (connection)
+        {
+            var isThere = connection!.Exists();
+            var isSame = connection.IsEquivalentTo(again!);
+            var length = connection.Open().Length;
+
+            // Assert: once for each statement, however much each asks.
+            (isThere, isSame, length).ShouldBe((true, true, 3));
+            provider.Identified.ShouldBe(2);
+        }
+
+        again!.Dispose();
+    }
+
     private static FortranFileRequest Request(FortranIOContext io, string name) =>
         new() { IO = io, ProgramUnit = Caller, Name = name, Status = FortranFileStatus.Old };
 
     private static int CountUnits(FortranIO io) => io.FileEntries.Sum(entry => entry.UnitCount);
+
+    // A provider that counts how many times it is asked what a file is.
+    private sealed class CountingProvider(IFortranFileProvider inner) : DelegatingFortranFileProvider(inner)
+    {
+        public int Identified { get; private set; }
+
+        public override FortranFileIdentity Identify(in FortranFileRequest request)
+        {
+            Identified++;
+            return base.Identify(in request);
+        }
+    }
 }

@@ -217,21 +217,8 @@ undecided adds it here rather than mentioning it once in a conversation.
       one does not find the other open, who else may have the file is
       counted for each alone, each is held in memory by itself, and
       where both are written and written back the last to do so wins.
-      Nothing is read that is not the file's. Of two compilers asked
-      with a hard link, the reference compiler takes the two for one
-      file and Intel's for two, `VARIANCES.md`. Telling them by the
-      system's own number for a file is the mend, and is parked for two
-      reasons. It costs: on the machine it was measured on, 36 to 43 µs
-      to ask, as much as opening the file again, where the path takes
-      under one; so it is to be asked once for each path and kept, and
-      to be an option of the provider's. And the platform has no call
-      for it: it is a native call for each system, with its own layout
-      of what comes back, where the runtime has none at all today;
-      following a link to its target, which the platform can, takes
-      longer still, 53 to 78 µs, and does nothing for two links to one
-      file. Close by: the option, the system's number kept by path, on
-      each system the runtime is tested on, when a program is met that
-      needs it.
+      Nothing is read that is not the file's. Close by: [*A file on a
+      disk is to be known by what the system knows it by*][], built.
 - [ ] **A heap cannot be put around a host's own.**
       `DelegatingFortranHeap` is put around a `FortranHeap` and hands on
       its two calls for a bare block, which a heap that is only an
@@ -348,6 +335,7 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 [*A managed layer made from a description*]: docs/planned/product.md#a-managed-layer-made-from-a-description
 [*Before Fortrania is published*]: docs/planned/product.md#before-fortrania-is-published
+[*A file on a disk is to be known by what the system knows it by*]: docs/planned/input-output.md#a-file-on-a-disk-is-to-be-known-by-what-the-system-knows-it-by
 [*Local buffers: what is not built*]: docs/planned/memory.md#local-buffers-what-is-not-built
 [*What the command does not do yet*]: docs/planned/tooling.md#what-the-command-does-not-do-yet
 [*A context's native memory comes from one heap*]: docs/planned/memory.md#a-contexts-native-memory-comes-from-one-heap

@@ -41,7 +41,7 @@ abstract class DelegatingFortranFileProvider : IFortranFileProvider
     public virtual bool Exists(in FortranFileRequest request) => Inner.Exists(in request);
 
     /// <inheritdoc/>
-    public virtual string Identify(in FortranFileRequest request) => Inner.Identify(in request);
+    public virtual FortranFileIdentity Identify(in FortranFileRequest request) => Inner.Identify(in request);
 
     /// <inheritdoc/>
     public virtual FortranFile Open(in FortranFileRequest request) => Inner.Open(in request);

@@ -484,6 +484,32 @@ and this is that seen from the `FortranIO`'s side.
 - **The screen and the keyboard are connections too**, which their
   provider opens as they are: nothing of them is held or counted.
 
+## What a provider knows a file by is a `FortranFileIdentity`, asked once for a statement
+
+A provider says what a file is known by, `Identify`, and a `FortranIO`
+counts, shares and holds the provider's files by what it says: who else has
+a file, its buffer, its copy in memory and its snapshot are each found
+under it, and so is whether a unit is connected to the file already.
+
+- **It is a value of its own, which says itself when two are one file.**
+  Two known by their names are equal where the names are, as they are
+  spelled, or with no regard to case where the provider does not tell two
+  spellings apart, which the disk's does not on Windows and macOS. No
+  copy of a name in capitals is made to compare by.
+- **It can carry what the operating system knows a file by**, a volume
+  and the file's number there. Two such are equal where the system knows
+  them as one file, whatever their names, and one of each kind are never
+  equal, so a provider gives the files of one place all of one kind.
+  Nothing gives one yet: the disk's is the full name, so two paths to one
+  file are two files, and [*A file on a disk is to be known by what the
+  system knows it by*][] is the plan that mends it.
+- **The provider is asked once for a statement.** The connection keeps
+  what it said, and everything the statement does with the file goes by
+  that: a statement is never told two things of one file, and an answer
+  that costs a call to the system is paid for once.
+- **The name is kept to be shown.** A host that lists the files reads it
+  where nothing else names a file.
+
 ## A `FortranIO` is an interface of two calls, as small as a heap's
 
 `IFortranIO.TryResolve` gives an `IFortranFileConnection`, and a context,
@@ -509,10 +535,9 @@ asks it of whatever is behind.
   of two answered.
 - **Two connections are compared by asking one of them**,
   `IsEquivalentTo`, and what an identity is is its giver's to say.
-  The runtime's own compares the provider and the name the provider
-  gives a file to be known by. Of a disk that is the full path, so two
-  paths to one file, a link's say, are two files: `TODO.md` has what
-  that costs and what would mend it.
+  The runtime's own compares the provider and what the provider knows
+  a file by, [*What a provider knows a file by is a `FortranFileIdentity`,
+  asked once for a statement*][].
 - **`FileEntries` is not on it.** A context never lists files; a host
   does, and has the class it made.
 - **Measured**, three runs against the runtime before any of this,
@@ -711,6 +736,8 @@ taken out, the lock or the order, but one: a stream unmounted between an
 `OPEN`'s look and its taking the stream, which the provider sees to under
 the stream's own lock, is too narrow a moment for a test to meet.
 
+[*What a provider knows a file by is a `FortranFileIdentity`, asked once for a statement*]: #what-a-provider-knows-a-file-by-is-a-fortranfileidentity-asked-once-for-a-statement
+[*A file on a disk is to be known by what the system knows it by*]: ../planned/input-output.md#a-file-on-a-disk-is-to-be-known-by-what-the-system-knows-it-by
 [*A file kept in memory is blocks of the heap, and is never moved*]: files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file a host mounts is the host's*]: files-in-memory.md#a-file-a-host-mounts-is-the-hosts
 [*The screen and the keyboard are files that cannot seek*]: input-output.md#the-screen-and-the-keyboard-are-files-that-cannot-seek

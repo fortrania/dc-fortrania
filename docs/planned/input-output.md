@@ -161,6 +161,62 @@ nothing it does reaches the disk*][]. Left of it:
 moved*][]. Nothing of two gigabytes or more was written in a test, on a
 machine that may not have them.
 
+## A file on a disk is to be known by what the system knows it by
+
+The disk's provider knows a file by its full name, [*What a provider knows
+a file by is a `FortranFileIdentity`, asked once for a statement*][], so a
+file reached by a link, or by two links to one file, is two files: an
+`INQUIRE` of one does not find the other open, who else may have the file
+is counted for each alone, and each has a buffer and a copy in memory of
+its own. Of two compilers asked with a hard link, the reference compiler
+takes the two for one file and Intel's for two, `VARIANCES.md`. Decided,
+and not built:
+
+- **The operating system is asked which file an open file is**: the
+  volume and the file's number there, which every name of the file leads
+  to. The platform has no call for it, so it is a call of each system's
+  own library, kept in one place in the runtime with what each system
+  fills in, behind one reader that says what a file is or that the
+  system does not say.
+- **Only where the answer can be relied on, by a few rules a system.**
+  On Windows, where the system gives the file's long number, and of a
+  file on another machine only by a recent version of the protocol; on
+  macOS and FreeBSD, where the system says the file system is the
+  machine's own and it is not of the kind that has no links and makes
+  its numbers up; on Linux, where the file system is one of a short
+  list of those kept on a disk or in memory. Anywhere else, where the
+  call fails, and where the answer is all zeros, the file is known by
+  its full name as it is today. What kind a file system is is asked once
+  for each volume and kept.
+- **The file is opened first, and the open file is asked.** A statement's
+  connection opens the file when it first needs to know which file it
+  is, and keeps it for the `OPEN` that follows; an `OPEN` that replaces a
+  file empties it only once nobody else is found to hold it. An `INQUIRE`
+  of a name opens nothing and asks by the name.
+- **What the system says comes first, and the name after.** A file is
+  looked for by what the system knows it by; where it is not found so, a
+  file known only by that name is the same file, which one held in memory
+  and not yet on the disk is.
+- **`UseSystemFileIdentity` turns it off**, in the options and for the
+  files of a rule. Whether it is on unless set is decided when the
+  whole is measured on the families of a library.
+
+**What asking costs**, measured on hosted machines, each figure the
+middle of 15 rounds of 400 in one process, as a share of opening a file
+and closing it there:
+
+| System | An open file asked | A name asked |
+|---|---|---|
+| Linux, x64 and Arm64 | 0.13 to 0.24 | 0.24 to 0.30 |
+| macOS, Arm64 and x64 | 0.03 to 0.06 | 0.09 to 0.18 |
+| Windows, x64 and Arm64 | 0.07 to 0.18 | 0.65 to 1.24 |
+
+Windows has no way to ask of a name that does not open the file, which is
+why the file is opened first: asked by name, every `OPEN` there would cost
+nearly two. What kind a file system is costs about what asking an open
+file does on a machine's own disk, and 12 to 33 times an opening on some
+others, which is why it is kept for each volume.
+
 ## Input and output as a whole: what is left of what was decided
 
 Decided and built: the design, from *An input or output statement is
@@ -244,6 +300,7 @@ written and read.
 
 [*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
+[*What a provider knows a file by is a `FortranFileIdentity`, asked once for a statement*]: ../design/files.md#what-a-provider-knows-a-file-by-is-a-fortranfileidentity-asked-once-for-a-statement
 [*A constructor of theirs leaves nothing to a default*]: ../design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
 [*A `FortranIO` knows every file a unit has open through it, and a host sees them as its `FileEntries`*]: ../design/files.md#a-fortranio-knows-every-file-a-unit-has-open-through-it-and-a-host-sees-them-as-its-fileentries
 [*The screen and the keyboard are units 6, 0 and 5 until a file is opened on them, and are asked for as any file is*]: ../design/input-output.md#the-screen-and-the-keyboard-are-units-6-0-and-5-until-a-file-is-opened-on-them-and-are-asked-for-as-any-file-is
