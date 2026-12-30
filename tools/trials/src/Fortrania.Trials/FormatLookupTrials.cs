@@ -104,7 +104,7 @@ public unsafe class FormatLookupTrials : IDisposable
             for (var repeat = 0; repeat < TrialConfig.Repeats; repeat++)
             {
                 text[0] = (byte)('0' + (repeat & 7));
-                var writer2 = io.BeginFormattedWrite(Caller, Unit, _read ??= FortranFormatSpecification.Parse(Formats[0]));
+                var writer2 = io.BeginFormattedWrite(Caller, Unit, Fortran.SpecOf(Formats[0], ref _read));
                 writer2.Write(text, Length);
                 writer2.Write(text, Length);
                 writer2.Write(text, Length);

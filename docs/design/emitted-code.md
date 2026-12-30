@@ -594,10 +594,10 @@ and read it again where it has let go of it: `input-output.md`, [*A
 format is followed as the items come*][]. A format that is a constant
 of the source, which most are, needs neither. So a pass gives each a
 field of the library's class, in a file of its own, and a statement
-gives the field, filled with the format read the first time a statement
-reaches it:
+gives the text with the field, which the runtime fills with the format
+read the first time a statement reaches it:
 
-    var __writer1 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 11, _format1 ??= FortranFormatSpecification.Parse("(1X,I3)"u8));
+    var __writer1 = _io.BeginFormattedWrite(ProgramUnits.SHOW.Value, 11, SpecOf("(1X,I3)"u8, ref _format1));
 
 - **It is every format whose text the translator has**: one of a
   `FORMAT` statement named by its label, one written in the statement,
@@ -607,6 +607,12 @@ reaches it:
   character variable or expression, and so does one chosen by a label
   an `ASSIGN` gave a variable: neither has one text to read ahead. The
   runtime finds it among those it keeps, as before.
+- **The text stays in the statement**, beside the field, so that the
+  statement says its format as the FORTRAN does and the field needs
+  no note to say what it is of. `Fortran.SpecOf` gives the field's
+  format where it holds one, which is a test of the field written
+  into the statement as it is compiled, and reads the text where it
+  holds none, in a method apart that is called once.
 - **One field for a library, each format once.** Units share a format
   they both have, by its text as it is written: two that say the same
   and differ by a blank are two.

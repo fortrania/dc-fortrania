@@ -293,10 +293,14 @@ they are, each decided and not overlooked:
   the class says what is being done and a verb before every one would
   say it a hundred times more. The rules allow the shape, a factory
   under a class that supplies the verb.
-- **`Fortran.AddrOf`**, which is public and written into every
+- **`Fortran.AddrOf` and `Fortran.SpecOf`, which emitted code calls.**
+  `AddrOf` is public and written into every
   translation that has a text constant. It is named as the operation it
   stands for is said, and renaming it would change every translation
-  for the sake of its spelling.
+  for the sake of its spelling. `SpecOf` is named beside it and for the same reason: it is
+  written into every formatted statement whose format is in the
+  source, and reads there as what it gives, the specification of the
+  text before it.
 
 ## A project is an object every library of it gives, and a context tells projects apart by it
 
