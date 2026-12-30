@@ -27,9 +27,11 @@ namespace Fortrania.Runtime;
 /// it, and given back when the file is closed.
 /// </para>
 /// <para>
-/// It is one unit's: it takes no lock, and two of them on one file each
-/// hold what they read as it was when they read it. It asks the file
-/// behind for its length once and keeps count from then on.
+/// It takes no lock, and two of them on one file each hold what they
+/// read as it was when they read it: a <see cref="FortranIO"/> has one
+/// for a file and has every unit on the file read and write through it,
+/// one at a time. It asks the file behind for its length once and keeps
+/// count from then on.
 /// </para>
 /// </remarks>
 [SkipLocalsInit]
@@ -55,11 +57,12 @@ internal sealed class BlockBufferedFile : FortranFile
 
     private const nint Empty = -1;
 
-    private readonly FortranFile _inner;
     private readonly nint[] _blocks;
     private readonly Slot[] _slots;
     private readonly byte[]?[] _pages;
     private readonly Dictionary<nint, int>? _index;
+
+    private FortranFile _inner;
 
     private int _used;
     private int _hand;
@@ -105,6 +108,21 @@ internal sealed class BlockBufferedFile : FortranFile
     public override bool IsSynchronized => _inner.IsSynchronized;
 
     internal override bool CanCallBack => _inner.CanCallBack;
+
+    /// <summary>
+    /// Puts another opening of the same file behind the blocks, which is
+    /// how a file that was opened only to be read comes to be written:
+    /// what is held stays, and the one that was behind is disposed.
+    /// </summary>
+    /// <param name="inner">The file behind from now on, which this one owns and disposes.</param>
+    public void Rebase(FortranFile inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        WriteOutAll();
+        var before = _inner;
+        _inner = inner;
+        before.Dispose();
+    }
 
     /// <inheritdoc/>
     public override int Read(long offset, Span<byte> buffer)

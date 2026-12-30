@@ -264,6 +264,18 @@ sealed partial class FortranIO : IFortranIO, IDisposable
         // Every file is given back, whatever one of them throws; the first
         // that threw is thrown when all are.
         ExceptionDispatchInfo? thrown = null;
+        foreach (var buffer in TakeBuffers())
+        {
+            try
+            {
+                buffer.Dispose();
+            }
+            catch (Exception exception)
+            {
+                thrown ??= ExceptionDispatchInfo.Capture(exception);
+            }
+        }
+
         foreach (var file in files)
         {
             try

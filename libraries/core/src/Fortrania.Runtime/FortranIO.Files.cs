@@ -109,6 +109,7 @@ sealed unsafe partial class FortranIO
             {
                 Holding.Snapshot => OpenSnapshot(provider, in request),
                 Holding.Mapped => OpenMapped(provider, in request),
+                _ when HasSharedBuffer(provider, in request) => OpenBuffered(provider, in request, writes: false),
                 _ => OnlyToRead(provider.Open(in request)),
             };
         }
@@ -117,6 +118,11 @@ sealed unsafe partial class FortranIO
         {
             holding = Holding.Shared;
             return OpenShared(provider, in request);
+        }
+
+        if (HasSharedBuffer(provider, in request))
+        {
+            return OpenBuffered(provider, in request, writes: true);
         }
 
         return provider.Open(in request);
@@ -137,6 +143,7 @@ sealed unsafe partial class FortranIO
             return;
         }
 
+        ForgetBuffer(provider, in request);
         provider.Delete(in request);
     }
 

@@ -272,8 +272,36 @@ across rules.
 front of a file read from the disk with nothing else held of it,
 `BlockBufferedFile` over the bare handle. What a unit reads comes from a
 block that is held, and what it writes goes into one and reaches the file
-when the block is wanted for another part of the file, at
-`FortranIOContext.Flush()` and when the unit is closed.
+when the block is wanted for another part of the file, at a flush and
+when a unit on the file is closed.
+
+- **A file has one buffer, the `FortranIO`'s, and every unit on the
+  file reads and writes through it**, of whichever context: each sees
+  at once what another wrote, whether or not it has reached the file.
+  A unit holds its place in the file and nothing of the file. The
+  buffer is found by the provider and what the provider knows the
+  file by, and not by the rule that took the file: two rules that take
+  one file give its units one buffer, of the size the first to open
+  it was given.
+- **What is written is whole in the file** when a unit on it is
+  closed, at a `FLUSH` of a unit on it, at `FortranIOContext.Flush()`
+  for the files of one context, at `FortranIO.Flush()` for every file
+  of every context, and when the `FortranIO` is disposed. The file
+  and its buffer go with the last unit on it.
+- **A unit that comes to a file already held finds it there**: an
+  `OPEN` of it as new fails, one that replaces it empties it for every
+  unit, and where it was only read so far and this unit writes it, it
+  is opened again to be written with what is held kept.
+- **The units take turns, by a lock of the file's**, which a unit
+  alone on its file takes too: a second may open the file while the
+  first is in the middle of a record.
+- **A context that is dropped and never disposed loses nothing.** What
+  it wrote is in the file's buffer, and its units' finalizers count
+  themselves and do no more; whoever next opens, closes or flushes
+  through the `FortranIO` gives up what they had, on a thread that can
+  be told of a file that cannot be written.
+- **A scratch file has a buffer of its own**, the provider's: it is no
+  other unit's.
 
 - **The blocks are of 1,024 bytes and need not lie together.** A program
   that reads a record, changes it and writes it back, and looks at
@@ -340,13 +368,21 @@ is read for the first time.
 
 ### Trade-offs taken with a buffer
 
-- **It is one unit's.** What is written reaches the file when a block
-  is wanted, at a flush and at the close: until then no other program
-  and no other unit sees it, and a program that stops without closing
-  loses it. Each opening has blocks of its own, so a file must not be
-  open twice while one of the two writes it; the runtime does not know
-  that nothing else has a file open, and a host does, which is why no
-  file has a buffer unless the host says so.
+- **It is one `FortranIO`'s.** What is written reaches the file when a
+  block is wanted, at a flush and at a close: until then another
+  program does not see it, nor does a unit of another `FortranIO`,
+  which by their making do not know of each other. With no buffer the
+  system orders what they all do, which was never a promise of the
+  runtime's. A process that is ended without its `FortranIO` disposed
+  loses what had not reached the file, which is why no file has a
+  buffer unless the host says so.
+- **Two names for one file are two files.** A file is known by its
+  full name, so a link gives it two buffers, as it gives it two of
+  whatever else a `FortranIO` holds of a file: `TODO.md` has what
+  would mend it.
+- **Every read and write takes the file's lock**, a unit alone on its
+  file too. It is some tens of nanoseconds where a call to the system
+  is a thousand.
 - **The file's length is not asked again.** A file another program
   makes longer while a unit has it with a buffer is as long as it was
   to that unit.
@@ -443,12 +479,16 @@ and this is that seen from the `FortranIO`'s side.
 - **The screen and the keyboard are connections too**, which their
   provider opens as they are: nothing of them is held or counted.
 
-## A `FortranIO` is an interface of one call, as a heap is
+## A `FortranIO` is an interface of two calls, as small as a heap's
 
 `IFortranIO.TryResolve` gives an `IFortranFileConnection`, and a context,
 its `Local` and its constructor take the interface: an input and output that
 is a host's own from the ground up implements those two and derives from
 nothing. `FortranIO` is the runtime's own, providers and rules.
+`IFortranIO.Flush` writes what is held of each file to where the file is,
+and does nothing unless an implementation says otherwise, as a stream's
+does that holds nothing: a host or a context that has only the interface
+asks it of whatever is behind.
 
 - **Most hosts want a provider and not this.** One that has files of
   its own to give, a store, an archive, a network, writes an
