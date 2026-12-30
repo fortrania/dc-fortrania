@@ -45,8 +45,10 @@ internal sealed class BlockBufferedFile : FortranFile
     private const int DirectSize = PageSize;
 
     // Up to so many blocks are looked through for the one wanted, their
-    // numbers lying side by side; more are found by a table.
-    private const int ScanLimit = 64;
+    // numbers lying side by side; more are found by a table. Measured,
+    // BlockLookupTrials: looking through 32 costs more than the table
+    // does for any number.
+    private const int ScanLimit = 16;
 
     // The most blocks that lie together in the file written in one call.
     private const int LongestRun = 16;

@@ -144,7 +144,7 @@ when the statement runs.
   test families, which asks 468,000 times whether a file is there,
   made 981,000 such calls of 1,580,000 in all.
 
-### Trade-offs taken
+### Trade-offs taken with a working directory
 
 - **A context does not follow the process to another folder.** A host
   that changes the process's folder while a context lives, and means
@@ -268,36 +268,91 @@ across rules.
 
 ## A disk file may be given a buffer, and is given none unless asked
 
-`BufferSize`, in the options or a rule, opens a file read from the disk with
-nothing held in memory as a buffered stream in place of the bare handle. The
-runtime keeps no buffer of its own, since one is safe only for a file
-nothing else has open, which a host knows and the runtime does not; which
-files get one is the rules'. `DiskBufferTrials`, on real files, three
-runs each:
+`BufferSize`, in the options or a rule, puts blocks held in memory in
+front of a file read from the disk with nothing else held of it,
+`BlockBufferedFile` over the bare handle. What a unit reads comes from a
+block that is held, and what it writes goes into one and reaches the file
+when the block is wanted for another part of the file, at
+`FortranIOContext.Flush()` and when the unit is closed.
 
-| | Ratio to no buffer | A call without, with |
+- **The blocks are of 1,024 bytes and need not lie together.** A program
+  that reads a record, changes it and writes it back, and looks at
+  records elsewhere in between, has each of them in a block of its own,
+  and turning from reading to writing costs nothing. The platform's
+  buffered stream holds one stretch of a file and empties it whenever a
+  program moves or turns: given to such a program it was slower than no
+  buffer.
+- **A block may hold only what was written to it.** A small write
+  somewhere new reads nothing from the file first, and what is written
+  out when its block is wanted is those bytes alone: writes scattered
+  over more places than there are blocks cost what they cost with no
+  buffer, and no more.
+- **Blocks that lie together in the file are written out in one call**,
+  up to sixteen of them, so a file filled from its start is written a
+  run at a time.
+- **A read that follows the last one brings the next blocks with it**,
+  four in a call, and a read elsewhere brings its own block alone: a
+  file read here and there does not fill its buffer with what nobody
+  asked for.
+- **A read or a write of more than 4,096 bytes goes to the file as it
+  is**, with what is held of that part written first.
+- **Memory is taken four blocks at a time, as the file comes to need
+  it**, from the platform's pool, and given back when the file is
+  closed: a file opened and closed with one record read costs one such
+  piece and not its whole buffer.
+- **A block is found where the last one was, most often.** Failing
+  that, the numbers of up to sixteen blocks are looked through, which
+  lie side by side, and more are found by a table. A block's number is
+  a word of the machine, so that the looking costs the same on every
+  machine; a file of a 32-bit one is read and written past two
+  terabytes with no buffer.
+- **The file's length is asked once and counted from then on**: a unit
+  written in sequence says where its file ends after every record, and
+  that costs no call where it ends there already.
+
+Measured on hosted machines, three rounds of 300 pairs, each against
+the same with no buffer:
+
+| | AMD EPYC 9V74 | Neoverse-N2 |
 |---|---|---|
-| a line of 40 characters written in sequence | 0.13 | 4 to 11 µs, 0.5 to 1.3 µs |
-| a record of 1024 bytes read by number, the file within the buffer | 0.03 | 6 to 8 µs, 0.2 to 0.25 µs |
+| `RecordRewriteTrials`: a record read, changed and written back thirteen times before the next, a record at the start of the file looked at between | 0.07 to 0.08 | 0.13 |
+| `DiskBufferTrials`: a line of 40 characters written in sequence | 0.07 | 0.14 |
+| `DiskBufferTrials`: a record of 1,024 bytes read by number, the file within the buffer | 0.06 | 0.12 |
 
-- **The lines are the least a buffer gives**, since the benchmark hands
-  the buffer on once for every 64 of them. **The records are the most**,
-  eight of them in a buffer that holds them all; a file larger than its
-  buffer, read here and there, fills the buffer again at each read.
-- **What it costs is what a buffer is.** What is written reaches the file
-  when the buffer fills, when the unit is closed and at
-  `FortranIOContext.Flush()`: until then no other program sees it, and a
-  program that stops without closing loses it. Each opening has a buffer
-  of its own, so a file must not be open twice while one of the two
-  writes it. What is read is as the file was when the buffer was filled.
-- **A stream is moved only where it does not stand already.** A buffered
-  stream writes out what it holds whenever it is moved, to where it
-  stands as well, so `StreamFile` asks where the stream is before it
-  moves it; with a move for every record the lines above were no faster
-  with a buffer than without, 1.02 to 1.05. It no longer asks a stream
-  for its length before reading either, which for a file is a call to
-  the system: a stream at its end reads nothing. With that call the
-  records above were at 0.84.
+`BlockLookupTrials` says where the looking through gives way to the
+table, by a read of a block that is held and is not the last one, against
+the same among sixteen blocks:
+
+| Blocks held | Found by | AMD EPYC 9V74 | Neoverse-N2 |
+|---|---|---|---|
+| 32 | looking through | 1.10 to 1.11 | 1.13 |
+| 64 | looking through | 1.42 to 1.43 | 1.40 to 1.42 |
+| 128 | the table | 1.04 to 1.06 | 1.03 |
+| 1,024 | the table | 1.06 to 1.07 | 1.04 |
+
+The reference sources' test families say what it is for. Their reads
+and writes, taken down as they were made and made again against blocks
+of sixteen in all, 16 KB, come to this many calls to the system for each
+one made with no buffer: 0.03 to 0.09 for four families that fill or
+search a file record by record, 0.23 and 0.31 for two that open
+thousands of files and read little of each, where half of what is read
+is read for the first time.
+
+### Trade-offs taken with a buffer
+
+- **It is one unit's.** What is written reaches the file when a block
+  is wanted, at a flush and at the close: until then no other program
+  and no other unit sees it, and a program that stops without closing
+  loses it. Each opening has blocks of its own, so a file must not be
+  open twice while one of the two writes it; the runtime does not know
+  that nothing else has a file open, and a host does, which is why no
+  file has a buffer unless the host says so.
+- **The file's length is not asked again.** A file another program
+  makes longer while a unit has it with a buffer is as long as it was
+  to that unit.
+- **A block is written out when it is wanted, not when it is full.**
+  A file of more places written to than blocks held is written in more
+  calls than it would be with a larger buffer, which the size is for.
 
 ## A `FortranIO` knows every file a unit has open through it, and a host sees them as its `FileEntries`
 
