@@ -68,6 +68,15 @@ readonly struct FortranFileRequest
     }
 
     /// <summary>
+    /// Gets the file's name made full, by the folder of the context the
+    /// statement is run for, <see cref="FortranContext.WorkingDirectory"/>:
+    /// what a provider of a disk's files opens, so that nothing depends on
+    /// the folder the process is in. Empty for a scratch file. No link is
+    /// followed and nothing is read from the disk for it.
+    /// </summary>
+    public string FullName => IO.GetFullName(Name);
+
+    /// <summary>
     /// Gets a value indicating whether no <c>OPEN</c> asked for the file:
     /// a statement read or wrote a unit that was not connected, and the
     /// context connects such a unit, to a file whose name it made from

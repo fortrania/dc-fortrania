@@ -32,21 +32,25 @@ public class FortranFilePathPatternTests
         var sut = new FortranFilePathPattern(pattern);
 
         // Act & Assert
-        sut.IsMatch(name).ShouldBe(isMatch);
+        sut.IsMatch(name, name).ShouldBe(isMatch);
     }
 
     [Fact]
     public void IsMatch_WhenThePatternIsFromTheRoot_ShouldMatchTheNameMadeFull()
     {
         // Arrange: a folder from the root, and names of a file in it given
-        // from the working directory and with a step back.
-        var folder = Path.Combine(Environment.CurrentDirectory, "rooted");
+        // from the folder of a context, which is not the process's, and
+        // with a step back.
+        var work = Path.Combine(Path.GetTempPath(), "a-context");
+        var folder = Path.Combine(work, "rooted");
         var sut = new FortranFilePathPattern(Path.Combine(folder, "**"));
 
         // Act & Assert
-        sut.IsMatch(Path.Combine("rooted", "x.bsp")).ShouldBeTrue();
-        sut.IsMatch(Path.Combine("rooted", "..", "rooted", "deep", "x.bsp")).ShouldBeTrue();
-        sut.IsMatch(Path.Combine("elsewhere", "x.bsp")).ShouldBeFalse();
+        IsMatch(Path.Combine("rooted", "x.bsp")).ShouldBeTrue();
+        IsMatch(Path.Combine("rooted", "..", "rooted", "deep", "x.bsp")).ShouldBeTrue();
+        IsMatch(Path.Combine("elsewhere", "x.bsp")).ShouldBeFalse();
+
+        bool IsMatch(string name) => sut.IsMatch(name, Path.GetFullPath(name, work));
     }
 
     [Fact]
@@ -56,7 +60,7 @@ public class FortranFilePathPatternTests
         var sut = new FortranFilePathPattern("Data/*.BSP");
 
         // Act & Assert
-        sut.IsMatch("data/de440.bsp").ShouldBe(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS());
-        sut.IsMatch("Data/de440.BSP").ShouldBeTrue();
+        sut.IsMatch("data/de440.bsp", "data/de440.bsp").ShouldBe(OperatingSystem.IsWindows() || OperatingSystem.IsMacOS());
+        sut.IsMatch("Data/de440.BSP", "Data/de440.BSP").ShouldBeTrue();
     }
 }

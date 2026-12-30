@@ -135,9 +135,10 @@ nothing it does reaches the disk*][]. Left of it:
   hashed to find the file's count. An operating system keeps such
   answers, a cache of names beside the files they stand for, and a
   context could keep the last few of its own, so that a program that
-  opens one file again and again pays once. What it costs is to be
-  measured before it is built, and a full path depends on the working
-  directory, which may change between two `OPEN`s. What .NET's
+  opens one file again and again pays once. A context keeps the last
+  name it made full already, and its folder never changes, so what a
+  name stands for there does not either. What more would cost is to
+  be measured before it is built. What .NET's
   concurrent dictionary does already is what such a cache is built on
   in a kernel: a lookup takes no lock, and what it may still be reading
   is not given back under it, the collector seeing to that.

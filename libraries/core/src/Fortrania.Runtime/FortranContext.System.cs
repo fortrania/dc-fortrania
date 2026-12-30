@@ -213,6 +213,9 @@ sealed unsafe partial class FortranContext
             : new ProcessStartInfo("/bin/sh") { ArgumentList = { "-c", text } };
         start.UseShellExecute = false;
 
+        // In the context's folder, where the files it names are too.
+        start.WorkingDirectory = WorkingDirectory;
+
         try
         {
             using var process = Process.Start(start);
