@@ -244,12 +244,22 @@ public class BlockBufferedFileTests
         using var alone = new CountingFile();
         using var sut = new BlockBufferedFile(file, bufferSize);
         const int Reach = 200 * Block;
+        var next = 0;
 
         for (var step = 0; step < 20_000; step++)
         {
             // Mostly near a few places, as a program is, and now and then anywhere.
             var place = random.Next(10) == 0 ? random.Next(Reach) : (random.Next(12) * 7 * Block) + random.Next(3 * Block);
             var length = random.Next(20) == 0 ? random.Next(1, 9 * Block) : random.Next(1, 2 * Block);
+
+            // Often on from where the last read ended, a record at a time, as a
+            // file read in sequence is.
+            var isInSequence = random.Next(3) == 0;
+            if (isInSequence)
+            {
+                (place, length) = (next, Block);
+            }
+
             switch (random.Next(100))
             {
                 case < 45:
@@ -270,6 +280,7 @@ public class BlockBufferedFileTests
                     // Assert
                     count.ShouldBe(alone.Read(place, expected));
                     read.AsSpan(0, count).SequenceEqual(expected.AsSpan(0, count)).ShouldBeTrue();
+                    next = place + count;
                     break;
                 case < 98:
                     sut.Truncate(place);
@@ -288,5 +299,50 @@ public class BlockBufferedFileTests
 
         // Assert
         file.ToArray().SequenceEqual(alone.ToArray()).ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(1, 8)]
+    [InlineData(2, 12)]
+    [InlineData(3, 16)]
+    [InlineData(4, 32)]
+    public void ReadAndWrite_WhenRecordsAreReadInSequenceAmongOnesWritten_ShouldBeAsTheFileAloneWouldHaveIt(int seed, int blocks)
+    {
+        // Arrange: whole records written here and there among more of
+        // them than are held, and runs of records read one after another,
+        // which bring the next ones with them.
+        var random = new Random(seed);
+        var file = new CountingFile();
+        using var alone = new CountingFile();
+        using var sut = new BlockBufferedFile(file, blocks * Block);
+        const int Records = 48;
+        var record = new byte[Block];
+        var read = new byte[Block];
+        var expected = new byte[Block];
+
+        for (var step = 0; step < 20_000; step++)
+        {
+            if (random.Next(3) == 0)
+            {
+                random.NextBytes(record);
+                var written = random.Next(Records);
+
+                // Act
+                sut.Write(written * Block, record);
+                alone.Write(written * Block, record);
+                continue;
+            }
+
+            var first = random.Next(Records);
+            for (var at = first; at < Math.Min(Records, first + random.Next(1, 8)); at++)
+            {
+                // Act
+                var count = sut.Read(at * Block, read);
+
+                // Assert
+                count.ShouldBe(alone.Read(at * Block, expected));
+                read.AsSpan(0, count).SequenceEqual(expected.AsSpan(0, count)).ShouldBeTrue();
+            }
+        }
     }
 }
