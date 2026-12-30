@@ -285,8 +285,10 @@ when a unit on the file is closed.
   it was given.
 - **What is written is whole in the file** when a unit on it is
   closed, at a `FLUSH` of a unit on it, at `FortranIOContext.Flush()`
-  for the files of one context, at `FortranIO.Flush()` for every file
-  of every context, and when the `FortranIO` is disposed. The file
+  for the files of one context, which is also what a program that
+  ends itself by `STOP` or `EXIT` does first, at `FortranIO.Flush()`
+  for every file of every context, and when the `FortranIO` is
+  disposed. The file
   and its buffer go with the last unit on it.
 - **A unit that comes to a file already held finds it there**: an
   `OPEN` of it as new fails, one that replaces it empties it for every

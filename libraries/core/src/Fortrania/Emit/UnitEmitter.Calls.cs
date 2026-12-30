@@ -179,9 +179,17 @@ internal sealed partial class UnitEmitter
             return new TreeExpression.Call(Runtime(system), [new TreeExpression.Local("_context"), .. addresses]);
         }
 
+        // EXIT ends the program as STOP does: the runtime gives the
+        // exception, having written the files, and the statement throws
+        // it.
+        if (system is not null && name == "EXIT")
+        {
+            return new TreeExpression.Call(Runtime(system), [new TreeExpression.Local("_context"), .. FromHere(), .. addresses]);
+        }
+
         if (system is not null)
         {
-            return new TreeExpression.Call($"_context.{system}", name == "EXIT" ? [.. FromHere(), .. addresses] : addresses);
+            return new TreeExpression.Call($"_context.{system}", addresses);
         }
 
         RecordCall(global, passes, passesOnArgument);

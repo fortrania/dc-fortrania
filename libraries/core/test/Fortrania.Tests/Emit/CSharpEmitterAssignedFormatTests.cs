@@ -176,7 +176,7 @@ public class CSharpEmitterAssignedFormatTests
 
         // Assert
         translated.ShouldContain("STOP DONE");
-        translated.ShouldContain("throw new FortranStopException(this, ProgramUnits.S.Value, 0, \"DONE\"u8);");
+        translated.ShouldContain("throw Stop(_context, this, ProgramUnits.S.Value, 0, \"DONE\"u8);");
     }
 
     [Fact]
@@ -187,7 +187,7 @@ public class CSharpEmitterAssignedFormatTests
 
         // Assert: a STOP by itself says nothing.
         translated.ShouldContain("STOP 42");
-        translated.ShouldContain("throw new FortranStopException(this, ProgramUnits.S.Value, 42);");
+        translated.ShouldContain("throw Stop(_context, this, ProgramUnits.S.Value, 42);");
         translated.Split("_io.BeginFormattedWrite").Length.ShouldBe(2);
     }
 

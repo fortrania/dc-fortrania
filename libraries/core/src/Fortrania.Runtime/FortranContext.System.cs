@@ -79,20 +79,22 @@ sealed unsafe partial class FortranContext
     /// <exception cref="FortranIOException">The file could not be written.</exception>
     public void Flush(int* unit) => IO.Require(IO.Flush(*unit));
 
-    /// <summary><c>CALL EXIT</c> with no status: ends the program, here by throwing.</summary>
-    /// <param name="library">The library the program unit is of.</param>
-    /// <param name="programUnit">The program unit the call is in.</param>
-    /// <exception cref="FortranStopException">Always.</exception>
-    public void Exit(FortranLibrary library, FortranProgramUnit programUnit) =>
-        throw new FortranStopException(library, programUnit, 0) { Reason = FortranStopReason.Exit };
-
-    /// <summary><c>CALL EXIT ( STATUS )</c>: ends the program with a status, here by throwing.</summary>
-    /// <param name="library">The library the program unit is of.</param>
-    /// <param name="programUnit">The program unit the call is in.</param>
-    /// <param name="status">The status the program ends with.</param>
-    /// <exception cref="FortranStopException">Always.</exception>
-    public void Exit(FortranLibrary library, FortranProgramUnit programUnit, int* status) =>
-        throw new FortranStopException(library, programUnit, *status) { Reason = FortranStopReason.Exit };
+    // What the units hold of their files is written before the program
+    // ends itself, by STOP, by EXIT or at a PAUSE nobody has go on, so
+    // that its files are as it wrote them whatever its host does next. A
+    // file that cannot be written does not keep the program from ending:
+    // what is held stays held, and whoever closes the unit or disposes
+    // the context is told.
+    internal void WriteFilesBeforeStopping()
+    {
+        try
+        {
+            IO.Flush();
+        }
+        catch (Exception exception) when (exception is System.IO.IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     /// <summary>
     /// Occurs when the program reaches a <c>PAUSE</c> statement, which once
@@ -139,6 +141,7 @@ sealed unsafe partial class FortranContext
 
         if (pausing.Response != FortranPauseResponse.Resume)
         {
+            WriteFilesBeforeStopping();
             throw new FortranStopException(library, programUnit, 0, text) { Reason = FortranStopReason.Pause };
         }
     }
