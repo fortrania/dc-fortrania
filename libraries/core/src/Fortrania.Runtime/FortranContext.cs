@@ -6,6 +6,7 @@
 using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -83,7 +84,8 @@ sealed partial class FortranContext : IDisposable
         ArgumentNullException.ThrowIfNull(heap);
         ArgumentNullException.ThrowIfNull(io);
         _kernel = new Kernel(options.Kernel.ToKernelOptions());
-        IO = new FortranIOContext(io) { Context = this, Tag = options.Tag };
+        WorkingDirectory = Path.GetFullPath(options.WorkingDirectory ?? Environment.CurrentDirectory);
+        IO = new FortranIOContext(io) { Context = this, Tag = options.Tag, WorkingDirectory = WorkingDirectory };
         Heap = new FortranHeapContext(heap);
         SharedMemory = new FortranSharedMemoryContext(Heap);
         DynamicLayoutArena = new DynamicLayoutArena(Heap) { Chosen = options.AutomaticBufferPlacement };
@@ -125,6 +127,16 @@ sealed partial class FortranContext : IDisposable
         AllowsCommands = options.AllowsCommands;
         Clock = clock;
     }
+
+    /// <summary>
+    /// Gets the folder a file's name is taken from where the program gives
+    /// one that does not say its folder in full, and the folder a command
+    /// the program has the system run starts in: the one the options gave,
+    /// <see cref="FortranContextOptions.WorkingDirectory"/>, or the one the
+    /// process was in when the context was made. It is full, and the same
+    /// for as long as the context lives.
+    /// </summary>
+    public string WorkingDirectory { get; }
 
     /// <summary>
     /// Gets the name the host gave the context, by which its code tells one

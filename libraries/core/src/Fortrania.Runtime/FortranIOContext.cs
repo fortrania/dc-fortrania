@@ -79,6 +79,9 @@ sealed unsafe partial class FortranIOContext : IDisposable
     private readonly object?[] _standardSources = new object?[3];
 
     private bool _isDisposed;
+    private string? _workingDirectory;
+    private string? _lastName;
+    private string _lastFullPath = string.Empty;
 
     /// <summary>Initializes a new instance of the <see cref="FortranIOContext"/> class.</summary>
     /// <param name="io">What decides what a file name stands for, which other contexts may have been given too; its maker's to dispose.</param>
@@ -127,6 +130,40 @@ sealed unsafe partial class FortranIOContext : IDisposable
     /// </para>
     /// </remarks>
     public IFortranIO? Local { get; set; }
+
+    /// <summary>
+    /// Gets the folder a file's name is taken from where the program gives
+    /// one that does not say its folder in full: its context's,
+    /// <see cref="FortranContext.WorkingDirectory"/>, and where it was
+    /// made by itself the folder the process is in when a name is first
+    /// made full. It is the same from then on.
+    /// </summary>
+    public string WorkingDirectory
+    {
+        get => _workingDirectory ??= Environment.CurrentDirectory;
+        init => _workingDirectory = value;
+    }
+
+    // A name as the program gave it, made full: by the context's folder
+    // and by nothing of the process, so that no statement asks the system
+    // where the process is. The last one is kept, since a statement asks
+    // for its file's more than once and a program often asks about the
+    // same file again.
+    internal string GetFullPath(string name)
+    {
+        if (name.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        if (name != _lastName)
+        {
+            _lastFullPath = Path.GetFullPath(name, WorkingDirectory);
+            _lastName = name;
+        }
+
+        return _lastFullPath;
+    }
 
     /// <summary>
     /// Gets the tag the rules of the <see cref="FortranIO"/> take this

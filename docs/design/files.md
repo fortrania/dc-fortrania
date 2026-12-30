@@ -113,6 +113,46 @@ context takes a copy of both when it is made and gives them back to be read
 and not changed. The runtime reads neither. A provider reaches them through
 the request.
 
+## A context has a working directory, and a name that is not full is taken from it
+
+A program names a file as it likes, most often without its folder. The
+folder such a name is taken from is the context's,
+`FortranContext.WorkingDirectory`, and not the one the process is in
+when the statement runs.
+
+- **It is the options', `WorkingDirectory`, or the process's folder
+  when the context is made**, read once and made full then. It is the
+  same for as long as the context lives.
+- **A request carries the name made full beside the name as given**,
+  `FullPath`. The provider of the disk opens, looks for and deletes by
+  the full one, and gives it as what the file is known by; a rule of a
+  folder from the root is asked by it. The name as given is what a
+  message says, what a rule of no root is asked by, and what a
+  provider of files that are not the disk's knows a file by.
+- **Nothing below the context makes a name full**, so nothing below it
+  depends on the process: two contexts of one process may each have a
+  folder of their own.
+- **A name is made full by joining text**, with nothing asked of the
+  system, and the context keeps the last one it made: a statement asks
+  for its file's more than once, and a program often asks about one
+  file again.
+- **A command the program has the system run starts in the context's
+  folder**, where the files it names are.
+- **Measured before it**, by the system's calls counted on a hosted
+  machine: a name made full by the process's folder asks the system
+  where the process is each time, and one of the reference sources'
+  test families, which asks 468,000 times whether a file is there,
+  made 981,000 such calls of 1,580,000 in all.
+
+### Trade-offs taken
+
+- **A context does not follow the process to another folder.** A host
+  that changes the process's folder while a context lives, and means
+  the program's names to follow, gives the context its folder by the
+  options instead. Following would cost every statement that names a
+  file a call to the system, and one name would stand for two files
+  in one run.
+
 ## What a provider gives is one opening's own
 
 A `FortranFile` is bytes read and written at a position, and a provider

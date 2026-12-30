@@ -82,6 +82,20 @@ sealed class FortranContextOptions
     /// <summary>Gets or sets the program's command line: its own name first, then its arguments.</summary>
     public IReadOnlyList<string> CommandLine { get; set; } = [];
 
+    /// <summary>
+    /// Gets or sets the folder a file's name is taken from where the
+    /// program gives one that does not say its folder in full; left
+    /// <see langword="null"/>, the folder the process is in when the
+    /// context is made.
+    /// </summary>
+    /// <remarks>
+    /// It is read once, when the context is made, and made full then: a
+    /// name that is not full is taken from the folder the process is in at
+    /// that moment. The context does not follow the process to another
+    /// folder afterwards.
+    /// </remarks>
+    public string? WorkingDirectory { get; set; }
+
     /// <summary>Gets or sets a value indicating whether the program may have the operating system run a command.</summary>
     public bool AllowsCommands { get; set; }
 

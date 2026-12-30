@@ -395,7 +395,7 @@ sealed partial class FortranIO : IFortranIO, IDisposable
                 return false;
             }
 
-            return (path is null || path.IsMatch(request.Name)) && (condition is null || condition(in request));
+            return (path is null || path.IsMatch(in request)) && (condition is null || condition(in request));
         }
     }
 }
