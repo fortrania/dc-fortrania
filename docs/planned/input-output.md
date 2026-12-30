@@ -169,25 +169,11 @@ file reached by a link, or by two links to one file, is two files: an
 `INQUIRE` of one does not find the other open, who else may have the file
 is counted for each alone, and each has a buffer and a copy in memory of
 its own. Of two compilers asked with a hard link, the reference compiler
-takes the two for one file and Intel's for two, `VARIANCES.md`. Decided,
-and not built:
+takes the two for one file and Intel's for two, `VARIANCES.md`. What asks
+the system which file a file is, and when it is believed, is built, [*The
+operating system is asked which file a file is, and believed only where a
+few rules say*][]. Decided, and not built:
 
-- **The operating system is asked which file an open file is**: the
-  volume and the file's number there, which every name of the file leads
-  to. The platform has no call for it, so it is a call of each system's
-  own library, kept in one place in the runtime with what each system
-  fills in, behind one reader that says what a file is or that the
-  system does not say.
-- **Only where the answer can be relied on, by a few rules a system.**
-  On Windows, where the system gives the file's long number, and of a
-  file on another machine only by a recent version of the protocol; on
-  macOS and FreeBSD, where the system says the file system is the
-  machine's own and it is not of the kind that has no links and makes
-  its numbers up; on Linux, where the file system is one of a short
-  list of those kept on a disk or in memory. Anywhere else, where the
-  call fails, and where the answer is all zeros, the file is known by
-  its full name as it is today. What kind a file system is is asked once
-  for each volume and kept.
 - **The file is opened first, and the open file is asked.** A statement's
   connection opens the file when it first needs to know which file it
   is, and keeps it for the `OPEN` that follows; an `OPEN` that replaces a
@@ -300,6 +286,7 @@ written and read.
 
 [*A file kept in memory is blocks of the heap, and is never moved*]: ../design/files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file on disk may be held in memory while it is read, as a snapshot or mapped*]: ../design/files-in-memory.md#a-file-on-disk-may-be-held-in-memory-while-it-is-read-as-a-snapshot-or-mapped
+[*The operating system is asked which file a file is, and believed only where a few rules say*]: ../design/files.md#the-operating-system-is-asked-which-file-a-file-is-and-believed-only-where-a-few-rules-say
 [*What a provider knows a file by is a `FortranFileIdentity`, asked once for a statement*]: ../design/files.md#what-a-provider-knows-a-file-by-is-a-fortranfileidentity-asked-once-for-a-statement
 [*A constructor of theirs leaves nothing to a default*]: ../design/runtime.md#a-constructor-of-theirs-leaves-nothing-to-a-default
 [*A `FortranIO` knows every file a unit has open through it, and a host sees them as its `FileEntries`*]: ../design/files.md#a-fortranio-knows-every-file-a-unit-has-open-through-it-and-a-host-sees-them-as-its-fileentries

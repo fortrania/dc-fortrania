@@ -510,6 +510,77 @@ under it, and so is whether a unit is connected to the file already.
 - **The name is kept to be shown.** A host that lists the files reads it
   where nothing else names a file.
 
+## The operating system is asked which file a file is, and believed only where a few rules say
+
+`SystemFileIdentity` asks the system which file an open file is, or a
+name, and gives a `FortranFileIdentity` of the volume and the file's
+number there, which every name of the file leads to, a hard link's and a
+symbolic link's among them. Where the system does not say, or is not to be
+relied on, it gives nothing and the file is known by its name. Nothing
+asks it yet: [*A file on a disk is to be known by what the system knows
+it by*][] has what is left.
+
+- **The calls are the systems' own, in one place.** The platform has no
+  call that says which file a file is, so `Interop` holds the calls of
+  each system's library with where each has its answers: `statx` on
+  Linux, which is one layout on every processor, `fstat` and `stat` on
+  macOS and FreeBSD, and on Windows the file's number of 128 bits, of an
+  open file. Nothing else calls `Interop`, and nothing is there that the
+  platform has a call for. A system whose library has not the call is
+  found out once, and its files are known by name from then on.
+- **The rules are few, and a file system that is not named in them is
+  not relied on.**
+
+  | System | Relied on |
+  |---|---|
+  | Windows | a file Windows gives the long number of, which it gives of none on FAT or exFAT; one on another machine only where the share speaks SMB 3 or later |
+  | macOS, FreeBSD | a file system the system says is the machine's own, and that is not FAT or exFAT |
+  | Linux | ext4 and its elders, XFS, Btrfs, ZFS, a file system in memory, and the one of layers a container's files are on |
+
+  A file whose number is zero is known by its name anywhere: zero is
+  what a file system says that has none to give.
+- **Why these.** FAT and exFAT have no links and make a file's number up
+  while the file is open, so there is nothing to gain there. A file
+  system kept by a program says whatever the program does. One on
+  another machine says what its mount was told to: on Linux, a share
+  mounted to make its numbers up took a hard link for another file.
+  Linux tells a share's version only as 1 or later than 1, and macOS not
+  at all, so only Windows goes by it.
+- **Tried on each**, on hosted machines and one FreeBSD: NTFS, ReFS and
+  a share of the machine's own on Windows, x64 and Arm64; APFS and HFS+
+  on macOS, Arm64 and x64; ZFS, UFS and memory on FreeBSD; and on Linux,
+  x64 and Arm64, ext4, XFS, Btrfs, memory, layers mounted by hand and
+  inside a container with each of two C libraries, and, though not
+  relied on, a file system kept by a program, NFS, and a share with the
+  server's numbers. Every one knew a hard link and a symbolic link as
+  the file, another file as another, and an open file the same after it
+  was written; and asking by a name agreed with asking the open file. It
+  works the same in a program compiled ahead of time.
+
+### Trade-offs taken with what the system says
+
+- **A volume keeps what it was first found to be.** What kind a file
+  system is is asked once for each volume on Linux, macOS and FreeBSD
+  and kept until the process ends, since asking costs 12 to 33 times an
+  opening on some. A volume taken away whose number the system gives to
+  another of another kind is taken for the first.
+- **Windows is asked by what protocol a file is reached for every file.**
+  A share shows the serial number of the volume behind it, so the number
+  does not tell a volume from the same one reached over the network. The
+  call goes to no other machine, and costs about what asking which file
+  it is does.
+- **A name on Windows is opened to be asked.** Windows says which file
+  only of an open one, so asking by name costs about an opening there,
+  where on the others it costs a fifth of one. A name too long for the
+  system's own call is not opened, and that file is known by its name.
+- **A share's version stands for what its server does.** A server may
+  speak a late version and still make its numbers up; one that says zero
+  is caught, and one that repeats a number for two files open at once is
+  not.
+- **Not tried:** a kernel older than the hosted machines', a server that
+  gives no numbers, and ZFS on Linux, which is relied on by what it does
+  on FreeBSD.
+
 ## A `FortranIO` is an interface of two calls, as small as a heap's
 
 `IFortranIO.TryResolve` gives an `IFortranFileConnection`, and a context,
