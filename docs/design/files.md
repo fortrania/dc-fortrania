@@ -633,12 +633,16 @@ read.
   opening that follows finds the same, and says it as it always did: a
   file that is not there, one that may not be written, one the system
   holds for another.
-- **One call says which file a name is and whether any file has it.**
-  The system, asked which file a name is, says so of a file that is
-  there, and says that there is none where no file has the name; the
-  statement is not asked again whether the file is there. Where the
-  system says neither, of a file it is not relied on for, the provider
-  is asked as before.
+- **One call says which file a name is and whether anything has it.**
+  The system, asked which file a name is, says with it one of three
+  things, `FilePresence`: that the name is there, which it says of a
+  file it is not relied on for as of any other; that nothing has it;
+  or neither, where the call fails for another reason. Only then is
+  the provider asked whether the file is there.
+- **A folder is there, as a file is.** The system says so of a name it
+  is asked of, and the reference compiler's `INQUIRE` says so, so the
+  disk's provider says so too where it is the one asked: the answer
+  does not turn on who gave it.
 - **What the system says comes first, whatever names are held.** A name
   that has come to stand for another file while a unit had the first is
   known for the other file.

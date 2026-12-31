@@ -129,6 +129,34 @@ public sealed unsafe partial class FortranIOSystemIdentityTests : IDisposable
         (exist, opened, provider.AskedWhetherThere - before).ShouldBe((expectedExist, 0, 0));
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void InquireFile_WhenTheNameIsAFolders_ShouldSayItIsThereHoweverItIsAsked(bool useSystemFileIdentity, bool isAUnitConnected)
+    {
+        // Arrange: with a unit connected the system is asked which file
+        // the name is, and with none the provider is asked whether it is
+        // there; the two are to say the same, which is what the
+        // reference compiler says.
+        var (first, _) = MakeLinked();
+        using var io = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider), UseSystemFileIdentity = useSystemFileIdentity });
+        using var sut = new FortranIOContext(io);
+        if (isAUnitConnected)
+        {
+            Open(sut, 11, first, "OLD");
+        }
+
+        // Act
+        var exist = -2;
+        var opened = -2;
+        sut.InquireFile(Caller, Encoding.UTF8.GetBytes(_folder.FullName), exist: &exist, opened: &opened).ShouldBe(0);
+
+        // Assert
+        (exist, opened).ShouldBe((1, 0));
+    }
+
     [Fact]
     public void Open_WhenTheFileWasFoundMissingAndIsThenMade_ShouldBeThereToTheNextThatAsks()
     {

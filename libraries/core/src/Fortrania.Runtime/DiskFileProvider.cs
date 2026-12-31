@@ -47,7 +47,8 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
         OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
     /// <inheritdoc/>
-    public bool Exists(in FortranFileRequest request) => request.Name.Length > 0 && File.Exists(request.FullName);
+    /// <remarks>A folder is there as a file is, as it is to the reference compiler, and as the system says when it is asked which file a name is.</remarks>
+    public bool Exists(in FortranFileRequest request) => request.Name.Length > 0 && Path.Exists(request.FullName);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -63,12 +64,12 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
             return new FortranFileIdentity(request.FullName, NameComparison);
         }
 
-        // Where the system says no file has the name, that is kept with
-        // what the file is known by, so that the statement need not ask
-        // again whether one has.
-        return SystemFileIdentity.TryRead(request.FullName, out var identity, out var isNoFile)
+        // What the system says of whether anything has the name is kept
+        // with what the file is known by, so that the statement need not
+        // ask again.
+        return SystemFileIdentity.TryRead(request.FullName, out var identity, out var presence)
             ? identity
-            : new FortranFileIdentity(request.FullName, NameComparison, isNoFile);
+            : new FortranFileIdentity(request.FullName, NameComparison, presence);
     }
 
     /// <inheritdoc/>

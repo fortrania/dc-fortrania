@@ -73,7 +73,12 @@ sealed unsafe partial class FortranIO
 
         // Where the system was asked which file the name is, it said
         // whether one is there as well, and is not asked again.
-        return connection.HasSystemId || (!connection.IsKnownMissing && provider.Exists(in request));
+        return connection.Presence switch
+        {
+            FilePresence.Present => true,
+            FilePresence.Absent => false,
+            _ => provider.Exists(in request),
+        };
     }
 
     // Opens a file as the request's treatment says. With nothing held in

@@ -90,14 +90,15 @@ public sealed partial class SystemFileIdentityTests : IDisposable
         var missing = Path.Combine(_folder.FullName, "missing.bin");
 
         // Act
-        var isSaid = SystemFileIdentity.TryRead(missing, out var sut, out var isNoFile);
-        var isFolderSaid = SystemFileIdentity.TryRead(Path.Combine(missing, "below.bin"), out _, out var isNoFolder);
-        SystemFileIdentity.TryRead(Make("there.bin"), out _, out var isNoFileThere);
+        var isSaid = SystemFileIdentity.TryRead(missing, out var sut, out var ofMissing);
+        var isBelowSaid = SystemFileIdentity.TryRead(Path.Combine(missing, "below.bin"), out _, out var ofBelowNoFolder);
+        SystemFileIdentity.TryRead(Make("there.bin"), out _, out var ofFile);
+        SystemFileIdentity.TryRead(_folder.FullName, out _, out var ofFolder);
 
-        // Assert: said to be of no file, which is not said of one that is
-        // there.
-        (isSaid, sut.HasSystemId, isNoFile).ShouldBe((false, false, true));
-        (isFolderSaid, isNoFolder, isNoFileThere).ShouldBe((false, true, false));
+        // Assert: nothing has the name, nor one below a folder that is
+        // not there; a file is there, and so is a folder.
+        (isSaid, sut.HasSystemId, isBelowSaid).ShouldBe((false, false, false));
+        (ofMissing, ofBelowNoFolder, ofFile, ofFolder).ShouldBe((FilePresence.Absent, FilePresence.Absent, FilePresence.Present, FilePresence.Present));
     }
 
     [Theory]
