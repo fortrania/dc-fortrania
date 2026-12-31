@@ -33,7 +33,12 @@ internal static partial class Interop
         public const uint OpenExisting = 3;
         public const uint BackupSemantics = 0x02000000;
 
-        [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16)]
+        // What an opening says went wrong where a name is of no file: no
+        // such file, and no such folder on the way to it.
+        public const int FileNotFound = 2;
+        public const int PathNotFound = 3;
+
+        [LibraryImport("kernel32", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
         [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
         public static partial SafeFileHandle CreateFileW(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
 

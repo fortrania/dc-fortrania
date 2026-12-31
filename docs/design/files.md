@@ -633,6 +633,16 @@ read.
   opening that follows finds the same, and says it as it always did: a
   file that is not there, one that may not be written, one the system
   holds for another.
+- **One call says which file a name is and whether anything has it.**
+  The system, asked which file a name is, says with it one of three
+  things, `FilePresence`: that the name is there, which it says of a
+  file it is not relied on for as of any other; that nothing has it;
+  or neither, where the call fails for another reason. Only then is
+  the provider asked whether the file is there.
+- **A folder is there, as a file is.** The system says so of a name it
+  is asked of, and the reference compiler's `INQUIRE` says so, so the
+  disk's provider says so too where it is the one asked: the answer
+  does not turn on who gave it.
 - **What the system says comes first, whatever names are held.** A name
   that has come to stand for another file while a unit had the first is
   known for the other file.
@@ -644,8 +654,14 @@ read.
   the file open already. What is left of the plan has the table of names
   that would save it, [*What is left of knowing a file by what the
   system knows it by*][].
-- **An `INQUIRE` of a name costs an opening on Windows**, and a call
-  besides the one that says whether the file is there on the others.
+- **An `INQUIRE` of a name costs an opening on Windows**, which says
+  which file only of an open one. `DiskInquireTrials`, on hosted
+  machines, three rounds each, an `INQUIRE` of a file that is there
+  against the same with files known by name: 1.44 on Windows on x64,
+  where it was 2.44 while the system was asked twice; 0.97 on an AMD
+  EPYC 9V74 and 0.91 on a Neoverse-V3 under Linux, and no difference
+  told on an Apple M1. Of a name no file has it is the faster on all
+  four, 0.68 to 0.73 against 0.75 to 0.77 on the EPYC.
 - **A file held in memory, mapped or only read is asked of by name**,
   which on Windows opens it once more.
 - **A file made by an `OPEN` that is then refused is left, empty.** The

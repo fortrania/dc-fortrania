@@ -81,7 +81,7 @@ internal static unsafe class SystemFileIdentity
             try
             {
                 handle.DangerousAddRef(ref isHeld);
-                return TryReadOnUnix((int)handle.DangerousGetHandle(), name, isOpen: true, out identity);
+                return TryReadOnUnix((int)handle.DangerousGetHandle(), name, isOpen: true, out identity, out _);
             }
             finally
             {
@@ -101,10 +101,12 @@ internal static unsafe class SystemFileIdentity
     /// <summary>Asks which file a name stands for, with no file opened by the caller.</summary>
     /// <param name="fullName">The full name of the file, which follows a link to what it leads to.</param>
     /// <param name="identity">What the system knows the file by, where it is relied on.</param>
-    /// <returns>Whether the file is there, the system said, and is relied on.</returns>
-    public static bool TryRead(string fullName, out FortranFileIdentity identity)
+    /// <param name="presence">Whether anything has the name, where the system said, which saves asking it by a call of its own.</param>
+    /// <returns>Whether the file is there, the system said which it is, and is relied on.</returns>
+    public static bool TryRead(string fullName, out FortranFileIdentity identity, out FilePresence presence)
     {
         identity = default;
+        presence = FilePresence.Unknown;
         if (_isMissing)
         {
             return false;
@@ -114,7 +116,7 @@ internal static unsafe class SystemFileIdentity
         {
             if (!OperatingSystem.IsWindows())
             {
-                return TryReadOnUnix(0, fullName, isOpen: false, out identity);
+                return TryReadOnUnix(0, fullName, isOpen: false, out identity, out presence);
             }
 
             // Windows says what a file is only of one that is open: it is
@@ -122,7 +124,16 @@ internal static unsafe class SystemFileIdentity
             // who may read and write it. A name too long for the system's
             // own call is not opened, and the file is known by its name.
             using var handle = Interop.Kernel32.CreateFileW(fullName, Interop.Kernel32.NoAccess, Interop.Kernel32.ShareEveryone, 0, Interop.Kernel32.OpenExisting, Interop.Kernel32.BackupSemantics, 0);
-            return !handle.IsInvalid && TryReadOnWindows(handle, fullName, out identity);
+            if (handle.IsInvalid)
+            {
+                presence = Marshal.GetLastPInvokeError() is Interop.Kernel32.FileNotFound or Interop.Kernel32.PathNotFound ? FilePresence.Absent : FilePresence.Unknown;
+                return false;
+            }
+
+            // It was opened, so it is there, whatever the system is
+            // relied on for.
+            presence = FilePresence.Present;
+            return TryReadOnWindows(handle, fullName, out identity);
         }
         catch (Exception exception) when (exception is EntryPointNotFoundException or DllNotFoundException)
         {
@@ -174,11 +185,14 @@ internal static unsafe class SystemFileIdentity
         return true;
     }
 
-    // Of an open file by its descriptor, or of a name where none is open.
+    // Of an open file by its descriptor, or of a name where none is open;
+    // with whether anything has the name, which the call says whether or
+    // not the system is relied on for which file it is.
     [UnsupportedOSPlatform("windows")]
-    private static bool TryReadOnUnix(int descriptor, string name, bool isOpen, out FortranFileIdentity identity)
+    private static bool TryReadOnUnix(int descriptor, string name, bool isOpen, out FortranFileIdentity identity, out FilePresence presence)
     {
         identity = default;
+        presence = FilePresence.Unknown;
         var buffer = stackalloc byte[Interop.Libc.BufferSize];
         ulong volume;
         ulong number;
@@ -189,6 +203,7 @@ internal static unsafe class SystemFileIdentity
                 : Interop.Libc.Statx(Interop.Libc.Linux.WorkingDirectory, name, 0, Interop.Libc.Linux.BasicStats, buffer);
             if (result != 0)
             {
+                presence = ToPresence(isOpen);
                 return false;
             }
 
@@ -199,6 +214,7 @@ internal static unsafe class SystemFileIdentity
         {
             if (ReadStatus(descriptor, name, isOpen, buffer) != 0)
             {
+                presence = ToPresence(isOpen);
                 return false;
             }
 
@@ -209,6 +225,7 @@ internal static unsafe class SystemFileIdentity
         {
             if (ReadStatus(descriptor, name, isOpen, buffer) != 0)
             {
+                presence = ToPresence(isOpen);
                 return false;
             }
 
@@ -219,6 +236,8 @@ internal static unsafe class SystemFileIdentity
         {
             return false;
         }
+
+        presence = FilePresence.Present;
 
         // No file has the number zero: it is what a file system says that
         // has none to give.
@@ -241,6 +260,12 @@ internal static unsafe class SystemFileIdentity
         identity = new FortranFileIdentity(name, volume, number);
         return true;
     }
+
+    // What a call that failed says of the name it was asked of: that
+    // nothing has it, or nothing that can be gone by.
+    [UnsupportedOSPlatform("windows")]
+    private static FilePresence ToPresence(bool isOpen) =>
+        !isOpen && Marshal.GetLastPInvokeError() is Interop.Libc.NoSuchFile or Interop.Libc.NotAFolder ? FilePresence.Absent : FilePresence.Unknown;
 
     // What macOS and FreeBSD say of a file, in the form with its number
     // in 64 bits.

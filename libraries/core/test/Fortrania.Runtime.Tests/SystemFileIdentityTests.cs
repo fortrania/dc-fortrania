@@ -26,9 +26,9 @@ public sealed partial class SystemFileIdentityTests : IDisposable
         MakeHardLink(link, first);
 
         // Act
-        var isFirstSaid = SystemFileIdentity.TryRead(first, out var sut);
-        var isLinkSaid = SystemFileIdentity.TryRead(link, out var linked);
-        var isOtherSaid = SystemFileIdentity.TryRead(other, out var another);
+        var isFirstSaid = SystemFileIdentity.TryRead(first, out var sut, out _);
+        var isLinkSaid = SystemFileIdentity.TryRead(link, out var linked, out _);
+        var isOtherSaid = SystemFileIdentity.TryRead(other, out var another, out _);
 
         // Assert
         (isFirstSaid, isLinkSaid, isOtherSaid).ShouldBe((true, true, true));
@@ -51,8 +51,8 @@ public sealed partial class SystemFileIdentityTests : IDisposable
         }
 
         // Act
-        var isFirstSaid = SystemFileIdentity.TryRead(first, out var sut);
-        var isLinkSaid = SystemFileIdentity.TryRead(link, out var linked);
+        var isFirstSaid = SystemFileIdentity.TryRead(first, out var sut, out _);
+        var isLinkSaid = SystemFileIdentity.TryRead(link, out var linked, out _);
         using var handle = File.OpenHandle(link);
         var isOpenSaid = SystemFileIdentity.TryRead(handle, link, out var opened);
 
@@ -75,7 +75,7 @@ public sealed partial class SystemFileIdentityTests : IDisposable
         var isOpenSaid = SystemFileIdentity.TryRead(handle, first, out var sut);
         RandomAccess.Write(handle, [9], 0);
         var isSaidAgain = SystemFileIdentity.TryRead(handle, first, out var again);
-        var isNameSaid = SystemFileIdentity.TryRead(first, out var named);
+        var isNameSaid = SystemFileIdentity.TryRead(first, out var named, out _);
         var isOtherSaid = SystemFileIdentity.TryRead(otherHandle, other, out var another);
 
         // Assert
@@ -90,10 +90,15 @@ public sealed partial class SystemFileIdentityTests : IDisposable
         var missing = Path.Combine(_folder.FullName, "missing.bin");
 
         // Act
-        var isSaid = SystemFileIdentity.TryRead(missing, out var sut);
+        var isSaid = SystemFileIdentity.TryRead(missing, out var sut, out var ofMissing);
+        var isBelowSaid = SystemFileIdentity.TryRead(Path.Combine(missing, "below.bin"), out _, out var ofBelowNoFolder);
+        SystemFileIdentity.TryRead(Make("there.bin"), out _, out var ofFile);
+        SystemFileIdentity.TryRead(_folder.FullName, out _, out var ofFolder);
 
-        // Assert
-        (isSaid, sut.HasSystemId).ShouldBe((false, false));
+        // Assert: nothing has the name, nor one below a folder that is
+        // not there; a file is there, and so is a folder.
+        (isSaid, sut.HasSystemId, isBelowSaid).ShouldBe((false, false, false));
+        (ofMissing, ofBelowNoFolder, ofFile, ofFolder).ShouldBe((FilePresence.Absent, FilePresence.Absent, FilePresence.Present, FilePresence.Present));
     }
 
     [Theory]

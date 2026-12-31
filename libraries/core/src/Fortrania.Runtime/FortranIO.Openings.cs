@@ -455,8 +455,15 @@ sealed partial class FortranIO
             && other._request.Status != FortranFileStatus.Scratch
             && Identity == other.Identity;
 
-        // Whether the operating system said which file this is.
+        // Whether the operating system said which file this is, which it
+        // says only of a file that is there.
         public bool HasSystemId => _isIdentified && _identity.HasSystemId;
+
+        // Whether the file is there, as the operating system said when it
+        // was asked for this statement which file the name is; not said,
+        // where it was not asked, and once the connection has opened its
+        // file, which may have made it.
+        public FilePresence Presence => _isIdentified && _file is null ? _identity.Presence : FilePresence.Unknown;
 
         // Asks a file that was opened for this connection which file it
         // is, and goes by that from here on: a file that was made by the

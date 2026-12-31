@@ -172,9 +172,6 @@ measurement or a program asks for it:
   only to ask which file it is. A table of the names held would save
   that opening, and would take a name for the file it stood for when it
   was first held, though it has come to stand for another since.
-- **Whether a file is there, and which file it is, in one call.** An
-  `INQUIRE` of a name asks the system both, in two calls: what says
-  which file it is says that it is there too.
 - **One entry for a file in place of five tables.** Who has a file, its
   buffer, its copy in memory, its snapshot and what a program did to it
   are each found by what the file is known by, in a table of their own

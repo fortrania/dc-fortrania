@@ -38,6 +38,7 @@ readonly struct FortranFileIdentity : IEquatable<FortranFileIdentity>
     private readonly UInt128 _fileId;
     private readonly ulong _volume;
     private readonly Kind _kind;
+    private readonly FilePresence _presence;
 
     /// <summary>Initializes a new instance of the <see cref="FortranFileIdentity"/> struct for a file known by its name alone.</summary>
     /// <param name="name">The name, as the provider compares it: a disk's is the full path.</param>
@@ -55,6 +56,15 @@ readonly struct FortranFileIdentity : IEquatable<FortranFileIdentity>
             StringComparison.OrdinalIgnoreCase => Kind.NameIgnoringCase,
             _ => throw new ArgumentOutOfRangeException(nameof(comparison), comparison, "A file's name is compared as it is spelled, with or without its case."),
         };
+    }
+
+    // For a name the operating system was asked of and did not say
+    // which file it is, with what it said of whether anything has the
+    // name: known by the name, as any file the system says nothing of.
+    internal FortranFileIdentity(string name, StringComparison comparison, FilePresence presence)
+        : this(name, comparison)
+    {
+        _presence = presence;
     }
 
     // For a file the operating system says which it is: the volume it is
@@ -82,6 +92,12 @@ readonly struct FortranFileIdentity : IEquatable<FortranFileIdentity>
 
     // Whether the operating system said which file this is.
     internal bool HasSystemId => _kind == Kind.System;
+
+    // Whether the file is there, as the operating system said when it
+    // was asked which file this is, which it says only of one that is
+    // there: no part of what is compared, and true only of the moment it
+    // was asked.
+    internal FilePresence Presence => _kind == Kind.System ? FilePresence.Present : _presence;
 
     /// <summary>Tells whether two identities are of one file.</summary>
     /// <param name="left">One identity.</param>
