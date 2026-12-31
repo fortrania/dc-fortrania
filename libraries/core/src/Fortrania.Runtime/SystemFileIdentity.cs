@@ -81,7 +81,7 @@ internal static unsafe class SystemFileIdentity
             try
             {
                 handle.DangerousAddRef(ref isHeld);
-                return TryReadOnUnix((int)handle.DangerousGetHandle(), name, isOpen: true, out identity);
+                return TryReadOnUnix((int)handle.DangerousGetHandle(), name, isOpen: true, out identity, out _);
             }
             finally
             {
@@ -101,10 +101,12 @@ internal static unsafe class SystemFileIdentity
     /// <summary>Asks which file a name stands for, with no file opened by the caller.</summary>
     /// <param name="fullName">The full name of the file, which follows a link to what it leads to.</param>
     /// <param name="identity">What the system knows the file by, where it is relied on.</param>
+    /// <param name="isNoFile">Whether the system said that no file has the name, which saves asking it whether one has.</param>
     /// <returns>Whether the file is there, the system said, and is relied on.</returns>
-    public static bool TryRead(string fullName, out FortranFileIdentity identity)
+    public static bool TryRead(string fullName, out FortranFileIdentity identity, out bool isNoFile)
     {
         identity = default;
+        isNoFile = false;
         if (_isMissing)
         {
             return false;
@@ -114,7 +116,13 @@ internal static unsafe class SystemFileIdentity
         {
             if (!OperatingSystem.IsWindows())
             {
-                return TryReadOnUnix(0, fullName, isOpen: false, out identity);
+                if (TryReadOnUnix(0, fullName, isOpen: false, out identity, out var error))
+                {
+                    return true;
+                }
+
+                isNoFile = error is Interop.Libc.NoSuchFile or Interop.Libc.NotAFolder;
+                return false;
             }
 
             // Windows says what a file is only of one that is open: it is
@@ -122,7 +130,13 @@ internal static unsafe class SystemFileIdentity
             // who may read and write it. A name too long for the system's
             // own call is not opened, and the file is known by its name.
             using var handle = Interop.Kernel32.CreateFileW(fullName, Interop.Kernel32.NoAccess, Interop.Kernel32.ShareEveryone, 0, Interop.Kernel32.OpenExisting, Interop.Kernel32.BackupSemantics, 0);
-            return !handle.IsInvalid && TryReadOnWindows(handle, fullName, out identity);
+            if (handle.IsInvalid)
+            {
+                isNoFile = Marshal.GetLastPInvokeError() is Interop.Kernel32.FileNotFound or Interop.Kernel32.PathNotFound;
+                return false;
+            }
+
+            return TryReadOnWindows(handle, fullName, out identity);
         }
         catch (Exception exception) when (exception is EntryPointNotFoundException or DllNotFoundException)
         {
@@ -174,11 +188,14 @@ internal static unsafe class SystemFileIdentity
         return true;
     }
 
-    // Of an open file by its descriptor, or of a name where none is open.
+    // Of an open file by its descriptor, or of a name where none is open;
+    // with what the system said went wrong, where a name was asked of
+    // and the call failed.
     [UnsupportedOSPlatform("windows")]
-    private static bool TryReadOnUnix(int descriptor, string name, bool isOpen, out FortranFileIdentity identity)
+    private static bool TryReadOnUnix(int descriptor, string name, bool isOpen, out FortranFileIdentity identity, out int error)
     {
         identity = default;
+        error = 0;
         var buffer = stackalloc byte[Interop.Libc.BufferSize];
         ulong volume;
         ulong number;
@@ -189,6 +206,7 @@ internal static unsafe class SystemFileIdentity
                 : Interop.Libc.Statx(Interop.Libc.Linux.WorkingDirectory, name, 0, Interop.Libc.Linux.BasicStats, buffer);
             if (result != 0)
             {
+                error = isOpen ? 0 : Marshal.GetLastPInvokeError();
                 return false;
             }
 
@@ -199,6 +217,7 @@ internal static unsafe class SystemFileIdentity
         {
             if (ReadStatus(descriptor, name, isOpen, buffer) != 0)
             {
+                error = isOpen ? 0 : Marshal.GetLastPInvokeError();
                 return false;
             }
 
@@ -209,6 +228,7 @@ internal static unsafe class SystemFileIdentity
         {
             if (ReadStatus(descriptor, name, isOpen, buffer) != 0)
             {
+                error = isOpen ? 0 : Marshal.GetLastPInvokeError();
                 return false;
             }
 

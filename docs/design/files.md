@@ -633,6 +633,12 @@ read.
   opening that follows finds the same, and says it as it always did: a
   file that is not there, one that may not be written, one the system
   holds for another.
+- **One call says which file a name is and whether any file has it.**
+  The system, asked which file a name is, says so of a file that is
+  there, and says that there is none where no file has the name; the
+  statement is not asked again whether the file is there. Where the
+  system says neither, of a file it is not relied on for, the provider
+  is asked as before.
 - **What the system says comes first, whatever names are held.** A name
   that has come to stand for another file while a unit had the first is
   known for the other file.
@@ -644,8 +650,9 @@ read.
   the file open already. What is left of the plan has the table of names
   that would save it, [*What is left of knowing a file by what the
   system knows it by*][].
-- **An `INQUIRE` of a name costs an opening on Windows**, and a call
-  besides the one that says whether the file is there on the others.
+- **An `INQUIRE` of a name costs an opening on Windows**, which says
+  which file only of an open one. On the others it costs what it did:
+  see above.
 - **A file held in memory, mapped or only read is asked of by name**,
   which on Windows opens it once more.
 - **A file made by an `OPEN` that is then refused is left, empty.** The

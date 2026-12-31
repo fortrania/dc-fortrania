@@ -20,17 +20,23 @@ internal static partial class Interop
     [UnsupportedOSPlatform("windows")]
     internal static unsafe partial class Libc
     {
+        // What the calls say went wrong where a name is of no file: no
+        // such file, and a part of the path that is no folder. The same
+        // numbers on all three systems.
+        public const int NoSuchFile = 2;
+        public const int NotAFolder = 20;
+
         // More than any of the systems fills in for any of the calls: the
         // largest is FreeBSD's account of a file system, of 2,344 bytes.
         public const int BufferSize = 4096;
 
-        [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8)]
+        [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
         public static partial int Statx(int directory, string path, int flags, uint mask, byte* buffer);
 
         [LibraryImport("libc", EntryPoint = "fstat")]
         public static partial int FStat(int descriptor, byte* buffer);
 
-        [LibraryImport("libc", EntryPoint = "stat", StringMarshalling = StringMarshalling.Utf8)]
+        [LibraryImport("libc", EntryPoint = "stat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
         public static partial int Stat(string path, byte* buffer);
 
         [LibraryImport("libc", EntryPoint = "fstatfs")]
@@ -46,7 +52,7 @@ internal static partial class Interop
         [LibraryImport("libc", EntryPoint = "fstat$INODE64")]
         public static partial int FStatWithLongNumbers(int descriptor, byte* buffer);
 
-        [LibraryImport("libc", EntryPoint = "stat$INODE64", StringMarshalling = StringMarshalling.Utf8)]
+        [LibraryImport("libc", EntryPoint = "stat$INODE64", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
         public static partial int StatWithLongNumbers(string path, byte* buffer);
 
         [LibraryImport("libc", EntryPoint = "fstatfs$INODE64")]

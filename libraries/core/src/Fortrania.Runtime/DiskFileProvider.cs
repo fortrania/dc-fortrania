@@ -56,10 +56,20 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
     /// where <see cref="SystemFileIdentity"/> relies on it; otherwise the
     /// file is known by its full name.
     /// </remarks>
-    public FortranFileIdentity Identify(in FortranFileRequest request) =>
-        request.Treatment.UseSystemFileIdentity && request.Name.Length > 0 && SystemFileIdentity.TryRead(request.FullName, out var identity)
+    public FortranFileIdentity Identify(in FortranFileRequest request)
+    {
+        if (!request.Treatment.UseSystemFileIdentity || request.Name.Length == 0)
+        {
+            return new FortranFileIdentity(request.FullName, NameComparison);
+        }
+
+        // Where the system says no file has the name, that is kept with
+        // what the file is known by, so that the statement need not ask
+        // again whether one has.
+        return SystemFileIdentity.TryRead(request.FullName, out var identity, out var isNoFile)
             ? identity
-            : new FortranFileIdentity(request.FullName, NameComparison);
+            : new FortranFileIdentity(request.FullName, NameComparison, isNoFile);
+    }
 
     /// <inheritdoc/>
     /// <remarks>

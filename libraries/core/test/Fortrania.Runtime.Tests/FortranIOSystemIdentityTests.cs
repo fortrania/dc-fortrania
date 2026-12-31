@@ -100,6 +100,69 @@ public sealed unsafe partial class FortranIOSystemIdentityTests : IDisposable
         new FileInfo(first).Length.ShouldBe(3);
     }
 
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void InquireFile_WhenAUnitIsConnectedAndTheSystemSaysWhichFileANameIs_ShouldNotAskAgainWhetherTheFileIsThere(bool isThere, int expectedExist)
+    {
+        // Arrange: a unit on one file, so that the file asked of is held
+        // against it, and a provider that counts what it is asked.
+        var (first, _) = MakeLinked();
+        var asked = Path.Combine(_folder.FullName, "asked.bin");
+        if (isThere)
+        {
+            File.WriteAllBytes(asked, [1]);
+        }
+
+        var provider = new CountingProvider(new DiskFileProvider());
+        using var io = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(CountingProvider) }, providers: [provider]);
+        using var sut = new FortranIOContext(io);
+        Open(sut, 11, first, "OLD");
+        var before = provider.AskedWhetherThere;
+
+        // Act
+        var exist = -2;
+        var opened = -2;
+        sut.InquireFile(Caller, Encoding.UTF8.GetBytes(asked), exist: &exist, opened: &opened).ShouldBe(0);
+
+        // Assert
+        (exist, opened, provider.AskedWhetherThere - before).ShouldBe((expectedExist, 0, 0));
+    }
+
+    [Fact]
+    public void Open_WhenTheFileWasFoundMissingAndIsThenMade_ShouldBeThereToTheNextThatAsks()
+    {
+        // Arrange: a unit connected already, so that the OPEN asks which
+        // file the name is before any file has it.
+        var (first, _) = MakeLinked();
+        var made = Path.Combine(_folder.FullName, "made.bin");
+        using var io = TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) });
+        using var sut = new FortranIOContext(io);
+        Open(sut, 11, first, "OLD");
+        Open(sut, 11, made, "NEW");
+
+        // Act
+        var exist = -2;
+        var number = -2;
+        sut.InquireFile(Caller, Encoding.UTF8.GetBytes(made), exist: &exist, number: &number).ShouldBe(0);
+
+        // Assert
+        (exist, number).ShouldBe((1, 11));
+    }
+
+    // A provider that counts how many times it is asked whether a file
+    // is there.
+    private sealed class CountingProvider(IFortranFileProvider inner) : DelegatingFortranFileProvider(inner)
+    {
+        public int AskedWhetherThere { get; private set; }
+
+        public override bool Exists(in FortranFileRequest request)
+        {
+            AskedWhetherThere++;
+            return base.Exists(in request);
+        }
+    }
+
     // A file of three bytes and a hard link to it, which the platform has
     // no call to make, so the system is asked to.
     private (string First, string Link) MakeLinked()
