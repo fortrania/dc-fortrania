@@ -219,6 +219,15 @@ undecided adds it here rather than mentioning it once in a conversation.
       what the test shares with one that runs beside it found, a
       culture or a table made once, or the test run alone some hundreds
       of times with none failing.
+- [ ] **A test of complex functions fails on Windows on Arm64.**
+      `SqrtExpLogSinCosAndPow_WhenOnWindows_ShouldGiveTheReferenceCompilersBits`,
+      of `FortranComplexTests`, holds the bits the reference compiler
+      gives on Windows on x64, and failed in the one run of every test
+      on a hosted machine of Windows on Arm64, where the system's own
+      functions give other bits. Close by: the bits that differ found,
+      and the test given what Windows on Arm64 gives, or the functions
+      made the runtime's own, with the rest of the functions of
+      mathematics.
 - [ ] **A heap cannot be put around a host's own.**
       `DelegatingFortranHeap` is put around a `FortranHeap` and hands on
       its two calls for a bare block, which a heap that is only an

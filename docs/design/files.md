@@ -614,6 +614,14 @@ read.
 
   Windows says which file only of an open one, so by name every `OPEN`
   there would cost nearly two.
+- **An `OPEN` and a `CLOSE` cost no more for it.** `DiskOpenCloseTrials`,
+  on hosted machines, three rounds each, against the same file known by
+  its name with no buffer: known by the system 0.92 on an AMD EPYC 9V45
+  and 0.99 on a Neoverse-N2 under Linux, 0.87 and 0.84 on Windows, x64
+  and Arm64, and no difference told on an Apple M1; with the buffer as
+  well, 0.98, 1.09, 0.91, 0.87 and no difference told. Opening first
+  takes the place of asking whether the file is there, which is why it
+  is the faster on most.
 - **A file an `OPEN` makes is known as the system knows it from the
   start.** Asked by name it was not there to be asked of, and the next
   `OPEN` of its name, finding it there, would take it for another file.
