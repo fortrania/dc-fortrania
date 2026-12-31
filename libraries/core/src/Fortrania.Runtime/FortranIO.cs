@@ -141,7 +141,7 @@ sealed partial class FortranIO : IFortranIO, IDisposable
         }
 
         ArgumentOutOfRangeException.ThrowIfNegative(options.BufferSize, nameof(options));
-        _treatment = new FortranFileTreatment(options.MemoryMode, options.Access, options.MemoryRetention, options.BufferSize, FortranByteOrder.Default, options.Share);
+        _treatment = new FortranFileTreatment(options.MemoryMode, options.Access, options.MemoryRetention, options.BufferSize, FortranByteOrder.Default, options.Share, options.UseSystemFileIdentity);
         ByteOrder = options.ByteOrder;
         IsSynchronized = options.IsSynchronized;
         if (!CanHold(DefaultProvider, in _treatment))
@@ -366,6 +366,7 @@ sealed partial class FortranIO : IFortranIO, IDisposable
                 rule.BufferSize ?? _treatment.BufferSize,
                 rule.ByteOrder ?? FortranByteOrder.Default,
                 rule.Share ?? _treatment.Share,
+                rule.UseSystemFileIdentity ?? _treatment.UseSystemFileIdentity,
                 index));
     }
 

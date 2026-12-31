@@ -71,12 +71,37 @@ public unsafe class DiskFileProviderTests
     }
 
     [Fact]
-    public void BufferSize_WhenLeftAlone_ShouldBeNoneAndLetEveryRecordReachTheFileAtOnce()
+    public void BufferSize_WhenLeftAlone_ShouldHoldARecordUntilItsUnitIsClosed()
     {
         // Arrange
         var path = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N") + ".txt");
         var sut = new DiskFileProvider();
         using var io = new FortranIOContext(TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider) }, providers: [sut])) { NewLine = "\n" };
+        try
+        {
+            io.Open(Caller, 11, file: Encoding.UTF8.GetBytes(path), status: "NEW"u8).ShouldBe(0);
+
+            // Act
+            WriteLine(io, "first");
+            var written = new FileInfo(path).Length;
+            io.Close(Caller, 11).ShouldBe(0);
+
+            // Assert
+            (new FortranIOOptions().BufferSize, written, new FileInfo(path).Length).ShouldBe((16_384, 0, 6));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void BufferSize_WhenZero_ShouldLetEveryRecordReachTheFileAtOnce()
+    {
+        // Arrange
+        var path = Path.Combine(AppContext.BaseDirectory, Guid.NewGuid().ToString("N") + ".txt");
+        var sut = new DiskFileProvider();
+        using var io = new FortranIOContext(TestFortran.CreateIO(new FortranIOOptions { DefaultProvider = nameof(DiskFileProvider), BufferSize = 0 }, providers: [sut])) { NewLine = "\n" };
         try
         {
             io.Open(Caller, 11, file: Encoding.UTF8.GetBytes(path), status: "NEW"u8).ShouldBe(0);

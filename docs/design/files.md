@@ -266,11 +266,12 @@ the system's to order, as for any two handles on one file. Who has a file is
 still counted once for the file, whatever rule took it, so `Share` holds
 across rules.
 
-## A disk file may be given a buffer, and is given none unless asked
+## A disk file has a buffer of 16 KB, unless it is given another or none
 
-`BufferSize`, in the options or a rule, puts blocks held in memory in
-front of a file read from the disk with nothing else held of it,
-`BlockBufferedFile` over the bare handle. What a unit reads comes from a
+`BufferSize`, in the options or a rule, is the bytes of the blocks held in
+memory in front of a file read from the disk with nothing else held of it,
+`BlockBufferedFile` over the bare handle: 16,384 unless set, and zero for
+none, where every record is a call to the system. What a unit reads comes from a
 block that is held, and what it writes goes into one and reaches the file
 when the block is wanted for another part of the file, at a flush and
 when a unit on the file is closed.
@@ -376,12 +377,19 @@ is read for the first time.
   which by their making do not know of each other. With no buffer the
   system orders what they all do, which was never a promise of the
   runtime's. A process that is ended without its `FortranIO` disposed
-  loses what had not reached the file, which is why no file has a
-  buffer unless the host says so.
-- **Two names for one file are two files.** A file is known by its
-  full name, so a link gives it two buffers, as it gives it two of
-  whatever else a `FortranIO` holds of a file: `TODO.md` has what
-  would mend it.
+  loses what had not reached the file. A host that needs every record
+  in the file at once gives the file no buffer, by a rule or for all.
+- **It is there unless a host says otherwise.** The tests of the
+  reference sources, 400 programs, ran on hosted machines in 0.95 and
+  0.99 of the time they took with none, and the one that writes most in
+  0.41 and 0.83, one run of each on each of two machines; and with none,
+  two units on a file see each other's records only because the system
+  orders them.
+- **Two names for one file are one buffer only where the system says
+  they are one file**, [*The operating system is asked which file a
+  file is, and believed only where a few rules say*][]. Anywhere else a
+  link gives a file two buffers, as it gives it two of whatever else a
+  `FortranIO` holds of a file.
 - **Every read and write takes the file's lock**, a unit alone on its
   file too. Measured on the Neoverse-N2, against the same buffer as
   one unit's own with no lock: a line written 120 ns where it was
@@ -500,9 +508,10 @@ under it, and so is whether a unit is connected to the file already.
   and the file's number there. Two such are equal where the system knows
   them as one file, whatever their names, and one of each kind are never
   equal, so a provider gives the files of one place all of one kind.
-  Nothing gives one yet: the disk's is the full name, so two paths to one
-  file are two files, and [*A file on a disk is to be known by what the
-  system knows it by*][] is the plan that mends it.
+  The disk's gives one where the system is relied on for the file, [*The
+  operating system is asked which file a file is, and believed only where
+  a few rules say*][], and the full name anywhere else, where two paths
+  to one file are two files.
 - **The provider is asked once for a statement.** The connection keeps
   what it said, and everything the statement does with the file goes by
   that: a statement is never told two things of one file, and an answer
@@ -516,9 +525,10 @@ under it, and so is whether a unit is connected to the file already.
 name, and gives a `FortranFileIdentity` of the volume and the file's
 number there, which every name of the file leads to, a hard link's and a
 symbolic link's among them. Where the system does not say, or is not to be
-relied on, it gives nothing and the file is known by its name. Nothing
-asks it yet: [*A file on a disk is to be known by what the system knows
-it by*][] has what is left.
+relied on, it gives nothing and the file is known by its name. The disk's
+provider asks it of a name, and a connection of the file it has opened,
+[*A file read and written where it is is opened first, and the open file
+asked which file it is*][].
 
 - **The calls are the systems' own, in one place.** The platform has no
   call that says which file a file is, so `Interop` holds the calls of
@@ -580,6 +590,72 @@ it by*][] has what is left.
 - **Not tried:** a kernel older than the hosted machines', a server that
   gives no numbers, and ZFS on Linux, which is relied on by what it does
   on FreeBSD.
+
+## A file read and written where it is is opened first, and the open file asked which file it is
+
+`UseSystemFileIdentity`, in the options or a rule, has a file of the
+disk's known by what the system knows it by, and is on unless set. An
+`OPEN` of a file that is read and written where it is, with nothing held
+in memory, opens the file before it is known which file it is, asks the
+open file, and only then counts the unit among those that have the file
+and looks for the file's buffer. Everything else asks by the name: an
+`INQUIRE`, which opens nothing, and a file held in memory, mapped or only
+read.
+
+- **Asking an open file is cheap everywhere, and asking a name is not.**
+  Measured on hosted machines, each figure the middle of 15 rounds of
+  400 in one process, as a share of opening a file and closing it there:
+
+  | System | An open file asked | A name asked |
+  |---|---|---|
+  | Linux, x64 and Arm64 | 0.13 to 0.24 | 0.24 to 0.30 |
+  | macOS, Arm64 and x64 | 0.03 to 0.06 | 0.09 to 0.18 |
+  | Windows, x64 and Arm64 | 0.07 to 0.18 | 0.65 to 1.24 |
+
+  Windows says which file only of an open one, so by name every `OPEN`
+  there would cost nearly two.
+- **An `OPEN` and a `CLOSE` cost no more for it.** `DiskOpenCloseTrials`,
+  on hosted machines, three rounds each, against the same file known by
+  its name with no buffer: known by the system 0.92 on an AMD EPYC 9V45
+  and 0.99 on a Neoverse-N2 under Linux, 0.87 and 0.84 on Windows, x64
+  and Arm64, and no difference told on an Apple M1; with the buffer as
+  well, 0.98, 1.09, 0.91, 0.87 and no difference told. Opening first
+  takes the place of asking whether the file is there, which is why it
+  is the faster on most.
+- **A file an `OPEN` makes is known as the system knows it from the
+  start.** Asked by name it was not there to be asked of, and the next
+  `OPEN` of its name, finding it there, would take it for another file.
+- **A file that is to be replaced is emptied only once nobody else is
+  found to have it.** It is opened as one that may be there, and made
+  empty after the unit is counted, so an `OPEN` that is refused for who
+  else has the file leaves the file as it was.
+- **Where the file cannot be opened so, nothing is different.** The
+  opening that follows finds the same, and says it as it always did: a
+  file that is not there, one that may not be written, one the system
+  holds for another.
+- **What the system says comes first, whatever names are held.** A name
+  that has come to stand for another file while a unit had the first is
+  known for the other file.
+
+### Trade-offs taken with opening first
+
+- **A unit that comes to a file with a buffer opens it once more than it
+  needs**, to ask which file it is, and closes it again: the buffer has
+  the file open already. What is left of the plan has the table of names
+  that would save it, [*What is left of knowing a file by what the
+  system knows it by*][].
+- **An `INQUIRE` of a name costs an opening on Windows**, and a call
+  besides the one that says whether the file is there on the others.
+- **A file held in memory, mapped or only read is asked of by name**,
+  which on Windows opens it once more.
+- **A file made by an `OPEN` that is then refused is left, empty.** The
+  unit is counted after the file is opened, so one refused for who else
+  has the file has made the file already, where the name was of none.
+  Nobody else can have a file that was not there, but for one known by
+  its name that was taken away while a unit had it.
+- **A file that exists only in memory is known by its name.** One a
+  program made under `CopyOnWrite` is on no disk to be asked of; where
+  a file of that name is put on the disk meanwhile, the two are two.
 
 ## A `FortranIO` is an interface of two calls, as small as a heap's
 
@@ -808,7 +884,9 @@ taken out, the lock or the order, but one: a stream unmounted between an
 the stream's own lock, is too narrow a moment for a test to meet.
 
 [*What a provider knows a file by is a `FortranFileIdentity`, asked once for a statement*]: #what-a-provider-knows-a-file-by-is-a-fortranfileidentity-asked-once-for-a-statement
-[*A file on a disk is to be known by what the system knows it by*]: ../planned/input-output.md#a-file-on-a-disk-is-to-be-known-by-what-the-system-knows-it-by
+[*The operating system is asked which file a file is, and believed only where a few rules say*]: #the-operating-system-is-asked-which-file-a-file-is-and-believed-only-where-a-few-rules-say
+[*A file read and written where it is is opened first, and the open file asked which file it is*]: #a-file-read-and-written-where-it-is-is-opened-first-and-the-open-file-asked-which-file-it-is
+[*What is left of knowing a file by what the system knows it by*]: ../planned/input-output.md#what-is-left-of-knowing-a-file-by-what-the-system-knows-it-by
 [*A file kept in memory is blocks of the heap, and is never moved*]: files-in-memory.md#a-file-kept-in-memory-is-blocks-of-the-heap-and-is-never-moved
 [*A file a host mounts is the host's*]: files-in-memory.md#a-file-a-host-mounts-is-the-hosts
 [*The screen and the keyboard are files that cannot seek*]: input-output.md#the-screen-and-the-keyboard-are-files-that-cannot-seek

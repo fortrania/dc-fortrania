@@ -110,6 +110,15 @@ abstract class FortranFile : IDisposable
     // suspends the call scope around a file that may.
     internal virtual bool CanCallBack => true;
 
+    // What the operating system knows the file by, where the file is the
+    // system's and the system is relied on for it: asked of a file that
+    // was opened before it was known which file it is.
+    internal virtual bool TryIdentify(string name, out FortranFileIdentity identity)
+    {
+        identity = default;
+        return false;
+    }
+
     /// <summary>Reads bytes from a position.</summary>
     /// <param name="offset">The position of the first byte, counted from zero.</param>
     /// <param name="buffer">Where the bytes go.</param>

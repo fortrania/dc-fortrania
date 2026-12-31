@@ -50,7 +50,16 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
     public bool Exists(in FortranFileRequest request) => request.Name.Length > 0 && File.Exists(request.FullName);
 
     /// <inheritdoc/>
-    public FortranFileIdentity Identify(in FortranFileRequest request) => new(request.FullName, NameComparison);
+    /// <remarks>
+    /// The operating system is asked which file the name stands for, where
+    /// the file's treatment says to and the file is there, and is believed
+    /// where <see cref="SystemFileIdentity"/> relies on it; otherwise the
+    /// file is known by its full name.
+    /// </remarks>
+    public FortranFileIdentity Identify(in FortranFileRequest request) =>
+        request.Treatment.UseSystemFileIdentity && request.Name.Length > 0 && SystemFileIdentity.TryRead(request.FullName, out var identity)
+            ? identity
+            : new FortranFileIdentity(request.FullName, NameComparison);
 
     /// <inheritdoc/>
     /// <remarks>
@@ -129,6 +138,9 @@ sealed class DiskFileProvider : IFortranFileHandleProvider
 
         // Nothing of a host's is behind it.
         internal override bool CanCallBack => false;
+
+        internal override bool TryIdentify(string name, out FortranFileIdentity identity) =>
+            SystemFileIdentity.TryRead(handle, name, out identity);
 
         public override int Read(long offset, Span<byte> buffer)
         {

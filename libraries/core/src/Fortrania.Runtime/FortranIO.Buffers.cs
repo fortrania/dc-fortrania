@@ -86,8 +86,10 @@ sealed unsafe partial class FortranIO
     // A unit of the one buffer of a file, which every unit on that file
     // has. The first to open the file opens it as its OPEN says; one that
     // comes to a file already held finds it there, and does to what is
-    // held what its OPEN says of a file that is there.
-    private BufferedUnit OpenBuffered(Connection connection, bool writes)
+    // held what its OPEN says of a file that is there. A file that was
+    // opened first, to be asked which file it is, is the one behind a new
+    // buffer, and is disposed where the file has a buffer already.
+    private BufferedUnit OpenBuffered(Connection connection, bool writes, FortranFile? early = null)
     {
         var provider = connection.Provider;
         ref readonly var request = ref connection.Request;
@@ -99,13 +101,14 @@ sealed unsafe partial class FortranIO
             ReleaseAbandoned();
             if (!_buffers.TryGetValue(key, out var buffer))
             {
-                var file = provider.Open(in plain);
+                var file = early is null ? provider.Open(in plain) : Replaced(early, in request);
                 buffer = new SharedBuffer(this, key, new BlockBufferedFile(file, request.Treatment.BufferSize), file.CanWrite);
                 _buffers[key] = buffer;
             }
             else
             {
                 buffer.Reopen(provider, in plain, writes);
+                early?.Dispose();
             }
 
             buffer.Users++;
