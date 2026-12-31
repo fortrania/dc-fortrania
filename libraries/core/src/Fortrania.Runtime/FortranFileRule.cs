@@ -93,6 +93,9 @@ sealed record FortranFileRule
     /// <summary>Gets the bytes of the buffer a file read from the disk with nothing held in memory is given; zero for none.</summary>
     public int? BufferSize { get; init; }
 
+    /// <summary>Gets a value indicating whether a file on a disk is known by what the operating system knows it by, or by its full name.</summary>
+    public bool? UseSystemFileIdentity { get; init; }
+
     /// <summary>
     /// Gets the order a file holds the bytes of its numbers in, which comes
     /// before what an <c>OPEN</c> or the context says. Where left out it is

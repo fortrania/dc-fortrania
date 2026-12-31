@@ -211,14 +211,6 @@ undecided adds it here rather than mentioning it once in a conversation.
       `FortranIO` is made from `FortranIOOptions`, with the heaps
       `docs/planned/memory.md` plans, [*A context's native memory comes
       from one heap*][].
-- [ ] **Two paths to one file on disk are two files.** `DiskFileProvider`
-      tells one file from another by its full path, so a file reached
-      by a link, or by two links to one file, is two: an `INQUIRE` of
-      one does not find the other open, who else may have the file is
-      counted for each alone, each is held in memory by itself, and
-      where both are written and written back the last to do so wins.
-      Nothing is read that is not the file's. Close by: [*A file on a
-      disk is to be known by what the system knows it by*][], built.
 - [ ] **A test of a value that is no number written with `G` failed once.**
       `BeginFormattedWrite_WhenAValueThatIsNoNumberIsWrittenWithG_ShouldWriteItAsItsOwnLetterDoes`,
       of `FortranIOContextFormatCaseTests`, failed in one run of every
@@ -343,7 +335,6 @@ undecided adds it here rather than mentioning it once in a conversation.
 
 [*A managed layer made from a description*]: docs/planned/product.md#a-managed-layer-made-from-a-description
 [*Before Fortrania is published*]: docs/planned/product.md#before-fortrania-is-published
-[*A file on a disk is to be known by what the system knows it by*]: docs/planned/input-output.md#a-file-on-a-disk-is-to-be-known-by-what-the-system-knows-it-by
 [*Local buffers: what is not built*]: docs/planned/memory.md#local-buffers-what-is-not-built
 [*What the command does not do yet*]: docs/planned/tooling.md#what-the-command-does-not-do-yet
 [*A context's native memory comes from one heap*]: docs/planned/memory.md#a-contexts-native-memory-comes-from-one-heap

@@ -127,10 +127,24 @@ sealed partial class FortranIO
             return connection.Provider.Open(in request);
         }
 
-        Reserve(connection);
+        // A file read and written where it is is opened first, and the
+        // open file asked which file it is: what the system says of an
+        // open file costs a fraction of what it says of a name, which on
+        // Windows is an opening of its own.
+        var early = OpenFirst(connection);
         try
         {
-            var file = Open(connection, out var holding);
+            Reserve(connection);
+        }
+        catch
+        {
+            early?.Dispose();
+            throw;
+        }
+
+        try
+        {
+            var file = Open(connection, early, out var holding);
             connection.Holding = holding;
 
             // Synchronized, a file that may be written is read and written
@@ -148,6 +162,47 @@ sealed partial class FortranIO
             connection.Release();
             throw;
         }
+    }
+
+    // Opens a connection's file before it is known which file it is,
+    // where the file is one read and written where it is, with nothing
+    // held in memory, and the system is to say which it is; nothing,
+    // anywhere else, and where the file cannot be opened so, which is
+    // then found out, and said, by the opening that follows. A file that
+    // is to be replaced is not emptied yet: whoever else has it is asked
+    // first.
+    private static FortranFile? OpenFirst(Connection connection)
+    {
+        ref readonly var request = ref connection.Request;
+        var treatment = request.Treatment;
+        if (!treatment.UseSystemFileIdentity
+            || connection.HasSystemId
+            || treatment.MemoryMode != FortranFileMemoryMode.None
+            || treatment.Access != FortranFileAccess.ReadWrite
+            || request.Status == FortranFileStatus.Scratch
+            || request.Name.Length == 0
+            || connection.Provider is not IFortranFileHandleProvider)
+        {
+            return null;
+        }
+
+        var first = request with
+        {
+            Status = request.Status == FortranFileStatus.Replace ? FortranFileStatus.Unknown : request.Status,
+            Treatment = treatment with { BufferSize = 0 },
+        };
+        FortranFile file;
+        try
+        {
+            file = connection.Provider.Open(in first);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        connection.IdentifyBy(file);
+        return file;
     }
 
     private void Reserve(Connection connection)
@@ -399,6 +454,21 @@ sealed partial class FortranIO
             && _request.Status != FortranFileStatus.Scratch
             && other._request.Status != FortranFileStatus.Scratch
             && Identity == other.Identity;
+
+        // Whether the operating system said which file this is.
+        public bool HasSystemId => _isIdentified && _identity.HasSystemId;
+
+        // Asks a file that was opened for this connection which file it
+        // is, and goes by that from here on: a file that was made by the
+        // opening had no name the system knew until then.
+        public void IdentifyBy(FortranFile file)
+        {
+            if (file.TryIdentify(_request.FullName, out var identity))
+            {
+                _identity = identity;
+                _isIdentified = true;
+            }
+        }
 
         public bool Exists() => IO.Exists(this);
 

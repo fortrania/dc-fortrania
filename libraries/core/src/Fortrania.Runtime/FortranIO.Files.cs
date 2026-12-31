@@ -78,12 +78,30 @@ sealed unsafe partial class FortranIO
     // memory and nothing kept from where it is, the file is the
     // provider's own, handed to the unit with nothing put around it. What
     // is held is held by the connection's identity of the file, which is
-    // asked of the provider once for the statement.
-    private FortranFile Open(Connection connection, out Holding holding)
+    // asked of the provider once for the statement. A file that was
+    // opened first, to be asked which file it is, is the one given, or is
+    // disposed here.
+    private FortranFile Open(Connection connection, FortranFile? early, out Holding holding)
     {
-        ObjectDisposedException.ThrowIf(_isDisposed, this);
         var provider = connection.Provider;
         ref readonly var request = ref connection.Request;
+        if (early is not null)
+        {
+            // Opened first only where it is read and written where it is.
+            holding = Holding.Plain;
+            try
+            {
+                ObjectDisposedException.ThrowIf(_isDisposed, this);
+                return HasSharedBuffer(provider, in request) ? OpenBuffered(connection, writes: true, early) : Replaced(early, in request);
+            }
+            catch
+            {
+                early.Dispose();
+                throw;
+            }
+        }
+
+        ObjectDisposedException.ThrowIf(_isDisposed, this);
         var treatment = request.Treatment;
         holding = Holding.Plain;
         if (treatment.Access == FortranFileAccess.CopyOnWrite)
@@ -154,6 +172,18 @@ sealed unsafe partial class FortranIO
 
         ForgetBuffer(connection, in request);
         provider.Delete(in request);
+    }
+
+    // A file that was opened first, emptied where its OPEN replaces what
+    // was there, now that nobody else was found to have it.
+    private static FortranFile Replaced(FortranFile early, in FortranFileRequest request)
+    {
+        if (request.Status == FortranFileStatus.Replace)
+        {
+            early.Truncate(0);
+        }
+
+        return early;
     }
 
     // A provider that gives a file to be written where it was asked for

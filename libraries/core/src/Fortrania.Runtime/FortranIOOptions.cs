@@ -99,10 +99,26 @@ sealed class FortranIOOptions
 
     /// <summary>
     /// Gets or sets the bytes of the buffer a file read from the disk with
-    /// nothing held in memory is given; zero, which it is unless set, for
+    /// nothing held in memory is given: 16,384 unless set, and zero for
     /// none.
     /// </summary>
-    public int BufferSize { get; set; }
+    /// <remarks>
+    /// What a program wrote is in the file once its unit is closed, the
+    /// <see cref="FortranIO"/> is flushed or disposed, or the program
+    /// stops; until then another program that reads the file may not see
+    /// it. Every unit of this <see cref="FortranIO"/> on the file sees it
+    /// at once.
+    /// </remarks>
+    public int BufferSize { get; set; } = 16_384;
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a file on a disk is known by
+    /// what the operating system knows it by, so that two names for one
+    /// file, a link's say, are one file. It is unless set; where it is
+    /// not, and wherever the system is not relied on for a file, the file
+    /// is known by its full name, and two names for it are two files.
+    /// </summary>
+    public bool UseSystemFileIdentity { get; set; } = true;
 
     /// <summary>
     /// Gets or sets the order unformatted files hold the bytes of their

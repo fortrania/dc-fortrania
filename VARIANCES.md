@@ -349,11 +349,14 @@ program is met that needs it.
   to it, a hard link say
 - **The reference compiler** takes the two for one file: an `INQUIRE` by the
   other says it is open, and on which unit
-- **Here** takes them for two files, as it tells a file on disk by its full
-  path
-- **Why:** the system's own number for a file is a native call for each
-  system, where the runtime has none, and costs as much to ask as the file to
-  open; `TODO.md` has the option that would give it
+- **Here** takes them for one file too where the operating system says which
+  file a name stands for and is relied on for it, and for two files, told
+  apart by their full paths, anywhere else: on a file system on another
+  machine but for a late share of Windows, on FAT and exFAT, and where
+  `UseSystemFileIdentity` is turned off
+- **Why:** a file system that is not relied on may say that two files are
+  one, which is worse than taking one for two; `docs/design/files.md` has the
+  rules
 
 ## Extensions to FORTRAN 77 in wide use
 
