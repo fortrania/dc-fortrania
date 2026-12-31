@@ -651,8 +651,13 @@ read.
   that would save it, [*What is left of knowing a file by what the
   system knows it by*][].
 - **An `INQUIRE` of a name costs an opening on Windows**, which says
-  which file only of an open one. On the others it costs what it did:
-  see above.
+  which file only of an open one. `DiskInquireTrials`, on hosted
+  machines, three rounds each, an `INQUIRE` of a file that is there
+  against the same with files known by name: 1.44 on Windows on x64,
+  where it was 2.44 while the system was asked twice; 0.97 on an AMD
+  EPYC 9V74 and 0.91 on a Neoverse-V3 under Linux, and no difference
+  told on an Apple M1. Of a name no file has it is the faster on all
+  four, 0.68 to 0.73 against 0.75 to 0.77 on the EPYC.
 - **A file held in memory, mapped or only read is asked of by name**,
   which on Windows opens it once more.
 - **A file made by an `OPEN` that is then refused is left, empty.** The
