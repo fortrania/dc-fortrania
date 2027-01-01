@@ -159,9 +159,11 @@ ported to the bit from FreeBSD's C library.
   in, and each is taken here as it arrives. `ERF` and `ERFC` are then
   replaced by those rounded correctly.
 - **What is left for the sine and the cosine**:
-  - **The two of one number at once.** A program that takes both of one
-    angle is to make one call for the two, which costs about four
-    fifths of the two calls.
+  - **The two of one number at once, where they stand apart.** A pair
+    in one run of assignments is one call already,
+    `docs/design/emitted-code.md`, *The sine and the cosine of one
+    angle are worked out at once*. Left: a pair across a test or a
+    loop, and an angle that is an element of an array.
   - **A function of constants.** The reference compiler works one out
     as it compiles, rounded correctly. The translator is to do the
     same with the numerics library's routine, which gives what the

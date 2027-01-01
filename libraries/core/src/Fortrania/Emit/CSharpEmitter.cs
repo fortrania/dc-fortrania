@@ -469,6 +469,10 @@ internal sealed class CSharpEmitter
             file = ScalarLocalPass.Apply(file, isAliased, mayReenter);
         }
 
+        // After the scalars are in locals, which is what an angle has to
+        // be made of.
+        file = SineCosinePairPass.Apply(file);
+
         if (formats is not null)
         {
             file = FormatPoolPass.Apply(file, formats);
