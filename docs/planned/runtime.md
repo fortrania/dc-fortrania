@@ -145,35 +145,29 @@ longer holds for that translation.
 
 ## The functions of the language are to be the library's own, where a caller wants one result everywhere
 
-`SIN`, `EXP`, `LOG` and the rest of the functions on real values are
-written today as the platform's own, which takes them from the system's
-library: their last digit is the system's. `ERF` and `ERFC` are not: they
-are the numerics library's, ported to the bit from FreeBSD's C library,
-and the same on every system.
+`EXP`, `LOG` and most of the functions on real values are written today
+as the platform's own, which takes them from the system's library: their
+last digit is the system's. Three kinds are not. `SIN` and `COS` in
+double precision are the numerics library's, rounded correctly and the
+same on every system. `ERF` and `ERFC` are the numerics library's too,
+ported to the bit from FreeBSD's C library.
 
-- **The rest are to follow the same way**, each ported with the routine
-  for single precision beside the one for double, as that library has
-  them, and each held to the original by its bits and by the flags it
-  raises.
-- **What it buys**: output written once by the reference compiler's
-  program on that system can be kept, and a translation held to it to
-  the bit on any system. Tried for the three functions ported: no bit
-  differed in 51,170 values of double precision and 51,176 of single.
-- **What has to be settled first**:
+- **The rest are to be rounded correctly, from the same source as the
+  sine**, in double and in single precision, at every level of accuracy:
+  a result rounded correctly is one result by definition and not by
+  library. The numerics library's plan has the order they are ported
+  in, and each is taken here as it arrives. `ERF` and `ERFC` are then
+  replaced by those rounded correctly.
+- **What is left for the sine and the cosine**:
+  - **The two of one number at once.** A program that takes both of one
+    angle is to make one call for the two, which costs about four
+    fifths of the two calls.
   - **A function of constants.** The reference compiler works one out
-    as it compiles, rounded correctly, which is not always what its
-    library gives as the program runs. The translator would have to do
-    the same, or leave such a call to the program.
-  - **Which routine each level of accuracy takes.** The first level is
-    the routine the reference compiler's program calls there. For the
-    levels above there are routines that are nearer, faster, or both: a
-    table of powers and a short polynomial; no table at all, which runs
-    over many numbers at once on any processor; and a result rounded
-    correctly, which is one result by definition and not by library. A
-    trial is to set them against each other for accuracy and speed, on
-    more than one kind of processor, before any is taken.
-  - **What it costs.** The ported exponential took about twice the
-    platform's a call, timed roughly.
+    as it compiles, rounded correctly. The translator is to do the
+    same with the numerics library's routine, which gives what the
+    program would as it runs.
+  - **Those of a complex value**, a formula over the platform's
+    functions still.
 - **A function over an array** is a loop of the function of one number
   today. A form over many belongs to the kernel, with the bits of the
   function of one number at the first level.

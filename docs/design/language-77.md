@@ -26,6 +26,40 @@ written as before, `Pow(x, 2)`, and no pass was needed. A real exponent goes
 to the platform's `Math.Pow`, which may differ from another platform's in
 the last place.
 
+## The sine and the cosine in double precision are rounded correctly, the same on every system
+
+`SIN` and `COS` of a number in double precision, and `DSIN` and `DCOS`,
+are the runtime's `Sin` and `Cos`: the numerics library's routines,
+ported from the CORE-MATH project, which give the number a `double` can
+hold that is nearest the true value, for every number. The other
+functions on real values, and these two in single precision, are still
+the platform's own, which takes them from the system's library.
+
+- **Why not the system's library**, which is what the reference
+  compiler's program calls: each system's rounds some results the other
+  way, and no two families of system agree, so a translation's last
+  digit was the machine's. A result rounded correctly is one result by
+  definition, whatever the machine.
+- **It is also faster** than each system's own on the hosted machines it
+  was timed on, in a half to nine tenths of the time; the numerics
+  library's design has the figures.
+- **A function passed as an argument gives the same**: `DSIN` and `DCOS`
+  of [*A function of the language passed as an argument is a method of
+  the runtime*](#a-function-of-the-language-passed-as-an-argument-is-a-method-of-the-runtime)
+  call the same two.
+- **The sine and the cosine of a complex value are not changed**: they
+  are a formula over the platform's functions still, and follow when the
+  hyperbolic functions they take are the library's own too.
+
+### Trade-offs taken with a function rounded correctly
+
+- **A translation no longer writes the last digit the reference
+  compiler's program writes**, where that program's library rounds the
+  other way: about one sine in a thousand on Linux, and three in a
+  hundred on Windows. A comparison to the bit wants the reference
+  compiler's program linked with the same routines in C.
+  [`VARIANCES.md`](../../VARIANCES.md) has the row.
+
 ## A `DO` loop takes one of two forms
 
 The language fixes the number of passes before the first and leaves the

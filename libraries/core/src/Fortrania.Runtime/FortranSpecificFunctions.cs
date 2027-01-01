@@ -239,7 +239,7 @@ static unsafe class FortranSpecificFunctions
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
     /// <param name="x">The argument.</param>
     /// <returns>The function's value.</returns>
-    public static double DSIN(object target, double* x) => Math.Sin(*x);
+    public static double DSIN(object target, double* x) => Fortran.Sin(*x);
 
     /// <summary><c>CSIN</c>.</summary>
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
@@ -257,7 +257,7 @@ static unsafe class FortranSpecificFunctions
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
     /// <param name="x">The argument.</param>
     /// <returns>The function's value.</returns>
-    public static double DCOS(object target, double* x) => Math.Cos(*x);
+    public static double DCOS(object target, double* x) => Fortran.Cos(*x);
 
     /// <summary><c>CCOS</c>.</summary>
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
