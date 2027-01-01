@@ -59,17 +59,21 @@ the platform's own, which takes them from the system's library.
   hundred on Windows. A comparison to the bit wants the reference
   compiler's program linked with the same routines in C.
   [`VARIANCES.md`](../../VARIANCES.md) has the row.
-- **A result next to nothing of a very large angle takes longer than a
-  system's own.** Of an angle of two billion radians and over that is
-  next to a multiple of a quarter turn, the sine or the cosine is
-  worked out the slow, exact way every time. Below that size, and of a
-  small angle, the numerics library has quick ways of its own for such
-  a result, which the routines it is ported from have not: until it
-  had, the reference sources' tests took up to 1.05 of the time they
-  took with each system's own, and a few families that search for an
-  angle up to 1.46. They take 0.99 of it now, the 379 quick families
-  timed in turn on one hosted machine, and none of half a second and
-  more takes over 1.03.
+- **A result next to nothing is a way of the numerics library's own,
+  and not the routines' it is ported from.** Those settle a result by
+  a bound that is a fixed share of one, so a sine or a cosine next to
+  nothing, of a small angle or of one next to a multiple of a quarter
+  turn, they work out the slow, exact way every time. Until the
+  library had quick ways of its own for such a result, the reference
+  sources' tests took up to 1.05 of the time they took with each
+  system's own, and a few families that search for an angle up to
+  1.46; they take 0.99 of it now, the 379 quick families timed in turn
+  on one hosted machine, and none of half a second and more takes over
+  1.03. What is left is an angle of two billion radians and over next
+  to a multiple, where the library takes up to a fifth longer than one
+  system's own and half as long again as another library rounded
+  correctly. The numerics library's design has each way, whose it is,
+  and how it is held.
 
 ## A `DO` loop takes one of two forms
 
