@@ -148,9 +148,9 @@ longer holds for that translation.
 `EXP`, `LOG` and most of the functions on real values are written today
 as the platform's own, which takes them from the system's library: their
 last digit is the system's. Three kinds are not. `SIN` and `COS` in
-double precision are the numerics library's, rounded correctly and the
-same on every system. `ERF` and `ERFC` are the numerics library's too,
-ported to the bit from FreeBSD's C library.
+double precision, and `GAMMA` in both, are the numerics library's,
+rounded correctly and the same on every system. `ERF` and `ERFC` are
+the numerics library's too, ported to the bit from FreeBSD's C library.
 
 - **The rest are to be rounded correctly, from the same source as the
   sine**, in double and in single precision, at every level of accuracy:

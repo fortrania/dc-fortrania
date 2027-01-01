@@ -55,4 +55,15 @@ public unsafe class FortranSpecialFunctionsTests
         BitConverter.DoubleToInt64Bits(Fortran.Erf(1.3)).ShouldBe(0x3FEDE364A1372D3A);
         BitConverter.DoubleToInt64Bits(Fortran.Erfc(1.3)).ShouldBe(0x3FB0E4DAF646962E);
     }
+
+    [Fact]
+    public void Gamma_WhenInEitherPrecision_ShouldGiveTheNumberRoundedCorrectly()
+    {
+        // Act & Assert: the square root of pi, as each precision holds it
+        // nearest, and the product of the whole numbers up to four.
+        BitConverter.DoubleToInt64Bits(Fortran.Gamma(0.5)).ShouldBe(0x3FFC5BF891B4EF6B);
+        BitConverter.SingleToInt32Bits(Fortran.Gamma(0.5F)).ShouldBe(0x3FE2DFC5);
+        Fortran.Gamma(5.0).ShouldBe(24.0);
+        Fortran.Gamma(5.0F).ShouldBe(24.0F);
+    }
 }

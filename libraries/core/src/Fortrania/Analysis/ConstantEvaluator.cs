@@ -641,6 +641,15 @@ internal sealed class ConstantEvaluator
                 return new Constant.DoublePrecision(ElementaryFunctions.Sin(angle.Value));
             case ("COS" or "DCOS", 1) when first is Constant.DoublePrecision angle:
                 return new Constant.DoublePrecision(ElementaryFunctions.Cos(angle.Value));
+
+            // The gamma function is rounded correctly in both precisions,
+            // so it is worked out here too. Where it has no number to
+            // give, at nothing, at a whole number below, and past the
+            // largest number, it is no constant.
+            case ("GAMMA", 1) when first is Constant.DoublePrecision wide && double.IsFinite(SpecialFunctions.Gamma(wide.Value)):
+                return new Constant.DoublePrecision(SpecialFunctions.Gamma(wide.Value));
+            case ("GAMMA", 1) when first is Constant.Real real && float.IsFinite(SpecialFunctionsF.Gamma(real.Value)):
+                return new Constant.Real(SpecialFunctionsF.Gamma(real.Value));
             case ("ABS", 1):
                 return first switch
                 {
