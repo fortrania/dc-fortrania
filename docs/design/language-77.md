@@ -47,12 +47,27 @@ the platform's own, which takes them from the system's library.
   of [*A function of the language passed as an argument is a method of
   the runtime*](#a-function-of-the-language-passed-as-an-argument-is-a-method-of-the-runtime)
   call the same two.
+- **One of constants is worked out as the program is translated**, by
+  the routine the program would call: `PARAMETER ( S = SIN ( 0.5D0 ) )`,
+  which a later standard allows, is the bits the program would work
+  out as it runs, and the bits the reference compiler works out as it
+  compiles, since both are rounded correctly. So the translator takes
+  the numerics library as the runtime does. In single precision the
+  two are each system's own, and such a constant is refused as it was:
+  worked out on the machine that translates, it could differ from what
+  the machine that runs would give.
 - **The sine and the cosine of a complex value are not changed**: they
   are a formula over the platform's functions still, and follow when the
   hyperbolic functions they take are the library's own too.
 
 ### Trade-offs taken with a function rounded correctly
 
+- **The translator depends on a package, where it depended on none.**
+  A function of constants is worked out by the numerics library's
+  routine, so the command and the build package carry that library's
+  assembly beside the translator's. The other way, a copy of the
+  routines in the translator, would be a second place for the bits to
+  be kept the same.
 - **A translation no longer writes the last digit the reference
   compiler's program writes**, where that program's library rounds the
   other way: about one sine in a thousand on Linux, and three in a

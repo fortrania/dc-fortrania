@@ -15,7 +15,16 @@
         "contentHash": "/TDyrO3tUJOsnyTazvaX+qwwBt4aixQLNLtxmkyWQZE94IOZ9PnClHrwKUVn/NSXdXUUWrKMHTtlxUkZ1F8JWg=="
       },
       "fortrania": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Dracocephalum.Numerics": "[0.1.0-ci.30, )"
+        }
+      },
+      "Dracocephalum.Numerics": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-ci.30, )",
+        "resolved": "0.1.0-ci.30",
+        "contentHash": "HHyqi95q7PeGDppO73GoRcJwu6FlqJxj+ADY24GBNcCcpof4c1paGz1hSsCSvrH8ugCNNNacmeEBugh2KXxNEw=="
       }
     }
   }

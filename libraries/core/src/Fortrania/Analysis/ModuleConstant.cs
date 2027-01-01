@@ -16,6 +16,15 @@ internal sealed record ModuleConstant(string Name, Constant Value, int? Length =
     /// </summary>
     public ModuleOrigin? Origin { get; init; }
 
+    /// <summary>
+    /// Gets the expression the value was worked out of, as a program
+    /// might have written it, for the note beside the value where the
+    /// module's class declares it; nothing for a constant written
+    /// outright, for one brought in from another module, and for one read
+    /// back from a translation's summary, which declares nothing.
+    /// </summary>
+    public string? WorkedOutOf { get; init; }
+
     /// <summary>Gets the type of the constant.</summary>
     public DataType Type => Value.Type;
 }

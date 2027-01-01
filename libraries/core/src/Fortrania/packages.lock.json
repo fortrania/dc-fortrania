@@ -2,6 +2,12 @@
   "version": 2,
   "dependencies": {
     "net10.0": {
+      "Dracocephalum.Numerics": {
+        "type": "Direct",
+        "requested": "[0.1.0-ci.30, )",
+        "resolved": "0.1.0-ci.30",
+        "contentHash": "HHyqi95q7PeGDppO73GoRcJwu6FlqJxj+ADY24GBNcCcpof4c1paGz1hSsCSvrH8ugCNNNacmeEBugh2KXxNEw=="
+      },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",
         "requested": "[5.6.0, )",

@@ -87,7 +87,7 @@ standards are listed by their largest features only.
 | Fortran 90 | 56 | 7 | 23 | 86 |
 | Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
 | Fortran 95 | 5 | 0 | 5 | 10 |
-| Fortran 2003 | 3 | 1 | 9 | 13 |
+| Fortran 2003 | 3 | 2 | 9 | 14 |
 | Fortran 2008 | 2 | 1 | 7 | 10 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
 | Fortran 2023 | 0 | 0 | 4 | 4 |
@@ -484,6 +484,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | `ENUM`, `PROTECTED`, `VOLATILE`, `IMPORT` and `ASYNCHRONOUS` | not yet | `enum-protected` |  |
+| A function of the language in a constant expression, `SIN ( 0.5D0 )` in a `PARAMETER` | in part | `constant-functions` | The sine and the cosine in double precision, rounded correctly; `SQRT`, `ABS`, `MAX`, `MIN`, `FLOOR`, `CEILING` and the conversions. Not yet the others. |
 
 ## Fortran 2008
 

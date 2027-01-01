@@ -164,10 +164,10 @@ ported to the bit from FreeBSD's C library.
     `docs/design/emitted-code.md`, *The sine and the cosine of one
     angle are worked out at once*. Left: a pair across a test or a
     loop, and an angle that is an element of an array.
-  - **A function of constants.** The reference compiler works one out
-    as it compiles, rounded correctly. The translator is to do the
-    same with the numerics library's routine, which gives what the
-    program would as it runs.
+  - **A function of constants that is in an expression of the
+    program**, `X = SIN ( 0.5D0 )`: worked out as the program runs
+    today, where one that a `PARAMETER` statement names is worked out
+    as it is translated.
   - **Those of a complex value**, a formula over the platform's
     functions still.
 - **A function over an array** is a loop of the function of one number

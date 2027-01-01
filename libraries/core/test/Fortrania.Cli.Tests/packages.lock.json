@@ -515,13 +515,22 @@
         }
       },
       "fortrania": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Dracocephalum.Numerics": "[0.1.0-ci.30, )"
+        }
       },
       "fortrania.cli": {
         "type": "Project",
         "dependencies": {
           "Fortrania": "[0.1.0-dev, )"
         }
+      },
+      "Dracocephalum.Numerics": {
+        "type": "CentralTransitive",
+        "requested": "[0.1.0-ci.30, )",
+        "resolved": "0.1.0-ci.30",
+        "contentHash": "HHyqi95q7PeGDppO73GoRcJwu6FlqJxj+ADY24GBNcCcpof4c1paGz1hSsCSvrH8ugCNNNacmeEBugh2KXxNEw=="
       },
       "Microsoft.Extensions.Configuration.Binder": {
         "type": "CentralTransitive",

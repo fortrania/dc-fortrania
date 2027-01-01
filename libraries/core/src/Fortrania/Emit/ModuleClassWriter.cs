@@ -113,8 +113,14 @@ internal static class ModuleClassWriter
                     file.Close();
                     break;
 
+                // A value worked out of an expression has the expression
+                // beside it, as a unit's own constant has; a note may hold
+                // anything but what would end it.
                 default:
-                    file.Line($"public const {(constant.Type == DataType.Logical ? "bool" : constant.Type.ToCSharpStorageType())} {constant.Name} = {constant.Value.ToCSharpLiteral()};");
+                    var note = constant.WorkedOutOf is { } source
+                        ? $" /* {source.Replace("*/", "* /", StringComparison.Ordinal)} */"
+                        : string.Empty;
+                    file.Line($"public const {(constant.Type == DataType.Logical ? "bool" : constant.Type.ToCSharpStorageType())} {constant.Name} = {constant.Value.ToCSharpLiteral()}{note};");
                     break;
             }
         }

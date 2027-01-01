@@ -486,6 +486,14 @@ internal sealed partial class UnitEmitter
             TreeExpression value = GetModuleMember(constant) is { } member
                 ? new TreeExpression.Local(member)
                 : new TreeExpression.Number(_evaluator.GetValue(constant));
+
+            // A value worked out of an expression has the expression
+            // beside it: the number alone does not say what it is of.
+            if (value is TreeExpression.Number && constant.ConstantValue is { } defined && !ExpressionSource.IsWrittenOutright(defined))
+            {
+                value = new TreeExpression.Noted(value, ExpressionSource.Of(defined));
+            }
+
             file.Add(new TreeStatement.Declare(type, constant.Name.ToCSharpLocal(), value, IsConstant: true));
         }
 
