@@ -671,6 +671,49 @@ read the first time a statement reaches it:
   written with its type where it is a format: `new ReadOnlySpan<byte>(f,
   7)`.
 
+## The sine and the cosine of one angle are worked out at once
+
+A program that turns something takes the sine and the cosine of one
+angle, `S = SIN(A)` and `C = COS(A)`, and the two share most of their
+work: the angle brought into range and the table read. The runtime has
+a function that gives both, `SinCos`, and a pass writes one call of it
+where the emitter wrote the two: `var sinCos = SinCos(a);` before the
+first, and `sinCos.Sin` and `sinCos.Cos` where the functions stood.
+
+- **The results are the two functions', bit for bit.** Each of the
+  three is rounded correctly, so there is one sine and one cosine of a
+  number whichever way it is asked for. A pass that joined two calls of
+  a system's library could not say so.
+- **It pairs within a run of assignments that follow one another** and
+  call nothing but mathematical functions: the sine and the cosine in
+  one statement, or in statements of one run. A statement of any other
+  kind ends the run, and so does a label, so the one call is never
+  jumped over.
+- **The angle is made of the method's own numeric locals, of constants
+  and of arithmetic**, and no statement from the first of the pair to
+  the last may assign one of those locals. Nothing reaches such a local
+  but an assignment by its name, so the angle is the same number at
+  both places. An argument is such a local once it is kept in one, *A
+  scalar argument is kept in a local*, above, which is why the pass
+  runs after that one.
+- **Left as they stand**: an angle that is an element of an array or
+  behind an address; a pair with a call of a procedure between the two,
+  as a statement or inside an assignment, which may change the angle;
+  the functions in single precision and of a complex value, which are
+  the platform's.
+- **One call for both takes 0.72 to 0.87 of the two calls**, by the
+  numerics library's suite on three hosted machines, 50,000 numbers
+  between -10 and 10, each function compiled in full.
+
+### Trade-offs taken with the two at once
+
+- **A statement no longer reads as the program wrote it**: a local the
+  program has none of stands where `SIN(A)` did. Its name says what it
+  holds, and the call is on the line above.
+- **A pair further apart is not joined**: across a test, a loop or a
+  call. Each would need the angle shown to be the same along every
+  path between the two, which the pass does not try.
+
 ## What a procedure looks like from outside is a convention, and can be replaced
 
 Its name, the type of a logical result and the place of a character

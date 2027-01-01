@@ -37,4 +37,14 @@ static unsafe partial class Fortran
     /// <returns>cos(x), rounded correctly.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static double Cos(double x) => ElementaryFunctions.Cos(x);
+
+    /// <summary>
+    /// Gives the sine and the cosine of a number at once, for a program
+    /// that takes both of one angle in double precision: the two share
+    /// most of their work.
+    /// </summary>
+    /// <param name="x">The number, an angle in radians.</param>
+    /// <returns>sin(x) and cos(x), each rounded correctly: what <see cref="Sin(double)"/> and <see cref="Cos(double)"/> give.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static (double Sin, double Cos) SinCos(double x) => ElementaryFunctions.SinCos(x);
 }
