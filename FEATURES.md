@@ -88,7 +88,7 @@ standards are listed by their largest features only.
 | Extensions to Fortran 90 in wide use | 2 | 0 | 0 | 2 |
 | Fortran 95 | 5 | 0 | 5 | 10 |
 | Fortran 2003 | 3 | 2 | 9 | 14 |
-| Fortran 2008 | 2 | 1 | 7 | 10 |
+| Fortran 2008 | 3 | 1 | 7 | 11 |
 | Fortran 2018 | 0 | 0 | 3 | 3 |
 | Fortran 2023 | 0 | 0 | 4 | 4 |
 
@@ -519,7 +519,8 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | `ERF` and `ERFC`, the error function and its complement | done | `error-function` |  |
-| `NORM2`, `HYPOT`, `GAMMA`, the Bessel functions, `BGE` and the bit shifts, `FINDLOC`, `STORAGE_SIZE` | not yet | `new-intrinsics-2008` |  |
+| `GAMMA`, the gamma function | done | `gamma-function` |  |
+| `NORM2`, `HYPOT`, `LOG_GAMMA`, the Bessel functions, `BGE` and the bit shifts, `FINDLOC`, `STORAGE_SIZE` | not yet | `new-intrinsics-2008` |  |
 
 ### Fortran 2008: Input and output
 

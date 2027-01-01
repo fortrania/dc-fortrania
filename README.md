@@ -68,7 +68,7 @@ largest features only.
 | Extensions to Fortran 90 in wide use | 2 of 2 | a character constant cut in two with no ampersand where it goes on, and `MAX`, `MIN` and `MOD` of numbers of two kinds |
 | Fortran 95 | 5 of 10 | `CPU_TIME`, numbers as wide as they need, allocatable arrays given back, `MAXLOC` along a dimension, `ELSEWHERE` with a mask; not `FORALL`, `PURE` or `ELEMENTAL` |
 | Fortran 2003 | 3 of 14 | the kinds of `ISO_FORTRAN_ENV`, `ERRMSG=` |
-| Fortran 2008 | 2 of 10 | `G0` editing and a group of a format repeated without limit; arrays of up to fifteen dimensions in part |
+| Fortran 2008 | 3 of 11 | `G0` editing and a group of a format repeated without limit; arrays of up to fifteen dimensions in part |
 | Fortran 2018 | 0 of 3 | nothing yet |
 | Fortran 2023 | 0 of 4 | nothing yet |
 

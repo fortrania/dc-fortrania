@@ -533,6 +533,12 @@ internal sealed partial class UnitEmitter
                     ? new Code(new TreeExpression.Call(special, [new TreeExpression.Local("_context"), first.Node]), DataType.Real)
                     : Called(special, first.Type, first.Node);
 
+            // The gamma function is the runtime's, rounded correctly in
+            // both precisions: one result whatever the level of accuracy,
+            // so no context is given.
+            case "GAMMA":
+                return Called(Runtime("Gamma"), first.Type, first.Node);
+
             // A bit tested, set and cleared, and a run of bits taken out
             // and turned round. A place, a length and a count are whole
             // numbers of the default size to the runtime, as how far is to
