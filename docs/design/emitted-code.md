@@ -704,6 +704,12 @@ first, and `sinCos.Sin` and `sinCos.Cos` where the functions stood.
 - **One call for both takes 0.72 to 0.87 of the two calls**, by the
   numerics library's suite on three hosted machines, 50,000 numbers
   between -10 and 10, each function compiled in full.
+- **The reference sources' tests take 0.98 of their time for it**, the
+  379 quick families timed in turn against the translation before it
+  on one hosted machine, five rounds; the families of half a second
+  and more 0.977, none more than 1.005. The translation has 394 such
+  pairs, 112 of them in the main library, where 145 sines and cosines
+  stand apart still.
 
 ### Trade-offs taken with the two at once
 

@@ -59,6 +59,17 @@ the platform's own, which takes them from the system's library.
   hundred on Windows. A comparison to the bit wants the reference
   compiler's program linked with the same routines in C.
   [`VARIANCES.md`](../../VARIANCES.md) has the row.
+- **The sine of a small angle takes longer than a system's own.** The
+  routines settle a result by a bound that is a fixed share of one, so
+  the smaller the sine, the oftener the quick way cannot settle it and
+  the slow, exact way runs: now and then at a sixtieth of a radian,
+  and every time below a thousandth, at several times the cost. A
+  result next to nothing at a multiple of a half turn is the same. The
+  reference sources' tests take 1.02 of the time they took with each
+  system's own, the 379 quick families timed in turn on one hosted
+  machine; those of half a second and more are level, and a few that
+  search by small steps take up to 1.46. It is the numerics library's
+  to mend.
 
 ## A `DO` loop takes one of two forms
 
