@@ -122,8 +122,8 @@ public sealed class TranslatorModuleTests : IDisposable
         module.ShouldContain("public static class LIMITS");
         module.ShouldContain("public const int DP = 8;");
         module.ShouldContain("public const double DHALF = 0.5;");
-        module.ShouldContain("public const double DSAFMIN = 2.2250738585072014E-308;");
-        module.ShouldContain("public const int LEAST = -12;");
+        module.ShouldContain("public const double DSAFMIN = 2.2250738585072014E-308 /* DBLE(RADIX(0.D0)) ** MAX(MINEXPONENT(0.D0) - 1, 1 - MAXEXPONENT(0.D0)) */;");
+        module.ShouldContain("public const int LEAST = -12 /* -MOST */;");
         module.ShouldContain("public const bool CAREFUL = true;");
         module.ShouldContain("public static FortranDoubleComplex ZUNIT");
         module.ShouldContain("get => new FortranDoubleComplex(0.0, 1.0);");

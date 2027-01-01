@@ -15,7 +15,10 @@
         "contentHash": "/TDyrO3tUJOsnyTazvaX+qwwBt4aixQLNLtxmkyWQZE94IOZ9PnClHrwKUVn/NSXdXUUWrKMHTtlxUkZ1F8JWg=="
       },
       "fortrania": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Dracocephalum.Numerics": "[0.1.0-ci.30, )"
+        }
       },
       "fortrania.cli": {
         "type": "Project",

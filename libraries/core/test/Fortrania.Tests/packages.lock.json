@@ -538,7 +538,10 @@
         }
       },
       "fortrania": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Dracocephalum.Numerics": "[0.1.0-ci.30, )"
+        }
       },
       "fortrania.runtime": {
         "type": "Project",

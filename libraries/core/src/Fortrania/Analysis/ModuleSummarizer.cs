@@ -97,7 +97,13 @@ internal static class ModuleSummarizer
                 ? (evaluator.TryEvaluate(declared, symbol.Line) as Constant.Integer)?.Value
                     ?? throw at.Error($"The length of {symbol.Name} is not known when translating.")
                 : (int?)null;
-            constants.Add(new ModuleConstant(symbol.Name, evaluator.GetValue(symbol), length) { Origin = symbol.Origin });
+            constants.Add(new ModuleConstant(symbol.Name, evaluator.GetValue(symbol), length)
+            {
+                Origin = symbol.Origin,
+                WorkedOutOf = symbol is { Origin: null, ConstantValue: { } defined } && !ExpressionSource.IsWrittenOutright(defined)
+                    ? ExpressionSource.Of(defined)
+                    : null,
+            });
         }
 
         return new ModuleExports(name, owner, constants) { Procedures = procedures, Generics = generics };

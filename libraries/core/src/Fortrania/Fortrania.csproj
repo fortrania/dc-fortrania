@@ -6,6 +6,15 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!--
+      The functions the runtime's are, rounded correctly: a function of
+      constants is worked out as the program is translated by the very
+      routine the program would call as it runs.
+    -->
+    <PackageReference Include="Dracocephalum.Numerics" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The tool that sets a translation against a reference compiler fetches a suite's archive as sources are fetched. -->
     <InternalsVisibleTo Include="Fortrania.Conformance" />
   </ItemGroup>

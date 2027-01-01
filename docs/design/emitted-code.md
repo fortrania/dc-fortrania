@@ -280,6 +280,25 @@ there is no setting for it. That is the rule for what the translator writes
 more simply than the source says: what keeps the behaviour exactly is always
 done, and only a different behaviour would be a choice, among the variances.
 
+## A constant worked out of an expression has the expression beside it
+
+A named constant is declared with its value, which the translator works
+out of the expression a `PARAMETER` statement gives it. The number alone
+does not say what it is of, so the expression is written beside it as a
+note, as a program might have written it:
+
+    const double s = 0.479425538604203 /* SIN(HALF) */;
+    const int m = 9 /* 2 * N + 1 */;
+
+A constant a module shows is written the same way in the module's class.
+One written outright, a literal with a sign or without, has no note: the
+value says all there is. The note is for whoever reads the
+code and is not the source: its spacing is its own, and a number written
+with a kind is the number of the type the kind names, `0.D0` for
+`0._DP`. Whatever is worked
+out as a program is translated is to be written so, with what it was
+worked out of beside it.
+
 ## Equality of character values is tested as equality
 
 The emitter writes every comparison of character values as the runtime's

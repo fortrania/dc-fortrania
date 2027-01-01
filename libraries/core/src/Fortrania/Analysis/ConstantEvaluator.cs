@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dracocephalum.Numerics;
 using Fortrania.Syntax;
 
 namespace Fortrania.Analysis;
@@ -630,6 +631,16 @@ internal sealed class ConstantEvaluator
                     Constant.DoublePrecision wide => new Constant.DoublePrecision(Math.Sqrt(wide.Value)),
                     _ => null,
                 };
+
+            // The sine and the cosine in double precision are the
+            // runtime's own, rounded correctly: worked out here by the
+            // routine the program would call, a constant is the bits the
+            // program would have, on every system. In single precision
+            // they are each system's, and are not worked out here.
+            case ("SIN" or "DSIN", 1) when first is Constant.DoublePrecision angle:
+                return new Constant.DoublePrecision(ElementaryFunctions.Sin(angle.Value));
+            case ("COS" or "DCOS", 1) when first is Constant.DoublePrecision angle:
+                return new Constant.DoublePrecision(ElementaryFunctions.Cos(angle.Value));
             case ("ABS", 1):
                 return first switch
                 {
