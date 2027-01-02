@@ -1,4 +1,4 @@
-!> feature: `NORM2`, `HYPOT`, `LOG_GAMMA`, the Bessel functions, `BGE` and the bit shifts, `FINDLOC`, `STORAGE_SIZE`
+!> feature: `NORM2`, `HYPOT`, the Bessel functions, `BGE` and the bit shifts, `FINDLOC`, `STORAGE_SIZE`
 !> standard: Fortran 2008
 !> area: Intrinsic procedures
 !> status: not yet

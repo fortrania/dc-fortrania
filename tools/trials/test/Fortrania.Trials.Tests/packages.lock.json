@@ -598,7 +598,7 @@
       "fortrania.runtime": {
         "type": "Project",
         "dependencies": {
-          "Dracocephalum.Numerics": "[0.1.0-ci.33, )"
+          "Dracocephalum.Numerics": "[0.1.0-ci.39, )"
         }
       },
       "fortrania.trials": {
@@ -628,9 +628,9 @@
       },
       "Dracocephalum.Numerics": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-ci.33, )",
-        "resolved": "0.1.0-ci.33",
-        "contentHash": "XMkxJTOWC6n3dpfwRcjEBQs22u/Z1hbf54w1fz5CDboDXEwknfylc6USfHBPgDtr1/6/wk0qSQc1gckARGOROg=="
+        "requested": "[0.1.0-ci.39, )",
+        "resolved": "0.1.0-ci.39",
+        "contentHash": "gjVH9xDS7meQytEZfTmSLwBJxQJZkr+Sk7TdI37ZVqmOzOFUS5PNFGBW/cpsINJeKrMl5a4japJxpoQGs+2e1Q=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",

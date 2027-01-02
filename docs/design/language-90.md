@@ -186,21 +186,21 @@ edited back. What does not meet both waits for the stage of that language.
   now. A place or a length the language does not allow is not looked
   for: it gives what the processor's shift does, as a compiled program
   does.
-- **`GAMMA` of Fortran 2008 is the numerics library's, rounded
-  correctly in both precisions**: the number the type holds that is
-  nearest the true value, for every number, ported from the CORE-MATH
-  project. The platform has no gamma function.
+- **`GAMMA` and `LOG_GAMMA` of Fortran 2008 are the numerics
+  library's, rounded correctly in both precisions**: the number the
+  type holds that is nearest the true value, for every number, ported
+  from the CORE-MATH project. The platform has neither. `LOG_GAMMA` is
+  the logarithm of the size of gamma, as the language has it.
   - **One result at every level of accuracy and on every system**, so
     the runtime's takes no context, as those of `ERF` in single
     precision do.
   - **Of a constant it is worked out as the program is translated**, by
     the same routine, in either precision, and written with the
-    expression beside it. Where the function has no number to give, at
-    nothing, at a whole number below it and past the largest number, it
-    is no constant.
+    expression beside it. Where a function has no number to give, at
+    nothing and at a whole number below it, and for `GAMMA` past the
+    largest number, it is no constant.
   - **It is not the reference compiler's last digit**, which is its
-    system's library's: `VARIANCES.md` has the row.
-  - `LOG_GAMMA` is not built.
+    system's library's: `VARIANCES.md` has the rows.
 - **`ERF` and `ERFC` of Fortran 2008 are the library's own**, which the
   platform does not have: routines ported to the bit from a C library in
   long use, with the same result on every system.

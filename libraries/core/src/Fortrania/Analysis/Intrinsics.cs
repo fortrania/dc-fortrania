@@ -39,7 +39,7 @@ internal static class Intrinsics
         "DREAL", "DCMPLX", "CDABS", "ZABS", "DIMAG", "DCONJG", "ZSQRT", "CDSQRT", "ZEXP", "CDEXP", "ZLOG", "CDLOG",
         "ZSIN", "CDSIN", "ZCOS", "CDCOS",
         "IOR", "IAND", "IEOR", "NOT", "ISHFT", "ISHFTC", "IBITS", "BTEST", "IBSET", "IBCLR", "INT8",
-        "MERGE", "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT", "BIT_SIZE", "IMAG", "COMPLEX", "ERF", "ERFC", "GAMMA",
+        "MERGE", "LEN_TRIM", "TRIM", "ADJUSTL", "ADJUSTR", "ACHAR", "IACHAR", "SCAN", "VERIFY", "CEILING", "FLOOR", "EXPONENT", "HUGE", "TINY", "EPSILON", "RADIX", "DIGITS", "MINEXPONENT", "MAXEXPONENT", "BIT_SIZE", "IMAG", "COMPLEX", "ERF", "ERFC", "GAMMA", "LOG_GAMMA",
         "MAXLOC", "MINLOC", "MAXVAL", "MINVAL", "SUM", "PRODUCT", "DOT_PRODUCT", "COUNT", "ANY", "ALL", "MATMUL", "TRANSPOSE", "RESHAPE", "TRANSFER", "ALLOCATED", "SIZE", "LBOUND", "UBOUND", "SHAPE",
     }.ToFrozenSet(StringComparer.Ordinal);
 
@@ -248,6 +248,7 @@ internal static class Intrinsics
         new("ERF", 1, 1, RD, null),
         new("ERFC", 1, 1, RD, null),
         new("GAMMA", 1, 1, RD, null),
+        new("LOG_GAMMA", 1, 1, RD, null),
 
         // Extensions in wide use: the imaginary part under a shorter
         // name, and a complex value of the precision of its two parts.
