@@ -641,6 +641,12 @@ internal sealed class ConstantEvaluator
                 return new Constant.DoublePrecision(ElementaryFunctions.Sin(angle.Value));
             case ("COS" or "DCOS", 1) when first is Constant.DoublePrecision angle:
                 return new Constant.DoublePrecision(ElementaryFunctions.Cos(angle.Value));
+            case ("SIN", 1) when first is Constant.Real angle:
+                return new Constant.Real(ElementaryFunctionsF.Sin(angle.Value));
+            case ("COS", 1) when first is Constant.Real angle:
+                return new Constant.Real(ElementaryFunctionsF.Cos(angle.Value));
+            case ("TAN", 1) when first is Constant.Real angle && float.IsFinite(ElementaryFunctionsF.Tan(angle.Value)):
+                return new Constant.Real(ElementaryFunctionsF.Tan(angle.Value));
 
             // The gamma function is rounded correctly in both precisions,
             // so it is worked out here too. Where it has no number to

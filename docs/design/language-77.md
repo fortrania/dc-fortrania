@@ -26,14 +26,16 @@ written as before, `Pow(x, 2)`, and no pass was needed. A real exponent goes
 to the platform's `Math.Pow`, which may differ from another platform's in
 the last place.
 
-## The sine and the cosine in double precision are rounded correctly, the same on every system
+## The sine and the cosine are rounded correctly, the same on every system
 
-`SIN` and `COS` of a number in double precision, and `DSIN` and `DCOS`,
+`SIN` and `COS` of a number in either precision, and `DSIN` and `DCOS`,
 are the runtime's `Sin` and `Cos`: the numerics library's routines,
-ported from the CORE-MATH project, which give the number a `double` can
-hold that is nearest the true value, for every number. The other
-functions on real values, and these two in single precision, are still
-the platform's own, which takes them from the system's library.
+ported from the CORE-MATH project, which give the number the type can
+hold that is nearest the true value, for every number. `TAN` of a
+number in single precision is the runtime's `Tan`, the same way. The
+other functions on real values, and the tangent in double precision,
+are still the platform's own, which takes them from the system's
+library.
 
 - **Why not the system's library**, which is what the reference
   compiler's program calls: each system's rounds some results the other
@@ -52,10 +54,11 @@ the platform's own, which takes them from the system's library.
   which a later standard allows, is the bits the program would work
   out as it runs, and the bits the reference compiler works out as it
   compiles, since both are rounded correctly. So the translator takes
-  the numerics library as the runtime does. In single precision the
-  two are each system's own, and such a constant is refused as it was:
-  worked out on the machine that translates, it could differ from what
-  the machine that runs would give.
+  the numerics library as the runtime does. The same holds in single
+  precision, of the tangent too. A function that is still a system's
+  own is refused in a constant as it was: worked out on the machine
+  that translates, it could differ from what the machine that runs
+  would give.
 - **The sine and the cosine of a complex value are not changed**: they
   are a formula over the platform's functions still, and follow when the
   hyperbolic functions they take are the library's own too.

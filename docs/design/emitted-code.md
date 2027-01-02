@@ -718,8 +718,9 @@ first, and `sinCos.Sin` and `sinCos.Cos` where the functions stood.
 - **Left as they stand**: an angle that is an element of an array or
   behind an address; a pair with a call of a procedure between the two,
   as a statement or inside an assignment, which may change the angle;
-  the functions in single precision and of a complex value, which are
-  the platform's.
+  the functions of a complex value, which are a formula over the
+  platform's. An angle in single precision is paired as one in double
+  precision is, by the function of that precision.
 - **One call for both takes 0.72 to 0.87 of the two calls**, by the
   numerics library's suite on three hosted machines, 50,000 numbers
   between -10 and 10, each function compiled in full.

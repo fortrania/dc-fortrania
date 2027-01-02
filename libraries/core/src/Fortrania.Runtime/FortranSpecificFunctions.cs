@@ -233,7 +233,7 @@ static unsafe class FortranSpecificFunctions
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
     /// <param name="x">The argument.</param>
     /// <returns>The function's value.</returns>
-    public static float SIN(object target, float* x) => MathF.Sin(*x);
+    public static float SIN(object target, float* x) => Fortran.Sin(*x);
 
     /// <summary><c>DSIN</c>.</summary>
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
@@ -251,7 +251,7 @@ static unsafe class FortranSpecificFunctions
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
     /// <param name="x">The argument.</param>
     /// <returns>The function's value.</returns>
-    public static float COS(object target, float* x) => MathF.Cos(*x);
+    public static float COS(object target, float* x) => Fortran.Cos(*x);
 
     /// <summary><c>DCOS</c>.</summary>
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
@@ -269,7 +269,7 @@ static unsafe class FortranSpecificFunctions
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>
     /// <param name="x">The argument.</param>
     /// <returns>The function's value.</returns>
-    public static float TAN(object target, float* x) => MathF.Tan(*x);
+    public static float TAN(object target, float* x) => Fortran.Tan(*x);
 
     /// <summary><c>DTAN</c>.</summary>
     /// <param name="target">What a passed procedure belongs to; not looked at.</param>

@@ -484,7 +484,7 @@ standards are listed by their largest features only.
 | Feature | Status | Probe | Note |
 |---|---|---|---|
 | `ENUM`, `PROTECTED`, `VOLATILE`, `IMPORT` and `ASYNCHRONOUS` | not yet | `enum-protected` |  |
-| A function of the language in a constant expression, `SIN ( 0.5D0 )` in a `PARAMETER` | in part | `constant-functions` | The sine and the cosine in double precision, rounded correctly; `SQRT`, `ABS`, `MAX`, `MIN`, `FLOOR`, `CEILING` and the conversions. Not yet the others. |
+| A function of the language in a constant expression, `SIN ( 0.5D0 )` in a `PARAMETER` | in part | `constant-functions` | Those that are rounded correctly, the sine and the cosine in both precisions among them; `SQRT`, `ABS`, `MAX`, `MIN`, `FLOOR`, `CEILING` and the conversions. Not yet the others. |
 
 ## Fortran 2008
 

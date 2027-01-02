@@ -4,9 +4,9 @@
     "net10.0": {
       "Dracocephalum.Numerics": {
         "type": "Direct",
-        "requested": "[0.1.0-ci.41, )",
-        "resolved": "0.1.0-ci.41",
-        "contentHash": "ytuaMf6w/CC/5pVNWVqFdXdGtQueHUIBfpSuH41rP8EKVf+PQaf92XThNvC1/qshbrnmo03jI/ANsmomwzag2w=="
+        "requested": "[0.1.0-ci.43, )",
+        "resolved": "0.1.0-ci.43",
+        "contentHash": "pnUcjkwWeA6npJp1Bo+csvOHh7ox/hbubX1zg1R7TT6etbTMEJsU2KAQ0KlZIcv1zJM4VOvc7GsyE+wXfY1Zug=="
       },
       "Microsoft.CodeAnalysis.BannedApiAnalyzers": {
         "type": "Direct",

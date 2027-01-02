@@ -3,7 +3,7 @@
 !> area: Declarations
 !> status: in part
 !> order: 1552
-!> note: The sine and the cosine in double precision, rounded correctly; `SQRT`, `ABS`, `MAX`, `MIN`, `FLOOR`, `CEILING` and the conversions. Not yet the others.
+!> note: Those that are rounded correctly, the sine and the cosine in both precisions among them; `SQRT`, `ABS`, `MAX`, `MIN`, `FLOOR`, `CEILING` and the conversions. Not yet the others.
 program main
   double precision, parameter :: half = 0.5d0
   double precision, parameter :: s = sin ( half ), c = cos ( half )
