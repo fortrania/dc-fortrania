@@ -650,6 +650,13 @@ internal sealed class ConstantEvaluator
                 return new Constant.DoublePrecision(SpecialFunctions.Gamma(wide.Value));
             case ("GAMMA", 1) when first is Constant.Real real && float.IsFinite(SpecialFunctionsF.Gamma(real.Value)):
                 return new Constant.Real(SpecialFunctionsF.Gamma(real.Value));
+
+            // And so is the logarithm of its size, which has no number
+            // to give at nothing and at a whole number below.
+            case ("LOG_GAMMA", 1) when first is Constant.DoublePrecision wide && double.IsFinite(SpecialFunctions.LogGamma(wide.Value)):
+                return new Constant.DoublePrecision(SpecialFunctions.LogGamma(wide.Value));
+            case ("LOG_GAMMA", 1) when first is Constant.Real real && float.IsFinite(SpecialFunctionsF.LogGamma(real.Value)):
+                return new Constant.Real(SpecialFunctionsF.LogGamma(real.Value));
             case ("ABS", 1):
                 return first switch
                 {

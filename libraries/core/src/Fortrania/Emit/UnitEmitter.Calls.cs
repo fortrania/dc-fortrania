@@ -539,6 +539,10 @@ internal sealed partial class UnitEmitter
             case "GAMMA":
                 return Called(Runtime("Gamma"), first.Type, first.Node);
 
+            // And the logarithm of its size, the same way.
+            case "LOG_GAMMA":
+                return Called(Runtime("LogGamma"), first.Type, first.Node);
+
             // A bit tested, set and cleared, and a run of bits taken out
             // and turned round. A place, a length and a count are whole
             // numbers of the default size to the runtime, as how far is to

@@ -9,15 +9,17 @@ using Dracocephalum.Numerics;
 namespace Fortrania.Runtime;
 
 /// <content>
-/// The special functions of Fortran 2008, <c>ERF</c>, <c>ERFC</c> and
-/// <c>GAMMA</c>, which the platform's own <c>Math</c> does not have: the
+/// The special functions of Fortran 2008, <c>ERF</c>, <c>ERFC</c>,
+/// <c>GAMMA</c> and <c>LOG_GAMMA</c>, which the platform's own
+/// <c>Math</c> does not have: the
 /// routines of <see cref="SpecialFunctions"/> and, of a number in single
 /// precision, of <see cref="SpecialFunctionsF"/>, which have the same
 /// result on every machine.
 /// </content>
 /// <remarks>
 /// <para>
-/// The gamma function is rounded correctly in both precisions, so it is
+/// The gamma function and its logarithm are rounded correctly in both
+/// precisions, so each is
 /// one result at every level of accuracy.
 /// </para>
 /// <para>
@@ -75,4 +77,16 @@ static unsafe partial class Fortran
     /// <returns>The number nearest gamma(x) that the type holds.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static float Gamma(float x) => SpecialFunctionsF.Gamma(x);
+
+    /// <summary>Gives the logarithm of the size of the gamma function of a number, as <c>LOG_GAMMA</c> does, rounded correctly.</summary>
+    /// <param name="x">The number.</param>
+    /// <returns>The number nearest the logarithm of the size of gamma(x) that the type holds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static double LogGamma(double x) => SpecialFunctions.LogGamma(x);
+
+    /// <summary>Gives the logarithm of the size of the gamma function of a number in single precision, as <c>LOG_GAMMA</c> does, rounded correctly.</summary>
+    /// <param name="x">The number.</param>
+    /// <returns>The number nearest the logarithm of the size of gamma(x) that the type holds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static float LogGamma(float x) => SpecialFunctionsF.LogGamma(x);
 }
