@@ -109,11 +109,12 @@ runtime do for that:
 - **Text is searched and compared by the platform's own searches**,
   and `MATMUL` is the numerics library's, below.
 
-On a hosted machine, the SPICE Toolkit's own test program translated
-took 135 seconds by the clock where the reference compiler's build,
-gfortran 15.2 at `-O2` and above, took 146 to 150; in computation
-alone, the platform's compiling of the translation left out, it took
-7 to 10 in a hundred longer. One run of three rounds.
+Measured whole, on the SPICE Toolkit's own test program, a
+translation is ahead of the reference compiler's build by the clock
+and a little behind it in computation alone. What was last measured,
+with the run and the versions it is of, is kept in one place:
+[*Benchmarks*](https://github.com/fortrania/dc-fortrania-spice/blob/main/docs/benchmarks.md),
+in the repository of that translation.
 
 **Work over many elements at once, and the functions of one number,
 are the numerics library's**:
