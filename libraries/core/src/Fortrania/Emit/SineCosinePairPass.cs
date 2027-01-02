@@ -10,7 +10,7 @@ namespace Fortrania.Emit;
 /// <para>
 /// It looks at runs of assignments that follow one another and call
 /// nothing but mathematical functions. Where a run takes the sine and
-/// the cosine in double precision of the same expression, and no
+/// the cosine of the same expression, in either precision, and no
 /// statement between the first and the last of them assigns a variable
 /// the expression reads, one call is written before the first, its two
 /// results kept in a local, and each function is replaced by its result.

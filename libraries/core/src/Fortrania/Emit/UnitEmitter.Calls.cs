@@ -437,11 +437,11 @@ internal sealed partial class UnitEmitter
             case "LOG10" or "ALOG10" or "DLOG10":
                 return Library("Log10");
             case "SIN" or "DSIN":
-                return OwnWhereDouble("Sin");
+                return Called(Runtime("Sin"), first.Type, list);
             case "COS" or "DCOS":
-                return OwnWhereDouble("Cos");
+                return Called(Runtime("Cos"), first.Type, list);
             case "TAN" or "DTAN":
-                return Library("Tan");
+                return OwnWhereSingle("Tan");
             case "ASIN" or "DASIN":
                 return Library("Asin");
             case "ACOS" or "DACOS":
@@ -613,11 +613,11 @@ internal sealed partial class UnitEmitter
 
         Code Library(string method) => Called($"{library}.{method}", first.Type, list);
 
-        // A function that is the runtime's own in double precision, rounded
+        // A function that is the runtime's own in single precision, rounded
         // correctly and the same on every system, and still the platform's
-        // in single precision.
-        Code OwnWhereDouble(string method) =>
-            first.Type == DataType.DoublePrecision ? Called(Runtime(method), first.Type, list) : Library(method);
+        // in double precision.
+        Code OwnWhereSingle(string method) =>
+            first.Type == DataType.Real ? Called(Runtime(method), first.Type, list) : Library(method);
 
         Code Bits(TreeExpression.Operation operation) =>
             new(new TreeExpression.Grouped(new TreeExpression.Binary(operation, first.Node, arguments[1].Node)), first.Type);

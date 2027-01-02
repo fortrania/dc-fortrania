@@ -98,24 +98,31 @@ public sealed class TranslatorFoldedFunctionTests : IDisposable
     }
 
     [Fact]
-    public void Translate_WhenAConstantIsTheSineOfOneInSinglePrecision_ShouldSayItIsNoConstant()
+    public void Translate_WhenAConstantIsAFunctionOfOneInSinglePrecision_ShouldWriteTheExpressionBesideItsValue()
     {
-        // Arrange: in single precision the sine is each system's own, and
-        // is not worked out as a program is translated.
+        // Arrange: in single precision the sine, the cosine and the
+        // tangent are rounded correctly too, and so one value on every
+        // system.
         const string Single =
             """
             subroutine single ( r )
               implicit none
-              real r, s
+              real r, s, c, t
               parameter ( s = sin ( 0.5 ) )
-              r = s
+              parameter ( c = cos ( 0.5 ) )
+              parameter ( t = tan ( 0.5 ) )
+              r = s + c + t
             end subroutine single
             """;
 
         // Act
         var result = _translation.Translate("single.f90", Single);
+        var text = File.ReadAllText(Directory.GetFiles(_translation.Output, "SINGLE.g.cs", SearchOption.AllDirectories).Single());
 
         // Assert
-        result.Succeeded.ShouldBeFalse();
+        result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
+        text.ShouldContain("const float s = 0.47942555f /* SIN(0.5) */;");
+        text.ShouldContain("const float c = 0.87758255f /* COS(0.5) */;");
+        text.ShouldContain("const float t = 0.5463025f /* TAN(0.5) */;");
     }
 }

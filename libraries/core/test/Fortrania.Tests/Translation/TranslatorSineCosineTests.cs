@@ -5,7 +5,8 @@ namespace Fortrania.Tests.Translation;
 /// <summary>
 /// The sine and the cosine in double precision, SIN and COS and their
 /// specific names: of one number, over a section, and passed to a
-/// procedure. The results are written as their bits, and the expected
+/// procedure; and the sine, the cosine and the tangent in single
+/// precision. The results are written as their bits, and the expected
 /// lines are the numbers rounded correctly, as the routines the runtime's
 /// are ported from wrote them. Three of the numbers are ones whose sine or
 /// cosine a system's own library was seen to round the other way, so that
@@ -61,9 +62,44 @@ public sealed class TranslatorSineCosineTests : IDisposable
         "3FE2E1649FAABFF3",
     ];
 
+    private const string SingleSource =
+        """
+        subroutine singles ( log )
+          implicit none
+          character*(*) log
+          real x(5)
+          integer i
+          open ( 26, file=log, status='new' )
+          x = (/ 0.0, 0.5, -96.5, 9830.398, 1.0e22 /)
+          do i = 1, 5
+            write ( 26, '(z8.8,1x,z8.8,1x,z8.8)' ) sin ( x(i) ), cos ( x(i) ), tan ( x(i) )
+          end do
+          close ( 26 )
+        end subroutine singles
+        """;
+
     private readonly LoggedTranslation _translation = new();
 
     public void Dispose() => _translation.Dispose();
+
+    [Fact]
+    public void Run_WhenAProgramTakesTheSineTheCosineAndTheTangentInSinglePrecision_ShouldWriteTheNumbersRoundedCorrectly()
+    {
+        // Act
+        var lines = _translation.Run("singles.f90", SingleSource, "SINGLES");
+
+        // Assert: the fourth number is one whose sine in double precision
+        // is too near half way between two numbers of single precision
+        // to round by.
+        lines.ShouldBe(
+        [
+            "00000000 3F800000 00000000",
+            "3EF57744 3F60A940 3F0BDA7B",
+            "BF46D445 BF21411B 3F9DD379",
+            "BEB1FA5D BF70090B 3EBDD0B4",
+            "BF3BECC4 3F2DD6F7 BF8A5EFE",
+        ]);
+    }
 
     [Fact]
     public void Run_WhenAProgramTakesTheSineAndTheCosineInDoublePrecision_ShouldWriteTheNumbersRoundedCorrectly()

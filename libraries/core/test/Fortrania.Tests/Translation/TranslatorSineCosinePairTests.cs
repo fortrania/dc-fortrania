@@ -190,27 +190,23 @@ public sealed class TranslatorSineCosinePairTests : IDisposable
     }
 
     [Fact]
-    public void Run_WhenTheAngleIsAnElementOfAnArrayOrInSinglePrecision_ShouldWorkEachOutWhereItStands()
+    public void Run_WhenTheAngleIsAnElementOfAnArray_ShouldWorkEachOutWhereItStands()
     {
         // Arrange: an angle behind an address, which is no local of the
-        // method, and one whose functions are the platform's.
+        // method.
         Put("core/others.f", """
-                  SUBROUTINE OTHERS ( V, F, R )
+                  SUBROUTINE OTHERS ( V, R )
                   DOUBLE PRECISION V(2), R(2)
-                  REAL F, G
                   R(1) = SIN ( V(2) )
                   R(2) = COS ( V(2) )
-                  G = SIN ( F )
-                  F = G + COS ( F )
                   END
             """);
         const string Body =
             """
             double* v = stackalloc double[] { 0, 0.5 };
             double* r = stackalloc double[2];
-            float f = 0.5f;
-            core.OTHERS(v, &f, r);
-            return [r[0], Fortran.Sin(0.5), r[1], Fortran.Cos(0.5), f, System.MathF.Sin(0.5f) + System.MathF.Cos(0.5f)];
+            core.OTHERS(v, r);
+            return [r[0], Fortran.Sin(0.5), r[1], Fortran.Cos(0.5)];
             """;
 
         // Act
@@ -222,7 +218,39 @@ public sealed class TranslatorSineCosinePairTests : IDisposable
         var values = Run(Body);
         values[0].ShouldBe(values[1]);
         values[2].ShouldBe(values[3]);
-        values[4].ShouldBe(values[5]);
+    }
+
+    [Fact]
+    public void Run_WhenTheAngleIsInSinglePrecision_ShouldWorkBothOutAtOnceInThatPrecision()
+    {
+        // Arrange: the sine and the cosine of single precision are the
+        // runtime's too, and so is the function that gives both.
+        Put("core/singles.f", """
+                  SUBROUTINE SINGLES ( F, S, C )
+                  REAL F, S, C, A
+                  A = F
+                  S = SIN ( A )
+                  C = COS ( A )
+                  END
+            """);
+        const string Body =
+            """
+            float f = 0.5f;
+            float s = 0;
+            float c = 0;
+            core.SINGLES(&f, &s, &c);
+            return [s, Fortran.Sin(0.5f), c, Fortran.Cos(0.5f)];
+            """;
+
+        // Act
+        var result = Translate();
+
+        // Assert
+        result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
+        Text("SINGLES.g.cs").ShouldContain("SinCos");
+        var values = Run(Body);
+        values[0].ShouldBe(values[1]);
+        values[2].ShouldBe(values[3]);
     }
 
     private TranslationProject Project(string name, string output, string source, string files) => new()
