@@ -83,51 +83,51 @@ largest features only.
 
 ### How fast, and how near
 
-**One routine of the runtime's kernel is built, the product of two
-matrices, and it stands among compilers and tuned libraries.** The
-kernel is what works over many elements at once. What was done to it:
+**A translation keeps the order the program wrote, and is made quick
+where the result is the same to the bit.** What the translator and the
+runtime do for that:
 
-- **Five levels of how carefully arithmetic is taken, chosen as a
-  program runs**: `Basic`, the plain loop's result to the bit, in
-  vectors all the same, since many results are worked on at once and
-  never the terms of one; and `Medium`, `High`, `Higher` and `Highest`,
-  each an order in which a sum is taken, from parts added in turn to
-  every rounding error kept. `Higher` where nobody says.
-- **Each level has a ceiling on a sum's error, whatever the values and
-  however long the sum**: 135 roundings for `Medium`, 28 for `High`,
-  19 for `Higher` and one for `Highest`, where the textbook's order
-  has as many as the sum has products. [The table by
-  length](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/fused-arithmetic.md#a-level-has-a-ceiling-the-longest-chain-of-a-sum)
-  is what a level may be chosen by.
-- **Single precision at the highest level is summed in double**,
-  which came nearer than keeping the errors in single, and sooner.
-- **One result on every machine tried**, whatever is chosen:
-  processors of Intel, AMD, Arm and Apple, three operating systems,
-  both byte orders, one of them emulated, and vectors of any width or
-  none.
-- **A large product is packed and taken by micro-kernels**, which a
-  tool writes for vectors of 512, 256 and 128 bits; a smaller one is
-  blocked for the caches and read where it lies.
-- **A small product is plain loops with eight sums under way**, its
-  last rows under a mask, and the smallest go one element at a time by
-  a plan the context keeps.
-- **A thin product has loops of its own**: a matrix by a vector in
-  eight lanes, a vector by a matrix, a column by a row.
-- **Vectors of 512 bits where the processor has them**, which a host
-  or a context may cap.
-- **No memory taken behind the caller's back**: the workspace is the
-  context's heap's, and the product is worked out in the array it is
-  stored to.
+- **What is known as a program is translated is worked out then**:
+  constants side by side are joined into one, and a function of a
+  constant is its value, `SIN`, `COS`, `GAMMA` and `LOG_GAMMA` among
+  them, written with the expression beside it. [*Constants are joined
+  when translating*](docs/design/emitted-code.md#constants-are-joined-when-translating).
+- **A loop that copies or fills an array is done at once where it is
+  long**, and by the loop where it is short.
+  [*A loop that copies or fills an array*](docs/design/emitted-code.md#a-loop-that-copies-or-fills-an-array-is-done-at-once-where-it-is-long).
+- **The sine and the cosine of one angle are one call**, whose two
+  results are the two functions' own.
+  [*The sine and the cosine of one angle*](docs/design/emitted-code.md#the-sine-and-the-cosine-of-one-angle-are-worked-out-at-once).
+- **A format written in the source is read once**, and a library's
+  character constants lie in one block, so that a long method stays
+  one the platform's compiler can write well.
+  [*A format written in the source*](docs/design/emitted-code.md#a-format-written-in-the-source-is-read-once-for-its-library),
+  [*A library keeps its character constants in one block*](docs/design/emitted-code.md#a-library-keeps-its-character-constants-in-one-block).
+- **A file on disk is read and written through blocks of 16 KB**,
+  which a program may size or leave out.
+  [*A disk file has a buffer*](docs/design/files.md#a-disk-file-has-a-buffer-of-16-kb-unless-it-is-given-another-or-none).
+- **Text is searched and compared by the platform's own searches**,
+  and `MATMUL` is the numerics library's, below.
 
-On one machine and one thread, fused arithmetic at `Medium` is between
-the time of oneMKL, BLIS and OpenBLAS and 1.4 times it on most shapes,
-and nearer the exact result than they from 256 products summed; strict
-arithmetic costs about the reference compiler's time on a large
-product, and less on smaller ones. It is behind on some shapes.
-[`docs/design/optimization.md`, *Where the kernel stands beside
-compilers and
-libraries*](https://github.com/dracocephalum/dc-numerics/blob/main/docs/design/optimization.md#where-the-kernel-stands-beside-compilers-and-libraries),
-has every figure, each contender's version, and where.
+Measured whole, on the SPICE Toolkit's own test program, a
+translation is ahead of the reference compiler's build by the clock
+and a little behind it in computation alone. What was last measured,
+with the run and the versions it is of, is kept in one place:
+[*Benchmarks*](https://github.com/fortrania/dc-fortrania-spice/blob/main/docs/benchmarks.md),
+in the repository of that translation.
+
+**Work over many elements at once, and the functions of one number,
+are the numerics library's**:
+[Dracocephalum.Numerics](https://github.com/dracocephalum/dc-numerics),
+a library in a repository of its own that the runtime calls. Its
+kernel takes a product of matrices in vectors, at a level of accuracy
+a program chooses, with one result on every machine; its sine, cosine,
+gamma function and the logarithm of that are rounded correctly. What
+was done there, and how it stands beside compilers and tuned
+libraries, is in [its
+README](https://github.com/dracocephalum/dc-numerics#what-the-kernel-does-and-how-it-stands).
+The translator writes no fast loop of its own: it says what of a
+program reaches the kernel.
 
 What a program does over many elements, by kind, of the twelve patterns
 [`FEATURES.md`, *Optimization*](FEATURES.md#optimization) lists:
@@ -142,7 +142,7 @@ What a program does over many elements, by kind, of the twelve patterns
 | Text | 1 of 1 | `INDEX`, `SCAN`, `VERIFY`, comparison, `LEN_TRIM`, by the platform's searches |
 | Input and output | 1 in part | the bytes of a file of the other byte order turned a record at once; numbers one at a time |
 
-What is built and why is in
+What of a program reaches the kernel, and why, is in
 [`docs/design/optimization.md`](docs/design/optimization.md); what
 compilers were measured to do, and what is to follow, in
 [`docs/planned/optimization.md`](docs/planned/optimization.md).
