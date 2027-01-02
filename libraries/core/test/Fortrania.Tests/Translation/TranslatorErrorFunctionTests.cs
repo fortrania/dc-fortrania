@@ -4,13 +4,11 @@ namespace Fortrania.Tests.Translation;
 
 /// <summary>
 /// The error function and its complement, ERF and ERFC of Fortran 2008,
-/// in both precisions: of one number, over a section, and in a test. The
-/// results are written as their bits, and the expected lines are what the
-/// reference compiler's program wrote on the system whose C library the
-/// routines are ported from. These tests run at the first level of
-/// accuracy, where a function in single precision is that library's
-/// routine for single precision; the runtime's own tests hold what the
-/// levels above give.
+/// in both precisions: of one number, over a section, in a test, and of
+/// a constant. The results are written as their bits, and the expected
+/// lines are the numbers rounded correctly, which is one result on every
+/// system and at every level of accuracy. Three of them are a unit from
+/// what a C library in long use gives.
 /// </summary>
 public sealed class TranslatorErrorFunctionTests : IDisposable
 {
@@ -47,13 +45,13 @@ public sealed class TranslatorErrorFunctionTests : IDisposable
         "3FE0A7EF5C18EDD2 3FDEB02147CE245C",
         "BFE98045A6C8A2E6 3FFCC022D3645173",
         "3FEDE364A1372D3A 3FB0E4DAF646962E",
-        "3FEFFFD1AC4135F9 3EF729DF65034229",
+        "3FEFFFD1AC4135F9 3EF729DF6503422A",
         "BFF0000000000000 4000000000000000",
         "00000000 3F800000",
         "3F053F7B 3EF5810A",
-        "BF4C022D 3FE60116",
+        "BF4C022D 3FE60117",
         "3F6F1B25 3D8726D9",
-        "3F7FFE8D 37B94EFC",
+        "3F7FFE8D 37B94EFB",
         "BF800000 40000000",
         "3FE2C48ABAE1C098 3FF0000000000000 3FF69DBAA28F1FB4",
         "3F800000 3E21130B 3FFE9A84",
@@ -66,13 +64,44 @@ public sealed class TranslatorErrorFunctionTests : IDisposable
     public void Dispose() => _translation.Dispose();
 
     [Fact]
-    public void Run_WhenAProgramTakesTheErrorFunction_ShouldWriteTheBitsOfTheReference()
+    public void Run_WhenAProgramTakesTheErrorFunction_ShouldWriteTheNumbersRoundedCorrectly()
     {
         // Act
         var lines = _translation.Run("erfs.f90", Source, "ERFS");
 
         // Assert
         lines.ShouldBe(Expected);
+    }
+
+    [Fact]
+    public void Translate_WhenAConstantIsTheErrorFunctionOfAConstant_ShouldWriteTheExpressionBesideItsValue()
+    {
+        // Arrange
+        const string Constants =
+            """
+            subroutine consts ( y, z )
+              implicit none
+              double precision y
+              real z
+              double precision, parameter :: e = erf ( 0.5d0 )
+              double precision, parameter :: c = erfc ( 3.0d0 )
+              real, parameter :: er = erf ( 0.5 )
+              real, parameter :: cr = erfc ( 3.0 )
+              y = e + c
+              z = er + cr
+            end subroutine consts
+            """;
+
+        // Act
+        var result = _translation.Translate("consts.f90", Constants);
+        var text = File.ReadAllText(Directory.GetFiles(_translation.Output, "CONSTS.g.cs", SearchOption.AllDirectories).Single());
+
+        // Assert
+        result.Succeeded.ShouldBeTrue(string.Join('\n', result.Messages));
+        text.ShouldContain("const double e = 0.5204998778130465 /* ERF(0.5D0) */;");
+        text.ShouldContain("/* ERFC(3.0D0) */;");
+        text.ShouldContain("/* ERF(0.5) */;");
+        text.ShouldContain("/* ERFC(3.0) */;");
     }
 
     [Theory]

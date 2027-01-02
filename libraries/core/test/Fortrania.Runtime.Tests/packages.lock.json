@@ -539,14 +539,14 @@
       "fortrania.runtime": {
         "type": "Project",
         "dependencies": {
-          "Dracocephalum.Numerics": "[0.1.0-ci.39, )"
+          "Dracocephalum.Numerics": "[0.1.0-ci.41, )"
         }
       },
       "Dracocephalum.Numerics": {
         "type": "CentralTransitive",
-        "requested": "[0.1.0-ci.39, )",
-        "resolved": "0.1.0-ci.39",
-        "contentHash": "gjVH9xDS7meQytEZfTmSLwBJxQJZkr+Sk7TdI37ZVqmOzOFUS5PNFGBW/cpsINJeKrMl5a4japJxpoQGs+2e1Q=="
+        "requested": "[0.1.0-ci.41, )",
+        "resolved": "0.1.0-ci.41",
+        "contentHash": "ytuaMf6w/CC/5pVNWVqFdXdGtQueHUIBfpSuH41rP8EKVf+PQaf92XThNvC1/qshbrnmo03jI/ANsmomwzag2w=="
       },
       "Microsoft.Extensions.Hosting": {
         "type": "CentralTransitive",
