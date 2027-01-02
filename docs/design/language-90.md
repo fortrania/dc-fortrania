@@ -192,8 +192,7 @@ edited back. What does not meet both waits for the stage of that language.
   from the CORE-MATH project. The platform has neither. `LOG_GAMMA` is
   the logarithm of the size of gamma, as the language has it.
   - **One result at every level of accuracy and on every system**, so
-    the runtime's takes no context, as those of `ERF` in single
-    precision do.
+    the runtime's takes no context.
   - **Of a constant it is worked out as the program is translated**, by
     the same routine, in either precision, and written with the
     expression beside it. Where a function has no number to give, at
@@ -201,21 +200,16 @@ edited back. What does not meet both waits for the stage of that language.
     largest number, it is no constant.
   - **It is not the reference compiler's last digit**, which is its
     system's library's: `VARIANCES.md` has the rows.
-- **`ERF` and `ERFC` of Fortran 2008 are the library's own**, which the
-  platform does not have: routines ported to the bit from a C library in
-  long use, with the same result on every system.
-  - **In double precision there is one routine.**
-  - **In single precision the context's level of accuracy chooses
-    between two.** At the first level it is that C library's routine for
-    single precision, every step taken in it, which is what the reference
-    compiler's program gets on the system the library is of. At every
-    level above it is the function in double precision converted, which
-    is the nearest single-precision value. The level is the context's as
-    the program runs, so the choice is made in the runtime and the
-    translated code gives the context with the number.
-  - **A program's output can be held to the reference compiler's, to the
-    bit**, where that compiler's program ran on the system the routines
-    are ported from: the tests hold one so.
+- **`ERF` and `ERFC` of Fortran 2008 are the numerics library's too,
+  rounded correctly in both precisions**, and everything said of
+  `GAMMA` above is so of them: one result at every level and on every
+  system, no context, a constant worked out as the program is
+  translated, and a row in `VARIANCES.md`.
+  - **They were the routines of a C library in long use**, within one
+    unit in the last place, and in single precision a level of
+    accuracy chose between that library's routine and the function of
+    double precision converted. With one result that is the nearest,
+    there is nothing to choose.
 - **`MAX`, `MIN` and `MOD` take numbers of two kinds**, whole numbers
   of two sizes or reals of two precisions, and give the wider: `MIN ( D,
   1.0 )`. The language asks for one kind; compilers in wide use take

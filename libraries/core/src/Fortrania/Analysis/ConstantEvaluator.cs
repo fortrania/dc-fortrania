@@ -657,6 +657,17 @@ internal sealed class ConstantEvaluator
                 return new Constant.DoublePrecision(SpecialFunctions.LogGamma(wide.Value));
             case ("LOG_GAMMA", 1) when first is Constant.Real real && float.IsFinite(SpecialFunctionsF.LogGamma(real.Value)):
                 return new Constant.Real(SpecialFunctionsF.LogGamma(real.Value));
+
+            // And so are the error function and its complement, which
+            // have a number to give of every number.
+            case ("ERF", 1) when first is Constant.DoublePrecision wide:
+                return new Constant.DoublePrecision(SpecialFunctions.Erf(wide.Value));
+            case ("ERF", 1) when first is Constant.Real real:
+                return new Constant.Real(SpecialFunctionsF.Erf(real.Value));
+            case ("ERFC", 1) when first is Constant.DoublePrecision wide:
+                return new Constant.DoublePrecision(SpecialFunctions.Erfc(wide.Value));
+            case ("ERFC", 1) when first is Constant.Real real:
+                return new Constant.Real(SpecialFunctionsF.Erfc(real.Value));
             case ("ABS", 1):
                 return first switch
                 {

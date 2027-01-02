@@ -524,18 +524,13 @@ internal sealed partial class UnitEmitter
             case "NOT":
                 return new Code(new TreeExpression.Unary(TreeExpression.Operation.Complement, first.Node), first.Type);
 
-            // The error function and its complement are the runtime's. In
-            // single precision the context's level of accuracy chooses
-            // between two routines, so the context is given too.
+            // The error function and its complement are the runtime's,
+            // rounded correctly in both precisions: one result whatever
+            // the level of accuracy, so no context is given.
             case "ERF" or "ERFC":
-                var special = Runtime(reference.Identifier == "ERF" ? "Erf" : "Erfc");
-                return first.Type == DataType.Real
-                    ? new Code(new TreeExpression.Call(special, [new TreeExpression.Local("_context"), first.Node]), DataType.Real)
-                    : Called(special, first.Type, first.Node);
+                return Called(Runtime(reference.Identifier == "ERF" ? "Erf" : "Erfc"), first.Type, first.Node);
 
-            // The gamma function is the runtime's, rounded correctly in
-            // both precisions: one result whatever the level of accuracy,
-            // so no context is given.
+            // The gamma function is the runtime's, the same way.
             case "GAMMA":
                 return Called(Runtime("Gamma"), first.Type, first.Node);
 
